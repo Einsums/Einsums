@@ -18,9 +18,9 @@ Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph::passes
 
-.. cpp:function:: bool span_interferes(const Graph &graph, std::size_t first, std::size_t last, const std::vector<bool> &is_member, const std::unordered_set<TensorId> &writes, const std::unordered_set<TensorId> &reads, bool reject_control_flow)
+.. cpp:function:: bool span_interferes(Graph &graph, std::size_t first, std::size_t last, const std::vector<bool> &is_member, const std::unordered_set<TensorId> &writes, const std::unordered_set<TensorId> &reads, bool reject_control_flow)
 
-   Interference gate shared by the passes that collapse a run of nodes into one (DistributiveFactoring, LinearCombinationContractionFolding, GEMMBatching).
+   Interference gate shared by the passes that collapse a run of nodes into one (DistributiveFactoring, LinearCombinationContractionFolding, GEMMBatching, StreamContractionFusion).
 
    These passes move a combined op into the FIRST member's slot, because position
    is program order in this IR and the combined node has to stay ahead of every
@@ -31,16 +31,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
 
    - writes anything the group reads or writes (clobbering a factor, or a partial result, mid-collapse),
    - reads anything the group writes (observing a partial result before it is complete), or
-   - when ``reject_control_flow`` is set, is a control-flow node whose hidden sub-graph I/O cannot be inspected.
+   - when ``reject_control_flow`` is set, is a control-flow node at all.
 
-   ``reject_control_flow`` lets DistributiveFactoring and GEMMBatching disqualify
-   a span containing a Loop/Conditional while
-   LinearCombinationContractionFolding keeps its existing (control-flow-agnostic)
-   behavior.
-
-   Tensors are compared by the buffer they occupy (``Graph::buffer_of``), so a
-   write through a view or a redirected slot of something the group touches
-   counts: comparing ids let one slip between two batched members unseen.
+   The first two are the ``conflicts`` rule over ``buffer_io``, so a control-flow
+   node is judged by what its sub-graphs touch. ``reject_control_flow`` refuses one
+   regardless, for a pass that does not move nodes past a loop or a branch.
 
    :param graph: The graph whose node list the positions index.
    :param first: Position of the first group member.

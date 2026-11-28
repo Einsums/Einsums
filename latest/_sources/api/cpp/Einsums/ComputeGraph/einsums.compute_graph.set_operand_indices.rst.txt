@@ -20,11 +20,10 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
 .. cpp:function:: void set_operand_indices(EinsumDescriptor &desc, EinsumOperand operand, std::vector<std::string> indices)
 
-   Rewrite one operand's index list, live and snapshot together.
+   Rewrite one operand's index list.
 
-   A rewriter has to keep the two in step, because analysis passes read the snapshot and the
-   executor reads the live block. This writes both, re-derives the link and target lists from the
-   new lists, and re-renders the live block's diagnostic text.
+   Re-derives the link and target lists from the new lists, which a rewriter would otherwise have
+   to remember to do.
 
    :param desc: The descriptor to rewrite.
    :param operand: Which list to replace.

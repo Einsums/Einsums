@@ -18,9 +18,9 @@ Modules
 - :doc:`einsums._version` — 11 functions
 - :doc:`einsums.gpu` — 4 functions
 - :doc:`einsums.graph` — 81 classes, 30 functions, 10 enums
-- :doc:`einsums.hardware` — 16 functions
+- :doc:`einsums.hardware` — 17 functions
 - :doc:`einsums.io` — 3 classes, 11 functions
-- :doc:`einsums.linalg` — 1 classes, 60 functions, 3 enums
+- :doc:`einsums.linalg` — 1 classes, 73 functions, 3 enums
 - :doc:`einsums.profile` — 1 functions
 
 .. toctree::

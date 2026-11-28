@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/tutorial_compute_graph';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -847,6 +847,14 @@ to see a real-time call tree and flame graph.</p>
 <span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span><span class="w">  </span><span class="c1">// Now uses A2 (same graph structure)</span>
 </pre></div>
 </div>
+<p>A rebind redefines the tensor: the bound tensor, contents included, is the value the
+graph reads and writes from then on.
+For a tensor the graph declared, such as one from <code class="docutils literal notranslate"><span class="pre">declare_zero_tensor</span></code>, that means the
+declaration’s initialization no longer applies.
+Initialization belongs to storage the graph owns, so an accumulating write into a rebound
+accumulator adds to whatever the bound tensor already holds; zero it first if the sum should
+start from zero.
+<code class="docutils literal notranslate"><span class="pre">Graph::bind</span></code> repoints slots by name through the same rebind.</p>
 </section>
 <section id="taskpool-integration">
 <h2>TaskPool Integration<a class="headerlink" href="#taskpool-integration" title="Link to this heading">#</a></h2>

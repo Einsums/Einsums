@@ -109,3 +109,15 @@ Defined in header ``Einsums/ComputeGraph/Passes/AntisymmetryDetection.hpp``.
    .. cpp:function:: std::size_t num_tensors() const
 
       Tensors that gained at least one generator.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_probed
+
+      .. cpp:member:: std::size_t num_found
+
+      .. cpp:member:: std::size_t num_tensors

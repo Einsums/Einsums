@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference/python/einsums.linalg';</script>
     <script>
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -629,6 +629,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.dznrm2.html">einsums::blas::vendor::dznrm2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.dzsum1.html">einsums::blas::vendor::dzsum1</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.finalize.html">einsums::blas::vendor::finalize</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.gemm_batch_wants_threads.html">einsums::blas::vendor::gemm_batch_wants_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.icamax.html">einsums::blas::vendor::icamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.idamax.html">einsums::blas::vendor::idamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.initialize.html">einsums::blas::vendor::initialize</a></li>
@@ -800,6 +801,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingCounters.html">einsums::compute_graph::BackingCounters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingKind.html">einsums::compute_graph::BackingKind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingRun.html">einsums::compute_graph::BackingRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingWindow.html">einsums::compute_graph::BackingWindow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.batched_gemm.html">einsums::compute_graph::batched_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.batched_gemm_blocked.html">einsums::compute_graph::batched_gemm_blocked</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.bisect_mode_name.html">einsums::compute_graph::bisect_mode_name</a></li>
@@ -810,15 +812,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.block_copy.html">einsums::compute_graph::block_copy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BoundExpr.html">einsums::compute_graph::BoundExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.build_executor.html">einsums::compute_graph::build_executor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.builtin_placement_policy.html">einsums::compute_graph::builtin_placement_policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.builtin_placement_policy_names.html">einsums::compute_graph::builtin_placement_policy_names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CacheLevel.html">einsums::compute_graph::CacheLevel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CaptureContext.html">einsums::compute_graph::CaptureContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CaptureGuard.html">einsums::compute_graph::CaptureGuard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CheapestPlacement.html">einsums::compute_graph::CheapestPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.check_descriptor.html">einsums::compute_graph::check_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cmp_op_from_name.html">einsums::compute_graph::cmp_op_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cmp_op_name.html">einsums::compute_graph::cmp_op_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare.html">einsums::compute_graph::compare</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare_explain.html">einsums::compute_graph::compare_explain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare_rung_name.html">einsums::compute_graph::compare_rung_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CompareDescriptor.html">einsums::compute_graph::CompareDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ComparisonContext.html">einsums::compute_graph::ComparisonContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compose_approximation.html">einsums::compute_graph::compose_approximation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ConditionalDescriptor.html">einsums::compute_graph::ConditionalDescriptor</a></li>
@@ -831,6 +837,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cumsum.html">einsums::compute_graph::cumsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.curve_route_from_string.html">einsums::compute_graph::curve_route_from_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.custom.html">einsums::compute_graph::custom</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DataflowExecutor.html">einsums::compute_graph::DataflowExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Decision.html">einsums::compute_graph::Decision</a></li>
@@ -850,23 +861,29 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html">einsums::compute_graph::DeviceProfile</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfileDB.html">einsums::compute_graph::DeviceProfileDB</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html">einsums::compute_graph::DiisAccelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.eager_contraction_site.html">einsums::compute_graph::dispatch::eager_contraction_site</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.einsum_empty_operands.html">einsums::compute_graph::dispatch::einsum_empty_operands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.erased_mixed_string_einsum.html">einsums::compute_graph::dispatch::erased_mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.erased_string_einsum.html">einsums::compute_graph::dispatch::erased_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.fold_repeated_letters.html">einsums::compute_graph::dispatch::fold_repeated_letters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.fuse_axes.html">einsums::compute_graph::dispatch::fuse_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.FusedAxis.html">einsums::compute_graph::dispatch::FusedAxis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.reject_output_alias.html">einsums::compute_graph::dispatch::reject_output_alias</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_einsum.html">einsums::compute_graph::dispatch::string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_permute.html">einsums::compute_graph::dispatch::string_permute</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_permute_impl.html">einsums::compute_graph::dispatch::string_permute_impl</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.try_fused_gemm.html">einsums::compute_graph::dispatch::try_fused_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dot.html">einsums::compute_graph::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dot_python.html">einsums::compute_graph::dot_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dotc_python.html">einsums::compute_graph::dotc_python</a></li>
@@ -875,6 +892,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.effects_of.html">einsums::compute_graph::effects_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EfficiencyCurve.html">einsums::compute_graph::EfficiencyCurve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum.html">einsums::compute_graph::einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum_index_lists.html">einsums::compute_graph::einsum_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum_python.html">einsums::compute_graph::einsum_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EinsumDescriptor.html">einsums::compute_graph::EinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EinsumFormatString.html">einsums::compute_graph::EinsumFormatString</a></li>
@@ -891,6 +909,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.element_transform_python.html">einsums::compute_graph::element_transform_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ElementwiseBinaryDescriptor.html">einsums::compute_graph::ElementwiseBinaryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ElementwiseParams.html">einsums::compute_graph::ElementwiseParams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EligibleDevicePlacement.html">einsums::compute_graph::EligibleDevicePlacement</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EligiblePlaces.html">einsums::compute_graph::EligiblePlaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.escape_reason.html">einsums::compute_graph::escape_reason</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EscapeAnalysis.html">einsums::compute_graph::EscapeAnalysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EventLog.html">einsums::compute_graph::EventLog</a></li>
@@ -922,11 +942,16 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemmHint.html">einsums::compute_graph::GemmHint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemmOperand.html">einsums::compute_graph::GemmOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gemv.html">einsums::compute_graph::gemv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemvDescriptor.html">einsums::compute_graph::GemvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ger.html">einsums::compute_graph::ger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gerc.html">einsums::compute_graph::gerc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GerDescriptor.html">einsums::compute_graph::GerDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gesv.html">einsums::compute_graph::gesv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GesvDescriptor.html">einsums::compute_graph::GesvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.getrf.html">einsums::compute_graph::getrf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GetrfDescriptor.html">einsums::compute_graph::GetrfDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.getrs.html">einsums::compute_graph::getrs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GetrsDescriptor.html">einsums::compute_graph::GetrsDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.global_factorization_registry.html">einsums::compute_graph::global_factorization_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.global_space_registry.html">einsums::compute_graph::global_space_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Graph.html">einsums::compute_graph::Graph</a></li>
@@ -952,18 +977,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hash.html">einsums::compute_graph::hash</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.heev.html">einsums::compute_graph::heev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.imag.html">einsums::compute_graph::imag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.index_role.html">einsums::compute_graph::index_role</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.InterfaceManifest.html">einsums::compute_graph::InterfaceManifest</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.invert.html">einsums::compute_graph::invert</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.InvertDescriptor.html">einsums::compute_graph::InvertDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_absolute_effect.html">einsums::compute_graph::is_absolute_effect</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_grouped_raisable.html">einsums::compute_graph::is_grouped_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_one.html">einsums::compute_graph::is_one</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_ragged_symbol.html">einsums::compute_graph::is_ragged_symbol</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_raisable.html">einsums::compute_graph::is_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_real_valued.html">einsums::compute_graph::is_real_valued</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_rebuild_only.html">einsums::compute_graph::is_rebuild_only</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_reconstructible.html">einsums::compute_graph::is_reconstructible</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_zero.html">einsums::compute_graph::is_zero</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.kernel_family_from_string.html">einsums::compute_graph::kernel_family_from_string</a></li>
@@ -981,42 +1010,36 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LinkPlacement.html">einsums::compute_graph::LinkPlacement</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_ab_prefactor.html">einsums::compute_graph::live_ab_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_alpha.html">einsums::compute_graph::live_alpha</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_beta.html">einsums::compute_graph::live_beta</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_c_prefactor.html">einsums::compute_graph::live_c_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_conj_a.html">einsums::compute_graph::live_conj_a</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_conj_b.html">einsums::compute_graph::live_conj_b</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_factor.html">einsums::compute_graph::live_factor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_index_lists.html">einsums::compute_graph::live_index_lists</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_or_private_params.html">einsums::compute_graph::live_or_private_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph.html">einsums::compute_graph::load_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_file.html">einsums::compute_graph::load_graph_file</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_file_into.html">einsums::compute_graph::load_graph_file_into</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_string.html">einsums::compute_graph::load_graph_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopDescriptor.html">einsums::compute_graph::LoopDescriptor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopNode.html">einsums::compute_graph::LoopNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_elementwise_params.html">einsums::compute_graph::make_elementwise_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_pipeline.html">einsums::compute_graph::make_pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_pivot_handle.html">einsums::compute_graph::make_pivot_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_provenance_tag.html">einsums::compute_graph::make_provenance_tag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_ragged_symbol.html">einsums::compute_graph::make_ragged_symbol</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_random_fn.html">einsums::compute_graph::make_random_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_scalar_handle.html">einsums::compute_graph::make_scalar_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_zero_fn.html">einsums::compute_graph::make_zero_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.manifest_direction_from_name.html">einsums::compute_graph::manifest_direction_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.manifest_direction_name.html">einsums::compute_graph::manifest_direction_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ManifestEntry.html">einsums::compute_graph::ManifestEntry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MatrixOperand.html">einsums::compute_graph::MatrixOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MatrixOrVectorOperand.html">einsums::compute_graph::MatrixOrVectorOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.max_axes.html">einsums::compute_graph::max_axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.max_python.html">einsums::compute_graph::max_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.maximum.html">einsums::compute_graph::maximum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.may_build.html">einsums::compute_graph::may_build</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.measure_thread_efficiency.html">einsums::compute_graph::measure_thread_efficiency</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MetricFitFactorization.html">einsums::compute_graph::MetricFitFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.min_axes.html">einsums::compute_graph::min_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.min_python.html">einsums::compute_graph::min_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.minimum.html">einsums::compute_graph::minimum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MPIExecutor.html">einsums::compute_graph::MPIExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.named_keys_contain.html">einsums::compute_graph::named_keys_contain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.named_keys_overlap.html">einsums::compute_graph::named_keys_overlap</a></li>
@@ -1029,14 +1052,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Node.html">einsums::compute_graph::Node</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.node_index_lists.html">einsums::compute_graph::node_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeDescriptor.html">einsums::compute_graph::NodeDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeEdit.html">einsums::compute_graph::NodeEdit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeEffects.html">einsums::compute_graph::NodeEffects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeFeatures.html">einsums::compute_graph::NodeFeatures</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeIndexLists.html">einsums::compute_graph::NodeIndexLists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeRun.html">einsums::compute_graph::NodeRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeRunner.html">einsums::compute_graph::NodeRunner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeSchedule.html">einsums::compute_graph::NodeSchedule</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeTiming.html">einsums::compute_graph::NodeTiming</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeTimingSample.html">einsums::compute_graph::NodeTimingSample</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.norm.html">einsums::compute_graph::norm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.norm_python.html">einsums::compute_graph::norm_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
@@ -1072,10 +1099,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.AxisTiling.html">einsums::compute_graph::passes::AxisTiling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.axpby_beta.html">einsums::compute_graph::passes::axpby_beta</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.BasisTruncation.html">einsums::compute_graph::passes::BasisTruncation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.buffer_io.html">einsums::compute_graph::passes::buffer_io</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.BufferIo.html">einsums::compute_graph::passes::BufferIo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.carries_permutation_operators.html">einsums::compute_graph::passes::carries_permutation_operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationElimination.html">einsums::compute_graph::passes::CommunicationElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationInsertion.html">einsums::compute_graph::passes::CommunicationInsertion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationScheduling.html">einsums::compute_graph::passes::CommunicationScheduling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.compute_device_eligibility.html">einsums::compute_graph::passes::compute_device_eligibility</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.conflicts.html">einsums::compute_graph::passes::conflicts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.ConstantFolding.html">einsums::compute_graph::passes::ConstantFolding</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.ContractionPlanning.html">einsums::compute_graph::passes::ContractionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.cross_space_severity_name.html">einsums::compute_graph::passes::cross_space_severity_name</a></li>
@@ -1084,6 +1115,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CSE.html">einsums::compute_graph::passes::CSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeadNodeElimination.html">einsums::compute_graph::passes::DeadNodeElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeltaElimination.html">einsums::compute_graph::passes::DeltaElimination</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeviceEligibility.html">einsums::compute_graph::passes::DeviceEligibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DistributionPlanning.html">einsums::compute_graph::passes::DistributionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DistributiveFactoring.html">einsums::compute_graph::passes::DistributiveFactoring</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.duplicate_materializations.html">einsums::compute_graph::passes::duplicate_materializations</a></li>
@@ -1113,6 +1145,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MemoryPlanning.html">einsums::compute_graph::passes::MemoryPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.multiply_prefactors.html">einsums::compute_graph::passes::multiply_prefactors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MultiTermFactorization.html">einsums::compute_graph::passes::MultiTermFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.node_has_device_kernel.html">einsums::compute_graph::passes::node_has_device_kernel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.NodeCost.html">einsums::compute_graph::passes::NodeCost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.permutation_of.html">einsums::compute_graph::passes::permutation_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.PermuteFusion.html">einsums::compute_graph::passes::PermuteFusion</a></li>
@@ -1151,8 +1184,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PermuteFormatString.html">einsums::compute_graph::PermuteFormatString</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PermuteOperands.html">einsums::compute_graph::PermuteOperands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Pipeline.html">einsums::compute_graph::Pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PivotAccessor.html">einsums::compute_graph::PivotAccessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Place.html">einsums::compute_graph::Place</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementOperand.html">einsums::compute_graph::PlacementOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementPolicy.html">einsums::compute_graph::PlacementPolicy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementQuery.html">einsums::compute_graph::PlacementQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.plan_nary_einsum.html">einsums::compute_graph::plan_nary_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.plan_nary_einsum_with_spaces.html">einsums::compute_graph::plan_nary_einsum_with_spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlannedPlacement.html">einsums::compute_graph::PlannedPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PolyComparison.html">einsums::compute_graph::PolyComparison</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.pow.html">einsums::compute_graph::pow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PredExpr.html">einsums::compute_graph::PredExpr</a></li>
@@ -1172,6 +1211,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reconstruction_blocker.html">einsums::compute_graph::reconstruction_blocker</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.refresh_gemm_hint.html">einsums::compute_graph::refresh_gemm_hint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Region.html">einsums::compute_graph::Region</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.RegionFee.html">einsums::compute_graph::RegionFee</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.RegionOptions.html">einsums::compute_graph::RegionOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_backing_kind.html">einsums::compute_graph::register_backing_kind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
@@ -1182,6 +1222,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reshape.html">einsums::compute_graph::reshape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_operand.html">einsums::compute_graph::resolve_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_pivot_operand.html">einsums::compute_graph::resolve_pivot_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_scalar_operand.html">einsums::compute_graph::resolve_scalar_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.run.html">einsums::compute_graph::run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.run_pass_tree.html">einsums::compute_graph::run_pass_tree</a></li>
@@ -1197,9 +1238,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ScalarAccessor.html">einsums::compute_graph::ScalarAccessor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scale.html">einsums::compute_graph::scale</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ScaleDescriptor.html">einsums::compute_graph::ScaleDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scan.html">einsums::compute_graph::scan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scatter.html">einsums::compute_graph::scatter</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scatter_add.html">einsums::compute_graph::scatter_add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.schedule_of.html">einsums::compute_graph::schedule_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SearchBudget.html">einsums::compute_graph::SearchBudget</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SelectDescriptor.html">einsums::compute_graph::SelectDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.self_product_symmetry.html">einsums::compute_graph::self_product_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SequentialExecutor.html">einsums::compute_graph::SequentialExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SerializabilityBlocker.html">einsums::compute_graph::SerializabilityBlocker</a></li>
@@ -1233,12 +1277,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SymbolicVar.html">einsums::compute_graph::SymbolicVar</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.symm_gemm.html">einsums::compute_graph::symm_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.symmetry_at.html">einsums::compute_graph::symmetry_at</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SymmGemmDescriptor.html">einsums::compute_graph::SymmGemmDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.sync_destination_input.html">einsums::compute_graph::sync_destination_input</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tensor_ownership_from_name.html">einsums::compute_graph::tensor_ownership_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tensor_ownership_name.html">einsums::compute_graph::tensor_ownership_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorBacking.html">einsums::compute_graph::TensorBacking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorExpr.html">einsums::compute_graph::TensorExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorHandle.html">einsums::compute_graph::TensorHandle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorOps.html">einsums::compute_graph::TensorOps</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorSlot.html">einsums::compute_graph::TensorSlot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorUsage.html">einsums::compute_graph::TensorUsage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorUse.html">einsums::compute_graph::TensorUse</a></li>
@@ -1251,6 +1297,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledEinsumDescriptor.html">einsums::compute_graph::TiledEinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledElementwiseDescriptor.html">einsums::compute_graph::TiledElementwiseDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledPermuteDescriptor.html">einsums::compute_graph::TiledPermuteDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledViewCopyDescriptor.html">einsums::compute_graph::TiledViewCopyDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TileQuery.html">einsums::compute_graph::TileQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tiles.html">einsums::compute_graph::tiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.to_string.html">einsums::compute_graph::to_string</a></li>
@@ -1265,6 +1312,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tune.html">einsums::compute_graph::tune</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.unregister_graph.html">einsums::compute_graph::unregister_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.UsageAnalysis.html">einsums::compute_graph::UsageAnalysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.use_custom_executor.html">einsums::compute_graph::use_custom_executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_einsum_spec.html">einsums::compute_graph::validate_einsum_spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_graph_ir.html">einsums::compute_graph::validate_graph_ir</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_graph_ir_file.html">einsums::compute_graph::validate_graph_ir_file</a></li>
@@ -1281,6 +1329,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ViewDescriptor.html">einsums::compute_graph::ViewDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.views_python.html">einsums::compute_graph::views_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.WaggleBridge.html">einsums::compute_graph::WaggleBridge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.where.html">einsums::compute_graph::where</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.width_rungs_for.html">einsums::compute_graph::width_rungs_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Workspace.html">einsums::compute_graph::Workspace</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.write.html">einsums::compute_graph::write</a></li>
@@ -1305,9 +1354,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.blas_scalar_of.html">einsums::compute_graph::blas_scalar_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.CommDescriptor.html">einsums::compute_graph::CommDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ComputeGraphData.html">einsums::compute_graph::ComputeGraphData</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.DeclaredTensor.html">einsums::compute_graph::DeclaredTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.describe_space_conflict.html">einsums::compute_graph::describe_space_conflict</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.DiskIODescriptor.html">einsums::compute_graph::DiskIODescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ElementTransformDescriptor.html">einsums::compute_graph::ElementTransformDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ElementwiseMaxMinDescriptor.html">einsums::compute_graph::ElementwiseMaxMinDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.EnumNames.html">einsums::compute_graph::EnumNames</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.GemmGroup.html">einsums::compute_graph::GemmGroup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.GraphEdgeData.html">einsums::compute_graph::GraphEdgeData</a></li>
@@ -1327,6 +1378,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.make_index_space.html">einsums::compute_graph::make_index_space</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.op_kind_from_name.html">einsums::compute_graph::op_kind_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.op_kind_name.html">einsums::compute_graph::op_kind_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ReduceAxesDescriptor.html">einsums::compute_graph::ReduceAxesDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ScanDescriptor.html">einsums::compute_graph::ScanDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpaceId.html">einsums::compute_graph::SpaceId</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpacePolicy.html">einsums::compute_graph::SpacePolicy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpaceRegistry.html">einsums::compute_graph::SpaceRegistry</a></li>
@@ -1507,6 +1560,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_min_parallel_elements.html">einsums::hardware::omp_min_parallel_elements</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_min_parallel_flops.html">einsums::hardware::omp_min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_region_cost_ns.html">einsums::hardware::omp_region_cost_ns</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.performance_core_count.html">einsums::hardware::performance_core_count</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.physical_memory_bytes.html">einsums::hardware::physical_memory_bytes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.profile_header.html">einsums::hardware::profile_header</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.profile_header_json.html">einsums::hardware::profile_header_json</a></li>
@@ -1671,6 +1725,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.set.html">einsums::config::set</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.set_dynamic.html">einsums::config::set_dynamic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.try_get.html">einsums::config::try_get</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.write_generation.html">einsums::config::write_generation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/enums.html">Enumerations</a></li>
 </ul>
 </details></li>
@@ -1684,13 +1739,13 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.blis_contraction.html">einsums::packed_gemm::blis_contraction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.blis_contraction_body.html">einsums::packed_gemm::blis_contraction_body</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.BlockingParams.html">einsums::packed_gemm::BlockingParams</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.can_fork_threads.html">einsums::packed_gemm::can_fork_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.choose_k_split.html">einsums::packed_gemm::choose_k_split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.choose_thread_grid.html">einsums::packed_gemm::choose_thread_grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.coalesce_plan.html">einsums::packed_gemm::coalesce_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_blocking.html">einsums::packed_gemm::compute_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_link_indices.html">einsums::packed_gemm::compute_link_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_packing_topology.html">einsums::packed_gemm::compute_packing_topology</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.contains_index.html">einsums::packed_gemm::contains_index</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionKey.html">einsums::packed_gemm::ContractionKey</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionSite.html">einsums::packed_gemm::ContractionSite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionSpec.html">einsums::packed_gemm::ContractionSpec</a></li>
@@ -1713,9 +1768,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.KSplit.html">einsums::packed_gemm::KSplit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_contraction_route.html">einsums::packed_gemm::last_contraction_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_k_split.html">einsums::packed_gemm::last_k_split</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_output_threads.html">einsums::packed_gemm::last_output_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_blocking.html">einsums::packed_gemm::last_packed_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_decision.html">einsums::packed_gemm::last_packed_decision</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_engine.html">einsums::packed_gemm::last_packed_engine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packing_transpose_threads.html">einsums::packed_gemm::last_packing_transpose_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_route_pin.html">einsums::packed_gemm::last_route_pin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_team_size.html">einsums::packed_gemm::last_team_size</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.micro_kernel_entry.html">einsums::packed_gemm::micro_kernel_entry</a></li>
@@ -1724,6 +1781,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.min_parallel_flops.html">einsums::packed_gemm::min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.mn_roles_should_swap.html">einsums::packed_gemm::mn_roles_should_swap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.OperandLayout.html">einsums::packed_gemm::OperandLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.output_division_threads.html">einsums::packed_gemm::output_division_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_1m_panels.html">einsums::packed_gemm::pack_A_1m_panels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_3m_flat.html">einsums::packed_gemm::pack_A_3m_flat</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_flat.html">einsums::packed_gemm::pack_A_flat</a></li>
@@ -2162,7 +2220,12 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <li><p><a class="reference internal" href="#einsums.linalg.axpby" title="einsums.linalg.axpby"><code class="xref py py-func docutils literal notranslate"><span class="pre">axpby</span></code></a> — Graph-aware AXPBY: <code class="docutils literal notranslate"><span class="pre">Y</span> <span class="pre">=</span> <span class="pre">alpha</span> <span class="pre">*</span> <span class="pre">X</span> <span class="pre">+</span> <span class="pre">beta</span> <span class="pre">*</span> <span class="pre">Y</span></code> (extended BLAS level-1).</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.axpy" title="einsums.linalg.axpy"><code class="xref py py-func docutils literal notranslate"><span class="pre">axpy</span></code></a> — Graph-aware AXPY: <code class="docutils literal notranslate"><span class="pre">Y</span> <span class="pre">+=</span> <span class="pre">alpha</span> <span class="pre">*</span> <span class="pre">X</span></code> (BLAS level-1).</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.block_copy" title="einsums.linalg.block_copy"><code class="xref py py-func docutils literal notranslate"><span class="pre">block_copy</span></code></a> — Copy a contiguous N-dimensional sub-region of <code class="docutils literal notranslate"><span class="pre">src</span></code> into <code class="docutils literal notranslate"><span class="pre">dst</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.compare" title="einsums.linalg.compare"><code class="xref py py-func docutils literal notranslate"><span class="pre">compare</span></code></a> — Graph-aware element-wise comparison into a mask: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">=</span> <span class="pre">(A</span> <span class="pre">op</span> <span class="pre">B)</span> <span class="pre">?</span> <span class="pre">1</span> <span class="pre">:</span> <span class="pre">0</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.conj" title="einsums.linalg.conj"><code class="xref py py-func docutils literal notranslate"><span class="pre">conj</span></code></a> — Graph-aware in-place complex conjugate: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">:=</span> <span class="pre">conj(A)</span></code>. A no-op for real dtypes, matching <code class="docutils literal notranslate"><span class="pre">numpy.conj</span></code> on a real array. Captured as an opaque Custom node, since the einsum-rewriting passes do not reason about conjugation.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.cummax" title="einsums.linalg.cummax"><code class="xref py py-func docutils literal notranslate"><span class="pre">cummax</span></code></a> — Graph-aware running maximum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.maximum.accumulate</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.cummin" title="einsums.linalg.cummin"><code class="xref py py-func docutils literal notranslate"><span class="pre">cummin</span></code></a> — Graph-aware running minimum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.minimum.accumulate</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.cumprod" title="einsums.linalg.cumprod"><code class="xref py py-func docutils literal notranslate"><span class="pre">cumprod</span></code></a> — Graph-aware cumulative product along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.cumprod</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.cumsum" title="einsums.linalg.cumsum"><code class="xref py py-func docutils literal notranslate"><span class="pre">cumsum</span></code></a> — Graph-aware cumulative sum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.cumsum</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.det" title="einsums.linalg.det"><code class="xref py py-func docutils literal notranslate"><span class="pre">det</span></code></a> — Determinant of a square matrix (returning scalar).</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.diagonal" title="einsums.linalg.diagonal"><code class="xref py py-func docutils literal notranslate"><span class="pre">diagonal</span></code></a> — Graph-aware diagonal extraction: <code class="docutils literal notranslate"><span class="pre">out[i]</span> <span class="pre">:=</span> <span class="pre">A[i,</span> <span class="pre">i]</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.direct_division" title="einsums.linalg.direct_division"><code class="xref py py-func docutils literal notranslate"><span class="pre">direct_division</span></code></a></p></li>
@@ -2189,6 +2252,11 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <li><p><a class="reference internal" href="#einsums.linalg.imag" title="einsums.linalg.imag"><code class="xref py py-func docutils literal notranslate"><span class="pre">imag</span></code></a> — Graph-aware imaginary part: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">:=</span> <span class="pre">Im(A)</span></code>. Complex <code class="docutils literal notranslate"><span class="pre">A</span></code> produces real <code class="docutils literal notranslate"><span class="pre">out</span></code>. For real <code class="docutils literal notranslate"><span class="pre">A</span></code> it is zeros, since Im(x) == 0, matching numpy <code class="docutils literal notranslate"><span class="pre">.imag</span></code>. Dense or tiled.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.invert" title="einsums.linalg.invert"><code class="xref py py-func docutils literal notranslate"><span class="pre">invert</span></code></a> — In-place matrix inverse: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">:=</span> <span class="pre">A^-1</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.max" title="einsums.linalg.max"><code class="xref py py-func docutils literal notranslate"><span class="pre">max</span></code></a> — Graph-aware maximum element (real dtypes), written into <code class="docutils literal notranslate"><span class="pre">result-&gt;data()[0]</span></code>. Backs the numpy-style <code class="docutils literal notranslate"><span class="pre">A.max()</span></code>. Real dtypes only, since complex ordering is not meaningful; use <code class="docutils literal notranslate"><span class="pre">norm(MAXABS)</span></code> for the largest magnitude.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.max_axes" title="einsums.linalg.max_axes"><code class="xref py py-func docutils literal notranslate"><span class="pre">max_axes</span></code></a> — Graph-aware axis-wise maximum: <code class="docutils literal notranslate"><span class="pre">A</span></code> reduced by maximum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, as <code class="docutils literal notranslate"><span class="pre">A.max(axis=...)</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.maximum" title="einsums.linalg.maximum"><code class="xref py py-func docutils literal notranslate"><span class="pre">maximum</span></code></a> — Graph-aware element-wise maximum: <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">maximum(A,</span> <span class="pre">B)</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.maximum</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.min" title="einsums.linalg.min"><code class="xref py py-func docutils literal notranslate"><span class="pre">min</span></code></a> — Graph-aware scalar minimum (real dtypes), written into <code class="docutils literal notranslate"><span class="pre">result-&gt;data()[0]</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.min_axes" title="einsums.linalg.min_axes"><code class="xref py py-func docutils literal notranslate"><span class="pre">min_axes</span></code></a> — Graph-aware axis-wise minimum: <code class="docutils literal notranslate"><span class="pre">A</span></code> reduced by minimum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, as <code class="docutils literal notranslate"><span class="pre">A.min(axis=...)</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.minimum" title="einsums.linalg.minimum"><code class="xref py py-func docutils literal notranslate"><span class="pre">minimum</span></code></a> — Graph-aware element-wise minimum: <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">minimum(A,</span> <span class="pre">B)</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.minimum</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.norm" title="einsums.linalg.norm"><code class="xref py py-func docutils literal notranslate"><span class="pre">norm</span></code></a> — Python-friendly graph-aware norm: writes the result into <code class="docutils literal notranslate"><span class="pre">result-&gt;data()[0]</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.outer_sum" title="einsums.linalg.outer_sum"><code class="xref py py-func docutils literal notranslate"><span class="pre">outer_sum</span></code></a> — Outer sum of N rank-1 vectors with per-axis coefficients.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.pow" title="einsums.linalg.pow"><code class="xref py py-func docutils literal notranslate"><span class="pre">pow</span></code></a> — Matrix power: <code class="docutils literal notranslate"><span class="pre">A^alpha</span></code> via eigendecomposition.</p></li>
@@ -2196,6 +2264,7 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <li><p><a class="reference internal" href="#einsums.linalg.real" title="einsums.linalg.real"><code class="xref py py-func docutils literal notranslate"><span class="pre">real</span></code></a> — Graph-aware real part: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">:=</span> <span class="pre">Re(A)</span></code>. Complex <code class="docutils literal notranslate"><span class="pre">A</span></code> produces real <code class="docutils literal notranslate"><span class="pre">out</span></code>. For real <code class="docutils literal notranslate"><span class="pre">A</span></code> it is a copy, since Re(x) == x, matching numpy <code class="docutils literal notranslate"><span class="pre">.real</span></code>. Dense or tiled.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.reshape" title="einsums.linalg.reshape"><code class="xref py py-func docutils literal notranslate"><span class="pre">reshape</span></code></a> — Graph-aware reshape: copy <code class="docutils literal notranslate"><span class="pre">A</span></code> into <code class="docutils literal notranslate"><span class="pre">out</span></code>, which has the same number of elements in a different shape.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.scale" title="einsums.linalg.scale"><code class="xref py py-func docutils literal notranslate"><span class="pre">scale</span></code></a> — Graph-aware scale: multiplies <code class="docutils literal notranslate"><span class="pre">A</span></code> in place by the scalar <code class="docutils literal notranslate"><span class="pre">factor</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.scan" title="einsums.linalg.scan"><code class="xref py py-func docutils literal notranslate"><span class="pre">scan</span></code></a> — Graph-aware prefix scan of <code class="docutils literal notranslate"><span class="pre">A</span></code> along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, with an associative operator chosen by name.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.scatter" title="einsums.linalg.scatter"><code class="xref py py-func docutils literal notranslate"><span class="pre">scatter</span></code></a> — Write <code class="docutils literal notranslate"><span class="pre">src</span></code> into an arbitrary index selection of <code class="docutils literal notranslate"><span class="pre">dst</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.scatter_add" title="einsums.linalg.scatter_add"><code class="xref py py-func docutils literal notranslate"><span class="pre">scatter_add</span></code></a> — Graph-aware accumulating scatter: <code class="docutils literal notranslate"><span class="pre">dst[indices...]</span> <span class="pre">+=</span> <span class="pre">src[...]</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.shift" title="einsums.linalg.shift"><code class="xref py py-func docutils literal notranslate"><span class="pre">shift</span></code></a> — Graph-aware in-place scalar shift: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+=</span> <span class="pre">beta</span></code>.</p></li>
@@ -2210,6 +2279,7 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <li><p><a class="reference internal" href="#einsums.linalg.trace" title="einsums.linalg.trace"><code class="xref py py-func docutils literal notranslate"><span class="pre">trace</span></code></a> — Trace of a square matrix: <code class="docutils literal notranslate"><span class="pre">sum(A_ii)</span></code>. Returns the scalar.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.truncated_svd" title="einsums.linalg.truncated_svd"><code class="xref py py-func docutils literal notranslate"><span class="pre">truncated_svd</span></code></a> — Rank-<code class="docutils literal notranslate"><span class="pre">k</span></code> truncated SVD (returning): keeps the top <code class="docutils literal notranslate"><span class="pre">k</span></code> singular triples of <code class="docutils literal notranslate"><span class="pre">A</span></code>. Returns <code class="docutils literal notranslate"><span class="pre">(U_k,</span> <span class="pre">S_k,</span> <span class="pre">Vt_k)</span></code> with <code class="docutils literal notranslate"><span class="pre">U_k</span></code> of shape <code class="docutils literal notranslate"><span class="pre">(m,</span> <span class="pre">k)</span></code>, <code class="docutils literal notranslate"><span class="pre">S_k</span></code> of shape <code class="docutils literal notranslate"><span class="pre">(k,)</span></code>, and <code class="docutils literal notranslate"><span class="pre">Vt_k</span></code> of shape <code class="docutils literal notranslate"><span class="pre">(k,</span> <span class="pre">n)</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.truncated_syev" title="einsums.linalg.truncated_syev"><code class="xref py py-func docutils literal notranslate"><span class="pre">truncated_syev</span></code></a> — Rank-<code class="docutils literal notranslate"><span class="pre">k</span></code> truncated symmetric eigendecomposition (returning): keeps the top <code class="docutils literal notranslate"><span class="pre">k</span></code> eigenpairs of a real symmetric <code class="docutils literal notranslate"><span class="pre">A</span></code>. Returns <code class="docutils literal notranslate"><span class="pre">(eigenvectors,</span> <span class="pre">eigenvalues)</span></code> where eigenvectors has shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">k)</span></code> and eigenvalues has shape <code class="docutils literal notranslate"><span class="pre">(k,)</span></code>.</p></li>
+<li><p><a class="reference internal" href="#einsums.linalg.where" title="einsums.linalg.where"><code class="xref py py-func docutils literal notranslate"><span class="pre">where</span></code></a> — Graph-aware select: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">=</span> <span class="pre">(mask</span> <span class="pre">!=</span> <span class="pre">0)</span> <span class="pre">?</span> <span class="pre">A</span> <span class="pre">:</span> <span class="pre">B</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.where</span></code>.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.Norm" title="einsums.linalg.Norm"><code class="xref py py-class docutils literal notranslate"><span class="pre">Norm</span></code></a> — Indicates the type of norm to compute.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.Transpose" title="einsums.linalg.Transpose"><code class="xref py py-class docutils literal notranslate"><span class="pre">Transpose</span></code></a> — Transpose mode for a matrix operand, mapping 1:1 onto the BLAS op flag. Enumerators are the BLAS letters. <code class="docutils literal notranslate"><span class="pre">None</span></code> is avoided because it is a Python keyword.</p></li>
 <li><p><a class="reference internal" href="#einsums.linalg.Vectors" title="einsums.linalg.Vectors"><code class="xref py py-class docutils literal notranslate"><span class="pre">Vectors</span></code></a> — Compute modes for the singular value decomposition.</p></li>
@@ -2222,13 +2292,10 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">LuPivots</span></span><a class="headerlink" href="#einsums.linalg.LuPivots" title="Link to this definition">#</a></dt>
 <dd><p>The row interchanges <code class="docutils literal notranslate"><span class="pre">getrf</span></code> produces, as something a graph can outlive.</p>
 <p>A pivot array is a list of BLAS integers, which is not one of the dtypes a tensor operand may carry, so it cannot be a graph
-TENSOR and cannot be a slot. It is instead a handle whose buffer is shared: <code class="docutils literal notranslate"><span class="pre">getrf</span></code> and <code class="docutils literal notranslate"><span class="pre">getrs</span></code> both bake a copy of the
-<code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code> into their executors at capture time, so the buffer survives however long the graph does even if the handle the
-caller held is dropped first, and both see the same array on every replay.</p>
-<p>Because the pivots ride outside the dataflow, they carry no ordering of their own. What orders a factorization against its
-solves is the FACTORIZATION TENSOR: <code class="docutils literal notranslate"><span class="pre">getrf</span></code> writes it, <code class="docutils literal notranslate"><span class="pre">getrs</span></code> reads it, and the hazard scan serializes the pair on that
-edge. A <code class="docutils literal notranslate"><span class="pre">getrs</span></code> against a handle whose matching <code class="docutils literal notranslate"><span class="pre">getrf</span></code> writes a different tensor has nothing holding the two together
-and is a bug in the caller.</p>
+TENSOR and cannot be a slot. Capture registers it instead as an LU pivot OPERAND (TensorHandle::lu_pivots): <code class="docutils literal notranslate"><span class="pre">getrf</span></code>
+lists it as an output and <code class="docutils literal notranslate"><span class="pre">getrs</span></code> as an input, so the schedulers order a solve after its factorization through the node
+lists. The handle holds a copy of the <code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code>, so the buffer survives however long the graph does even if the
+caller drops this object first, and every replay sees the same array.</p>
 <p>The buffer is sized by <code class="docutils literal notranslate"><span class="pre">getrf</span></code> on the first execution and reused afterwards.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.linalg.LuPivots.__init__">
@@ -2291,11 +2358,127 @@ input dependency and dst as an output.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.compare">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">op</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.compare" title="Link to this definition">#</a></dt>
+<dt class="sig sig-object py">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scalar</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">op</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
+<dd><p>Graph-aware element-wise comparison into a mask: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">=</span> <span class="pre">(A</span> <span class="pre">op</span> <span class="pre">B)</span> <span class="pre">?</span> <span class="pre">1</span> <span class="pre">:</span> <span class="pre">0</span></code>.</p>
+<p>A mask is an ordinary tensor of the operands’ real type holding exactly 1 or 0; there is no
+bool dtype. That is the convention the <code class="docutils literal notranslate"><span class="pre">is_zero</span></code> element op already uses, so masks compose
+with what exists: <code class="docutils literal notranslate"><span class="pre">direct_product</span></code> is AND, <code class="docutils literal notranslate"><span class="pre">maximum</span></code> is OR, and <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">m</span></code> is NOT.</p>
+<p><code class="docutils literal notranslate"><span class="pre">op</span></code> is one of <code class="docutils literal notranslate"><span class="pre">gt</span></code>, <code class="docutils literal notranslate"><span class="pre">ge</span></code>, <code class="docutils literal notranslate"><span class="pre">lt</span></code>, <code class="docutils literal notranslate"><span class="pre">le</span></code>, <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, the spellings a loop or branch
+predicate’s <code class="docutils literal notranslate"><span class="pre">CmpOp</span></code> uses. NaN follows IEEE and NumPy: every comparison involving a NaN gives
+0 except <code class="docutils literal notranslate"><span class="pre">ne</span></code>, which gives 1. All three tensors have the same rank and extents; nothing
+broadcasts. <code class="docutils literal notranslate"><span class="pre">out</span></code> is overwritten, and may be A or B (the same tensor or view); any other
+overlap is refused. Real element types only: complex numbers have no order.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The mask.</p></li>
+<li><p><strong>A</strong> – The left operand.</p></li>
+<li><p><strong>B</strong> – The right operand.</p></li>
+<li><p><strong>op</strong> – The comparison’s name.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When <code class="docutils literal notranslate"><span class="pre">op</span></code> names no comparison (the message lists them), or <code class="docutils literal notranslate"><span class="pre">out</span></code> partly overlaps an operand.</p></li>
+<li><p><strong>Any</strong> – When the ranks differ.</p></li>
+<li><p><strong>Any</strong> – When an extent differs.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="einsums.linalg.conj">
 <span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">conj</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.conj" title="Link to this definition">#</a></dt>
 <dd><p>Graph-aware in-place complex conjugate: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">:=</span> <span class="pre">conj(A)</span></code>. A no-op for real
 dtypes, matching <code class="docutils literal notranslate"><span class="pre">numpy.conj</span></code> on a real array. Captured as an opaque Custom
 node, since the einsum-rewriting passes do not reason about conjugation.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.cummax">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">cummax</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.cummax" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware running maximum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.maximum.accumulate</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scan</span></code> with <code class="docutils literal notranslate"><span class="pre">op</span> <span class="pre">=</span> <span class="pre">&quot;max&quot;</span></code>, inclusive and forward: the same contract and the same
+refusals. Real element types only.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result, the shape of <code class="docutils literal notranslate"><span class="pre">A</span></code>; may be <code class="docutils literal notranslate"><span class="pre">A</span></code> itself.</p></li>
+<li><p><strong>A</strong> – The tensor to scan.</p></li>
+<li><p><strong>axis</strong> – The axis to scan along.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.cummin">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">cummin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.cummin" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware running minimum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.minimum.accumulate</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scan</span></code> with <code class="docutils literal notranslate"><span class="pre">op</span> <span class="pre">=</span> <span class="pre">&quot;min&quot;</span></code>, inclusive and forward: the same contract and the same
+refusals. Real element types only.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result, the shape of <code class="docutils literal notranslate"><span class="pre">A</span></code>; may be <code class="docutils literal notranslate"><span class="pre">A</span></code> itself.</p></li>
+<li><p><strong>A</strong> – The tensor to scan.</p></li>
+<li><p><strong>axis</strong> – The axis to scan along.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.cumprod">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">cumprod</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.cumprod" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware cumulative product along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.cumprod</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scan</span></code> with <code class="docutils literal notranslate"><span class="pre">op</span> <span class="pre">=</span> <span class="pre">&quot;prod&quot;</span></code>, inclusive and forward: the same contract and the same
+refusals.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result, the shape of <code class="docutils literal notranslate"><span class="pre">A</span></code>; may be <code class="docutils literal notranslate"><span class="pre">A</span></code> itself.</p></li>
+<li><p><strong>A</strong> – The tensor to scan.</p></li>
+<li><p><strong>axis</strong> – The axis to scan along.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.cumsum">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">cumsum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.cumsum" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware cumulative sum along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.cumsum</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">scan</span></code> with <code class="docutils literal notranslate"><span class="pre">op</span> <span class="pre">=</span> <span class="pre">&quot;sum&quot;</span></code>, inclusive and forward: the same contract and the same
+refusals.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result, the shape of <code class="docutils literal notranslate"><span class="pre">A</span></code>; may be <code class="docutils literal notranslate"><span class="pre">A</span></code> itself.</p></li>
+<li><p><strong>A</strong> – The tensor to scan.</p></li>
+<li><p><strong>axis</strong> – The axis to scan along.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -2358,6 +2541,11 @@ says only that something is applied to every element. A pass that has to
 recognize a reciprocal can read the first and not the second, and
 <cite>LaplaceTransform</cite> is one, so a caller who wants their denominator
 recognized needs this spelling rather than a lambda.</p>
+<p>The library registers <code class="docutils literal notranslate"><span class="pre">recip</span></code>, <code class="docutils literal notranslate"><span class="pre">square</span></code>, <code class="docutils literal notranslate"><span class="pre">negate</span></code>, <code class="docutils literal notranslate"><span class="pre">exp</span></code> and <code class="docutils literal notranslate"><span class="pre">log</span></code>
+for every dtype, and <code class="docutils literal notranslate"><span class="pre">sqrt_or_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">is_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">log1p</span></code>, <code class="docutils literal notranslate"><span class="pre">expm1</span></code> and
+<code class="docutils literal notranslate"><span class="pre">sign</span></code> for real dtypes only. <code class="docutils literal notranslate"><span class="pre">log</span></code> is unguarded (a negative real gives NaN,
+zero gives <code class="docutils literal notranslate"><span class="pre">-inf</span></code>), and <code class="docutils literal notranslate"><span class="pre">sign</span></code> follows NumPy: both zeros give +0 and NaN
+stays NaN.</p>
 <p>Parameterized ops are not reachable here yet; nothing in the Python surface
 needs one, and adding the policy number is a second overload rather than a
 default argument.</p>
@@ -2472,8 +2660,10 @@ every solve made against it, so one <code class="docutils literal notranslate"><
 <code class="docutils literal notranslate"><span class="pre">getrs</span></code> calls. Returns the LAPACK info code: 0 on success, positive
 <code class="docutils literal notranslate"><span class="pre">i</span></code> if <code class="docutils literal notranslate"><span class="pre">U(i,i)</span></code> is exactly zero - the factorization is still complete,
 but a solve against it is meaningless.</p>
-<p>The same <code class="docutils literal notranslate"><span class="pre">pivots</span></code> object must be handed to the matching <code class="docutils literal notranslate"><span class="pre">getrs</span></code>, and
-ordering rides on <code class="docutils literal notranslate"><span class="pre">A</span></code> rather than on the pivots.</p>
+<p>The same <code class="docutils literal notranslate"><span class="pre">pivots</span></code> object must be handed to the matching <code class="docutils literal notranslate"><span class="pre">getrs</span></code>. In a
+captured graph the pivots are an operand, so the solve is ordered after the
+factorization through them, and a replay that meets a singular <code class="docutils literal notranslate"><span class="pre">A</span></code>
+throws, since no caller is there to read a returned code.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -2710,6 +2900,136 @@ is not meaningful; use <code class="docutils literal notranslate"><span class="p
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.max_axes">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">max_axes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.max_axes" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware axis-wise maximum: <code class="docutils literal notranslate"><span class="pre">A</span></code> reduced by maximum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, as <code class="docutils literal notranslate"><span class="pre">A.max(axis=...)</span></code>.</p>
+<p>The same contract as <code class="docutils literal notranslate"><span class="pre">sum_axes</span></code>: the axes may come in any order but not twice, each must
+exist, and <code class="docutils literal notranslate"><span class="pre">out</span></code> has rank <code class="docutils literal notranslate"><span class="pre">rank(A)</span> <span class="pre">-</span> <span class="pre">axes.size()</span></code> with the extents of the surviving axes
+in their original order. <code class="docutils literal notranslate"><span class="pre">out</span></code> is overwritten, never accumulated into.</p>
+<p>NaN anywhere in a reduced line makes that output element NaN, as <code class="docutils literal notranslate"><span class="pre">numpy.max</span></code> does. An
+empty reduced axis is refused, since a maximum of no elements has no value; an empty KEPT
+axis is an empty result and is fine. Real element types only.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The reduction.</p></li>
+<li><p><strong>A</strong> – The tensor to reduce. Must not overlap <code class="docutils literal notranslate"><span class="pre">out</span></code>.</p></li>
+<li><p><strong>axes</strong> – The axes to fold away.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When an axis is listed twice, a reduced axis is empty, or <code class="docutils literal notranslate"><span class="pre">out</span></code> overlaps <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When an axis does not exist.</p></li>
+<li><p><strong>Any</strong> – When <code class="docutils literal notranslate"><span class="pre">out</span></code> has the wrong rank.</p></li>
+<li><p><strong>Any</strong> – When an extent of <code class="docutils literal notranslate"><span class="pre">out</span></code> is wrong.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.maximum">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">maximum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.maximum" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware element-wise maximum: <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">maximum(A,</span> <span class="pre">B)</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.maximum</span></code>.</p>
+<p>A NaN in either operand is the result, so a NaN is never silently dropped, and of the two
+signed zeros the maximum is +0 whichever operand holds it. All three tensors have the same
+rank and extents; nothing broadcasts. C is overwritten, never accumulated into, so a replay
+gives the answer the first execution gave.</p>
+<p>C may BE A or B (the same tensor or view), which is how a lower clip is written:
+<code class="docutils literal notranslate"><span class="pre">maximum(&amp;x,</span> <span class="pre">x,</span> <span class="pre">lo)</span></code>. Any other overlap between C and an operand is refused. Together with
+<code class="docutils literal notranslate"><span class="pre">minimum</span></code> it clips, and on 1/0 masks it is the logical OR.</p>
+<p>Real element types only: complex numbers have no order, and no complex overload exists.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>C</strong> – The destination.</p></li>
+<li><p><strong>A</strong> – The first operand.</p></li>
+<li><p><strong>B</strong> – The second operand.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>Any</strong> – When the ranks differ.</p></li>
+<li><p><strong>Any</strong> – When an extent differs.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When C partly overlaps A or B.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.min">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">min</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.min" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware scalar minimum (real dtypes), written into <code class="docutils literal notranslate"><span class="pre">result-&gt;data()[0]</span></code>.</p>
+<p>The partner of <code class="docutils literal notranslate"><span class="pre">max_python</span></code>, and the same contract: NaN anywhere makes the result NaN,
+as <code class="docutils literal notranslate"><span class="pre">numpy.min</span></code> does, an empty tensor is refused, and the node is recorded the way the
+scalar <code class="docutils literal notranslate"><span class="pre">max</span></code> and <code class="docutils literal notranslate"><span class="pre">sum</span></code> record theirs. Backs the numpy-style <code class="docutils literal notranslate"><span class="pre">A.min()</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.min_axes">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">min_axes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.min_axes" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware axis-wise minimum: <code class="docutils literal notranslate"><span class="pre">A</span></code> reduced by minimum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, as <code class="docutils literal notranslate"><span class="pre">A.min(axis=...)</span></code>.</p>
+<p>The mirror of <code class="docutils literal notranslate"><span class="pre">max_axes</span></code>, with the same contract and the same refusals.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The reduction.</p></li>
+<li><p><strong>A</strong> – The tensor to reduce. Must not overlap <code class="docutils literal notranslate"><span class="pre">out</span></code>.</p></li>
+<li><p><strong>axes</strong> – The axes to fold away.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When an axis is listed twice, a reduced axis is empty, or <code class="docutils literal notranslate"><span class="pre">out</span></code> overlaps <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When an axis does not exist.</p></li>
+<li><p><strong>Any</strong> – When <code class="docutils literal notranslate"><span class="pre">out</span></code> has the wrong rank.</p></li>
+<li><p><strong>Any</strong> – When an extent of <code class="docutils literal notranslate"><span class="pre">out</span></code> is wrong.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.minimum">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">minimum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.minimum" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware element-wise minimum: <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">minimum(A,</span> <span class="pre">B)</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.minimum</span></code>.</p>
+<p>The mirror of <code class="docutils literal notranslate"><span class="pre">maximum</span></code>, with the same contract: NaN in either operand is the result, the
+minimum of the two signed zeros is -0, shapes must match, and C may be A or B but may not
+otherwise overlap them. <code class="docutils literal notranslate"><span class="pre">minimum(&amp;x,</span> <span class="pre">x,</span> <span class="pre">hi)</span></code> is an upper clip; on 1/0 masks it is the
+logical AND. Real element types only.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>C</strong> – The destination.</p></li>
+<li><p><strong>A</strong> – The first operand.</p></li>
+<li><p><strong>B</strong> – The second operand.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>Any</strong> – When the ranks differ.</p></li>
+<li><p><strong>Any</strong> – When an extent differs.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When C partly overlaps A or B.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="einsums.linalg.norm">
 <span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">norm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norm_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.linalg.Norm" title="einsums.linalg.Norm"><span class="pre">Norm</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="headerlink" href="#einsums.linalg.norm" title="Link to this definition">#</a></dt>
 <dt class="sig sig-object py">
@@ -2788,6 +3108,48 @@ which wants a fresh contiguous buffer anyway.</p>
 <dt class="sig sig-object py" id="einsums.linalg.scale">
 <span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">factor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.scale" title="Link to this definition">#</a></dt>
 <dd><p>Graph-aware scale: multiplies <code class="docutils literal notranslate"><span class="pre">A</span></code> in place by the scalar <code class="docutils literal notranslate"><span class="pre">factor</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.scan">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">scan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">op</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclusive</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reverse</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.scan" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware prefix scan of <code class="docutils literal notranslate"><span class="pre">A</span></code> along <code class="docutils literal notranslate"><span class="pre">axis</span></code>, with an associative operator chosen by name.</p>
+<p><code class="docutils literal notranslate"><span class="pre">op</span></code> is <code class="docutils literal notranslate"><span class="pre">sum</span></code>, <code class="docutils literal notranslate"><span class="pre">prod</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code> or <code class="docutils literal notranslate"><span class="pre">min</span></code>. Inclusive by default: element k of each line
+is the fold of elements 0 through k, as <code class="docutils literal notranslate"><span class="pre">numpy.cumsum</span></code> computes it. With <code class="docutils literal notranslate"><span class="pre">exclusive</span></code>,
+element 0 is the operator’s identity (0, 1, -inf, +inf) and element k folds through k - 1;
+with <code class="docutils literal notranslate"><span class="pre">reverse</span></code> the fold runs from the last element toward the first.</p>
+<p>Every index tuple over the other axes is one independent line, walked by stride, so a view,
+slice or transpose scans as an owning tensor does. A line is folded sequentially, on one
+thread, and threads divide the lines among themselves, so a sum or product does not depend on
+the thread count. <code class="docutils literal notranslate"><span class="pre">max</span></code> and <code class="docutils literal notranslate"><span class="pre">min</span></code> propagate NaN as <code class="docutils literal notranslate"><span class="pre">numpy.maximum.accumulate</span></code> does:
+once a NaN is seen along a line, every later element of that line is NaN.</p>
+<p><code class="docutils literal notranslate"><span class="pre">out</span></code> has the rank and extents of <code class="docutils literal notranslate"><span class="pre">A</span></code> and is overwritten, never accumulated into, so a
+replay gives the answer the first execution gave. It may be <code class="docutils literal notranslate"><span class="pre">A</span></code> itself (the same tensor or
+view), and the scan then runs in place; any other overlap is refused. A zero extent anywhere
+makes the scan a no-op.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result.</p></li>
+<li><p><strong>A</strong> – The tensor to scan.</p></li>
+<li><p><strong>axis</strong> – The axis to scan along.</p></li>
+<li><p><strong>op</strong> – The operator’s name.</p></li>
+<li><p><strong>exclusive</strong> – Start each line at the identity, shifted by one.</p></li>
+<li><p><strong>reverse</strong> – Fold from the last element toward the first.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When <code class="docutils literal notranslate"><span class="pre">axis</span></code> is not an axis of <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When <code class="docutils literal notranslate"><span class="pre">op</span></code> names no operator (the message lists them), when <code class="docutils literal notranslate"><span class="pre">max</span></code> or <code class="docutils literal notranslate"><span class="pre">min</span></code> is asked of a complex tensor, which has no order, or when <code class="docutils literal notranslate"><span class="pre">out</span></code> partly overlaps <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><strong>Any</strong> – When the ranks differ.</p></li>
+<li><p><strong>Any</strong> – When an extent differs.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -2964,6 +3326,40 @@ eigenvalues.</p>
 unmodified.</p>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="einsums.linalg.where">
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">where</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">out</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mask</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.where" title="Link to this definition">#</a></dt>
+<dd><p>Graph-aware select: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">=</span> <span class="pre">(mask</span> <span class="pre">!=</span> <span class="pre">0)</span> <span class="pre">?</span> <span class="pre">A</span> <span class="pre">:</span> <span class="pre">B</span></code>, as <code class="docutils literal notranslate"><span class="pre">numpy.where</span></code>.</p>
+<p>A true select, never <code class="docutils literal notranslate"><span class="pre">mask*A</span> <span class="pre">+</span> <span class="pre">(1-mask)*B</span></code>: the element not chosen takes no part in the
+result, so an inf or NaN in the branch not taken (a division by zero there, say) cannot turn
+the answer into NaN the way <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">*</span> <span class="pre">inf</span></code> would.</p>
+<p>Any nonzero mask value counts as true, so a mask that came through arithmetic still selects.
+A NaN mask entry is true as well, since NaN is not equal to zero; that is NumPy’s truthiness.</p>
+<p>All four tensors have the same rank and extents; nothing broadcasts, and a constant branch is
+a filled tensor. <code class="docutils literal notranslate"><span class="pre">out</span></code> is overwritten and may be any of the three operands (the same tensor
+or view); any other overlap is refused. Real element types only.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – The result.</p></li>
+<li><p><strong>mask</strong> – The selector.</p></li>
+<li><p><strong>A</strong> – Chosen where the mask is nonzero.</p></li>
+<li><p><strong>B</strong> – Chosen where it is zero.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – When <code class="docutils literal notranslate"><span class="pre">out</span></code> partly overlaps an operand.</p></li>
+<li><p><strong>Any</strong> – When the ranks differ.</p></li>
+<li><p><strong>Any</strong> – When an extent differs.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 <section id="enumerations">
 <h2>Enumerations<a class="headerlink" href="#enumerations" title="Link to this heading">#</a></h2>
@@ -3124,7 +3520,12 @@ input should be const and should not be overwritten.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.axpby"><code class="docutils literal notranslate"><span class="pre">axpby</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.axpy"><code class="docutils literal notranslate"><span class="pre">axpy</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.block_copy"><code class="docutils literal notranslate"><span class="pre">block_copy</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.compare"><code class="docutils literal notranslate"><span class="pre">compare</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.conj"><code class="docutils literal notranslate"><span class="pre">conj</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.cummax"><code class="docutils literal notranslate"><span class="pre">cummax</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.cummin"><code class="docutils literal notranslate"><span class="pre">cummin</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.cumprod"><code class="docutils literal notranslate"><span class="pre">cumprod</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.cumsum"><code class="docutils literal notranslate"><span class="pre">cumsum</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.det"><code class="docutils literal notranslate"><span class="pre">det</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.diagonal"><code class="docutils literal notranslate"><span class="pre">diagonal</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.direct_division"><code class="docutils literal notranslate"><span class="pre">direct_division</span></code></a></li>
@@ -3151,6 +3552,11 @@ input should be const and should not be overwritten.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.imag"><code class="docutils literal notranslate"><span class="pre">imag</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.invert"><code class="docutils literal notranslate"><span class="pre">invert</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.max"><code class="docutils literal notranslate"><span class="pre">max</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.max_axes"><code class="docutils literal notranslate"><span class="pre">max_axes</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.maximum"><code class="docutils literal notranslate"><span class="pre">maximum</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.min"><code class="docutils literal notranslate"><span class="pre">min</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.min_axes"><code class="docutils literal notranslate"><span class="pre">min_axes</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.minimum"><code class="docutils literal notranslate"><span class="pre">minimum</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.norm"><code class="docutils literal notranslate"><span class="pre">norm</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.outer_sum"><code class="docutils literal notranslate"><span class="pre">outer_sum</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.pow"><code class="docutils literal notranslate"><span class="pre">pow</span></code></a></li>
@@ -3158,6 +3564,7 @@ input should be const and should not be overwritten.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.real"><code class="docutils literal notranslate"><span class="pre">real</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.reshape"><code class="docutils literal notranslate"><span class="pre">reshape</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.scale"><code class="docutils literal notranslate"><span class="pre">scale</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.scan"><code class="docutils literal notranslate"><span class="pre">scan</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.scatter"><code class="docutils literal notranslate"><span class="pre">scatter</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.scatter_add"><code class="docutils literal notranslate"><span class="pre">scatter_add</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.shift"><code class="docutils literal notranslate"><span class="pre">shift</span></code></a></li>
@@ -3172,6 +3579,7 @@ input should be const and should not be overwritten.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.trace"><code class="docutils literal notranslate"><span class="pre">trace</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.truncated_svd"><code class="docutils literal notranslate"><span class="pre">truncated_svd</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.truncated_syev"><code class="docutils literal notranslate"><span class="pre">truncated_syev</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.linalg.where"><code class="docutils literal notranslate"><span class="pre">where</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enumerations">Enumerations</a><ul class="nav section-nav flex-column">

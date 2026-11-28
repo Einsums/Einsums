@@ -108,6 +108,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Typically called internally by CaptureContext::record(), not by users directly.
       The node is taken as it is: its inputs must already follow the destination rule of
       DestinationRead.hpp, which CaptureContext::record and make_node apply and verify() checks.
+      The graph loader relies on that, since verify() is what judges the lists a file gives.
 
       :param node: The node to add (moved into the graph).
       :returns: The assigned NodeId.
@@ -202,61 +203,6 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       .. seealso::
 
          link_alias_structural
-
-
-   .. cpp:function:: void resync_slot_storage()
-
-      Re-seat the cached data pointer of every slot this graph's nodes name on its tensor's current buffer.
-
-      ``Graph::adopt_operand`` gives a graph a STAND-IN for an operand it does not own: a
-      wrapper that shares the caller's storage block so the caller's own wrapper may die
-      between capture and replay. The stand-in shares the block, not the cached address
-      inside it - ``TensorImpl`` holds its own copy of that - and a Free followed by the next
-      replay's Materialize relocates the block under it. From that replay on the stand-in
-      names memory the block has already freed, which is a read of freed storage for a
-      sub-graph body and, where the allocator has not reused the bytes, a silently correct
-      one.
-
-      This is where ``einsums::detail::StorageBase::generation`` is consumed. ``execute()``
-      runs it before the first node, and a sub-graph body runs it at its own ``execute()``,
-      which is after the parent's Materialize has placed the buffer the body is about to
-      read. A slot whose tensor has not moved costs one comparison.
-
-      A stand-in is shared by every graph that adopted the same tensor, so every re-seat in the
-      process is serialized: two graphs, or two nodes of one, may reach one stand-in at once.
-
-      A slot no node names is left alone. The node that replays a body is ordered against the
-      tensors the body's nodes touch, so a stand-in that outlived its readers (a hoisted node
-      took them) may belong to a tensor another thread is freeing.
-
-      .. seealso::
-
-         TensorSlot::resync_of
-
-
-   .. cpp:function:: void lease_scratch()
-
-      Give every intermediate this graph holds a scratch lease on its storage block.
-
-      An intermediate is the graph's to free, reuse or hold a tile at a time, so its values mean
-      something only while the graph replays; the lease is what lets a read from outside a replay
-      say so instead of returning whatever the passes left (see ``einsums::detail::ScratchLease``).
-      Run at the start of every ``execute``; each handle is leased once, and a tensor that already
-      carries a lease keeps the one it has.
-
-
-   .. cpp:function:: void resync_slot_storage(std::span<const TensorId> ids)
-
-      Re-seat the adopted stand-ins of ``ids`` only.
-
-      For a node that runs outside this graph's own ``execute()`` but reaches its operands
-      through this graph's slots, as a node LoopInvariantHoisting lifts out of a body does. Its
-      dataflow edges order it after the Materialize and Free of the tensors it touches and of
-      no others, so it may read the storage of those alone: a re-seat of the whole graph would
-      read a block another thread is relocating and rewrite a stand-in another node is reading.
-      A redirected id is re-seated through the slot it redirects to.
-
-      :param ids: Tensors of this graph, as the node names them.
 
 
    .. cpp:function:: void link_alias_structural()
@@ -381,7 +327,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       been destroyed names nothing: the handle filed under it is not returned.
 
 
-   .. cpp:function:: TensorHandle * find_tensor_by_ptr(const void *ptr) noexcept
+   .. cpp:function:: const TensorHandle * find_tensor_by_ptr(const void *ptr) const noexcept
 
       The handle of the tensor that lives at ``ptr`` NOW, or null when none is registered there.
 
@@ -397,26 +343,25 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       that lives there now.
 
 
-   .. cpp:function:: TensorHandle & tensor(TensorId id)
+   .. cpp:function:: const TensorHandle & tensor(TensorId id) const
 
       Look up a tensor handle by its TensorId.
+
+      Read-only: a pass changes a registered handle through the method for that change
+      (``infer_spaces``, ``relayout``, ``set_distribution``, ...), never by writing its fields.
 
       :param id: The tensor identifier.
       :throws std::out_of_range: If no tensor with the given ID exists.
       :returns: Reference to the TensorHandle.
 
 
-   .. cpp:function:: const TensorHandle & tensor(TensorId id) const
-
-   .. cpp:function:: TensorHandle * find_tensor(TensorId id) noexcept
+   .. cpp:function:: const TensorHandle * find_tensor(TensorId id) const noexcept
 
       Look up a tensor handle by its TensorId, without throwing.
 
       :param id: The tensor identifier.
       :returns: Pointer to the TensorHandle, or nullptr if no tensor with the given ID exists. The non-throwing counterpart of tensor() for the optimizer passes' "handle or skip" lookups.
 
-
-   .. cpp:function:: const TensorHandle * find_tensor(TensorId id) const noexcept
 
    .. cpp:function:: TensorId live_tensor_id_by_ptr(const void *ptr, const std::weak_ptr<void> &token) const noexcept
 
@@ -504,6 +449,100 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :param tensor: The tensor to annotate.
       :param spaces: One space per axis, in axis order.
       :throws std::invalid_argument: if the count differs from the tensor's rank, or if any id is invalid or does not resolve in ``space_registry``.
+
+
+   .. cpp:function:: bool infer_spaces(TensorId id, std::vector<SpaceId> spaces)
+
+      Record index spaces inferred for an intermediate's axes.
+
+      Leaves the handle alone, and returns false, when the tensor is not a graph-owned
+      intermediate (an inference never changes a tensor the caller owns), when ``spaces`` is not
+      one space per axis (an annotation is that or nothing), when the axes carry a declared
+      annotation (a declaration is authoritative and an inference never argues with it), or when
+      the handle already says ``spaces`` (so a re-run reports nothing new).
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor.
+      :param spaces: One space per axis.
+      :throws std::out_of_range: if no tensor with that id is registered.
+      :returns: Whether the handle changed.
+
+
+   .. cpp:function:: bool infer_symmetry(TensorId id, SymmetryDescriptor descriptor, SymmetryReach reach)
+
+      Record a symmetry inferred or detected for a tensor.
+
+      Replaces the handle's descriptor with ``descriptor``; a caller that means to add to what is
+      there merges first. Leaves the handle alone, and returns false, when it already holds an
+      equal descriptor, or when ``reach`` is ``SymmetryReach::Tensor`` and the tensor is not a
+      graph-owned intermediate.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor.
+      :param descriptor: The symmetry.
+      :param reach: Whether the tensor itself is given the descriptor too.
+      :throws std::out_of_range: if no tensor with that id is registered.
+      :returns: Whether the handle changed.
+
+
+   .. cpp:function:: void relayout(TensorId id, std::span<const std::size_t> order)
+
+      Store a deferred tensor with its axes permuted: axis ``k`` of the new layout is axis ``order[k]`` of the old.
+
+      The tensor object, the handle's dims, strides (column-major), spaces and dim symbols, and
+      the tensor's slot all move together.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor; must be deferred, with a resize hook.
+      :param order: A permutation of ``0 .. rank - 1``.
+      :throws std::out_of_range: if no tensor with that id is registered.
+      :throws std::logic_error: if the tensor is allocated, has no resize hook, or ``order`` is not a permutation of its axes.
+
+
+   .. cpp:function:: void set_distribution(TensorId id, std::optional<comm::DistributionDescriptor> distributed)
+
+      Decide how a tensor is laid out across ranks.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor.
+      :param distributed: Its distribution, or empty to replicate it on every rank.
+      :throws std::out_of_range: if no tensor with that id is registered.
+
+
+   .. cpp:function:: void adopt_lifecycle(TensorId id, const TensorHandle &from)
+
+      Take a tensor's lifecycle from the handle a declaring scope (a Pipeline or a Workspace) holds for it: its allocation state and how it is initialized. How it is allocated and filled is its type's ``TensorOps`` table, which both handles share.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor in this graph.
+      :param from: The declaring scope's handle.
+      :throws std::out_of_range: if no tensor with that id is registered.
+
+
+   .. cpp:function:: void mark_materialized(TensorId id)
+
+      Mark a tensor already allocated and initialized, so no stage allocates or fills it again.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor.
+      :throws std::out_of_range: if no tensor with that id is registered.
+
+
+   .. cpp:function:: void set_residency(TensorId id, Residency residency)
+
+      Record where a tensor's data lives once the planned transfers have run, for the next transfer pass over this graph to start from.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The tensor.
+      :param residency: Where it lives.
+      :throws std::out_of_range: if no tensor with that id is registered.
 
 
    .. cpp:function:: const std::vector<SpaceId> & tensor_spaces(TensorId id) const
@@ -891,7 +930,8 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Execute using a custom executor.
 
       Performs topological sorting and validation, then delegates
-      node execution to the provided executor.
+      node execution to the provided executor. A loop body, branch or setup
+      body with no executor of its own runs under ``executor`` too.
 
       .. note::
 
@@ -909,19 +949,19 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Choose the executor plain execute() uses for THIS graph.
 
       The stored executor applies wherever this graph is executed without an
-      explicit executor argument - most importantly loop bodies, which are
-      replayed by the loop node via the argument-less execute() and had no
-      other way to run on a parallel backend:
+      explicit executor argument. A loop body, branch or setup body with no
+      executor of its own runs under whichever executor runs the graph holding
+      it; one with its own keeps it, whatever runs its parent:
 
       .. code-block:: py
 
          body = g.add_loop("iter", 100, cont)
-         body.set_executor(cg.DataflowExecutor())   # replays overlap independent nodes
+         body.set_executor(cg.DataflowExecutor())   # this body overlaps independent nodes
+         g.execute(cg.OpenMPExecutor())             # the rest of g runs under OpenMP
 
-      Pass nullptr/None to restore the built-in sequential path. The custom
-      executors dispatch every node's CPU lambda directly, so graphs with
-      GPU-placed nodes should keep the default (it performs the device
-      shadow bookkeeping; the executors do not).
+      Pass nullptr/None to restore the built-in sequential path. Every
+      executor runs a node through the same node runner, so GPU-placed nodes
+      and transfers run the same under each.
 
       :param executor: Shared ownership of the executor, or nullptr to reset.
 
@@ -929,6 +969,58 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
    .. cpp:function:: const std::shared_ptr<Executor> & executor() const
 
       The executor plain execute() will use, or nullptr for the built-in sequential path.
+
+
+   .. cpp:function:: void set_placement_policy(std::shared_ptr<const PlacementPolicy> policy)
+
+      Install the policy that chooses where each node of this graph runs as it is dispatched.
+
+      Takes precedence over the ``einsums:graph:placement`` option. A loop body, branch or setup
+      body with no policy of its own is replayed under the policy of the graph that holds it, as
+      it is under that graph's executor; one with its own keeps it. Nothing about the policy is
+      saved with the graph or makes it machine dependent.
+
+      .. seealso::
+
+         PlacementPolicy
+
+      .. versionadded:: 2.0.0
+
+      :param policy: The policy, or nullptr to defer to the option.
+
+
+   .. cpp:function:: bool ran_on_device(std::size_t index) const noexcept
+
+      Whether a device kernel ran the node at ``index`` in the last replay.
+
+      False for a node that ran on the host, which includes a node that was sent to the device
+      and whose dispatch was declined. Read after the replay returns. It says where the node ran,
+      where ``Node::target`` says where it was planned and a ``PlacementPolicy`` says where it
+      was sent.
+
+      .. versionadded:: 2.0.0
+
+      :param index: The node's position in this graph.
+      :returns: True when a device kernel ran it.
+
+
+   .. cpp:function:: DeviceTransferCounts device_transfers() const noexcept
+
+      The copies between host and device memory the last replay of this graph made.
+
+      Counts the copies that happened, not the ones requested: a tensor already current on the
+      side that needed it costs none, and a build whose device shares the host's memory makes
+      none. Reset as each replay starts and read after it returns, or by an observer between nodes
+      of a replay that runs them one at a time. A body a node replays keeps its own counts.
+
+      .. versionadded:: 2.0.0
+
+      :returns: The number of uploads and downloads, and the bytes each direction moved.
+
+
+   .. cpp:function:: const std::shared_ptr<const PlacementPolicy> & placement_policy() const
+
+      The policy installed with ``set_placement_policy``, or nullptr when there is none.
 
 
    .. cpp:function:: bool apply(PassManager &pm)
@@ -1067,18 +1159,6 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :returns: The bytes of every tensor this graph and its bodies read or write that is in memory for the whole replay: the caller's tensors, and any intermediate given storage outside a Materialize node. Each tensor once; views and tensors a Materialize or Free node manages are left out. A backed tensor is read and written through buffers those nodes manage, so its stored bytes are not counted.
 
 
-   .. cpp:function:: void share_run_context(Graph &child)
-
-      Make ``child``, and every graph under it, share this graph's run context.
-
-      Called where a body is attached, so its lifecycle nodes and its replays count into the
-      replay of the graph that holds it.
-
-      .. versionadded:: 2.0.0
-
-      :param child: A body this graph holds.
-
-
    .. cpp:function:: void set_observer(std::shared_ptr<ExecutionObserver> observer)
 
       Attach ``observer`` to every replay of this graph and of every body under it.
@@ -1099,13 +1179,6 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :param observer: What hears the replays; null detaches the one attached.
 
 
-   .. cpp:function:: std::vector<std::uint32_t> node_zone_ids()
-
-      The interned profiler zone name of every node, in node order, for an executor that opens a zone per node while the profiler records.
-
-      :returns: One id per node: what the built-in loop names its node zones with, built once per change of the node list rather than interned per node per replay.
-
-
    .. cpp:function:: const std::shared_ptr<detail::RunContext> & run_context() const noexcept
 
       The run context this graph and its bodies share.
@@ -1113,15 +1186,27 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :returns: The context, never null.
 
 
-   .. cpp:function:: void record_node_timings(std::vector<NodeTimingSample> &&samples)
+   .. cpp:function:: const std::shared_ptr<detail::ArenaBlock> & arena() const noexcept
 
-      Record a run's per-node timings, under a single lock acquisition. A custom Executor calls
-      this after running the graph so that print_timing_report() reports its run.
+      The block this graph's planned intermediates are placed in.
+
+      A Materialize whose ``AllocDescriptor`` carries an arena offset attaches its tensor here
+      rather than allocating it, which is what lets its executor be built again from the node.
+
+      .. versionadded:: 2.0.0
+
+      :returns: The arena, or null when no memory plan was applied to this graph.
 
 
-   .. cpp:function:: void clear_timing_report()
+   .. cpp:function:: void set_arena(std::shared_ptr<detail::ArenaBlock> arena) noexcept
 
-      Clear timing data (called at the start of execute()).
+      Hold ``arena`` as the block this graph's planned intermediates are placed in.
+
+      Executors built against an earlier arena keep that one alive until they are rebuilt.
+
+      .. versionadded:: 2.0.0
+
+      :param arena: The block, or null to drop the plan's.
 
 
    .. cpp:function:: void topological_sort()
@@ -1359,16 +1444,6 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
    .. cpp:function:: const std::string & name() const
 
-   .. cpp:function:: void set_pipeline_name(const std::string &n)
-
-   .. cpp:function:: void set_workspace_name(const std::string &n)
-
-   .. cpp:function:: void set_stage_name(const std::string &n)
-
-   .. cpp:function:: void set_stage_type(const std::string &t)
-
-   .. cpp:function:: void set_stage_index(int idx)
-
    .. cpp:function:: void adopt(std::function<void ()> deleter)
 
       Hand a custom cleanup function to the graph. Used by capture-time
@@ -1383,22 +1458,17 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       followed by ``adopt``, nothing can leak between the allocation and the hand-over.
 
 
-   .. cpp:function:: void set_params_ptr(std::shared_ptr<ParamTable> params)
+   .. cpp:function:: const std::shared_ptr<ParamTable> & params_ptr() const
 
-      Set/read the ``ParamTable`` used by the View executor and
-      ``BoundExpr::Param`` resolution. Pipeline plumbs its own table
-      down to each stage Graph at construction. Standalone graphs get
-      a default empty table; callers can replace it via
-      ``set_params_ptr`` if they want to share with another scope.
+      The ``ParamTable`` used by the View executor and ``BoundExpr::Param``
+      resolution. A pipeline hands its own table to each stage graph at
+      construction; a standalone graph starts with an empty table of its own.
+      Write a parameter through the table this returns.
 
       A loop body, a conditional branch and a setup body are scopes of the
       graph that holds them, not separate ones: each is created holding this
-      graph's table, and ``set_params_ptr`` hands the new table to every graph
-      this one contains. A node already captured keeps the table it captured,
-      so set the table before capturing into the graph.
+      graph's table.
 
-
-   .. cpp:function:: const std::shared_ptr<ParamTable> & params_ptr() const
 
    .. cpp:function:: int stage_index() const
 
@@ -1412,14 +1482,16 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
    .. cpp:function:: const std::vector<Node> & nodes() const
 
-   .. cpp:function:: std::vector<Node> & nodes()
+      The nodes, in schedule order. A pass changes them through ``edit``, ``set_schedule`` and the node-set functions, which keep what follows from a change in step.
+
 
    .. cpp:function:: bool sync_destination_inputs()
 
       Make every node's input list follow the destination rule (see DestinationRead.hpp), in this graph and every descendant.
 
-      The PassManager calls it after each pass, because a pass may rewrite a node's destination
-      prefactor in place and leave the input list describing the old one.
+      The graph loader calls it on the lists a file gives. A pass needs no such repair: a
+      ``edit`` lists the destination again as it commits, and ``insert_node_groups`` lists
+      it for each node it splices in.
 
       :returns: True when any node's inputs changed.
 
@@ -1446,6 +1518,115 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :returns: The number of nodes removed.
 
 
+   .. cpp:function:: void edit(std::size_t index, const std::function<void (NodeEdit &)> &change)
+
+      Change the fields of the node at ``index``, and everything that has to follow.
+
+      ``change`` gets the node's fields through a ``NodeEdit``. When it returns, the edit
+      commits. First the destination is listed as the node's trailing input exactly when the
+      node reads it, as ``sync_destination_input`` keeps it. Then the node gets its executor:
+      a no-op once folded; else the one its pass wrote, which an edit that changed what the node
+      reads or writes, or its descriptor, must have given anew; else the one ``build_executor`` derives from the
+      node's fields, so a repointed operand is the one the replay reads. Its pre-run hooks go
+      ahead of that executor, and ahead of its asynchronous start phase when it has one, and its
+      CPU fallback, when placement gave it one, becomes the new executor. Last, the graph's
+      analysis version moves, so ``usage`` and the schedule are rebuilt.
+
+      If ``change`` throws, or the commit refuses the edit, the node is left as it was.
+
+      .. versionadded:: 2.0.0
+
+      :param index: The node's position in this graph.
+      :param change: What to change.
+      :throws std::out_of_range: If there is no node at ``index``.
+      :throws std::logic_error: If ``change`` assigned the executor directly, or changed the target other than through ``NodeEdit::place_on``, or changed the operands or the descriptor of a node whose pass wrote its executor without giving a new one (a descriptor type without ``operator==`` cannot tell, and is let through), or the node has no executor the builder can make and none was given.
+
+
+   .. cpp:function:: void set_schedule(std::size_t index, const NodeSchedule &schedule)
+
+      Set how a replay runs the node at ``index``: its width, admission priority and stream.
+
+      Unlike ``edit``, this rebuilds nothing and leaves the analysis version alone: no executor
+      is built from these fields and no analysis reads them, and a planner that tries a plan per
+      replay sets them on every node each time.
+
+      .. versionadded:: 2.0.0
+
+      :param index: The node's position in this graph.
+      :param schedule: The fields to give it; ``schedule_of`` reads the ones it has.
+      :throws std::out_of_range: If there is no node at ``index``.
+
+
+   .. cpp:function:: void set_eligible(std::size_t index, const EligiblePlaces &eligible)
+
+      Record which places the node at ``index`` can run on.
+
+      Like ``set_schedule`` this rebuilds nothing: the set is a fact about this machine that no
+      executor is built from and no analysis reads.
+
+      .. versionadded:: 2.0.0
+
+      :param index: The node's position in this graph.
+      :param eligible: The places to record; see ``Node::eligible``.
+      :throws std::out_of_range: If there is no node at ``index``.
+
+
+   .. cpp:function:: void reorder(std::span<const std::size_t> order)
+
+      Put the nodes in a new order: position ``k`` takes the node that was at ``order[k]``.
+
+      The caller vouches that the order respects every dependency, as ``mark_sorted`` has it
+      do; the node set is unchanged, so ``structure_version`` does not move, and the analysis
+      version does, since every position-keyed answer may have changed.
+
+      .. versionadded:: 2.0.0
+
+      :param order: A permutation of the node positions.
+      :throws std::invalid_argument: If ``order`` is not a permutation of ``0 .. num_nodes() - 1``.
+
+
+   .. cpp:function:: void move_node(std::size_t from, std::size_t to)
+
+      Move the node at ``from`` to position ``to``, keeping every other node's order.
+
+      The caller vouches for the new order as for ``reorder``.
+
+      .. versionadded:: 2.0.0
+
+      :param from: The node's position now.
+      :param to: Its position after the move.
+      :throws std::out_of_range: If either position is past the last node.
+
+
+   .. cpp:function:: std::vector<std::size_t> hoist(Graph &child, std::span<const std::size_t> picks, std::size_t position)
+
+      Move nodes out of a body of one of this graph's nodes, to ``position`` in this graph.
+
+      The nodes keep their order. Each tensor a moved node names is given this graph's id for it,
+      found or registered by the tensor's storage as ``find_or_register_tensor_ptr`` does, so a
+      moved node is ordered against every node here that touches the same buffer. A node the
+      builder can make gets its executor rebuilt against those ids, so it reaches its operands
+      through this graph's slots; one whose pass wrote its executor keeps it, with a pre-run hook
+      that re-seats the body's slots for the tensors it names, which is where its executor reaches
+      them. A deferred intermediate the body declared moves out with the nodes: this graph's
+      handle becomes its declaration and the body's a stand-in for it, as for any tensor a body
+      borrows from its parent.
+
+      The caller vouches that ``position`` comes after everything the moved nodes read and before
+      everything that reads what they write, as ``reorder`` has it vouch for an order; anything
+      a pass adds to state that, such as the body's node now reading a moved output, is an
+      ordinary ``edit``.
+
+      .. versionadded:: 2.0.0
+
+      :param child: The body, held by one of this graph's nodes.
+      :param picks: The positions in ``child`` to move, ascending.
+      :param position: Where the first of them goes in this graph.
+      :throws std::invalid_argument: If ``child`` is not a body of this graph's nodes, ``picks`` is not ascending within ``child``, or ``position`` is past the end of this graph.
+      :throws std::logic_error: If a moved node has no executor the builder can make and none its pass gave; neither graph is changed.
+      :returns: The moved nodes' positions in this graph, in order.
+
+
    .. cpp:function:: void insert_node_groups(std::vector<std::pair<std::size_t, std::vector<Node>>> groups)
 
       Splice groups of nodes into the list. Each entry inserts its nodes immediately BEFORE index ``first`` in the current numbering.
@@ -1456,6 +1637,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       callers pass positions in the ORIGINAL numbering and need not track shifts.
       An "insert after node k" is expressed as position ``k+1``. Empty groups are
       skipped. Marks the graph sorted (the caller vouches for the chosen order).
+      Each inserted node's inputs are brought to the destination rule of
+      DestinationRead.hpp: the destination is listed as the trailing input
+      exactly when the node reads it.
 
 
    .. cpp:function:: size_t replace_nodes(const std::vector<bool> &remove, std::vector<std::pair<std::size_t, std::vector<Node>>> inserts)
@@ -1511,12 +1695,10 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
    .. cpp:function:: const std::unordered_map<TensorId, TensorHandle> & tensors_map() const
 
-   .. cpp:function:: std::unordered_map<TensorId, TensorHandle> & tensors_map()
-
-      Mutable access to the tensor registry (for testing / optimization passes).
+      The tensor registry, read-only; see ``tensor``.
 
 
-   .. cpp:function:: void for_each_subgraph(const std::function<void (Graph &)> &visitor)
+   .. cpp:function:: void for_each_subgraph(const std::function<void (Graph &)> &visitor, bool include_setup)
 
       Invoke ``visitor`` on each immediate child sub-graph.
 
@@ -1535,6 +1717,24 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Used by optimization passes that need to look inside or run on
       sub-graphs. PassManager::run() calls this when a pass overrides
       ``OptimizerPass::recurse_into_subgraphs()`` to true.
+
+      :param visitor: Called once per sub-graph.
+      :param include_setup: False to leave Setup bodies out.
+
+
+   .. cpp:function:: void for_each_child(std::size_t index, const std::function<void (Graph &)> &visitor, bool include_setup)
+
+      Call ``visitor`` on each body of the node at ``index``, as ``for_each_subgraph`` does for every node.
+
+      The bodies are found before the first visit, so a visitor that adds or moves nodes of this
+      graph cannot leave the walk reading a moved descriptor.
+
+      .. versionadded:: 2.0.0
+
+      :param index: The node's position in this graph.
+      :param visitor: Called once per body.
+      :param include_setup: False to leave a Setup body out.
+      :throws std::out_of_range: If there is no node at ``index``.
 
 
    .. cpp:function:: void for_each_subgraph(const std::function<void (const Graph &)> &visitor) const
@@ -1629,6 +1829,16 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       inside a body gets a parent handle minted for it on first sight.
 
 
+   .. cpp:function:: SubtreeBuffers subtree_buffers(const Node &node) const
+
+      The read-only half of ``subtree_io``: the buffer pointers the subtree touches.
+
+      ``subtree_io`` maps these to ids of this graph and mints an id for a buffer only the
+      subtree names. A reader that may not change the graph (the JSON snapshot, which the
+      profiler's server thread takes) looks them up with ``find_tensor_id_by_ptr`` instead,
+      which finds every buffer once the graph has been sorted, since the sort mints them.
+
+
    .. cpp:function:: void refresh_setup_io()
 
       Write each Setup node's own input/output lists from what its body touches.
@@ -1646,7 +1856,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       is no moment at which they could be final. This is called at the declaration points that
       already say the node list may have moved (``topological_sort``, each pass in
       ``PassManager::run``) and after the capturing ``add_setup`` overload closes its guard.
-      It is idempotent and costs a walk of the setup bodies.
+      Rewriting a list is itself a node edit, so a call that changes one declares it
+      (``analysis_version`` moves and cached analyses rebuild); a call that changes nothing
+      declares nothing. It is idempotent and costs a walk of the setup bodies.
 
       A Loop or Conditional node is deliberately left alone. Its body runs a variable number
       of times against its neighbours, so a pass reading its outputs as "produced once, here"
@@ -1661,52 +1873,16 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       copies), control-flow nodes memoize the subtree walk in ``cache``.
 
 
-   .. cpp:function:: TensorId resolve_alias(TensorId id) const
-
-      Resolve a TensorId through its alias chain to the owning buffer.
-
-      A view's ``TensorHandle::aliases`` points at its parent; this follows that
-      chain (bounded) and returns the underlying owner's id (or ``id`` unchanged
-      if it isn't a view). Any analysis that reasons about *which buffer* a node
-      reads/writes, scheduling (topological_sort, Reorder), liveness
-      (DeadNodeElimination), must resolve through this, or a write through a
-      view looks unrelated to a read of its parent.
-
-      The owning tensor of ``id``, following alias links to their root.
-
-      **The bound is a cycle detector, not a depth budget, and overrunning it
-      throws rather than returning.** That distinction is the whole of a bug
-      this cost a day of: the previous version gave up after a fixed 32 hops
-      and returned whatever mid-chain id it had reached, which is not a
-      conservative failure but a silent wrong answer. Two accesses to one
-      buffer resolve to different owners, the hazard scan finds no conflict
-      between them, and a threading executor runs them concurrently.
-      DLPNO-(T0) hit it with one scratch buffer shared by 40 triplets: the
-      schedule's widest level came out at exactly (triplets - 32), and the
-      energy came out somewhere different every run.
-
-      Every writer of ``aliases`` imposes a strict order - a view names its
-      parent, and ``link_alias_storage`` links only to a strictly larger (or
-      equal-size, lower-id) container - so a cycle is not constructible today
-      and this throw is unreachable. It is here because the failure it
-      replaces was invisible, and a chain longer than the tensor count means
-      one of those writers has stopped being ordered.
-
-      Chains stay short in practice: ``link_alias_storage`` path-compresses
-      to the root, so only genuinely nested views (a view of a view of a
-      view) walk more than one hop.
-
-
    .. cpp:function:: TensorId buffer_of(TensorId id) const
 
       The tensor whose storage ``id`` actually reads and writes.
 
       Two relations make one buffer answer to several ids: a view names its parent
-      (``resolve_alias``), and a slot redirect sends a merged-away tensor to the survivor's
+      (``resolve_alias``, private), and a slot redirect sends a merged-away tensor to the survivor's
       storage (``redirect_slot``). This follows both, alternately, until neither moves, so every
       id over one buffer answers the same. Any question of the form "is this the same data",
       "who else writes this" or "who reads this before I change it" is a question about buffers
-      and asks this; ``resolve_alias`` alone misses a redirect, which is how a pass counted one
+      and asks this; following views alone misses a redirect, which is how a pass counted one
       reader of a tensor two nodes read and fused a transpose into a caller's input.
 
       :param id: A tensor id of this graph.
@@ -1785,7 +1961,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Rebuilt lazily when a mutation-declaration point (add_node,
       mark_sorted, topological_sort, rebind) has been hit since the last
       build, with a node-count defense for undeclared mutations (same
-      contract as DependencyInfo). Do NOT hold the reference across graph
+      contract as DependencyInfo). A control-flow node's entries come from
+      its bodies, so a declared edit in any graph below this one rebuilds it
+      too (``subtree_stamp``). Do NOT hold the reference across graph
       mutations.
 
 
@@ -2093,7 +2271,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       measured trial rather than a decree:
 
       - A graph that has already replayed is planned from its recorded timings, and that plan is final.
-      - A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them; if it chooses the same widths the trial ends there (keeping the re-plan's measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.
+      - A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them when replay 2 starts, so a graph that is executed once never pays for one; if it chooses the same widths the trial ends there (keeping the re-plan's measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.
 
       The consequence is deliberate and is the determinism contract: widths
       move only inside the trial window, so from the fourth replay onward -
@@ -2109,8 +2287,29 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
    .. cpp:function:: bool thread_replan_armed() const
 
       Whether the thread plan is still inside its measured trial window: a
-      re-plan is waiting for the next completed replay, or the trial replays
+      re-plan is waiting for the next replay, or the trial replays
       are still being timed. False once the widths are final. @see plan_threads
+
+
+   .. cpp:function:: void set_thread_width(NodeId id, unsigned int width)
+
+      Give one node a thread width by hand.
+
+      For measuring a plan rather than making one: replay a graph with a node at each width in
+      turn and read what it cost from ``last_run``, which is how a planner's choice is checked
+      against the machine. The width is taken as given. None of the planner's vetoes apply (a
+      kernel that cannot be told a width, a node that is sequential by contract), and no kernel
+      route is pinned, so call ``plan_threads`` first and change the widths it chose.
+
+      Setting a width ends any plan trial in progress, so a later replay does not re-plan over
+      it. Only ``DataflowExecutor`` acts on a width.
+
+      .. versionadded:: 2.0.0
+
+      :param id: The node, by the id ``last_run`` and ``timing_report`` give it. Only this graph's own nodes are searched, not those of a loop body or a branch.
+      :param width: Threads the node may use; 0 clears the width, which runs as 1.
+      :throws std::out_of_range: If this graph has no node with that id.
+      :throws std::invalid_argument: If ``width`` does not fit a node's width field.
 
 
    .. cpp:function:: std::tuple<Graph &, Graph &> add_conditional(std::string label, std::function<bool ()> predicate)
@@ -2592,20 +2791,8 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       **Why this exists, since it looks redundant**
 
-      It is what makes the promise on ``SpaceDim``, that a braced list of plain numbers keeps
-      selecting the dims overload, true rather than merely intended. Without it, ``{n}`` --
-      one integer -- is AMBIGUOUS under libstdc++: ``std::vector<SpaceDim>`` has an explicit
-      ``vector(size_type)`` constructor, that constructor is a candidate when the compiler
-      forms the conversion sequence for a braced list, and the two overloads then tie on
-      user-defined conversions. libc++ does not consider it, so the call compiles on macOS and
-      fails on GCC, which is the worst shape a portability trap can have.
-
-      A parameter of type ``std::initializer_list<size_t>`` settles it by the standard's own
-      rule rather than by luck: the conversion sequence for a braced list matching it is the
-      WORST ELEMENT conversion, an identity here, and an identity beats the user-defined
-      sequence either vector needs. So a braced list of numbers lands here on every compiler,
-      a braced list of spaces cannot (no space converts to an integer) and still lands on the
-      ``SpaceDim`` overload, and a mixed list is a compile error as it always was.
+      For the reason the braced-list overload of ``create_zero_runtime_tensor`` gives: without it,
+      a braced list of one number is ambiguous under libstdc++.
 
       .. versionadded:: 2.0.0
 
@@ -2721,20 +2908,8 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       **Why this exists, since it looks redundant**
 
-      It is what makes the promise on ``SpaceDim``, that a braced list of plain numbers keeps
-      selecting the dims overload, true rather than merely intended. Without it, ``{n}`` --
-      one integer -- is AMBIGUOUS under libstdc++: ``std::vector<SpaceDim>`` has an explicit
-      ``vector(size_type)`` constructor, that constructor is a candidate when the compiler
-      forms the conversion sequence for a braced list, and the two overloads then tie on
-      user-defined conversions. libc++ does not consider it, so the call compiles on macOS and
-      fails on GCC, which is the worst shape a portability trap can have.
-
-      A parameter of type ``std::initializer_list<size_t>`` settles it by the standard's own
-      rule rather than by luck: the conversion sequence for a braced list matching it is the
-      WORST ELEMENT conversion, an identity here, and an identity beats the user-defined
-      sequence either vector needs. So a braced list of numbers lands here on every compiler,
-      a braced list of spaces cannot (no space converts to an integer) and still lands on the
-      ``SpaceDim`` overload, and a mixed list is a compile error as it always was.
+      For the reason the braced-list overload of ``create_zero_runtime_tensor`` gives: without it,
+      a braced list of one number is ambiguous under libstdc++.
 
       .. versionadded:: 2.0.0
 
@@ -2843,6 +3018,10 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Declare a graph-scoped tensor initialized to zero after materialization.
 
+      The zeroing belongs to the storage the graph gives it: once a ``rebind`` or ``bind``
+      hands the slot to caller storage, the caller's contents are the tensor's value and are
+      not zeroed.
+
 
    .. cpp:function:: template <typename T, size_t Rank, std::integral... Dims> requires (sizeof...(Dims) == Rank) Tensor<T, Rank> & scratch(std::string name, Dims... dims)
 
@@ -2919,6 +3098,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
                          // ... compute and fill using T.global(p, q, r, s)
              });
 
+      The fill is code, which a saved graph cannot carry: a graph holding such a tensor is named in
+      ``serializability_report`` and refused by ``save_graph``.
+
       :param name: Tensor name.
       :param dims: Global dimensions.
       :param fill: Lambda called with a reference to the materialized tensor.
@@ -2952,28 +3134,6 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :param dtype: Element type (Float32, Float64, Complex64, Complex128).
       :param dims: Size of each dimension.
       :returns: TensorId and void* of the new runtime tensor; error if dtype is Unknown.
-
-
-   .. cpp:function:: std::function<void ()> make_gemm_executor(TensorId a_id, TensorId b_id, TensorId c_id, double alpha, double beta)
-
-      Create an executor lambda that performs C = alpha * A * B + beta * C.
-
-      Uses runtime type dispatch. Only supports rank-2 tensors (matrices).
-
-      A thin forwarder onto ``build_executor`` with a ``GemmDescriptor``, so
-      there is one place that decides what a Gemm node computes.
-
-      A caller that wants the node as well as the callable should build the
-      descriptor itself and record both, so the node it produces is
-      reconstructible; this entry exists for the callable alone.
-
-      :param a_id: TensorId of left operand (M x K).
-      :param b_id: TensorId of right operand (K x N).
-      :param c_id: TensorId of output tensor (M x N).
-      :param alpha: Scalar prefactor for the product.
-      :param beta: Scalar prefactor for the accumulator (0 = overwrite).
-      :throws std::invalid_argument: When an operand exposes no rank-erased geometry.
-      :returns: A callable that performs the GEMM.
 
 
    .. cpp:function:: Node make_einsum_node(TensorId a_id, TensorId b_id, TensorId c_id, const ParsedEinsumSpec &spec, PrefactorScalar c_pf, PrefactorScalar ab_pf, bool conj_a, bool conj_b, std::string label)
@@ -3111,9 +3271,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Validate that all registered tensors are still alive.
 
-      Calls each tensor's validator function (set by make_handle() at registration time).
-      If any validator returns false, throws a descriptive error message suggesting
-      to use create_tensor() for intermediates.
+      Asks each referenced tensor's handle whether its tensor still exists
+      (``TensorHandle::alive``). If one does not, returns a descriptive error
+      suggesting create_tensor() for intermediates.
 
       Called automatically at the start of execute().
 
@@ -3261,6 +3421,20 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       The new tensor must have the same rank, element type, and dimensions.
       After rebinding, subsequent execute() calls will use the new tensor.
 
+      **A rebind redefines the tensor**
+
+      The slot now holds ``new_tensor`` as it is, and its contents are the slot's value. The
+      graph's lifecycle for the slot lapses: a tensor declared with ``declare_zero_tensor``,
+      a fill function or a backing is no longer allocated, initialized or freed by the graph,
+      whether its Materialize, Initialize and Free nodes were built before the rebind or the
+      passes run after it. Initialization belongs to storage the graph owns, so an
+      accumulating write into a rebound accumulator adds to whatever the bound tensor holds.
+      The symmetry the graph knew from the previous tensor is replaced by what ``new_tensor``
+      declares. What the graph's author said about the slot (its spaces, dim symbols and
+      provenance tag) stays. Rebinding a slot to the tensor it already holds changes nothing.
+      A binding belongs to this process, not to the graph: a graph saved after a rebind writes
+      the slot as it was declared, so the loaded graph allocates and initializes it again.
+
       .. note::
 
          Refreshes the handle's ``TensorHandle::dims``, ``TensorHandle::strides`` and
@@ -3292,6 +3466,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Finds the slot currently pointing to ``old_tensor`` and redirects it
       to ``new_tensor``. The new tensor must have the same rank and dimensions.
+      The rebind redefines the tensor, as the ``rebind`` overload taking a TensorId describes.
 
       .. code-block:: text
 
@@ -3360,6 +3535,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       Manifest-driven ``rebind``: takes ``(name, tensor)`` pairs, validates each against
       the named ``ManifestEntry``, and delegates the actual repointing to ``rebind`` so
       slot pointers, impl accessors, and redirect chains are updated in exactly one place.
+      Each slot bound is redefined as the ``rebind`` overload taking a TensorId describes: the
+      caller's tensor, contents included, is the slot's value, and a declared tensor's
+      initialization does not apply to it.
 
       **Extents**
 
@@ -3594,7 +3772,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       .. versionadded:: 2.0.0
 
-      :throws std::invalid_argument: When a derived shape cannot be applied (an intermediate that is already materialized, or one whose handle carries no resize hook), or when a node's operands no longer agree on an extent.
+      :throws std::invalid_argument: When a derived shape cannot be applied (an intermediate that is already materialized, or one this graph may not resize), or when a node's operands no longer agree on an extent.
 
 
    .. cpp:function:: void resize_intermediate(TensorId id, const std::vector<std::size_t> &dims, std::string_view producer)
@@ -3718,17 +3896,35 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Update scalar prefactors for an einsum node.
 
-      Finds the node by NodeId and updates its EinsumParams if it was
-      captured with mutable parameters. Also updates the EinsumDescriptor.
+      Finds the node by NodeId and changes its prefactors through ``edit``, so the node gets an
+      executor built from them and lists C as an input exactly when the new C prefactor reads it.
+      A node whose executor its pass wrote keeps that executor, which does not see the change.
 
       :param node_id: The NodeId of the einsum node.
       :param c_pf: New C prefactor.
       :param ab_pf: New AB prefactor.
 
 
+   .. cpp:class:: SubtreeBuffers
+
+      The storage a control-flow node's subtree reads and writes, before any of it is given an
+      id in this graph: one representative handle per buffer pointer, view aliases resolved,
+      lifecycle nodes left out, and a View's output not counted as a write.
+
+
+      .. cpp:member:: std::set<const void *> reads
+
+      .. cpp:member:: std::set<const void *> writes
+
+      .. cpp:member:: std::unordered_map<const void *, TensorHandle> handles
+
+         A representative handle per pointer.
+
+
+
    .. cpp:class:: ResolvedTiledShape
 
-      One space-typed TILED shape, resolved against ``_space_tiles``.
+      One space-typed TILED shape, resolved against the space table's tilings.
 
 
       .. cpp:member:: std::vector<std::vector<int>> tile_sizes
@@ -3742,7 +3938,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
    .. cpp:class:: ResolvedSpaceShape
 
-      One space-typed shape, resolved against ``_space_extents``.
+      One space-typed shape, resolved against the space table's extents.
 
 
       .. cpp:member:: std::vector<std::size_t> dims

@@ -141,3 +141,15 @@ Defined in header ``Einsums/ComputeGraph/Passes/AntisymmetrizerExpansion.hpp``.
 
       Permuted accumulations emitted across every rewritten site, which is the
       sum of the sites' term counts.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_sites
+
+      .. cpp:member:: std::size_t num_expanded
+
+      .. cpp:member:: std::size_t num_terms

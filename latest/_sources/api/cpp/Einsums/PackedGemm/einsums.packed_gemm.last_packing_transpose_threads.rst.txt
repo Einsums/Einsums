@@ -1,0 +1,25 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.last_packing_transpose_threads:
+
+====================================================
+einsums::packed_gemm::last_packing_transpose_threads
+====================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: int & last_packing_transpose_threads()
+
+   Threads the most recent flatten-route contraction on this thread gave its operand transposes, the
+   most either operand used: 1 when every transpose was too small to be worth a thread team (see the
+   packing step's gate). Test introspection only, like ``last_k_split``.

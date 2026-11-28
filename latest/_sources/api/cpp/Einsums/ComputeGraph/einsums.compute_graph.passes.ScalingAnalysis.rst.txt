@@ -264,3 +264,27 @@ Defined in header ``Einsums/ComputeGraph/Passes/ScalingAnalysis.hpp``.
       The rendered element-count polynomial of every sized intermediate.
 
       :returns: The renderings, parallel to ``intermediate_names``.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::vector<NodeCost> node_costs
+
+      .. cpp:member:: std::vector<IntermediateSize> intermediate_sizes
+
+      .. cpp:member:: std::vector<NodeCost> rate_limiting
+
+      .. cpp:member:: SymbolicPoly total_flops
+
+      .. cpp:member:: SymbolicPoly total_traffic
+
+      .. cpp:member:: SymbolicPoly memory_bound
+
+      .. cpp:member:: std::size_t num_unannotated_nodes
+
+      .. cpp:member:: const SpaceRegistry *registry
+
+         Registry of the last graph visited, borrowed for rendering. Null until ``run``.

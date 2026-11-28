@@ -1,0 +1,52 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.scan:
+
+============================
+einsums::compute_graph::scan
+============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType>) void scan(ResultType *out, const AType &A, size_t axis, std::string_view op, bool exclusive, bool reverse)
+
+   Graph-aware prefix scan of ``A`` along ``axis``, with an associative operator chosen by name.
+
+   ``op`` is ``sum``, ``prod``, ``max`` or ``min``. Inclusive by default: element k of each line
+   is the fold of elements 0 through k, as ``numpy.cumsum`` computes it. With ``exclusive``,
+   element 0 is the operator's identity (0, 1, -inf, +inf) and element k folds through k - 1;
+   with ``reverse`` the fold runs from the last element toward the first.
+
+   Every index tuple over the other axes is one independent line, walked by stride, so a view,
+   slice or transpose scans as an owning tensor does. A line is folded sequentially, on one
+   thread, and threads divide the lines among themselves, so a sum or product does not depend on
+   the thread count. ``max`` and ``min`` propagate NaN as ``numpy.maximum.accumulate`` does:
+   once a NaN is seen along a line, every later element of that line is NaN.
+
+   ``out`` has the rank and extents of ``A`` and is overwritten, never accumulated into, so a
+   replay gives the answer the first execution gave. It may be ``A`` itself (the same tensor or
+   view), and the scan then runs in place; any other overlap is refused. A zero extent anywhere
+   makes the scan a no-op.
+
+   .. versionadded:: 2.0.0
+
+   :param out: The result.
+   :param A: The tensor to scan.
+   :param axis: The axis to scan along.
+   :param op: The operator's name.
+   :param exclusive: Start each line at the identity, shifted by one.
+   :param reverse: Fold from the last element toward the first.
+   :throws std::out_of_range: When ``axis`` is not an axis of ``A``.
+   :throws std::invalid_argument: When ``op`` names no operator (the message lists them), when ``max`` or ``min`` is asked of a complex tensor, which has no order, or when ``out`` partly overlaps ``A``.
+   :throws RankError: When the ranks differ.
+   :throws DimensionError: When an extent differs.

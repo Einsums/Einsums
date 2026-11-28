@@ -1,0 +1,81 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.PlacementQuery:
+
+======================================
+einsums::compute_graph::PlacementQuery
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/PlacementPolicy.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: PlacementQuery
+
+   Everything a ``PlacementPolicy`` may read about one node, at the moment it is dispatched.
+
+   Valid only for the duration of the call it is passed to. There is deliberately nothing about
+   how busy a device or the host is: nothing measures that yet.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: const Node &node
+
+      The node.
+
+
+   .. cpp:member:: Place planned
+
+      Where the graph's plan (``Node::target``) puts the node.
+
+
+   .. cpp:member:: EligiblePlaces eligible
+
+      The places the node can run: ``Node::eligible``, plus the planned device when the plan
+      names one, less any device whose operands could not be given device storage for this replay.
+
+
+   .. cpp:member:: std::span<const PlacementOperand> inputs
+
+      The node's inputs, in the order of ``Node::inputs``.
+
+
+   .. cpp:member:: std::span<const PlacementOperand> outputs
+
+      The node's outputs, in the order of ``Node::outputs``.
+
+
+   .. cpp:member:: std::optional<double> host_us
+
+      Estimated time of the node on the host, in microseconds, operands already in place, on the
+      threads the graph's thread plan gave it (``Node::thread_width``), or on one thread when it
+      has no plan. An executor that ignores the plan may give the node more.
+
+
+   .. cpp:member:: std::optional<double> device_us
+
+      Estimated time of the node on the device, in microseconds, operands already in place. Empty
+      when the node cannot run there or the model has no device.
+
+
+   .. cpp:member:: std::optional<double> run_gain_us
+
+      The run the node belongs to is the largest set of device-eligible nodes of this graph
+      connected through the tensors they exchange. This is the sum over its members of the host
+      time less the device time, for the members with both estimates.
+
+
+   .. cpp:member:: std::optional<std::size_t> run_boundary_bytes
+
+      Bytes that cross between host and device if the whole run is placed on the device: tensors
+      its members read that none of them produces, and tensors a member writes that a node outside
+      the run reads or that are results the replay copies back.

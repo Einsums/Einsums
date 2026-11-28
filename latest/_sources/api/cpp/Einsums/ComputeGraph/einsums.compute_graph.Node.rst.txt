@@ -56,6 +56,15 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       Execution target (set by GPUPlacement pass)
 
 
+   .. cpp:member:: EligiblePlaces eligible
+
+      The places this node can run on, set by the DeviceEligibility pass.
+
+      Host only until that pass (or GPUPlacement, which calls the same function) has run. A fact
+      about this machine, so it is never saved and a loaded graph recomputes it; see
+      ``EligiblePlaces``.
+
+
    .. cpp:member:: std::uint16_t thread_width
 
       Threads this node's kernel is to execute with; 0 means unplanned and is executed exactly as width 1.
@@ -145,6 +154,41 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       Called by the DataflowExecutor before any consumer of this node runs.
 
       Empty for non-async nodes.
+
+
+   .. cpp:member:: std::shared_ptr<std::function<void ()>> custom_execute
+
+      The executor a pass wrote for this node, because ``build_executor`` cannot derive it from the node's fields; empty when the node's executor is the builder's.
+
+      Set through ``NodeEdit::set_executor`` or ``use_custom_executor``. A commit of
+      ``Graph::edit`` runs it rather than rebuilding the node, and refuses an edit that changes
+      what the node reads or writes without giving it a new one.
+
+      Held once and shared: ``execute`` calls through it, so an executor that keeps state of
+      its own keeps one state however often the node is edited, and copies of the node share it.
+
+      .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::shared_ptr<std::function<void ()>> custom_async_start
+
+      The asynchronous start phase a pass wrote, kept apart from ``async_start`` so that a commit can run the node's ``pre_run`` hooks ahead of it without wrapping it twice.
+
+      .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: bool folded
+
+      Whether the node has done all it ever will: it ran once while the graph was optimized and wrote constants, so its executor does nothing, whatever its fields say.
+
+      .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::vector<std::function<void ()>> pre_run
+
+      Work that runs before the node's executor on every replay, in order, whichever executor a commit gives the node.
+
+      .. versionadded:: 2.0.0
 
 
    .. cpp:member:: std::vector<TensorId> inputs

@@ -14,9 +14,54 @@ einsums::compute_graph::compare
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in header ``Einsums/ComputeGraph/SymbolicCost.hpp``.
+Defined in headers ``Einsums/ComputeGraph/Operations.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType, CoreBasicTensorConcept BType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && std::is_same_v<typename ResultType::ValueType, typename BType::ValueType> && !IsComplexV<typename ResultType::ValueType>) void compare(ResultType *out, const AType &A, const BType &B, std::string_view op)
+
+   Graph-aware element-wise comparison into a mask: ``out = (A op B) ? 1 : 0``.
+
+   A mask is an ordinary tensor of the operands' real type holding exactly 1 or 0; there is no
+   bool dtype. That is the convention the ``is_zero`` element op already uses, so masks compose
+   with what exists: ``direct_product`` is AND, ``maximum`` is OR, and ``1 - m`` is NOT.
+
+   ``op`` is one of ``gt``, ``ge``, ``lt``, ``le``, ``eq``, ``ne``, the spellings a loop or branch
+   predicate's ``CmpOp`` uses. NaN follows IEEE and NumPy: every comparison involving a NaN gives
+   0 except ``ne``, which gives 1. All three tensors have the same rank and extents; nothing
+   broadcasts. ``out`` is overwritten, and may be A or B (the same tensor or view); any other
+   overlap is refused. Real element types only: complex numbers have no order.
+
+   .. versionadded:: 2.0.0
+
+   :param out: The mask.
+   :param A: The left operand.
+   :param B: The right operand.
+   :param op: The comparison's name.
+   :throws std::invalid_argument: When ``op`` names no comparison (the message lists them), or ``out`` partly overlaps an operand.
+   :throws RankError: When the ranks differ.
+   :throws DimensionError: When an extent differs.
+
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && !IsComplexV<typename ResultType::ValueType>) void compare(ResultType *out, const AType &A, double scalar, std::string_view op)
+
+   Graph-aware comparison against a number: ``out = (A op s) ? 1 : 0``.
+
+   The contract of the tensor form, with B replaced by ``scalar``. The number is converted to the
+   element type once, so a ``float`` tensor is compared against ``float(s)``, which is what NumPy
+   does with a Python scalar. It is saved with the node, so a reloaded graph compares against the
+   same value.
+
+   .. versionadded:: 2.0.0
+
+   :param out: The mask; may be A.
+   :param A: The left operand.
+   :param scalar: The right-hand side.
+   :param op: The comparison's name.
+   :throws std::invalid_argument: When ``op`` names no comparison, or ``out`` partly overlaps A.
+   :throws RankError: When the ranks differ.
+   :throws DimensionError: When an extent differs.
+
 
 .. cpp:function:: std::strong_ordering compare(const SymbolicPoly &lhs, const SymbolicPoly &rhs, const ComparisonContext &ctx)
 

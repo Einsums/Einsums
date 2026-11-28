@@ -1,0 +1,46 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ReduceAxesDescriptor:
+
+============================================
+einsums::compute_graph::ReduceAxesDescriptor
+============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ReduceAxesDescriptor
+
+   Metadata for ``OpKind::ReduceAxes``: the maximum or minimum of A over some of its axes.
+
+   The node's one input is A and its one output is the reduction, which it overwrites. The
+   output's axes are ``kept``, in that order; every other axis of A is folded away, and none of
+   those may be empty. Real element types only.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: bool operator==(const ReduceAxesDescriptor &) const = default
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: MaxMinOp op
+
+      Which extremum.
+
+
+   .. cpp:member:: std::vector<std::size_t> kept
+
+      The axes of A that survive, ascending.

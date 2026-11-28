@@ -1,0 +1,53 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.RegionFee:
+
+=================================
+einsums::compute_graph::RegionFee
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: RegionFee
+
+   What opening one OpenMP region costs at each width, in microseconds over width 1.
+
+   A region's fork and join are paid once per call whatever the call does, so they are a time and
+   not a fraction of the work: 10 us is most of a 20 us batch and nothing of a 5 ms one. A curve
+   that folds them in is right only at the call length it was timed at. The batched-GEMM curves
+   are therefore recorded net of this fee, `t(1) / (t(w) - fee(w))`, and a plan pays the fee back
+   per node: `t(w) = fee(w) + t(1) / s(w)`.
+
+   The numbers are the Hardware module's region-cost sweep, the one measurement of a region this
+   machine has; `einsums-tune` copies it here so a cost model prices from what it carries.
+
+
+   .. cpp:function:: bool valid() const
+
+      Usable when it has at least one rung and the two vectors agree.
+
+
+   .. cpp:function:: double at(unsigned int width) const
+
+      The fee at ``width``, interpolated linearly in width from zero at width 1; widths past the
+      last rung read the last rung. Zero when nothing was measured. Never negative.
+
+
+   .. cpp:member:: std::vector<std::uint32_t> widths
+
+      Ascending widths above 1
+
+
+   .. cpp:member:: std::vector<double> us
+
+      Parallel to ``widths``

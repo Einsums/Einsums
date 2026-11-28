@@ -1,0 +1,36 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.buffer_io:
+
+=========================================
+einsums::compute_graph::passes::buffer_io
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:function:: BufferIo buffer_io(Graph &graph, const Node &node)
+
+   The buffers ``node`` reads and writes; see ``BufferIo``.
+
+   Takes the graph mutably because a control-flow node's effective I/O registers the buffers its
+   sub-graphs touch in ``graph`` (``Graph::effective_io``).
+
+   :param graph: The graph ``node`` belongs to.
+   :param node: The node whose I/O to collect.
+
+
+.. cpp:function:: std::vector<BufferIo> buffer_io(Graph &graph)
+
+   ``buffer_io`` for every node of ``graph``, indexed by position.
+
+   :param graph: The graph to scan.

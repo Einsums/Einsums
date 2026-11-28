@@ -1,0 +1,123 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.NodeRunner:
+
+==================================
+einsums::compute_graph::NodeRunner
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/NodeRunner.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: NodeRunner
+
+   Runs the nodes of one replay of one graph, with everything running a node means.
+
+   An ``Executor`` decides when, and on which thread, each node runs. What running it means is
+   decided here, so that a graph computes the same thing, on the same devices, with the same
+   profile, under every executor. Per node that is: the profiler zone and its annotations, the
+   observer's node events, the host and device transfers, the offer of the node to the GPU and the
+   CPU fallback when it declines, keeping the host and device copies of each tensor coherent, and
+   the node's timing sample, and which executor replays a body the node holds: its own, if it has
+   one installed, and otherwise the executor running this replay.
+
+   Where a node runs is the ``PlacementPolicy``'s to say, asked as the node is dispatched: the
+   graph's own, else the one of the replay that holds this graph, else the one the
+   ``einsums:graph:placement`` option names. Under the planned policy, the default, the node runs
+   where ``Node::target`` puts it and no query is built.
+
+   The graph creates one runner per replay and hands it to the executor; an executor never makes
+   one, and never calls a node's callable itself.
+
+   **Concurrency**
+
+   ``run``, ``start_async`` and ``finish_async`` may be called from several threads at once for
+   different nodes, provided the executor honors ``Graph::dependencies``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: NodeRunner(const NodeRunner &) = delete
+
+   .. cpp:function:: NodeRunner(NodeRunner &&) = delete
+
+   .. cpp:function:: NodeRunner & operator=(const NodeRunner &) = delete
+
+   .. cpp:function:: NodeRunner & operator=(NodeRunner &&) = delete
+
+   .. cpp:function:: ~NodeRunner() = default
+
+   .. cpp:function:: Graph & graph() const noexcept
+
+      The graph being replayed.
+
+      :returns: The graph, whose ``Graph::nodes`` and ``Graph::dependencies`` the executor orders.
+
+
+   .. cpp:function:: void run(std::size_t index, unsigned int width)
+
+      Run the node at ``index`` of the graph's node list.
+
+      :param index: Position in the node list.
+      :param width: The thread width the executor runs the node at, recorded with its timing sample; 0 when it placed the node at no chosen width. The executor sets the width up itself (see ``Node::thread_width``).
+
+
+   .. cpp:function:: bool is_async(std::size_t index) const
+
+      Whether the node at ``index`` has asynchronous halves an executor may run apart.
+
+      :param index: Position in the node list.
+      :returns: True when ``start_async`` and ``finish_async`` apply to it. ``run`` runs both halves in turn, so an executor that does not overlap them need not ask.
+
+
+   .. cpp:function:: void start_async(std::size_t index)
+
+      Begin the asynchronous node at ``index``; its timing covers ``finish_async`` alone.
+
+      :param index: Position in the node list.
+
+
+   .. cpp:function:: void finish_async(std::size_t index)
+
+      Wait for the asynchronous node at ``index`` started by ``start_async``.
+
+      :param index: Position in the node list.
+
+
+   .. cpp:class:: NodeChoice
+
+      What the policy may be asked about one node, per node position; empty unless ``_asks``.
+
+
+      .. cpp:member:: EligiblePlaces eligible
+
+         The places the policy may name: the node's eligible set, the planned device, and no
+         device whose operands got no storage there.
+
+
+      .. cpp:member:: bool offered
+
+         False for a transfer node and for a node touching a view or a tensor a view aliases,
+         which run at their planned place.
+
+
+      .. cpp:member:: std::optional<double> host_us
+
+         Estimated host and device time of the node, and its run's gain and boundary bytes; see
+         PlacementQuery. Empty unless the policy returned a cost model and the node has a device place.
+
+
+      .. cpp:member:: std::optional<double> device_us
+
+      .. cpp:member:: std::optional<double> run_gain_us
+
+      .. cpp:member:: std::optional<std::size_t> run_boundary_bytes

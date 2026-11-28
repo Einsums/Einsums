@@ -109,3 +109,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/AntisymmetryInference.hpp``.
 
       TENSORS tagged antisymmetric. A tensor rather than a write, because a
       tensor built by accumulation is settled by all of its writes together.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_candidates
+
+      .. cpp:member:: std::size_t num_tagged

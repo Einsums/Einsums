@@ -105,3 +105,10 @@ Defined in header ``Einsums/ComputeGraph/Passes/ElementWiseFusion.hpp``.
 
 
    .. cpp:function:: size_t num_fused() const
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_fused

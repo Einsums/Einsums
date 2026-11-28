@@ -1,0 +1,48 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.CompareDescriptor:
+
+=========================================
+einsums::compute_graph::CompareDescriptor
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: CompareDescriptor
+
+   Metadata for ``OpKind::Compare``: ``out = (A op B) ? 1 : 0`` element by element.
+
+   The comparison is a ``CmpOp``, the one loop and branch predicates use, with the same
+   spellings. IEEE semantics, as NumPy's operators have: every comparison involving a NaN is false
+   except ``ne``. With ``scalar`` empty the node's inputs are A and B; with it set the node's one
+   input is A and B is that number, converted to the element type. The one output is the mask,
+   overwritten with exactly 1 or 0. Real element types only.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: bool operator==(const CompareDescriptor &) const = default
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: CmpOp op
+
+      Which comparison.
+
+
+   .. cpp:member:: std::optional<double> scalar
+
+      The right-hand side, for the scalar form.

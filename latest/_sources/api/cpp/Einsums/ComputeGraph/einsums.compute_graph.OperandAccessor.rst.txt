@@ -25,7 +25,7 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
    Resolution order is slot first, handle second, and the order is the point.
    A ``TensorSlot`` is what ``Graph::rebind`` and ``Graph::redirect_slot``
    repoint, so reading through it is what makes a built executor honor both
-   without the pass author having to think about it. ``TensorHandle::impl_fn``
+   without the pass author having to think about it. ``TensorHandle::impl``
    is the fallback for a tensor that reached the graph without ever being
    captured through a slot, which is only ever a node some pass assembled.
 
@@ -46,9 +46,10 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
       tensor's element type, when known.
 
 
-   .. cpp:function:: explicit OperandAccessor(std::function<void *()> handle_impl, packed_gemm::ScalarType dtype)
+   .. cpp:function:: OperandAccessor(const TensorOps &ops, void *object, packed_gemm::ScalarType dtype)
 
-      Read through a handle's own rank-erased accessor.
+      Read through ``ops``, a handle's type table, on ``object``, the tensor it names; ``ops`` must
+      have an ``TensorOps::impl`` entry.
 
 
    .. cpp:function:: bool valid() const noexcept

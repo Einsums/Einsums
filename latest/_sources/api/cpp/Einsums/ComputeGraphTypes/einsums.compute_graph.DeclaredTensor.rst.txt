@@ -1,0 +1,44 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.DeclaredTensor:
+
+======================================
+einsums::compute_graph::DeclaredTensor
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: DeclaredTensor
+
+   Where a lifecycle node's tensor is declared, when that is a graph other than the node's.
+
+   A loop body's scratch is materialized in the parent, and a parent's tensor can be materialized
+   inside a setup body. The node's own graph then holds only a copy of the tensor's handle,
+   registered when the tensor was first named there, and the copy need not carry the hooks the
+   declaration does. The node's executor therefore reads the declaration, through the declaring
+   graph's anchor, which follows that graph through moves.
+
+   Held only in memory: the kinds that carry one are placed by the resource phase, which runs
+   again after a load, so no saved graph holds one.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::shared_ptr<const GraphAnchor> graph
+
+      The declaring graph; null when it is the node's own.
+
+
+   .. cpp:member:: TensorId id
+
+      The tensor's id in the declaring graph.

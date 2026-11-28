@@ -128,3 +128,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/SymmetryPropagation.hpp``.
    .. cpp:function:: std::size_t num_inferred() const
 
       Number of tensor handles this pass tagged with an inferred descriptor.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_inferred

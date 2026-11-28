@@ -33,10 +33,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
    `c_pf` / `beta`. A node that reads its destination AND uses it as an operand
    would again need a², so the single-read requirement stands.
 
-   Both require live shared params: the CPU executor reads the scalars from
-   EinsumParams / AxpbyParams, so a descriptor-only edit would desync it. That
-   is why permute and BatchedGemm are not folded into: they bake their
-   prefactors into the executor closure.
+   Only einsum and axpby nodes are fold sites.
 
    ScaleAbsorption folds a deleted scale into its readers or its next
    accumulator; CSE folds the ratio between two duplicates into the readers it

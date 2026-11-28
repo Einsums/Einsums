@@ -1,0 +1,57 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ScanDescriptor:
+
+======================================
+einsums::compute_graph::ScanDescriptor
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ScanDescriptor
+
+   Metadata for ``OpKind::Scan``: a prefix fold of A along one axis.
+
+   The node's one input is A and its one output has A's shape, overwritten. Inclusive by default:
+   element k of a line is the fold of elements 0 through k. ``exclusive`` starts each line at the
+   operator's identity and folds through k - 1; ``reverse`` folds from the last element toward
+   the first.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: bool operator==(const ScanDescriptor &) const = default
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: ScanOp op
+
+      The operator.
+
+
+   .. cpp:member:: std::size_t axis
+
+      The axis scanned along.
+
+
+   .. cpp:member:: bool exclusive
+
+      Shift by one, starting at the identity.
+
+
+   .. cpp:member:: bool reverse
+
+      Fold from the last element toward the first.

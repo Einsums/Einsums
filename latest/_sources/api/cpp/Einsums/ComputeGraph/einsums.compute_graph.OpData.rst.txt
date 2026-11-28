@@ -89,6 +89,13 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       Whether ``other`` holds a descriptor of the same type as this one (both empty included).
 
 
+   .. cpp:function:: std::optional<bool> equals(const OpData &other) const
+
+      Whether ``other`` holds an equal descriptor.
+
+      :returns: True or false when it can tell: two empty OpData are equal, and different descriptor types never are. Empty when both hold one type that defines no ``operator==``, which a descriptor declared outside this library may not.
+
+
    .. cpp:function:: bool empty() const noexcept
 
       Whether no descriptor is held.

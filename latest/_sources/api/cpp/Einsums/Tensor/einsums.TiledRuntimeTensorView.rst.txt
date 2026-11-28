@@ -70,6 +70,30 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
       ``RuntimeTensorView`` onto the parent tile's storage.
 
 
+   .. cpp:function:: bool full_view_of_underlying() const noexcept
+
+      False: the view selects index spaces of its parent's tiles, not all of them.
+
+
+   .. cpp:function:: TiledRuntimeTensor<T> & parent() noexcept
+
+      The tensor this view slices; its tiles are the view's tiles, uncut.
+
+
+   .. cpp:function:: const TiledRuntimeTensor<T> & parent() const noexcept
+
+   .. cpp:function:: const std::pair<int, int> & space_range(std::size_t axis, int irrep) const
+
+      The half-open range of irrep ``irrep's`` block this view selects along ``axis``.
+
+
+   .. cpp:function:: std::vector<SliceSpec> slice_specs(const std::vector<int> &coord) const
+
+      The per-axis ranges that cut the parent's tile at ``coord`` down to this view's sub-block.
+      Applying them to a tile (``tile.at_view(slice_specs(coord))``) reads it without creating or
+      materializing anything, which ``tile_view`` does for an absent tile.
+
+
    .. cpp:member:: static constexpr int Rank
 
       Compile-time rank sentinel; the real rank is the number of axes (== the

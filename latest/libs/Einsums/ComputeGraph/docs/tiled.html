@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/tiled';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -689,7 +689,17 @@ dense ones:</p>
 and <code class="docutils literal notranslate"><span class="pre">heev</span></code>.</p>
 <p>Mixing tiled and dense operands in one call is rejected at compile time: a
 tiled <code class="docutils literal notranslate"><span class="pre">einsum</span></code>, <code class="docutils literal notranslate"><span class="pre">permute</span></code>, <code class="docutils literal notranslate"><span class="pre">axpy</span></code> or <code class="docutils literal notranslate"><span class="pre">axpby</span></code> requires <strong>every</strong> operand
-to be a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
+to be tiled.
+For <code class="docutils literal notranslate"><span class="pre">einsum</span></code> each operand may be a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code> or a
+<code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensorView</span></code> of one, such as <code class="docutils literal notranslate"><span class="pre">ERI[v,</span> <span class="pre">v,</span> <span class="pre">v,</span> <span class="pre">v]</span></code> over irrep-blocked
+integrals.
+A view reads its parent’s tiles cut to its index spaces; as the output, it scales
+and writes only those sub-blocks, and a tile it reaches that the parent lacks is
+created whole, zero outside the view.
+Captured, a view operand is recorded as a copy of its slices into a graph-owned
+tiled tensor, and a view output as a contraction into one copied back into the
+parent’s slices, so the graph holds only whole tiled tensors.
+For the other tiled operations every operand is a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
 <section id="semantics">
 <h3>Semantics<a class="headerlink" href="#semantics" title="Link to this heading">#</a></h3>
 <p>The ground truth is <code class="docutils literal notranslate"><span class="pre">detail::tiled_runtime_einsum</span></code>, and every lowering the

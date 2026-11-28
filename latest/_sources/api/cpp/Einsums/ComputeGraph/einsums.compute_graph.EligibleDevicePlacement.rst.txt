@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.EligibleDevicePlacement:
+
+===============================================
+einsums::compute_graph::EligibleDevicePlacement
+===============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/PlacementPolicy.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: EligibleDevicePlacement final : public PlacementPolicy
+
+   Runs a node on device 0 whenever its eligible set has one, whatever the plan says.
+
+
+   .. cpp:function:: Place choose(const PlacementQuery &query) const override
+
+   .. cpp:function:: std::string name() const override

@@ -71,6 +71,7 @@ Functions
 - :cpp:any:`~einsums::config::set` - Write an option through its descriptor.
 - :cpp:any:`~einsums::config::set_dynamic` - Write an option by key.
 - :cpp:any:`~einsums::config::try_get` - The value, but only when something explicitly supplied it.
+- :cpp:any:`~einsums::config::write_generation` - A count of every option write so far, from any source: a parse, ``set``, or ``set_dynamic``.
 
 Enumerations
 ------------
@@ -130,4 +131,5 @@ Enumerations
    einsums.config.set
    einsums.config.set_dynamic
    einsums.config.try_get
+   einsums.config.write_generation
    enums

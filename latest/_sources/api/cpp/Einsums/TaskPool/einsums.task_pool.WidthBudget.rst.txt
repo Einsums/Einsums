@@ -39,6 +39,9 @@ Defined in header ``Einsums/TaskPool/WidthBudget.hpp``.
    **Threading**
 
    Every member is thread-safe. Continuations run on the releasing thread, never under the lock.
+   While nothing is parked an acquire that fits, and any release, is one compare-and-swap on the
+   charge and takes no lock: a graph of a few thousand width-one nodes took and returned the lock
+   around every node, and its workers spent an eighth of their node time waiting on it.
 
 
    .. cpp:function:: WidthBudget(PrivateConstructorStuff)

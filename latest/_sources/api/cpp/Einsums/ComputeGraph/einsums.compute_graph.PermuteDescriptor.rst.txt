@@ -24,31 +24,27 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    Stores the alpha/beta prefactors: C = beta * C + alpha * permute(A).
 
-   The snapshot scalars are ``std::complex<double>`` (the widest concrete scalar,
-   as in ``BatchedGemmDescriptor``) so a complex permute records exactly what
-   its executor will apply. They were ``double``, filled from ``alpha.real()`` at
-   capture, which made `alpha = 1+3i` read back as a plain `1.0`: PermuteFusion
-   saw a pure axis reorder and fused the permute away, dropping the imaginary
-   part, and CSE merged permutes that differ only in it.
+   The scalars are ``PrefactorScalar``, as for every other prefactor-bearing
+   descriptor, so a complex permute records exactly what its executor will apply.
+   They were once ``double``, filled from ``alpha.real()`` at capture, which made
+   `alpha = 1+3i` read back as a plain `1.0`: PermuteFusion saw a pure axis
+   reorder and fused the permute away, dropping the imaginary part, and CSE
+   merged permutes that differ only in it.
 
-   The INDEX LISTS are deliberately not live-mutable. No pass rewrites them
-   today, and a pass that wants to has a better move than mutating them under a
-   running executor: rewrite the descriptor and call ``build_executor`` again.
-   The scalars are live because passes genuinely do rewrite those between
-   replays.
 
+   .. cpp:function:: bool operator==(const PermuteDescriptor &) const = default
 
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
 
 
-   .. cpp:member:: std::complex<double> alpha
+   .. cpp:member:: PrefactorScalar alpha
 
-      Prefactor for the source tensor (at-capture snapshot).
+      Prefactor for the source tensor.
 
 
-   .. cpp:member:: std::complex<double> beta
+   .. cpp:member:: PrefactorScalar beta
 
       Prefactor for the destination tensor (0 = overwrite).
 
@@ -61,11 +57,6 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    .. cpp:member:: std::vector<std::string> a_indices
 
       Input index names (e.g., {"i","j"}).
-
-
-   .. cpp:member:: std::shared_ptr<ElementwiseParams> params
-
-      Live scalars the executor reads each call.
 
 
    .. cpp:member:: std::vector<PermutationOperator> operators

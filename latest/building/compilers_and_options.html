@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'building/compilers_and_options';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -627,8 +627,8 @@ is numerically correct however broken the real CUDA path is, and
 <code class="docutils literal notranslate"><span class="pre">gpu::has_unified_memory</span></code> being true compiles out the whole host-to-device
 transfer path in the ComputeGraph executor. Under mock-discrete:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">has_unified_memory</span></code> is false, so shadow allocation, uploads, copy-backs and
-tensor pointer swapping all execute;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">has_unified_memory</span></code> is false, so shadow allocation, uploads and copy-backs
+all execute;</p></li>
 <li><p>each device allocation is a guard-paged <code class="docutils literal notranslate"><span class="pre">mmap</span></code> held at <code class="docutils literal notranslate"><span class="pre">PROT_NONE</span></code>, so a
 host dereference of a device pointer faults at the offending instruction
 instead of quietly succeeding;</p></li>
@@ -637,8 +637,7 @@ test for the vendor backends rather than a passthrough that always agrees.</p></
 </ul>
 <p>The backend’s own kernels still reach device memory - cuBLAS reads it as a
 matter of course - through <code class="docutils literal notranslate"><span class="pre">gpu::MockDeviceKernelScope</span></code>. Code outside such a
-scope does not, which is what catches a host kernel running on operands that
-are still swapped to device shadows.</p>
+scope does not, which is what catches a host kernel handed a device pointer.</p>
 <p>It is POSIX-only (<code class="docutils literal notranslate"><span class="pre">mmap</span></code>/<code class="docutils literal notranslate"><span class="pre">mprotect</span></code>) and mutually exclusive with a real
 backend. CI runs it as the <code class="docutils literal notranslate"><span class="pre">mock-discrete</span></code> variant; locally,
 <code class="docutils literal notranslate"><span class="pre">./devtools/docker/run-ci-leg.sh</span> <span class="pre">mock-discrete</span></code>.</p>

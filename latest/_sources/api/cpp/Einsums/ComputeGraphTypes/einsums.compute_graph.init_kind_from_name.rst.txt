@@ -25,4 +25,4 @@ Defined in header ``Einsums/ComputeGraphTypes/Enums.hpp``.
    .. versionadded:: 2.0.0
 
    :param name: A spelling ``init_kind_name`` produces.
-   :returns: The strategy, or an empty optional.
+   :returns: The strategy, or an empty optional. Never ``InitKind::Custom``: a fill function is code, which a save refuses rather than writes, so no saved graph spells it.

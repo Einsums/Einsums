@@ -20,8 +20,4 @@ Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
 
 .. cpp:function:: const PrefactorScalar * axpby_beta(const Node &nd)
 
-   The live ``beta`` of an Axpby node, or null when ``nd`` is not an Axpby or carries no descriptor (a pass-built node) and beta is unknowable.
-
-   Prefer the shared params over the descriptor snapshot: a pass that folded a
-   scale into this axpby wrote beta through the params handle, and that is the
-   value the executor will read.
+   The ``beta`` of an Axpby node, or null when ``nd`` is not an Axpby or carries no descriptor (a pass-built node) and beta is unknowable.

@@ -215,6 +215,44 @@ Defined in header ``Einsums/ComputeGraph/Optimizer.hpp``.
       :returns: True when ``understood_features`` covers ``features_of`` the node, or declares nothing.
 
 
+   .. cpp:function:: bool admits(const Graph &graph, const Node &node) const
+
+      ``understands``, recording the decline when the answer is no.
+
+      The form a pass asks where it picks its candidates. A node it does not understand is
+      declined under ``UnknownFeature``, with the node and the features it lacks in the record,
+      so the caller only moves on:
+
+      .. code-block:: text
+
+         if (!admits(graph, node)) {
+             continue;
+         }
+
+      A pass for which leaving such a node alone is not sound (one that must place every device
+      node, say) asks ``understands`` and reports the failure its own way.
+
+      .. versionadded:: 2.0.0
+
+      :param graph: The graph ``node`` belongs to.
+      :param node: The node.
+      :returns: The same as ``understands``.
+
+
+   .. cpp:function:: void decline_unknown_features(const Graph &graph, const Node &node) const
+
+      The recording half of ``admits``: decline ``node`` under ``UnknownFeature``.
+
+      For a pass that asks ``understands`` for more than the decline, such as one that pins a
+      node's buffers or forgets what it had proven across it, or that reports only some of the
+      nodes it leaves alone.
+
+      .. versionadded:: 2.0.0
+
+      :param graph: The graph ``node`` belongs to.
+      :param node: A node ``understands`` said no to.
+
+
    .. cpp:function:: virtual void reset_stats()
 
       Zero this pass's per-apply statistics.
@@ -372,3 +410,8 @@ Defined in header ``Einsums/ComputeGraph/Optimizer.hpp``.
       The allowance for this run.
 
       :returns: The budget the manager set, or an unlimited one when nobody set anything.
+
+
+   .. cpp:member:: static constexpr Reason UnknownFeature
+
+      Why ``admits`` declined a node: the one decline every pass shares, under one code.

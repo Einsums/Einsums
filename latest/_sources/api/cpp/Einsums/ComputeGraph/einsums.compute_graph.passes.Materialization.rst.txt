@@ -25,7 +25,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/Materialization.hpp``.
    For each tensor with AllocState::Deferred, this pass:
 
    1. Finds the earliest node that writes to or reads from the tensor, via the shared UsageAnalysis (a view of a deferred tensor counts as a use of its owner, and a use buried in a loop body / conditional branch surfaces at the enclosing control-flow node's position).
-   2. Inserts a Materialize node just before that point; its executor calls materialize_fn() to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank's local partition using the DistributionDescriptor that DistributionPlanning attached).
+   2. Inserts a Materialize node just before that point; its executor calls the type's materialize to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank's local partition using the DistributionDescriptor that DistributionPlanning attached).
    3. If init_kind is set (Zero, Random), inserts an Initialize node immediately after.
 
    Allocation happens lazily during graph.execute() when the Materialize node runs, NOT during the
@@ -176,3 +176,20 @@ Defined in header ``Einsums/ComputeGraph/Passes/Materialization.hpp``.
    .. cpp:member:: static constexpr Reason AlreadyMaterialized
 
    .. cpp:member:: static constexpr Reason Summary
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_materialized
+
+      .. cpp:member:: size_t num_initialized
+
+      .. cpp:member:: size_t num_loaded
+
+      .. cpp:member:: size_t num_stored
+
+      .. cpp:member:: size_t num_published
+
+      .. cpp:member:: size_t num_unused

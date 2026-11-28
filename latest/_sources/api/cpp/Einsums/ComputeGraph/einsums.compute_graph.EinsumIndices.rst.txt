@@ -20,13 +20,10 @@ Defined in header ``Einsums/ComputeGraph/TensorSlot.hpp``.
 
 .. cpp:class:: EinsumIndices
 
-   Mutable index specification for einsum operations.
+   The index specification of an einsum, as an executor holds it.
 
    Same story as EinsumParams but for the contraction's index strings
-   (a/b/c indices, link indices). Stored in a shared_ptr so the executor
-   captures it by shared ownership; optimization passes like
-   PermuteFusion can rewrite the indices in place and the updated
-   contraction takes effect on the next execute().
+   (a/b/c indices, link indices).
 
    Holds ``ParsedEinsumSpec`` plus the precomputed link indices so
    dispatch::string_einsum doesn't have to recompute them per call.
@@ -36,14 +33,14 @@ Defined in header ``Einsums/ComputeGraph/TensorSlot.hpp``.
    copies three ``vector<string>`` -- about fifteen allocations for a rank-4
    contraction -- and a tiled einsum expanded per tile turns that into tens of
    thousands per replay: measured at 2.1 us a node, 8 ms of a 33 ms CCSD replay,
-   more than the tile bookkeeping the graph exists to avoid. A pass that rewrites
-   indices writes into this spec and the next execute() sees it, which is the
-   property the per-call rebuild was there to provide.
+   more than the tile bookkeeping the graph exists to avoid.
 
+
+   .. cpp:function:: bool operator==(const EinsumIndices &) const = default
 
    .. cpp:member:: ParsedEinsumSpec spec
 
-      Live index lists, passed straight to the dispatch
+      Index lists, passed straight to the dispatch
 
 
    .. cpp:member:: std::vector<std::string> link_indices

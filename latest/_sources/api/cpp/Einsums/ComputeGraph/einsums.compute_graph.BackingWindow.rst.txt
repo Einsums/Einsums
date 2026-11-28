@@ -1,0 +1,75 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.BackingWindow:
+
+=====================================
+einsums::compute_graph::BackingWindow
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: BackingWindow
+
+   The window of a backing a ``DiskIOMode::Window`` transfer moves.
+
+   Exactly one of two shapes. A box is the region a parameter-bound view selects, resolved
+   against the graph's parameters each time the transfer runs. A slab is a run of the backing's
+   last axis that advances with a loop: position ``offset``, then ``count`` positions ``step`` apart,
+   each ``length`` long, every other axis whole.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::shared_ptr<const TensorBacking> backing
+
+      The storage the window is part of.
+
+
+   .. cpp:member:: std::string name
+
+      The backed tensor's name, for errors.
+
+
+   .. cpp:member:: std::vector<ViewAxis> axes
+
+      A box: one entry per backing axis. Empty for a slab.
+
+
+   .. cpp:member:: std::optional<Slab> slab
+
+      A slab: its walk. Empty for a box.
+
+
+   .. cpp:class:: Slab
+
+      How a slab walks the backing's last axis.
+
+
+      .. cpp:member:: std::size_t count
+
+         Positions the loop visits.
+
+
+      .. cpp:member:: std::size_t step
+
+         Distance between two consecutive positions.
+
+
+      .. cpp:member:: std::size_t offset
+
+         The first position.
+
+
+      .. cpp:member:: std::size_t length
+
+         How much of the axis one position holds.

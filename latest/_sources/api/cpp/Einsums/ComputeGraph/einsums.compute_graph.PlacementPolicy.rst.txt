@@ -1,0 +1,90 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.PlacementPolicy:
+
+=======================================
+einsums::compute_graph::PlacementPolicy
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/PlacementPolicy.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: PlacementPolicy
+
+   Chooses where a node runs, when it runs.
+
+   Three things are kept apart. Eligibility (``Node::eligible``, written by the DeviceEligibility
+   pass) is what a node CAN do. The plan (``Node::target``, written by GPUPlacement) is what the
+   graph's optimizer decided SHOULD happen. The choice is made here, as each node is dispatched,
+   and is never written to the graph: the same graph replays under one policy and then another.
+
+   **Concurrency**
+
+   A policy is shared by every node of a replay, including the nodes of loop bodies and branches,
+   and ``choose`` is called from whichever worker thread dispatches the node, several at once.
+   It must be const and thread-safe: no unsynchronized mutable state, and it must not call back
+   into the graph being replayed.
+
+   **The answer**
+
+   Must be a place in ``PlacementQuery::eligible`` or the node's planned place; anything else is
+   a ``std::logic_error`` naming the policy and the node. A device answer for a node the dispatcher
+   then declines still runs on the host, as a planned device node does.
+
+   **Which nodes are asked**
+
+   Not the transfer nodes (``HostToDevice``, ``DeviceToHost``), which are coherence requests and run
+   as they always have. Not, under a policy other than ``PlannedPlacement``, a node that touches a
+   view or a tensor a view aliases: residency is tracked per tensor id, so a view and its parent
+   would not agree on which copy is current, and such a node runs at its planned place.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: PlacementPolicy() = default
+
+   .. cpp:function:: PlacementPolicy(const PlacementPolicy &) = default
+
+   .. cpp:function:: PlacementPolicy(PlacementPolicy &&) = default
+
+   .. cpp:function:: PlacementPolicy & operator=(const PlacementPolicy &) = default
+
+   .. cpp:function:: PlacementPolicy & operator=(PlacementPolicy &&) = default
+
+   .. cpp:function:: virtual ~PlacementPolicy()
+
+   .. cpp:function:: virtual Place choose(const PlacementQuery &query) const = 0
+
+      Where to run the node described by ``query``.
+
+
+   .. cpp:function:: virtual std::string name() const = 0
+
+      The policy's name, for the diagnostic when its answer is refused.
+
+
+   .. cpp:function:: virtual bool follows_plan() const noexcept
+
+      Whether this policy always answers with the planned place.
+
+      True only of ``PlannedPlacement``. The node runner then does not build queries and keeps
+      the shadow set the plan alone needs, so a graph under it runs exactly as it did before
+      policies existed. A policy that merely happens to agree with the plan returns false.
+
+
+   .. cpp:function:: virtual const CostModel * cost_model() const noexcept
+
+      The cost model this policy prices nodes with, or null when it prices none.
+
+      When non-null the node runner estimates every node it offers, and the runs of nodes they
+      form, once per replay, and fills the estimate fields of ``PlacementQuery``. When null it
+      does none of that work and the fields are empty.

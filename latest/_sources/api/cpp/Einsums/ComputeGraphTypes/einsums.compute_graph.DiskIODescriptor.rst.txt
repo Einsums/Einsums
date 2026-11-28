@@ -22,7 +22,8 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
 
    Metadata for disk I/O nodes (DiskRead / DiskWrite).
 
-   Stores the file path and dataset name for tensor serialization.
+   Stores the file path and dataset name for tensor serialization, and what the transfer moves,
+   which a pass that places one records so the executor can be built again from the node.
 
 
    .. cpp:member:: static constexpr std::string_view descriptor_name
@@ -52,3 +53,19 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
       The parameters the transfer's region is resolved from when it runs, for a transfer of a
       box a loop's iteration chooses. The scheduler orders the transfer after the nodes that
       write them, as it orders a parameter-bound view; empty for a fixed region.
+
+
+   .. cpp:member:: DiskIOMode mode
+
+      What the transfer moves.
+
+
+   .. cpp:member:: std::vector<TensorId> members
+
+      For ``DiskIOMode::Publish``: the tensors, in the node's graph, whose backings publish together.
+
+
+   .. cpp:member:: std::shared_ptr<const BackingWindow> window
+
+      For ``DiskIOMode::Window``: which part of which backing. Held only in memory, since the
+      passes that place a window run again after a load.

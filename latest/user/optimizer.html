@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/optimizer';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1296,7 +1296,10 @@ allocating closure, and allocation is a resource decision a load re-derives
 rather than reads. <code class="docutils literal notranslate"><span class="pre">Graph.serializability_report()</span></code> names any node that blocks
 a save and the field that blocks it, so “can this graph be saved” has an
 actionable answer rather than a boolean; a graph holding a grouped batched GEMM,
-a parametric view, or an <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code> is refused with that reason.</p>
+a parametric view, or an <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code> is refused with that reason. So is a graph
+holding a tensor declared with a fill function (<code class="docutils literal notranslate"><span class="pre">declare_tensor_filled</span></code>): the
+function is code a file cannot carry, so declare the tensor without one and bind
+its contents after loading.</p>
 <p>Space names are what a file carries, and a load resolves them against the
 loading process’s registry. That is why the default registry is process-global.
 A program that does not save has no use for a shared namespace and should take

@@ -20,10 +20,9 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
 .. cpp:class:: EinsumIndexLists
 
-   The index lists and operators an einsum will actually run with.
+   An einsum's index lists and operators, gathered.
 
-   References into the descriptor: the live index block when the node carries one, the snapshot
-   otherwise. Valid while the descriptor is.
+   References into the descriptor, valid while it is.
 
 
    .. cpp:member:: const std::vector<std::string> &c

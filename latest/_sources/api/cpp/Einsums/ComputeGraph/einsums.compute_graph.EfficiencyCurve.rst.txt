@@ -55,6 +55,20 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
 
    .. cpp:member:: SizeClass size_class
 
+   .. cpp:member:: CurveRoute route
+
+      Which kernel was timed; see ``CurveRoute``
+
+
+   .. cpp:member:: std::uint32_t member_extent
+
+      Extent of one member, for a batched-GEMM curve: the cube root of the member's `m*n*k`; 0
+      for every other curve. How a batch scales is set by the kernel its members run and by how
+      fast that kernel already is alone, both of which follow the member's size, so the batched
+      curves are keyed on it as well as on the batch's working set. Such a curve is net of the
+      region's fork; see ``RegionFee``.
+
+
    .. cpp:member:: std::vector<std::uint32_t> widths
 
       Ascending, first entry 1

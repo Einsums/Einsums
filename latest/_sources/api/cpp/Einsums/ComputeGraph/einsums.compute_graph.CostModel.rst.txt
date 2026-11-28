@@ -55,13 +55,13 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
       Estimate the time to permute a tensor of ``bytes`` at ``rank``.
 
 
-   .. cpp:function:: double parallel_speedup(KernelFamily family, size_t bytes, unsigned int width, Target target) const
+   .. cpp:function:: double parallel_speedup(KernelFamily family, size_t bytes, unsigned int width, Target target, CurveRoute route) const
 
       `s(w)` for a kernel family and working set on a specific target. This is
       the primitive a width planner reads: `t(w) = t(1) / s(w)`.
 
 
-   .. cpp:function:: double parallel_efficiency(KernelFamily family, size_t bytes, unsigned int width, Target target) const
+   .. cpp:function:: double parallel_efficiency(KernelFamily family, size_t bytes, unsigned int width, Target target, CurveRoute route) const
 
       `e(w) = s(w)/w` for a kernel family and working set on a specific target.
 

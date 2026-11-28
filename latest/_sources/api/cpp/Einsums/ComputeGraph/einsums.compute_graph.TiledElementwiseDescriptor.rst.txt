@@ -38,6 +38,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    and B, writes C, and additionally reads C when ``beta != 0``.
 
 
+   .. cpp:function:: bool operator==(const TiledElementwiseDescriptor &) const = default
+
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
@@ -45,7 +47,7 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    .. cpp:member:: TiledElementwiseOp op
 
-   .. cpp:member:: std::shared_ptr<TiledElementwiseParams> params
+   .. cpp:member:: TiledElementwiseParams params
 
-      Live scalar, shared with the executor: a pass that rewrites this changes
-      what the next ``graph.execute()`` computes.
+      The scalars it applies. The executor holds its own copy; a pass that changes them must give
+      the node a new executor through NodeEdit::set_executor.

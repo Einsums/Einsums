@@ -136,3 +136,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/SpacePropagation.hpp``.
    .. cpp:function:: std::size_t num_inferred() const
 
       Number of tensor handles this pass annotated with inferred spaces.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_inferred

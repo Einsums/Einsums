@@ -249,3 +249,32 @@ Defined in header ``Einsums/ComputeGraph/Passes/FactorizationPass.hpp``.
       .. cpp:member:: std::string label
 
       .. cpp:member:: std::function<void (Graph &, Graph &)> emit
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_factorized
+
+      .. cpp:member:: std::optional<CompareRung> accept_rung
+
+         What decided the accept comparison of the last rewrite taken. See ``accept_rung``.
+
+
+      .. cpp:member:: std::size_t num_dissolved
+
+      .. cpp:member:: std::size_t num_multi
+
+      .. cpp:member:: std::size_t num_joint
+
+      .. cpp:member:: std::vector<PendingSetup> pending
+
+      .. cpp:member:: std::vector<PendingQuadrature> pending_quadrature
+
+      .. cpp:member:: std::vector<TensorId> considered
+
+         Every tagged tensor some contraction offered this pass, whatever became of it. What the
+         end-of-run sweep subtracts from the tagged tensors the graph holds, so a tag nothing
+         ever offered is reported rather than silently doing nothing.

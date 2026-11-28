@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'building/index';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -554,8 +554,8 @@ conda<span class="w"> </span>activate<span class="w"> </span>einsums-dev
 </div>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" data-sync-group="tab" data-sync-id="general" for="sd-tab-item-0">
-General</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="general" for="sd-tab-item-0">
+General</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <p>You will need:</p>
 <ul class="simple">
 <li><p>C++ compiler with C++20 support (GCC, LLVM/Clang, or Intel).</p></li>
@@ -592,16 +592,16 @@ or MKL.</p></li>
 </ul>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" data-sync-group="tab" data-sync-id="linux" for="sd-tab-item-1">
-Linux</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="linux" for="sd-tab-item-1">
+Linux</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <p>Optional:</p>
 <ul class="simple">
 <li><p>cpptrace for C++ backtraces.</p></li>
 </ul>
 </div>
 <input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" data-sync-group="tab" data-sync-id="macos" for="sd-tab-item-2">
-macOS</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="macos" for="sd-tab-item-2">
+macOS</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p>Install Apple Developer Tools. An easy way to do this is to
 <a class="reference external" href="https://blog.teamtreehouse.com/introduction-to-the-mac-os-x-command-line">open a terminal window</a>,
 enter the command:</p>
@@ -612,8 +612,8 @@ enter the command:</p>
 compilers, and other development utilities that may be required.</p>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" data-sync-group="tab" data-sync-id="windows" for="sd-tab-item-3">
-Windows</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="windows" for="sd-tab-item-3">
+Windows</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p>Windows builds with conda-forge’s <code class="docutils literal notranslate"><span class="pre">clang-cl</span></code> and Ninja, and CI covers it
 (<code class="docutils literal notranslate"><span class="pre">.github/workflows/windows-build-and-test.yml</span></code>).</p>
 </div>

@@ -18,13 +18,6 @@ Defined in headers ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/Compu
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:type:: AxpbyParams = ElementwiseParams
-
-   See ``ElementwiseParams``.
-
-   Spelled for axpby's ``Y = alpha*X + beta*Y``.
-
-
 .. cpp:type:: ExtentList
 
    The extents of a node's outputs, one list per output in the node's output order.

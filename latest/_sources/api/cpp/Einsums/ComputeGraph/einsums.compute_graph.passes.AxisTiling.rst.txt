@@ -319,8 +319,6 @@ Defined in header ``Einsums/ComputeGraph/Passes/AxisTiling.hpp``.
 
    .. cpp:member:: static constexpr Reason NoSliceableWriter
 
-   .. cpp:member:: static constexpr Reason UnknownFeature
-
    .. cpp:member:: static constexpr Reason OperandWithoutAxes
 
    .. cpp:member:: static constexpr Reason StatementBetween
@@ -432,3 +430,58 @@ Defined in header ``Einsums/ComputeGraph/Passes/AxisTiling.hpp``.
          .. cpp:member:: std::size_t last
 
             Position of its last reader or writer.
+
+
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_tiled
+
+      .. cpp:member:: std::size_t slice_count
+
+      .. cpp:member:: std::size_t depth
+
+      .. cpp:member:: std::size_t iterations
+
+      .. cpp:member:: std::size_t largest_before
+
+      .. cpp:member:: std::size_t largest_after
+
+      .. cpp:member:: std::vector<std::string> axis_names
+
+      .. cpp:member:: std::vector<std::string> axis_letters
+
+      .. cpp:member:: std::vector<std::int64_t> axis_extents
+
+      .. cpp:member:: std::vector<std::string> streamed
+
+      .. cpp:member:: std::vector<std::string> whole
+
+      .. cpp:member:: std::vector<std::string> held_results
+
+         One line per declared result over its cap that was held whole; reported at every
+         verbosity, because the fix is in the caller's declaration and nothing else says so.
+
+
+      .. cpp:member:: std::string accumulator
+
+      .. cpp:member:: std::vector<std::string> summed_into
+
+      .. cpp:member:: std::string emission
+
+      .. cpp:member:: std::vector<std::int64_t> block_extents
+
+      .. cpp:member:: std::size_t loops
+
+      .. cpp:member:: int triangle_sign
+
+      .. cpp:member:: std::vector<std::string> regions
+
+      .. cpp:member:: std::unordered_map<const Graph *, std::pair<Graph *, std::size_t>> enclosing
+
+         For every graph this apply has visited, the graph that holds it and the position of the
+         node there that holds it, so a run on a loop body can resolve what its parent declared.

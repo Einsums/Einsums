@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/pipeline';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -663,6 +663,12 @@ least once. It returns <code class="docutils literal notranslate"><span class="p
 <p>The condition can inspect tensor values to check convergence, and it can also
 update runtime parameters (see <a class="reference internal" href="#runtime-parameters">Runtime parameters</a>) that the next iteration
 reads.</p>
+<p>A loop stage is a stage graph holding one Loop node, the node
+<code class="docutils literal notranslate"><span class="pre">graph.add_loop</span></code> adds (see <a class="reference internal" href="control_flow.html"><span class="doc">Control Flow</span></a>), and <code class="docutils literal notranslate"><span class="pre">add_loop</span></code> returns that
+node’s body, named <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;/body</span></code>. A pipeline loop therefore behaves as an
+in-graph loop does: a tensor the body uses is allocated and initialized in the
+stage graph ahead of the loop, once per <code class="docutils literal notranslate"><span class="pre">execute()</span></code>, so a pipeline-declared
+accumulator keeps its sum across iterations.</p>
 </section>
 <section id="runtime-parameters">
 <h2>Runtime parameters<a class="headerlink" href="#runtime-parameters" title="Link to this heading">#</a></h2>
@@ -683,8 +689,11 @@ effect on the next read.</p>
 </section>
 <section id="optimization">
 <h2>Optimization<a class="headerlink" href="#optimization" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">Pipeline::apply</span></code> runs the pass manager on every one-shot stage’s Graph and
-every loop stage’s body Graph, and returns true if any stage was modified:</p>
+<p><code class="docutils literal notranslate"><span class="pre">Pipeline::apply</span></code> runs the pass manager on every stage’s Graph, and returns
+true if any stage was modified. A loop stage’s body is reached as any Loop
+node’s body is: by the passes that descend into sub-graphs, and by those that
+reason about a loop from the graph holding it, such as <code class="docutils literal notranslate"><span class="pre">LoopInvariantHoisting</span></code>,
+which can move loop-invariant work out of the body:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">pm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">PassManager</span><span class="o">::</span><span class="n">create_default</span><span class="p">();</span>
 <span class="n">pipeline</span><span class="p">.</span><span class="n">apply</span><span class="p">(</span><span class="n">pm</span><span class="p">);</span>
 
@@ -712,11 +721,14 @@ sequential replay its clones cost cache locality and buy nothing:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">pipeline</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span><span class="w">          </span><span class="c1">// all stages, with profiler instrumentation</span>
 
 <span class="n">cg</span><span class="o">::</span><span class="n">OpenMPExecutor</span><span class="w"> </span><span class="n">omp</span><span class="p">;</span>
-<span class="n">pipeline</span><span class="p">.</span><span class="n">execute</span><span class="p">(</span><span class="n">omp</span><span class="p">);</span><span class="w">       </span><span class="c1">// each stage uses the given executor</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">execute</span><span class="p">(</span><span class="n">omp</span><span class="p">);</span><span class="w">       </span><span class="c1">// each stage, and every loop iteration, uses the given executor</span>
 </pre></div>
 </div>
+<p>A loop body with an executor of its own (<code class="docutils literal notranslate"><span class="pre">body.set_executor</span></code>) keeps it under
+<code class="docutils literal notranslate"><span class="pre">pipeline.execute(executor)</span></code>, as an in-graph loop body does.</p>
 <p>Each stage and loop iteration is wrapped in a profiler region automatically.
-<code class="docutils literal notranslate"><span class="pre">LoopNode::last_iteration_count</span></code> records how many iterations actually ran.</p>
+<code class="docutils literal notranslate"><span class="pre">pipeline.last_iteration_count(i)</span></code> returns how many iterations loop stage
+<code class="docutils literal notranslate"><span class="pre">i</span></code> ran in the most recent <code class="docutils literal notranslate"><span class="pre">execute()</span></code>.</p>
 <section id="build-optimize-and-run-in-one-call">
 <h3>Build, optimize, and run in one call<a class="headerlink" href="#build-optimize-and-run-in-one-call" title="Link to this heading">#</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">run()</span></code> is the usual entry point. It applies the default pass manager,
@@ -747,11 +759,12 @@ inspect or re-execute.</p>
 </section>
 <section id="inspecting-a-pipeline">
 <h2>Inspecting a pipeline<a class="headerlink" href="#inspecting-a-pipeline" title="Link to this heading">#</a></h2>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">pipeline</span><span class="p">.</span><span class="n">name</span><span class="p">();</span><span class="w">               </span><span class="c1">// pipeline name</span>
-<span class="n">pipeline</span><span class="p">.</span><span class="n">num_stages</span><span class="p">();</span><span class="w">         </span><span class="c1">// stage count</span>
-<span class="n">pipeline</span><span class="p">.</span><span class="n">stage_name</span><span class="p">(</span><span class="n">i</span><span class="p">);</span><span class="w">        </span><span class="c1">// name of stage i</span>
-<span class="n">pipeline</span><span class="p">.</span><span class="n">stage_graph</span><span class="p">(</span><span class="n">i</span><span class="p">);</span><span class="w">       </span><span class="c1">// Graph* for stage i (loop stages give the body)</span>
-<span class="n">pipeline</span><span class="p">.</span><span class="n">workspace</span><span class="p">();</span><span class="w">          </span><span class="c1">// associated Workspace*, or nullptr</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">pipeline</span><span class="p">.</span><span class="n">name</span><span class="p">();</span><span class="w">                  </span><span class="c1">// pipeline name</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">num_stages</span><span class="p">();</span><span class="w">            </span><span class="c1">// stage count</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">stage_name</span><span class="p">(</span><span class="n">i</span><span class="p">);</span><span class="w">           </span><span class="c1">// name of stage i</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">stage_graph</span><span class="p">(</span><span class="n">i</span><span class="p">);</span><span class="w">          </span><span class="c1">// Graph* for stage i (loop stages give the body)</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">last_iteration_count</span><span class="p">(</span><span class="n">i</span><span class="p">);</span><span class="w"> </span><span class="c1">// iterations loop stage i last ran</span>
+<span class="n">pipeline</span><span class="p">.</span><span class="n">workspace</span><span class="p">();</span><span class="w">             </span><span class="c1">// associated Workspace*, or nullptr</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">stage_graph(i)</span></code> is how you reach a single stage to apply a pass to it alone,

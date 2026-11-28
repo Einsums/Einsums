@@ -1,0 +1,26 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.conflicts:
+
+=========================================
+einsums::compute_graph::passes::conflicts
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:function:: bool conflicts(const BufferIo &lhs, const BufferIo &rhs)
+
+   Whether two nodes have to keep their relative order: one writes a buffer the other reads or writes.
+
+   Symmetric, so it answers for either order of ``lhs`` and ``rhs``; which of the two runs first is
+   the caller's to know.

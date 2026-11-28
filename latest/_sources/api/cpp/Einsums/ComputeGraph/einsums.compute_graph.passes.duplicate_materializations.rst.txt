@@ -23,7 +23,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/Materialization.hpp``.
    Tensors with more than one Materialize node, anywhere in ``graph's`` tree.
 
    A tensor's storage is allocated once. Two lifecycles for one buffer survive only because
-   ``materialize_fn`` happens to be idempotent, which is a property of today's hook rather than a
+   ``materialize()`` happens to be idempotent, which is a property of today's tensors rather than a
    contract, and the extra node carries a dependency edge that serializes work against itself for
    nothing. Two passes each emitting one is how it happens, and no numeric oracle can see it: both
    allocations produce the same buffer and the answer does not move.

@@ -171,38 +171,62 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
       never below 1, never above the `P` the curves were measured at.
 
 
-   .. cpp:function:: const EfficiencyCurve * find_curve(KernelFamily family, SizeClass size_class) const
+   .. cpp:function:: const EfficiencyCurve * find_curve(KernelFamily family, SizeClass size_class, CurveRoute route) const
 
       The curve for a cell, or nullptr. An exact cell wins; failing that the
-      nearest size class within the same family, because a partly swept
-      profile should still price the cells it did measure.
+      nearest size class within the same family and route, because a partly
+      swept profile should still price the cells it did measure. Never a curve
+      of the other route: see ``CurveRoute``.
 
 
-   .. cpp:function:: double parallel_speedup(KernelFamily family, SizeClass size_class, unsigned int width) const
+   .. cpp:function:: std::optional<double> batched_extent_speedup(std::size_t member_extent, SizeClass size_class, unsigned int width, CurveRoute route) const
 
-      `s(w)`: how much faster this cell runs at ``width`` than at width 1.
-      Measured when the cell was swept, the default Amdahl curve otherwise.
-      Always strictly positive, so callers may divide by it.
+      `s(w)` of a batched GEMM whose members have extent ``member_extent``, from the curves keyed on member extent, or nothing when this profile has none on ``route``.
+
+      The curves of the nearest swept size class are used, and between them the speedup is
+      interpolated linearly in log(extent), each curve read at ``width``; an extent outside the
+      swept range snaps to the nearest end. An extent of 0 (unknown) reads the largest swept
+      extent, the least optimistic curve: the faster a member's kernel runs alone, the less a
+      batch of them gains from threads.
 
 
-   .. cpp:function:: double parallel_speedup(KernelFamily family, size_t bytes, unsigned int width) const
+   .. cpp:function:: double region_fee_us(KernelFamily family, unsigned int width, CurveRoute route) const
+
+      The region fee a node of ``family`` pays at ``width`` on top of `t(1) / s(w)`, in microseconds.
+
+      Nonzero only where the curve that prices the node is net of the fee: a batched GEMM on a
+      profile that carries extent-keyed batched curves on ``route``. Every other curve was timed
+      with its fork inside it, and adding the fee there would charge it twice.
+
+
+   .. cpp:function:: double parallel_speedup(KernelFamily family, SizeClass size_class, unsigned int width, CurveRoute route, std::size_t member_extent) const
+
+      `s(w)`: how much faster this cell runs at ``width`` than at width 1, on
+      ``route's`` kernel. Measured when the cell was swept on that route, the
+      default Amdahl curve otherwise. Always strictly positive, so callers may
+      divide by it. ``member_extent`` is the extent of a batched GEMM's members,
+      which its curves are keyed on; other families ignore it. A batched GEMM's
+      measured speedup is net of the region's fork; see ``region_fee_us``.
+
+
+   .. cpp:function:: double parallel_speedup(KernelFamily family, size_t bytes, unsigned int width, CurveRoute route, std::size_t member_extent) const
 
       Same, with the size class derived from a working set of ``bytes``.
 
 
-   .. cpp:function:: double parallel_efficiency(KernelFamily family, size_t bytes, unsigned int width) const
+   .. cpp:function:: double parallel_efficiency(KernelFamily family, size_t bytes, unsigned int width, CurveRoute route) const
 
       `e(w) = s(w)/w`: the fraction of the added threads that turns into work.
       One at width 1, and collapsing toward `1/w` for work that cannot use
       the machine.
 
 
-   .. cpp:function:: double parallel_efficiency(KernelFamily family, SizeClass size_class, unsigned int width) const
+   .. cpp:function:: double parallel_efficiency(KernelFamily family, SizeClass size_class, unsigned int width, CurveRoute route) const
 
       Same, on an explicit size class.
 
 
-   .. cpp:function:: double gemm_parallel_speedup(size_t M, size_t N, size_t K, unsigned int width) const
+   .. cpp:function:: double gemm_parallel_speedup(size_t M, size_t N, size_t K, unsigned int width, CurveRoute route) const
 
       `s(w)` for a GEMM shape: picks the family and the size class for it.
       The working set is priced in doubles because the GEMM estimator is
@@ -302,8 +326,20 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
       what that costs.
 
 
+   .. cpp:member:: RegionFee region_fee
+
+      Measured cost of opening a region at each width; see ``RegionFee``. Empty when the
+      machine was not swept, and then no curve is net of it and no plan adds it.
+
+
    .. cpp:member:: static constexpr double kGemmSmallFlops
 
       Flop count below which a GEMM takes the small-kernel route. Set at a
       64-cubed GEMM, which is where the vendor's own threading gate sits on
       the machines we calibrate; the sweep measures both sides of it.
+
+
+   .. cpp:member:: detail::GemmRateCache gemm_rates
+
+      Prepared tables behind ``estimate_gemm_gflops``. Not part of the profile's data: it is
+      derived from ``gemm_efficiency``, follows edits to it, and is not serialized or copied.

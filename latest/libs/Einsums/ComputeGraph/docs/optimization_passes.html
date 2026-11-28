@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/optimization_passes';</script>
     <script>
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -766,8 +766,9 @@ and logged as a warning rather than doing nothing in silence.</p>
 <span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">recurse_into_subgraphs</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 
 <span class="w">    </span><span class="c1">// The node features this rewrite models. In transform(), skip any node for</span>
-<span class="w">    </span><span class="c1">// which understands(graph, node) is false and leave it exactly as found.</span>
-<span class="w">    </span><span class="c1">// A pass that does not override this is left unchecked.</span>
+<span class="w">    </span><span class="c1">// which admits(graph, node) is false and leave it exactly as found;</span>
+<span class="w">    </span><span class="c1">// admits() records the decline for explain(). A pass that does not</span>
+<span class="w">    </span><span class="c1">// override this is left unchecked.</span>
 <span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">optional</span><span class="o">&lt;</span><span class="n">cg</span><span class="o">::</span><span class="n">NodeFeatures</span><span class="o">&gt;</span><span class="w"> </span><span class="n">understood_features</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">NodeFeatures</span><span class="o">::</span><span class="n">all</span><span class="p">().</span><span class="n">without</span><span class="p">(</span><span class="n">cg</span><span class="o">::</span><span class="n">NodeFeature</span><span class="o">::</span><span class="n">Views</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
@@ -790,9 +791,11 @@ computation. Einsum nodes are rebuilt through <code class="docutils literal notr
 <li><p><strong>Declare what you understand.</strong> A node can carry features a rewrite was not
 written for: permutation operators, views, conjugation, complex prefactors,
 mixed precision, tiled operands and more. A pass that declares
-<code class="docutils literal notranslate"><span class="pre">understood_features()</span></code> and checks <code class="docutils literal notranslate"><span class="pre">understands()</span></code> leaves those nodes
-alone, and <code class="docutils literal notranslate"><span class="pre">--einsums:pass:verify</span></code> fails the run, naming the pass, if it
-changed one anyway.</p></li>
+<code class="docutils literal notranslate"><span class="pre">understood_features()</span></code> and checks <code class="docutils literal notranslate"><span class="pre">admits()</span></code> leaves those nodes alone,
+each recorded as a decline under the <code class="docutils literal notranslate"><span class="pre">pass.unknown-feature</span></code> code, and
+<code class="docutils literal notranslate"><span class="pre">--einsums:pass:verify</span></code> fails the run, naming the pass, if it changed one
+anyway. <code class="docutils literal notranslate"><span class="pre">understands()</span></code> asks the same question without recording anything,
+for a pass that reports the node its own way.</p></li>
 </ul>
 </section>
 <section id="graph-transforming-passes">
@@ -1379,7 +1382,7 @@ that would be wrong in a way easy to miss: a structural-algebraic rewrite is wha
 a saved graph keeps, and a later bind may supply a different tensor under the
 same manifest name.</p>
 <p>What propagates, and what deliberately does not: only the axis reorderings,
-<code class="docutils literal notranslate"><span class="pre">Permute</span></code>, <code class="docutils literal notranslate"><span class="pre">Transpose</span></code> and <code class="docutils literal notranslate"><span class="pre">HPTTPermute</span></code>. A <strong>view</strong> does not, and the
+<code class="docutils literal notranslate"><span class="pre">Permute</span></code> and <code class="docutils literal notranslate"><span class="pre">Transpose</span></code>. A <strong>view</strong> does not, and the
 reason is worth stating because the obvious rule gets it wrong. “Views, permutes
 and copies preserve identity” is false for the tag that matters most here: a view
 of a Kronecker delta is an identity only when the slice is a square block on the
@@ -1593,9 +1596,9 @@ own allocation.</p>
 <span class="n">pm</span><span class="p">.</span><span class="n">add</span><span class="o">&lt;</span><span class="n">cg</span><span class="o">::</span><span class="n">passes</span><span class="o">::</span><span class="n">MemoryPlanning</span><span class="o">&gt;</span><span class="p">(</span><span class="cm">/*apply_arena=*/</span><span class="nb">false</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>Only intermediates that are materialized, not viewed or aliased, with
-<code class="docutils literal notranslate"><span class="pre">materialize_into_fn</span></code> and <code class="docutils literal notranslate"><span class="pre">release_fn</span></code> and a nonzero byte size, are
-arena-placed. Device statistics are reporting-only; no device arena is applied.</p>
+<p>Only intermediates that are materialized, not viewed or aliased, of a type
+that can attach external storage and release it, and with a nonzero byte size,
+are arena-placed. Device statistics are reporting-only; no device arena is applied.</p>
 <p>Reports <code class="docutils literal notranslate"><span class="pre">total_memory()</span></code>, <code class="docutils literal notranslate"><span class="pre">peak_memory()</span></code>, <code class="docutils literal notranslate"><span class="pre">num_planned()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">planned_arena_bytes()</span></code> and <code class="docutils literal notranslate"><span class="pre">planned_tensor_bytes()</span></code>.</p>
 </section>
@@ -1661,6 +1664,11 @@ all tasks upfront for maximum parallelism.</p>
 <h2>GPU Passes<a class="headerlink" href="#gpu-passes" title="Link to this heading">#</a></h2>
 <p>Included only when a GPU backend or its mock is available.</p>
 <dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">DeviceEligibility</span></code></dt><dd><p>Record on each node which places it can run on (<code class="docutils literal notranslate"><span class="pre">Node::eligible</span></code>): a
+device kernel must exist for its shape and every operand’s element type
+must be one the backend handles. This says what can run on the device, not
+what should; the set is machine-dependent and never saved.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">GPUPlacement</span></code></dt><dd><p>Decide CPU vs GPU per node, using the shared <code class="docutils literal notranslate"><span class="pre">CostModel</span></code>. A no-op when
 <code class="docutils literal notranslate"><span class="pre">--einsums:gpu:disable</span></code> is set.</p>
 </dd>
@@ -1683,8 +1691,7 @@ distributed communication, analogously to the GPU transfer passes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">SUMMAExpansion</span></code></dt><dd><p>Expand a distributed GEMM into its SUMMA panel schedule.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">CommunicationInsertion</span></code></dt><dd><p>Insert collective nodes (Allreduce, Broadcast, Allgather) where needed
-between distributed operations.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">CommunicationInsertion</span></code></dt><dd><p>Insert Allreduce nodes where a distributed operation leaves partial sums.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">CommunicationElimination</span></code></dt><dd><p>Remove redundant communication, for example a back-to-back allreduce of the
 same tensor with no intervening modification. Reports <code class="docutils literal notranslate"><span class="pre">num_eliminated()</span></code>.</p>
@@ -1739,6 +1746,7 @@ mock is present:</p>
 30. SymmetryPropagation       : tag intermediates whose symmetry is provable
 31. ScalingAnalysis           : report cost polynomials and the limiting term
 32. StreamContractionFusion   : one pass over a streamed tensor, not N
+    DeviceEligibility        : record which nodes a device can run (GPU only)
     GPUPlacement             : decide CPU vs GPU per node       (GPU only)
     TransferInsertion        : insert H2D/D2H transfer nodes    (GPU only)
     TransferElimination      : remove redundant transfers       (GPU only)

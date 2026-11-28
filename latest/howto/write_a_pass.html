@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'howto/write_a_pass';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -535,14 +535,15 @@
 <p class="topic-title">On this page</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#the-minimum" id="id1">The minimum</a></p></li>
-<li><p><a class="reference internal" href="#declare-the-phase" id="id2">Declare the phase</a></p></li>
-<li><p><a class="reference internal" href="#declare-the-tier" id="id3">Declare the tier</a></p></li>
-<li><p><a class="reference internal" href="#report-what-you-did" id="id4">Report what you did</a></p></li>
-<li><p><a class="reference internal" href="#decline-early-and-cheaply" id="id5">Decline early and cheaply</a></p></li>
-<li><p><a class="reference internal" href="#test-it-against-the-eager-oracle" id="id6">Test it against the eager oracle</a></p></li>
-<li><p><a class="reference internal" href="#add-it-to-the-pipeline" id="id7">Add it to the pipeline</a></p></li>
-<li><p><a class="reference internal" href="#checklist" id="id8">Checklist</a></p></li>
-<li><p><a class="reference internal" href="#next" id="id9">Next</a></p></li>
+<li><p><a class="reference internal" href="#changing-the-graph" id="id2">Changing the graph</a></p></li>
+<li><p><a class="reference internal" href="#declare-the-phase" id="id3">Declare the phase</a></p></li>
+<li><p><a class="reference internal" href="#declare-the-tier" id="id4">Declare the tier</a></p></li>
+<li><p><a class="reference internal" href="#report-what-you-did" id="id5">Report what you did</a></p></li>
+<li><p><a class="reference internal" href="#decline-early-and-cheaply" id="id6">Decline early and cheaply</a></p></li>
+<li><p><a class="reference internal" href="#test-it-against-the-eager-oracle" id="id7">Test it against the eager oracle</a></p></li>
+<li><p><a class="reference internal" href="#add-it-to-the-pipeline" id="id8">Add it to the pipeline</a></p></li>
+<li><p><a class="reference internal" href="#checklist" id="id9">Checklist</a></p></li>
+<li><p><a class="reference internal" href="#next" id="id10">Next</a></p></li>
 </ul>
 </nav>
 <section id="the-minimum">
@@ -554,7 +555,7 @@
 
 <span class="w">  </span><span class="k">protected</span><span class="o">:</span>
 <span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">transform</span><span class="p">(</span><span class="n">Graph</span><span class="w"> </span><span class="o">&amp;</span><span class="n">graph</span><span class="p">)</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">// inspect and possibly modify graph.nodes()</span>
+<span class="w">        </span><span class="c1">// read graph.nodes(); change the graph through graph.edit and the node-set functions</span>
 <span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w">   </span><span class="c1">// true if the graph was modified</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">};</span>
@@ -565,10 +566,20 @@ Returning <code class="docutils literal notranslate"><span class="pre">true</spa
 It is also what a save reads: a pass is run through <code class="docutils literal notranslate"><span class="pre">run</span></code>, which calls <code class="docutils literal notranslate"><span class="pre">transform</span></code> and, when it reports a change, records the pass on the graph by its phase.
 Keep <code class="docutils literal notranslate"><span class="pre">transform</span></code> protected, so that no caller can change a graph without leaving that record.</p>
 <p>If your pass produces a valid topological ordering, call <code class="docutils literal notranslate"><span class="pre">graph.mark_sorted()</span></code> so the graph is not sorted again.</p>
+</section>
+<section id="changing-the-graph">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Changing the graph</a><a class="headerlink" href="#changing-the-graph" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">graph.nodes()</span></code> is read-only: a pass changes the graph through the graph’s own functions, which do what has to follow from a change so the pass does not have to remember it.
+A change to one node’s fields goes through <code class="docutils literal notranslate"><span class="pre">graph.edit(i,</span> <span class="pre">[&amp;](NodeEdit</span> <span class="pre">&amp;e)</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">})</span></code>, with <code class="docutils literal notranslate"><span class="pre">e-&gt;inputs</span></code>, <code class="docutils literal notranslate"><span class="pre">e-&gt;op_data</span></code> and the rest in reach.
+When the callback returns, the graph lists the node’s destination as an input exactly when the node reads it, gives the node an executor built from its new fields, so a repointed operand is the one the replay reads, and invalidates the analyses that described the old ones.
+An executor your pass writes itself, which the builder cannot derive from the node’s fields, goes in through <code class="docutils literal notranslate"><span class="pre">e.set_executor(...)</span></code>, or through <code class="docutils literal notranslate"><span class="pre">use_custom_executor</span></code> for a node not yet in the graph; <code class="docutils literal notranslate"><span class="pre">e.replace(node)</span></code> puts a node your pass built whole in an existing position.
+Adding, removing and moving nodes goes through <code class="docutils literal notranslate"><span class="pre">add_node</span></code>, <code class="docutils literal notranslate"><span class="pre">insert_node_groups</span></code>, <code class="docutils literal notranslate"><span class="pre">erase_nodes</span></code>, <code class="docutils literal notranslate"><span class="pre">replace_nodes</span></code>, <code class="docutils literal notranslate"><span class="pre">reorder</span></code>, <code class="docutils literal notranslate"><span class="pre">move_node</span></code> and <code class="docutils literal notranslate"><span class="pre">hoist</span></code>.
+<code class="docutils literal notranslate"><span class="pre">insert_node_groups</span></code> and <code class="docutils literal notranslate"><span class="pre">replace_nodes</span></code> list the destination of each node they splice in exactly when it reads it; <code class="docutils literal notranslate"><span class="pre">add_node</span></code> takes a node as it is given, so a node appended that way must already list it.
+The fields that say only how a replay runs a node, its thread width, admission priority and stream, go through <code class="docutils literal notranslate"><span class="pre">graph.set_schedule</span></code>, and placement on a device through <code class="docutils literal notranslate"><span class="pre">e.place_on(target)</span></code>.</p>
 <p>Headers go in <code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/include/Einsums/ComputeGraph/Passes/</span></code> and implementations in <code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/src/Passes/</span></code>.</p>
 </section>
 <section id="declare-the-phase">
-<h2><a class="toc-backref" href="#id2" role="doc-backlink">Declare the phase</a><a class="headerlink" href="#declare-the-phase" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Declare the phase</a><a class="headerlink" href="#declare-the-phase" title="Link to this heading">#</a></h2>
 <p>The phase answers one question: may a saved graph keep this pass’s output, or must it be re-derived on the machine that loads it?</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
@@ -608,7 +619,7 @@ An unclassified pass must not have its output written into a graph file, so the 
 Tiling, placement, distribution, and batching all rewrite the node set for machine reasons, which is why <code class="docutils literal notranslate"><span class="pre">StructuralResource</span></code> exists rather than folding them into the structural phase.</p>
 </section>
 <section id="declare-the-tier">
-<h2><a class="toc-backref" href="#id3" role="doc-backlink">Declare the tier</a><a class="headerlink" href="#declare-the-tier" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Declare the tier</a><a class="headerlink" href="#declare-the-tier" title="Link to this heading">#</a></h2>
 <p>The tier is orthogonal to the phase and answers what the pass may do to the numbers.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
@@ -644,17 +655,23 @@ A tier whose members each carry their own exception has stopped drawing the line
 Do not classify from one machine.</p>
 </section>
 <section id="report-what-you-did">
-<h2><a class="toc-backref" href="#id4" role="doc-backlink">Report what you did</a><a class="headerlink" href="#report-what-you-did" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Report what you did</a><a class="headerlink" href="#report-what-you-did" title="Link to this heading">#</a></h2>
 <p>Override <code class="docutils literal notranslate"><span class="pre">explain</span></code> to contribute lines to <code class="docutils literal notranslate"><span class="pre">Graph::explain()</span></code>:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="p">[[</span><span class="na">nodiscard</span><span class="p">]]</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">explain</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="p">;</span>
 </pre></div>
 </div>
-<p>Keep per-run counters and zero them in <code class="docutils literal notranslate"><span class="pre">reset_stats()</span></code>.
+<p>Keep what one run finds, counters and records alike, in a private <code class="docutils literal notranslate"><span class="pre">Stats</span></code> struct whose members carry their starting values, so <code class="docutils literal notranslate"><span class="pre">reset_stats()</span></code> is one assignment and a new counter cannot be left out of it.
 Expose the counters with <code class="docutils literal notranslate"><span class="pre">APIARY_GETTER</span></code> so Python tests can assert on them:</p>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">APIARY_EXPOSE</span><span class="w"> </span><span class="n">APIARY_GETTER</span><span class="p">(</span><span class="s">"num_eliminated"</span><span class="p">)</span>
-<span class="p">[[</span><span class="na">nodiscard</span><span class="p">]]</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">num_eliminated</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">_num_eliminated</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="w">  </span><span class="n">APIARY_EXPOSE</span><span class="w"> </span><span class="n">APIARY_GETTER</span><span class="p">(</span><span class="s">"num_eliminated"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">[[</span><span class="na">nodiscard</span><span class="p">]]</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">num_eliminated</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">_stats</span><span class="p">.</span><span class="n">num_eliminated</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 
-<span class="kt">void</span><span class="w"> </span><span class="n">reset_stats</span><span class="p">()</span><span class="w"> </span><span class="k">override</span><span class="p">;</span>
+<span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="n">reset_stats</span><span class="p">()</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">_stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{};</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">  </span><span class="k">struct</span><span class="w"> </span><span class="nc">Stats</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w"> </span><span class="n">num_eliminated</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="n">Stats</span><span class="w"> </span><span class="n">_stats</span><span class="p">{};</span>
 </pre></div>
 </div>
 <p>Report what you declined, too.
@@ -662,7 +679,7 @@ The skip tally is the negative half of <code class="docutils literal notranslate
 From verbosity two up it appears in the report, and it saves the next person reading your source to find out why.</p>
 </section>
 <section id="decline-early-and-cheaply">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">Decline early and cheaply</a><a class="headerlink" href="#decline-early-and-cheaply" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Decline early and cheaply</a><a class="headerlink" href="#decline-early-and-cheaply" title="Link to this heading">#</a></h2>
 <p>Your pass will run on every graph anyone optimizes, and almost none of them will be graphs it can help.
 Give it a cheap gate at the top of <code class="docutils literal notranslate"><span class="pre">transform()</span></code>, before it does any real work:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">bool</span><span class="w"> </span><span class="nf">MyPass::transform</span><span class="p">(</span><span class="n">Graph</span><span class="w"> </span><span class="o">&amp;</span><span class="n">graph</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -684,7 +701,7 @@ One scan of the tensor map is what keeps it from costing a region formation and 
 Note that this hook belongs to <code class="docutils literal notranslate"><span class="pre">RegionRewrite</span></code> and not to the <code class="docutils literal notranslate"><span class="pre">OptimizerPass</span></code> base, so a pass deriving straight from the base does the gate in <code class="docutils literal notranslate"><span class="pre">transform()</span></code> as above.</p>
 </section>
 <section id="test-it-against-the-eager-oracle">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">Test it against the eager oracle</a><a class="headerlink" href="#test-it-against-the-eager-oracle" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Test it against the eager oracle</a><a class="headerlink" href="#test-it-against-the-eager-oracle" title="Link to this heading">#</a></h2>
 <p>Eager execution is the reference semantics, so the test for a pass is that the optimized graph agrees with it.</p>
 <ol class="arabic simple">
 <li><p>Build a graph that exercises the pattern your pass rewrites.</p></li>
@@ -705,7 +722,7 @@ For <code class="docutils literal notranslate"><span class="pre">ReAssociating</
 A search pass cut off by its budget returns a different valid graph, so a test pinning a tree should call <code class="docutils literal notranslate"><span class="pre">set_optimizer_budget(0)</span></code> and assert nothing was cut off.</p>
 </section>
 <section id="add-it-to-the-pipeline">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">Add it to the pipeline</a><a class="headerlink" href="#add-it-to-the-pipeline" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Add it to the pipeline</a><a class="headerlink" href="#add-it-to-the-pipeline" title="Link to this heading">#</a></h2>
 <p>The canonical list is <code class="docutils literal notranslate"><span class="pre">PassManager::build_default_passes()</span></code> in <code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/src/Optimizer.cpp</span></code>.
 <code class="docutils literal notranslate"><span class="pre">populate_default</span></code> and the phase-filtered factories are all built from it, so they cannot drift apart.</p>
 <p>Order matters, and the existing entries carry comments explaining why each sits where it does.
@@ -714,19 +731,19 @@ Read the neighbours before inserting: the reasoning is generally that a pass mus
 <p>Users can switch your pass off with <a class="reference internal" href="../user/arguments.html#cmdoption-einsums-pass-disable"><code class="xref std std-option docutils literal notranslate"><span class="pre">--einsums:pass:disable</span></code></a>, and <code class="docutils literal notranslate"><span class="pre">PassManager.disable</span></code> is the programmatic half.</p>
 </section>
 <section id="checklist">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">Checklist</a><a class="headerlink" href="#checklist" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Checklist</a><a class="headerlink" href="#checklist" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>Header in <code class="docutils literal notranslate"><span class="pre">Passes/</span></code>, implementation in <code class="docutils literal notranslate"><span class="pre">src/Passes/</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name()</span></code> and <code class="docutils literal notranslate"><span class="pre">transform()</span></code>; <code class="docutils literal notranslate"><span class="pre">transform()</span></code> returns whether it changed anything.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">phase()</span></code> and <code class="docutils literal notranslate"><span class="pre">tier()</span></code> declared, with the tier measured rather than assumed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">applicable()</span></code> gate so the common case costs almost nothing.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">explain()</span></code>, counters, <code class="docutils literal notranslate"><span class="pre">reset_stats()</span></code>, and skip reasons for what it declined.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">explain()</span></code>, counters in a <code class="docutils literal notranslate"><span class="pre">Stats</span></code> struct that <code class="docutils literal notranslate"><span class="pre">reset_stats()</span></code> resets, and skip reasons for what it declined.</p></li>
 <li><p>A test comparing against the unoptimized replay, asserting the counter fired.</p></li>
 <li><p>An entry in <code class="docutils literal notranslate"><span class="pre">build_default_passes()</span></code>, placed with a comment saying why it goes there.</p></li>
 </ol>
 </section>
 <section id="next">
-<h2><a class="toc-backref" href="#id9" role="doc-backlink">Next</a><a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Next</a><a class="headerlink" href="#next" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="../user/optimizer.html"><span class="doc">Tutorial: The Algebraic Optimizer</span></a> for the passes that ship and how they are driven.</p></li>
 <li><p><a class="reference internal" href="graphs.html#howto-graphs"><span class="std std-ref">Compute Graphs</span></a> for capturing the graphs your pass will run on.</p></li>
@@ -782,6 +799,7 @@ Read the neighbours before inserting: the reasoning is generally that a pass mus
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-minimum">The minimum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#changing-the-graph">Changing the graph</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#declare-the-phase">Declare the phase</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#declare-the-tier">Declare the tier</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#report-what-you-did">Report what you did</a></li>

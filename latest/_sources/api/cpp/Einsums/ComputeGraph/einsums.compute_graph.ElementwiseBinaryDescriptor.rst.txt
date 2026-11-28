@@ -39,6 +39,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    ``Graph::serializability_report`` names it.
 
 
+   .. cpp:function:: bool operator==(const ElementwiseBinaryDescriptor &) const = default
+
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
@@ -46,14 +48,9 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    .. cpp:member:: PrefactorScalar alpha
 
-      Prefactor on the A-op-B product (at-capture snapshot).
+      Prefactor on the A-op-B product.
 
 
    .. cpp:member:: PrefactorScalar beta
 
       Prefactor on the destination (0 = overwrite).
-
-
-   .. cpp:member:: std::shared_ptr<ElementwiseParams> params
-
-      Live scalars the executor reads each call.

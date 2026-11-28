@@ -136,3 +136,17 @@ Defined in header ``Einsums/ComputeGraph/Passes/LayoutAssignment.hpp``.
       What those copies were modelled to cost, in microseconds per replay.
 
       :returns: The estimate. A modelled number and not a measured one; see the file note.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_relaid_out
+
+      .. cpp:member:: std::size_t num_permutes_folded
+
+      .. cpp:member:: std::size_t num_copies_removed
+
+      .. cpp:member:: double estimated_saving_us

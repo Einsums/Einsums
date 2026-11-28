@@ -1,0 +1,115 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.NodeEdit:
+
+================================
+einsums::compute_graph::NodeEdit
+================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: NodeEdit
+
+   The fields of one node while a pass edits it through ``Graph::edit``.
+
+   A pass changes what it wants through ``node`` and says nothing else; the commit at the end
+   of the edit does the follow-up a pass used to have to remember. See ``Graph::edit`` for what
+   the commit does.
+
+   The node's ``Node::execute`` reads empty for the length of the edit, and assigning it is
+   refused: the commit gives the node its executor, from the builder or from
+   ``set_executor``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: NodeEdit(const NodeEdit &) = delete
+
+   .. cpp:function:: NodeEdit(NodeEdit &&) = delete
+
+   .. cpp:function:: NodeEdit & operator=(const NodeEdit &) = delete
+
+   .. cpp:function:: NodeEdit & operator=(NodeEdit &&) = delete
+
+   .. cpp:function:: ~NodeEdit() = default
+
+   .. cpp:function:: Node & node() noexcept
+
+      The node's fields, to read and change.
+
+      :returns: The node.
+
+
+   .. cpp:function:: Node * operator->() noexcept
+
+      The node's fields, to read and change.
+
+      :returns: The node.
+
+
+   .. cpp:function:: void set_executor(std::function<void ()> executor)
+
+      Give the node an executor its pass wrote, which the builder cannot derive from the node's fields.
+
+      The node keeps it through later edits that leave what it reads and writes alone; an edit
+      that changes those must give a new one.
+
+      :param executor: What the node runs.
+
+
+   .. cpp:function:: void keep_executor() noexcept
+
+      Keep the executor the node's pass wrote although this edit changes what the node reads or writes.
+
+      For an edit that renames an operand after ``Graph::redirect_slot`` pointed the old one's
+      slot at the new one's storage: the executor resolves that slot, so it already reads what
+      the new lists say. Does nothing on a node whose executor the builder makes, which the
+      commit rebuilds as always.
+
+
+   .. cpp:function:: void replace(Node replacement)
+
+      Replace the node with ``replacement``, a node its pass built whole (a fused or a batched form) to take this one's position.
+
+      Every field comes from ``replacement`` except the id and the target, which belong to the
+      position: state keyed by the id, such as profiler payloads, refers to the node being
+      replaced, and placement is changed only through ``place_on``. The executor is the
+      builder's, or the one the pass wrote when it made ``replacement`` with
+      ``use_custom_executor``.
+
+      :param replacement: The node to put here.
+
+
+   .. cpp:function:: void fold() noexcept
+
+      Mark the node as having done all it ever will: from now on its executor is a no-op, whatever its fields say, through every later edit.
+
+
+   .. cpp:function:: void add_pre_run(std::function<void ()> hook)
+
+      Run ``hook`` before the node's executor on every replay, after the hooks it has.
+
+      Kept through every later edit, so a pass that edits the node afterwards cannot drop it.
+
+      :param hook: The work to run first.
+
+
+   .. cpp:function:: void place_on(Target target) noexcept
+
+      Run the node on ``target``.
+
+      A node placed off the CPU keeps the CPU executor the commit gives it as its
+      ``Node::cpu_fallback``, through every later edit; one placed back on the CPU drops it.
+      Changing ``Node::target`` any other way is refused.
+
+      :param target: Where the node runs.

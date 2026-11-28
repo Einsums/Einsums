@@ -117,3 +117,14 @@ Defined in header ``Einsums/ComputeGraph/Passes/ScratchPrivatization.hpp``.
    .. cpp:function:: size_t num_copies_created() const
 
    .. cpp:function:: size_t num_nodes_rebuilt() const
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_tensors_privatized
+
+      .. cpp:member:: size_t num_copies_created
+
+      .. cpp:member:: size_t num_nodes_rebuilt

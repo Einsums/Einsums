@@ -15,11 +15,11 @@ Modules
 - :ref:`Assertion <modules_Einsums_Assertion_api>` - no documented public API yet
 - :ref:`BLAS <modules_Einsums_BLAS_api>` - 3 types, 65 functions
 - :ref:`BLASBase <modules_Einsums_BLASBase_api>` - no documented public API yet
-- :ref:`BLASVendor <modules_Einsums_BLASVendor_api>` - 203 functions
+- :ref:`BLASVendor <modules_Einsums_BLASVendor_api>` - 204 functions
 - :ref:`BufferAllocator <modules_Einsums_BufferAllocator_api>` - 4 types, 5 functions
 - :ref:`Comm <modules_Einsums_Comm_api>` - 7 types, 20 functions
-- :ref:`ComputeGraph <modules_Einsums_ComputeGraph_api>` - 228 types, 286 functions
-- :ref:`ComputeGraphTypes <modules_Einsums_ComputeGraphTypes_api>` - 19 types, 16 functions
+- :ref:`ComputeGraph <modules_Einsums_ComputeGraph_api>` - 260 types, 302 functions
+- :ref:`ComputeGraphTypes <modules_Einsums_ComputeGraphTypes_api>` - 23 types, 16 functions
 - :ref:`Concepts <modules_Einsums_Concepts_api>` - 57 types, 1 function
 - :ref:`Config <modules_Einsums_Config_api>` - 1 type, 7 functions
 - :ref:`CXX23 <modules_Einsums_CXX23_api>` - 2 types
@@ -27,14 +27,14 @@ Modules
 - :ref:`Errors <modules_Einsums_Errors_api>` - 15 types
 - :ref:`FFT <modules_Einsums_FFT_api>` - 3 functions
 - :ref:`GPU <modules_Einsums_GPU_api>` - 4 types, 27 functions
-- :ref:`Hardware <modules_Einsums_Hardware_api>` - 5 types, 34 functions
+- :ref:`Hardware <modules_Einsums_Hardware_api>` - 5 types, 35 functions
 - :ref:`HPTT <modules_Einsums_HPTT_api>` - 5 types, 12 functions
 - :ref:`Iterator <modules_Einsums_Iterator_api>` - 2 types, 3 functions
 - :ref:`Json <modules_Einsums_Json_api>` - 6 types, 3 functions
 - :ref:`LinearAlgebra <modules_Einsums_LinearAlgebra_api>` - 35 functions
 - :ref:`Logging <modules_Einsums_Logging_api>` - 3 functions
-- :ref:`Options <modules_Einsums_Options_api>` - 18 types, 26 functions
-- :ref:`PackedGemm <modules_Einsums_PackedGemm_api>` - 23 types, 66 functions
+- :ref:`Options <modules_Einsums_Options_api>` - 18 types, 27 functions
+- :ref:`PackedGemm <modules_Einsums_PackedGemm_api>` - 23 types, 69 functions
 - :ref:`Preprocessor <modules_Einsums_Preprocessor_api>` - 1 function
 - :ref:`Print <modules_Einsums_Print_api>` - 2 types, 8 functions
 - :ref:`Profile <modules_Einsums_Profile_api>` - 1 type, 4 functions

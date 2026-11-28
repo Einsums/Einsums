@@ -138,7 +138,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/StreamContractionFusion.hpp``.
 
    - Members must be **einsum** nodes with two inputs and one output, no repeated index in any of C/A/B (diagonal patterns decline), and non-conjugated (`conj_a`/`conj_b` decline).
    - One operand is the streamed tensor :math:`S`, the other the small :math:`W`; every C index and every W index must be drawn from :math:`S`'s index pattern (the GEMV-shaped class - each element of :math:`S` read exactly once).
-   - :math:`S`, :math:`W` and C must all be **runtime** tensors (owning or view) of one dtype, each with a live ``TensorHandle::impl_fn``; a mixed-dtype member declines (the kernel casts all three to :math:`S`'s element type) and so does a tile-wise sparse operand, which has no single geometry to read.
+   - :math:`S`, :math:`W` and C must all be **runtime** tensors (owning or view) of one dtype, each with a live ``TensorHandle::impl``; a mixed-dtype member declines (the kernel casts all three to :math:`S`'s element type) and so does a tile-wise sparse operand, which has no single geometry to read.
    - A group declines when its operands share a buffer, or when a node between its members touches one (see the aliasing note above).
    - On a real dtype, `ab_prefactor` and `c_prefactor` must be real-valued; complex prefactors ride through only on complex dtypes.
    - Distributed operands decline (they belong to the InputSlicing / SUMMAExpansion communication passes).
@@ -213,3 +213,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/StreamContractionFusion.hpp``.
       Clamped below by kMinOutputElemsFloor so implausibly small detected
       caches cannot disable the pass outright. Without a cost_model (or
       without cache data) returns kMaxOutputElemsFallback.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_groups
+
+      .. cpp:member:: size_t num_eliminated

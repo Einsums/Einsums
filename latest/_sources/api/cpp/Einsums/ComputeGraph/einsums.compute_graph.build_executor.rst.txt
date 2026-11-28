@@ -37,3 +37,19 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
    :param outputs: The node's output ids, in capture order.
    :throws std::invalid_argument: When ``kind`` has no builder entry (the message names the kind), when ``desc`` holds the wrong alternative, when the operand lists are too short, or when an operand has no resolvable geometry (a tile-wise sparse tensor, which has no single buffer).
    :returns: A callable that performs the operation.
+
+
+.. cpp:function:: std::function<void ()> build_executor(const Node &node, Graph &graph)
+
+   The executor ``build_executor`` derives for ``node`` from its own fields.
+
+   The element type and rank are read off the tensor that fixes them, the destination or, for a
+   node that writes none, its first input; a node naming neither (control flow, a publish) has
+   neither, and its kind reads neither.
+
+   .. versionadded:: 2.0.0
+
+   :param node: The node.
+   :param graph: The graph that resolves its operands.
+   :throws std::invalid_argument: As ``build_executor`` does.
+   :returns: The executor.

@@ -106,3 +106,12 @@ Defined in header ``Einsums/ComputeGraph/Passes/DistributionPlanning.hpp``.
    .. cpp:function:: size_t num_distributed() const
 
    .. cpp:function:: size_t num_replicated() const
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_distributed
+
+      .. cpp:member:: size_t num_replicated

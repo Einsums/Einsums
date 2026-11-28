@@ -1,0 +1,51 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.HeevDescriptor:
+
+======================================
+einsums::compute_graph::HeevDescriptor
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: HeevDescriptor
+
+   Metadata for the DENSE ``OpKind::Heev`` nodes: the Hermitian eigendecomposition :math:`A = V \operatorname{diag}(W) V^H`, in place.
+
+   The complex counterpart of ``SyevDescriptor``, and a separate type for the
+   reason the kinds are separate: a Hermitian decomposition takes a complex ``A``
+   and writes a REAL ``W``, so the node's operands do not share one element type,
+   and a pass that probed ``get_if<SyevDescriptor>`` would otherwise reason about
+   a complex node as if both operands were real.
+
+   The one field is the same job flag, for the same reason: ``cg::heev`` takes
+   ``ComputeEigenvectors`` as a TEMPLATE parameter, so the choice between
+   LAPACK's eigenvalues-only job and its full one lived in the type of the baked
+   lambda. A file has to carry it, because the eigenvalues-only job leaves ``A``
+   holding the reduction's scratch rather than the eigenvectors.
+
+   The TILED heev shares the kind and records NO descriptor, exactly as the
+   tiled syev does; ``reconstruction_blocker`` gives the per-node answer.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: bool compute_eigenvectors
+
+      Whether the eigenvectors are written into ``A`` (LAPACK ``jobz='v'``) or
+      only the eigenvalues are computed (``jobz='n'``).

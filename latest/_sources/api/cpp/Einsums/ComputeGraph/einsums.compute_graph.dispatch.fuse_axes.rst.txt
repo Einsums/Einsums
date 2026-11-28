@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.fuse_axes:
+
+===========================================
+einsums::compute_graph::dispatch::fuse_axes
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename X> FusedAxis fuse_axes(const std::vector<std::string> &idx, const X &x, const std::array<char, FusedAxis::kMaxAxes> &roles, char role)
+
+   Merge the axes of ``x`` whose role is ``role`` into one axis, if they form one.
+
+   Sorted by stride, the axes of extent above 1 must each start where the previous one ends, so the
+   group's elements are one strided run and a single stride and extent address them. Axes of extent
+   1 take no part: their strides are arbitrary and they contribute no elements.

@@ -242,3 +242,23 @@ Defined in header ``Einsums/ComputeGraph/Passes/MultiTermFactorization.hpp``.
    .. cpp:function:: void reset_stats() override
 
       Zero the per-apply counters.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_rebracketed
+
+      .. cpp:member:: std::size_t num_shared
+
+      .. cpp:member:: std::size_t num_inlined
+
+      .. cpp:member:: std::size_t num_copies
+
+      .. cpp:member:: std::size_t num_cache_hits
+
+      .. cpp:member:: std::size_t num_cache_misses
+
+      .. cpp:member:: bool cut_off

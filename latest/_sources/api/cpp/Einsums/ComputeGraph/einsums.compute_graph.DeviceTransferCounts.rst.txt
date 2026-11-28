@@ -1,0 +1,43 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.DeviceTransferCounts:
+
+============================================
+einsums::compute_graph::DeviceTransferCounts
+============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: DeviceTransferCounts
+
+   Copies between host and device memory; see ``Graph::device_transfers``.
+
+
+   .. cpp:member:: std::size_t uploads
+
+      Host-to-device copies.
+
+
+   .. cpp:member:: std::size_t upload_bytes
+
+      Bytes they moved.
+
+
+   .. cpp:member:: std::size_t downloads
+
+      Device-to-host copies.
+
+
+   .. cpp:member:: std::size_t download_bytes
+
+      Bytes they moved.

@@ -172,3 +172,17 @@ Defined in header ``Einsums/ComputeGraph/Passes/CrossSpaceValidation.hpp``.
       How many findings are notes.
 
       :returns: The count of ``CrossSpaceSeverity::Note`` findings.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::vector<CrossSpaceFinding> findings
+
+      .. cpp:member:: std::size_t num_errors
+
+      .. cpp:member:: std::size_t num_warnings
+
+      .. cpp:member:: std::size_t num_notes

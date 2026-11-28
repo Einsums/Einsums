@@ -1,0 +1,74 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.EligiblePlaces:
+
+======================================
+einsums::compute_graph::EligiblePlaces
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: EligiblePlaces
+
+   Which places a node can run on: always the host, and any number of devices.
+
+   This answers "can", never "should". A node is eligible for a device when a kernel exists for
+   its shape and element type on this machine; whether running it there pays is a separate
+   question for a placement pass, which reads this set instead of re-deriving the capability.
+
+   The set is a resource fact about this machine and this process. A pass writes it (see
+   ``passes::DeviceEligibility``), a saved graph never carries it, and a loaded graph starts
+   host-only until the pass runs again. Devices are named by ordinal so a machine with several
+   is expressible; today the runtime drives one, ordinal 0.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: constexpr EligiblePlaces() noexcept = default
+
+      Host only, which is what a node starts as.
+
+
+   .. cpp:function:: static constexpr bool host() noexcept
+
+      The host can run every node, so this is always true.
+
+
+   .. cpp:function:: constexpr bool device(int ordinal) const noexcept
+
+      Whether device ``ordinal`` can run the node. False for an ordinal outside the range.
+
+
+   .. cpp:function:: constexpr bool any_device() const noexcept
+
+      Whether any device can run the node.
+
+
+   .. cpp:function:: constexpr void add_device(int ordinal) noexcept
+
+      Add device ``ordinal`` to the set. An ordinal outside the range is ignored.
+
+
+   .. cpp:function:: constexpr bool contains(Place place) const noexcept
+
+      Whether ``place`` is in the set: the host always, a device when it was added.
+
+
+   .. cpp:function:: constexpr void clear_devices() noexcept
+
+      Drop every device, leaving the host.
+
+
+   .. cpp:member:: static constexpr int max_devices
+
+      The most devices one set can name.

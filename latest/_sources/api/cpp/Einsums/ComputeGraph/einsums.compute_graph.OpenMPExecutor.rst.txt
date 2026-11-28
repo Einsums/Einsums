@@ -22,9 +22,8 @@ Defined in header ``Einsums/ComputeGraph/Executor.hpp``.
 
    OpenMP task-based executor, launches independent nodes in parallel.
 
-   Uses OpenMP tasks with dependency tracking. When a node completes,
-   it decrements the in-degree of its successors. Successors whose
-   in-degree reaches zero are launched as new tasks.
+   Runs the graph a dependency level at a time: a level of one node on the calling thread, a
+   level of several as an OpenMP parallel loop over its nodes.
 
    .. note::
 
@@ -37,4 +36,4 @@ Defined in header ``Einsums/ComputeGraph/Executor.hpp``.
 
    .. cpp:function:: std::string name() const override
 
-   .. cpp:function:: void execute(Graph &graph) override
+   .. cpp:function:: void execute(Graph &graph, NodeRunner &run) override

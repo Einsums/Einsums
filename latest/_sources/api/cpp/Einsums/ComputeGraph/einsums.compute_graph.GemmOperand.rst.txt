@@ -42,6 +42,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    recorded as an id rather than as a pointer or a closure over one.
 
 
+   .. cpp:function:: bool operator==(const GemmOperand &) const = default
+
    .. cpp:member:: TensorId id
 
       The operand's tensor id. Resolution happens at execute, through the graph's slot.

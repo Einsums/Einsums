@@ -1,0 +1,43 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.NodeSchedule:
+
+====================================
+einsums::compute_graph::NodeSchedule
+====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: NodeSchedule
+
+   How a replay is to run a node: the fields that say when and how wide, not what.
+
+   No executor is built from these and no analysis reads them, so ``Graph::set_schedule`` changes
+   them without the follow-up a ``Graph::edit`` does.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::uint16_t thread_width
+
+      See ``Node::thread_width``.
+
+
+   .. cpp:member:: std::int64_t admission_priority
+
+      See ``Node::admission_priority``.
+
+
+   .. cpp:member:: int stream_id
+
+      See ``Node::stream_id``.

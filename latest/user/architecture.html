@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/architecture';</script>
     <script>
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -611,6 +611,12 @@ the smaller contraction continues down this list.</p></li>
 <code class="docutils literal notranslate"><span class="pre">gemm</span></code>, or an elementwise product. It uses the transposition flags
 BLAS offers, and copies no operand, except that an elementwise product
 permutes an operand whose letters are the target’s in another order.</p></li>
+<li><p>Vendor <code class="docutils literal notranslate"><span class="pre">gemm</span></code> on merged axes, when a higher-rank contraction is one
+GEMM in disguise: no letter is in both operands and the output, and in
+each operand the letters of each role occupy one strided run, in the
+same order wherever they appear. <code class="docutils literal notranslate"><span class="pre">ijl</span> <span class="pre">=</span> <span class="pre">ik</span> <span class="pre">*</span> <span class="pre">kjl</span></code> in column-major
+storage is an <code class="docutils literal notranslate"><span class="pre">i</span></code> by <code class="docutils literal notranslate"><span class="pre">k</span></code> matrix times a <code class="docutils literal notranslate"><span class="pre">k</span></code> by <code class="docutils literal notranslate"><span class="pre">(jl)</span></code> one, and
+goes to <code class="docutils literal notranslate"><span class="pre">gemm</span></code> on the operands’ own strides, with no copy.</p></li>
 <li><p><a class="reference internal" href="../libs/Einsums/PackedGemm/docs/index.html#modules-einsums-packedgemm"><span class="std std-ref">PackedGemm</span></a> for arbitrary-rank
 contractions that don’t fit a stock BLAS call. It either hands the
 whole contraction to a vendor <code class="docutils literal notranslate"><span class="pre">gemm</span></code> whose strides happen to fit,
@@ -623,8 +629,9 @@ takes the contraction.</p></li>
 </ol>
 <p>For the example above the dispatcher sees <code class="docutils literal notranslate"><span class="pre">ij</span> <span class="pre">=</span> <span class="pre">ik</span> <span class="pre">*</span> <span class="pre">kj</span></code> and matches a
 pure <code class="docutils literal notranslate"><span class="pre">dgemm</span></code>: one <code class="docutils literal notranslate"><span class="pre">cblas_dgemm</span></code> call on the operands’ own strides.</p>
-<p>When the dispatcher can’t match a stock BLAS shape, for example
-<code class="docutils literal notranslate"><span class="pre">ijl</span> <span class="pre">=</span> <span class="pre">ik</span> <span class="pre">*</span> <span class="pre">kjl</span></code>, it goes to PackedGemm, and what happens there is
+<p>When the dispatcher can’t match a BLAS shape, for example
+<code class="docutils literal notranslate"><span class="pre">ijk</span> <span class="pre">=</span> <span class="pre">ilj</span> <span class="pre">*</span> <span class="pre">lk</span></code>, where <code class="docutils literal notranslate"><span class="pre">l</span></code> separates the output letters <code class="docutils literal notranslate"><span class="pre">i</span></code> and <code class="docutils literal notranslate"><span class="pre">j</span></code>
+in the first operand, it goes to PackedGemm, and what happens there is
 decided from the plan and the machine.</p>
 <p>Inside a <a class="reference internal" href="../libs/Einsums/ComputeGraph/docs/index.html#modules-einsums-computegraph"><span class="std std-ref">ComputeGraph</span></a> the spec is
 parsed once, when the call is captured, into a node the optimization passes

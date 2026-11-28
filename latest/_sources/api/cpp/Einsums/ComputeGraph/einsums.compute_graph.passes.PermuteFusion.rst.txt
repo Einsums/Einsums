@@ -132,3 +132,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/PermuteFusion.hpp``.
    .. cpp:function:: size_t num_rewrites() const
 
       Number of candidates that passed safety checks and were actually rewritten.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_candidates
+
+      .. cpp:member:: size_t num_rewrites

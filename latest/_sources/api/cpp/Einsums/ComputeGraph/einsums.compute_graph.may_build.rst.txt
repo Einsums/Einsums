@@ -1,0 +1,33 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.may_build:
+
+=================================
+einsums::compute_graph::may_build
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: bool may_build(OpKind kind) noexcept
+
+   Whether ``build_executor`` can have an entry for nodes of ``kind`` at all.
+
+   False means no node of the kind is ever built from its fields, so its executor is the one its
+   capture site or pass wrote. True does not promise that every node of the kind builds: a
+   reconstructible kind captured without its descriptor, or a transfer whose executor is the
+   caller's, still does not.
+
+   .. versionadded:: 2.0.0
+
+   :param kind: The operation kind.
+   :returns: True for a reconstructible, rebuild-only or codec-dispatched kind.

@@ -1,0 +1,70 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.FusedAxis:
+
+===========================================
+einsums::compute_graph::dispatch::FusedAxis
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:class:: FusedAxis
+
+   One operand's axes for a group of index letters, merged into a single axis.
+
+   Output aliasing an input is rejected: contractions read operands while writing C, so overlap
+   silently corrupts results. The one provably safe shape is carved out: when C's index list is IDENTICAL to the aliased operand's,
+   every element is read exactly once immediately before its own overwrite (pure elementwise update,
+   e.g. "ij <- ij ; ij" with C aliasing A). A and B sharing a buffer is always fine - inputs are
+   read-only. Must run after the zero-size check so the span arithmetic never sees a zero dimension.
+
+   Only provable overlap rejects (detail::provably_overlap): disjoint column-major slices of one
+   parent interleave in memory without sharing an element. See the eager guard in TensorAlgebra's
+   Backends/Dispatch.hpp for the full rationale.
+
+   Held without allocating: the route it serves exists to be cheaper than PackedGemm's analysis.
+
+
+   .. cpp:function:: bool same_order(const FusedAxis &other) const noexcept
+
+      Whether ``other`` names the same letters in the same order.
+
+
+   .. cpp:member:: static constexpr std::size_t kMaxAxes
+
+      More axes than this in one group is left to PackedGemm.
+
+
+   .. cpp:member:: std::size_t extent
+
+      The product of the group's extents.
+
+
+   .. cpp:member:: std::size_t stride
+
+      The stride of the group's fastest axis; 0 when every extent is 1.
+
+
+   .. cpp:member:: std::array<std::string_view, kMaxAxes> order
+
+      The group's letters of extent above 1, fastest first.
+
+
+   .. cpp:member:: std::size_t count
+
+      How many of ``order`` are set.
+
+
+   .. cpp:member:: bool ok
+
+      Whether the axes merge: each stride is the last times its extent.

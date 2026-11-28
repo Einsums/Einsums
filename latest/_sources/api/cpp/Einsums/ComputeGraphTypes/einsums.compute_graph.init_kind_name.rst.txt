@@ -25,4 +25,4 @@ Defined in header ``Einsums/ComputeGraphTypes/Enums.hpp``.
    .. versionadded:: 2.0.0
 
    :param kind: The strategy to name.
-   :returns: A stable spelling ("none", "zero", "random", "from_disk").
+   :returns: A stable spelling ("none", "zero", "random", "from_disk", "custom").

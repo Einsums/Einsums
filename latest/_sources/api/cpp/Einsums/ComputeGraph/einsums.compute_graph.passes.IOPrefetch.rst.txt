@@ -94,3 +94,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/IOPrefetch.hpp``.
    .. cpp:function:: size_t num_prefetched() const
 
       Number of DiskRead nodes moved in the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_prefetched

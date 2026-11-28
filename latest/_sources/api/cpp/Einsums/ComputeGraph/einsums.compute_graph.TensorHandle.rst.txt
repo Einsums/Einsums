@@ -58,9 +58,36 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       :returns: The stand-in when the handle holds one, otherwise ``tensor_ptr``.
 
 
+   .. cpp:function:: bool has_impl() const noexcept
+
+      Whether the tensor's type has a single rank-erased ``detail::TensorImpl<T>`` (a tile-wise sparse tensor has none).
+
+
+   .. cpp:function:: void * impl() const
+
+      The tensor's CURRENT ``detail::TensorImpl<T>``, type-erased, or null when ``has_impl`` is false. Cast it once the element type is known from ``dtype``.
+
+
+   .. cpp:function:: std::optional<bool> materialized_now() const
+
+      Whether the tensor has storage now, as its type reports it; empty for a type that cannot say. ``alloc_state`` is the graph's record, which this is the live answer to.
+
+
    .. cpp:function:: void * lookup_ptr() const noexcept
 
       The address the caller knows this tensor by: ``caller_ptr`` when set, else ``tensor_ptr``.
+
+
+   .. cpp:function:: bool alive() const noexcept
+
+      Whether the tensor this handle reads at execute time still exists.
+
+      Definitive when ``live_token`` is tracked: an expired token is a destroyed tensor, and
+      a live one is the tensor itself, whatever it has since been renamed to. A type with no
+      token gets a best-effort check instead, the tensor's current name against ``name_hash``,
+      which reads the object and so cannot be certain; a handle whose type has no name says yes.
+
+      :returns: False when the tensor has been destroyed (or, untracked, appears to have been).
 
 
    .. cpp:function:: size_t total_elems() const
@@ -164,6 +191,16 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       interchangeable: an executor built for one writes through the pointer as the other.
 
 
+   .. cpp:member:: bool lu_pivots
+
+      True when ``tensor_ptr`` points at the ``std::vector<blas::int_t>`` a ``LuPivots`` shares:
+      the row interchanges a getrf writes and a getrs reads. It is an operand so the schedulers
+      see that edge through the node lists, and it is not a tensor: its elements are BLAS
+      integers, which no ``packed_gemm::ScalarType`` names, so ``dtype`` is Unknown, it has no
+      ``TensorImpl``, and nothing binds, frees or allocates it. It is rank 1 with the order of the
+      factored matrix as its one extent. See ``make_pivot_handle``.
+
+
    .. cpp:member:: bool is_runtime
 
       True if tensor_ptr points at a GeneralRuntimeTensor<T> (passes that cast tensor_ptr to a
@@ -179,7 +216,7 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       ``is_runtime`` says the object is rank-erased and nothing more, and the two rank-erased
       types have different layouts, so a pass that has to name the STATIC type in order to call
       a templated capture entry point needs this second bit as well. Reading a tensor's data
-      needs neither: ``impl_fn`` answers that for both without asking.
+      needs neither: ``impl`` answers that for both without asking.
 
 
    .. cpp:member:: bool is_distributed
@@ -223,6 +260,19 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       MetadataBoundary contract.
 
 
+   .. cpp:member:: bool caller_bound
+
+      Set by a rebind, or a bind by name: the slot now holds the caller's tensor, as it is.
+
+      The bound tensor's contents are its value, so the graph's lifecycle for the slot lapses. A
+      Materialize, Initialize or Free node built before the rebind does nothing when it runs, since
+      allocating, filling and freeing belong to storage the graph owns, and a Free acting on the
+      bound tensor would release the caller's. A rebind also resets ``init_kind`` and
+      ``alloc_state`` from the bound tensor, so the passes give it no new lifecycle nodes.
+
+
+   .. cpp:member:: struct Declaration declared
+
    .. cpp:member:: AllocState alloc_state
 
       Whether data is allocated (Materialized) or deferred
@@ -238,107 +288,29 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       Where the tensor data currently lives (updated by GPU passes)
 
 
-   .. cpp:member:: std::function<void ()> materialize_fn
-
-      Type-erased function to allocate backing storage for a deferred tensor.
-      Called by MaterializationPass. Null for already-materialized tensors.
-
-
-   .. cpp:member:: std::function<bool ()> is_materialized_fn
-
-      Live query: does the tensor currently have backing storage?
-      ``alloc_state`` is a snapshot from registration time and goes stale if
-      the user calls ``tensor.materialize()`` directly; execute-time
-      validation uses this to avoid false "still deferred" diagnostics.
-      Null means "assume materialized".
-
-
-   .. cpp:member:: std::function<void *()> impl_fn
-
-      Live pointer to the tensor's rank-erased ``detail::TensorImpl<T>``,
-      type-erased to ``void *``. Cast it to ``TensorImpl<T>*`` once the element
-      type is known (from ``dtype``).
-
-      This is how a pass reaches a tensor's CURRENT data pointer, dims, and
-      strides without knowing its static rank -- ``TensorImpl`` carries all
-      three as runtime values, so one dtype dispatch covers every rank. The
-      ``data_ptr`` / ``dims`` / ``strides`` fields above are registration-time
-      snapshots that nothing refreshes (``data_ptr`` is even null for a tensor
-      that was deferred when registered), so they must not be used to build an
-      executor; read through here instead, at call time.
-
-      Null for tile-wise sparse tensors, which have no single impl. Gate on it.
-
-
-   .. cpp:member:: std::function<void (void *)> materialize_into_fn
-
-      Attach caller-provided storage instead of allocating (type-erased
-      Tensor::materialize_into). Set only for owning tensor types that
-      support external storage; the MemoryPlanning arena requires it.
-
-
-   .. cpp:member:: std::function<void ()> release_fn
-
-      Type-erased function to release backing storage (free memory, return to deferred state).
-      Set by make_handle() or declare_tensor(). Called by Free nodes from FreeInsertion pass.
-
-
-   .. cpp:member:: std::function<detail::StorageBase *()> storage_of
-
-      Type-erased access to the tensor's own storage block, for the scratch lease
-      ``Graph::execute`` gives an intermediate. Set only for owning types: a view's block is its
-      parent's, and leasing it would make the parent scratch.
-
-
    .. cpp:member:: bool scratch_leased
 
       Whether ``Graph::execute`` has leased this intermediate's storage, so it does it once.
 
 
-   .. cpp:member:: std::function<void ()> zero_fn
+   .. cpp:member:: bool resizable
 
-      Type-erased function to zero the tensor data.
-      Set by declare_tensor on Workspace/Pipeline/Graph. Called by Initialize nodes.
-
-
-   .. cpp:member:: std::function<void ()> random_fn
-
-      Type-erased function to fill tensor with random values.
-      Set by declare_tensor on Workspace/Pipeline/Graph. Called by Initialize nodes.
+      Whether this graph may give the deferred tensor new extents (a bind's derived extents, a
+      relayout, a distribution's local shape). Set by the declarations that give the graph the
+      tensor's shape: ``Graph::declare_tensor``, the deferred runtime declarations, and the
+      loader. Never set for a tensor another scope declared, whose storage other stages share:
+      that the tensor's type could be resized does not make it this graph's to resize.
 
 
-   .. cpp:member:: std::function<size_t (size_t, size_t, size_t)> begin_local_view_fn
+   .. cpp:member:: std::function<void (void *)> custom_init
 
-      Type-erased begin/end local view for input slicing.
-      begin_local_view_fn(dim, start, count) → opaque state token
-      end_local_view_fn(token) → restores original state
+      The caller's fill for an ``InitKind::Custom`` tensor, called on ``live_ptr`` once the
+      tensor is materialized; it materializes first. The one initializer that is code rather than
+      a property of the tensor's type, so a graph holding one cannot be saved.
 
+      .. seealso::
 
-   .. cpp:member:: std::function<void (size_t)> end_local_view_fn
-
-   .. cpp:member:: std::function<void ()> allreduce_sum_fn
-
-      Type-erased in-place allreduce sum across MPI ranks (synchronous).
-      Set by make_handle(). Reads tensor data at execution time.
-
-
-   .. cpp:member:: std::function<comm::Request ()> iallreduce_sum_fn
-
-      Type-erased non-blocking allreduce (async). Returns a Request to wait on.
-      Used by CommunicationScheduling to overlap communication with computation.
-
-
-   .. cpp:member:: std::function<void (const std::vector<size_t> &)> resize_deferred_fn
-
-      Type-erased function to resize a deferred tensor's dimensions before allocation.
-      Called by MaterializationPass when distribution_info is set.
-      Argument: vector of new local dimensions for this rank.
-
-
-   .. cpp:member:: std::function<void (const std::vector<size_t> &, const std::vector<size_t> &)> set_distribution_fn
-
-      Type-erased function to set distribution metadata on the tensor after materialization.
-      Args: (global_dims, local_offsets), enabling T.range(dim) and T.global(indices...).
+         Graph::declare_tensor_filled
 
 
    .. cpp:member:: std::shared_ptr<void> distribution_info
@@ -356,24 +328,9 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       again before its first pass (``Graph::refresh_declared_symmetry``), so a
       symmetry declared on a tensor the graph already holds is seen. The
       ``SymmetryPropagation`` pass may later infer additional symmetry and
-      update this hint plus the backing tensor (via ``set_symmetry_fn``).
+      update this hint plus the backing tensor (through ``TensorOps::set_symmetry``).
       ``nullptr`` means "no declared symmetry", so downstream dispatch falls
       through.
-
-
-   .. cpp:member:: std::function<std::shared_ptr<const SymmetryDescriptor> ()> declared_symmetry_fn
-
-      Type-erased getter for the symmetry the backing tensor declares now, or
-      ``nullptr`` when it declares none. Populated by ``make_handle()`` for a
-      tensor type that carries a descriptor.
-
-
-   .. cpp:member:: std::function<void (SymmetryDescriptor)> set_symmetry_fn
-
-      Type-erased setter that pushes a SymmetryDescriptor back to the
-      backing tensor. Populated by ``make_handle()``. Called by the
-      SymmetryPropagation pass so inferred symmetries take effect on the
-      next ``graph.execute()`` through the rank-2 BLAS dispatch path.
 
 
    .. cpp:member:: std::vector<SpaceId> spaces
@@ -526,23 +483,12 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
          Graph::bind
 
 
-   .. cpp:member:: std::function<void *(void *)> swap_data
-
-      Swap the tensor's underlying data pointer with a new one.
-
-      Used by the GPU executor to temporarily redirect a tensor to a device shadow
-      allocation. The function captures the tensor type and performs the swap.
-      Returns the previous data pointer so it can be restored after GPU execution.
-
-      Set by make_handle(). Null for scalar handles.
-
-
    .. cpp:member:: size_t name_hash
 
       Hash of the tensor name at registration time.
 
-      Used by the runtime validation system to detect destroyed tensors.
-      Compared against the tensor's current name hash before execution.
+      The canary ``alive`` compares against the tensor's current name for a type that
+      publishes no liveness token.
 
 
    .. cpp:member:: TensorId aliases
@@ -602,8 +548,8 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       The graph's stand-in for this operand, when it adopted one.
 
       Set by capture to a wrapper sharing the caller's storage that the graph
-      keeps alive (see ``Graph::adopt_operand``). Every lambda above is baked
-      over this object, and the operand's TensorSlot points at it, which is
+      keeps alive (see ``Graph::adopt_operand``). ``live_ptr`` names this
+      object, and the operand's TensorSlot points at it, which is
       what lets the caller's own wrapper be destroyed before ``execute()``.
 
       Empty when the graph adopted nothing: a tensor it already owns, a
@@ -615,15 +561,38 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       built over it before.
 
 
-   .. cpp:member:: std::function<bool ()> validator
+   .. cpp:member:: const TensorOps *ops
 
-      Optional validation function to check if the tensor is still alive.
+      What this tensor's type can do; each entry is called on ``live_ptr``.
 
-      Set automatically by make_handle() at registration time. The function captures
-      a reference to the original tensor and checks that its name hash still matches.
-      Returns true if the tensor appears valid, false if it may have been destroyed.
+      Set by ``make_handle`` and ``make_scalar_handle`` for the type they were given, and by a
+      rebind for the type of the tensor it binds. A default handle points at a table of nulls.
 
-      .. note::
 
-         This is a best-effort check, it catches most use-after-free cases but
-         is not guaranteed to detect all memory corruption.
+   .. cpp:member:: std::weak_ptr<void> live_token
+
+      The lifetime of the object ``live_ptr`` names, which ``alive`` reads.
+
+      Taken by ``make_handle`` from the tensor it is given and by a rebind from the tensor it
+      binds. A graph-owned view's handle holds its holder's token instead, because the view
+      instance inside the holder is re-made on every replay. Untracked for a type that publishes
+      no token.
+
+      Not ``caller_token``: that one watches the caller's wrapper, which may legitimately be
+      gone while the graph's stand-in keeps the storage alive.
+
+
+   .. cpp:class:: Declaration
+
+      How the slot was declared, before a rebind handed it to the caller's tensor.
+
+      Meaningful only while ``caller_bound`` is set, and recorded by the first rebind that
+      redefines the slot, so a second one does not overwrite it with the first binding. A saved
+      graph writes these rather than ``init_kind`` and ``alloc_state``: the file describes the
+      graph, and a loaded graph holds no binding, so a result declared at zero must come back
+      deferred and zero-initialized whatever this process bound it to before saving.
+
+
+      .. cpp:member:: AllocState alloc_state
+
+      .. cpp:member:: InitKind init_kind

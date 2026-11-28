@@ -43,3 +43,14 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
    .. cpp:member:: std::string tensor_name
 
       Name for debugging
+
+
+   .. cpp:member:: DeclaredTensor declared
+
+      Where the tensor is declared, for a Materialize or Free placed in another graph.
+
+
+   .. cpp:member:: std::optional<std::size_t> arena_offset
+
+      Set by MemoryPlanning: the tensor is attached at this offset of its graph's arena
+      (Graph::arena) instead of being allocated, and its Free detaches it instead of releasing it.

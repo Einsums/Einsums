@@ -84,13 +84,17 @@ Defined in headers ``Einsums/ComputeGraph/NaryEinsum.hpp``, ``Einsums/ComputeGra
 
 .. cpp:function:: template <TiledTensorConcept AType, TiledTensorConcept BType, TiledTensorConcept CType> requires std::is_same_v<typename AType::ValueType, typename BType::ValueType> && std::is_same_v<typename AType::ValueType, typename CType::ValueType> void einsum(EinsumFormatString spec, typename AType::ValueType c_pf, CType *C, typename AType::ValueType ab_pf, const AType &A, const BType &B, bool conj_a, bool conj_b)
 
-   Tiled einsum (Tier B1): einsum over TiledRuntimeTensor operands.
+   Tiled einsum (Tier B1): einsum over TiledRuntimeTensor operands, or views of them.
 
-   Selected when any operand is tiled. Walks the tile grid and composes dense
-   per-tile contractions (see detail::tiled_runtime_einsum). All three operands
-   must be tiled; the contraction is recorded as a single opaque ``Custom`` node
-   so the einsum-rewriting passes don't try to synthesize dense intermediates
-   for it.
+   Selected when any operand is tiled. Composes dense per-tile contractions over the
+   stored tile pairs (see detail::tiled_runtime_einsum). All three operands must be
+   tiled. Each may be a TiledRuntimeTensorView, such as ``ERI[v, v, v, v]`` over
+   irrep-blocked integrals. Captured, a view operand is recorded as a copy of its
+   slices into a graph-owned tiled tensor and a view output as a contraction into
+   one copied back into its parent (see TiledViewCopyDescriptor). A captured
+   contraction is recorded as a single opaque
+   ``Custom`` node so the einsum-rewriting passes don't try to synthesize dense
+   intermediates for it.
 
 
 .. cpp:function:: template <BasicTensorConcept AType, BasicTensorConcept BType, BasicTensorConcept CType> requires std::is_same_v<typename AType::ValueType, typename BType::ValueType> && std::is_same_v<typename AType::ValueType, typename CType::ValueType> void einsum(EinsumFormatString spec, CType *C, const AType &A, const BType &B)

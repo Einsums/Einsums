@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.try_fused_gemm:
+
+================================================
+einsums::compute_graph::dispatch::try_fused_gemm
+================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename T, typename CType, typename AType, typename BType> bool try_fused_gemm(const std::vector<std::string> &c_idx, const std::vector<std::string> &a_idx, const std::vector<std::string> &b_idx, const std::vector<std::string> &links, T c_pf, CType *C, T ab_pf, const AType &A, const BType &B)
+
+   Run a contraction that is one GEMM over merged axes, if it is one.
+
+   Each index of C belongs to exactly one operand (no batch index), and in each operand the indices of
+   each role (C's from that operand, and the contracted ones) occupy one strided run, in the same order
+   in both operands that hold them: ``ijk <- ijl ; lk`` in column-major storage is an (ij) x l times
+   l x k product. Such a contraction is then exactly one vendor GEMM on the operands' own storage, with
+   no packing and no copy, which is what PackedGemm would reach after its own analysis of the shape.
+   GEMV shapes, with no M or no N, are left to PackedGemm, which is faster on them at size.
+
+   :returns: True when it ran; false, having touched nothing, when the contraction is not of that form.

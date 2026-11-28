@@ -44,6 +44,22 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
    .. cpp:enumerator:: ComplexDouble
 
 
+.. cpp:enum-class:: DiskIOMode
+
+   What a DiskRead or DiskWrite node moves, which is what its executor is built from.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:enumerator:: Caller
+
+   .. cpp:enumerator:: Whole
+
+   .. cpp:enumerator:: Publish
+
+   .. cpp:enumerator:: Window
+
+
 .. cpp:enum-class:: DistributionHint
 
    How a space's axis should be laid out across ranks. Machine policy, never part of ``IndexSpace``.
@@ -69,6 +85,23 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: FromDisk
 
+   .. cpp:enumerator:: Custom
+
+
+.. cpp:enum-class:: MaxMinOp
+
+   Which extremum an ``OpKind::ElementwiseMaxMin`` or ``OpKind::ReduceAxes`` node takes.
+
+   Both follow NumPy: a NaN anywhere in what is compared is the result, and of the two signed
+   zeros the maximum is +0 and the minimum -0.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:enumerator:: Max
+
+   .. cpp:enumerator:: Min
+
 
 .. cpp:enum-class:: OpKind
 
@@ -79,10 +112,14 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    Categories:
 
-   - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform, KhatriRao
+   - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform
    - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
-   - **LAPACK-level**: SVD, QR, Syev, Heev, Geev, Gesv, Getrf, Getrs, Invert, Det, Pow, etc.
-   - **Other**: HPTTPermute, Custom
+   - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
+   - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
+   - **Other**: Custom
+
+   A kind is listed here only once some code records nodes of it. Returning-form operations such
+   as ``svd`` or ``det`` refuse capture and so have none; one gains a kind with its capture form.
 
 
    .. cpp:enumerator:: Einsum
@@ -94,8 +131,6 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
    .. cpp:enumerator:: Transpose
 
    .. cpp:enumerator:: ElementTransform
-
-   .. cpp:enumerator:: KhatriRao
 
    .. cpp:enumerator:: BatchedGemm
 
@@ -129,21 +164,19 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: GroupedDirectDivision
 
-   .. cpp:enumerator:: SVD
+   .. cpp:enumerator:: ElementwiseMaxMin
 
-   .. cpp:enumerator:: SVD_DD
+   .. cpp:enumerator:: ReduceAxes
 
-   .. cpp:enumerator:: TruncatedSVD
+   .. cpp:enumerator:: Compare
 
-   .. cpp:enumerator:: QR
+   .. cpp:enumerator:: Select
+
+   .. cpp:enumerator:: Scan
 
    .. cpp:enumerator:: Syev
 
    .. cpp:enumerator:: Heev
-
-   .. cpp:enumerator:: Geev
-
-   .. cpp:enumerator:: TruncatedSyev
 
    .. cpp:enumerator:: Gesv
 
@@ -151,23 +184,11 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: Getrs
 
-   .. cpp:enumerator:: Getri
-
    .. cpp:enumerator:: Invert
-
-   .. cpp:enumerator:: Pseudoinverse
-
-   .. cpp:enumerator:: Det
-
-   .. cpp:enumerator:: Pow
 
    .. cpp:enumerator:: SymmGemm
 
    .. cpp:enumerator:: Norm
-
-   .. cpp:enumerator:: SolveLyapunov
-
-   .. cpp:enumerator:: HPTTPermute
 
    .. cpp:enumerator:: Conditional
 
@@ -205,14 +226,6 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: Allreduce
 
-   .. cpp:enumerator:: Broadcast
-
-   .. cpp:enumerator:: Allgather
-
-   .. cpp:enumerator:: Scatter
-
-   .. cpp:enumerator:: Barrier
-
    .. cpp:enumerator:: TileGather
 
    .. cpp:enumerator:: TileScatter
@@ -238,6 +251,25 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
    .. cpp:enumerator:: Both
 
    .. cpp:enumerator:: Unknown
+
+
+.. cpp:enum-class:: ScanOp
+
+   The associative operator an ``OpKind::Scan`` node folds with.
+
+   ``ScanOp::Max`` and ``ScanOp::Min`` are real-only and follow NumPy's ``maximum.accumulate``
+   and ``minimum.accumulate``: once a NaN is seen along the scan axis, every later element is NaN.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:enumerator:: Sum
+
+   .. cpp:enumerator:: Prod
+
+   .. cpp:enumerator:: Max
+
+   .. cpp:enumerator:: Min
 
 
 .. cpp:enum-class:: StorageHint

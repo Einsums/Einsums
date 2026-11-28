@@ -1,0 +1,35 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.min_axes:
+
+================================
+einsums::compute_graph::min_axes
+================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && !IsComplexV<typename AType::ValueType>) void min_axes(ResultType *out, const AType &A, std::vector<size_t> axes)
+
+   Graph-aware axis-wise minimum: ``A`` reduced by minimum over ``axes``, as ``A.min(axis=...)``.
+
+   The mirror of ``max_axes``, with the same contract and the same refusals.
+
+   .. versionadded:: 2.0.0
+
+   :param out: The reduction.
+   :param A: The tensor to reduce. Must not overlap ``out``.
+   :param axes: The axes to fold away.
+   :throws std::invalid_argument: When an axis is listed twice, a reduced axis is empty, or ``out`` overlaps ``A``.
+   :throws std::out_of_range: When an axis does not exist.
+   :throws RankError: When ``out`` has the wrong rank.
+   :throws DimensionError: When an extent of ``out`` is wrong.

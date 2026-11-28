@@ -29,9 +29,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    records exactly what the executor applies (CSE and ScaleAbsorption compare
    and fold it).
 
-   ``params`` is null on nodes a pass built by hand rather than through
-   ``build_executor``; readers must gate on it.
 
+   .. cpp:function:: bool operator==(const ScaleDescriptor &) const = default
 
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
@@ -40,9 +39,4 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    .. cpp:member:: PrefactorScalar factor
 
-      The scaling factor (at-capture snapshot).
-
-
-   .. cpp:member:: std::shared_ptr<ElementwiseParams> params
-
-      Live value the executor reads each call (``ElementwiseParams::alpha``).
+      The scaling factor.

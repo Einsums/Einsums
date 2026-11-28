@@ -25,6 +25,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::BackingCounters` - What a backing's storage has moved, counted as it happens.
 - :cpp:any:`~einsums::compute_graph::BackingKind` - How to open the storage of one backing kind from its saved location.
 - :cpp:any:`~einsums::compute_graph::BackingRun` - What one backing's storage moved in a replay, counted where it moved.
+- :cpp:any:`~einsums::compute_graph::BackingWindow` - The window of a backing a ``DiskIOMode::Window`` transfer moves.
 - :cpp:any:`~einsums::compute_graph::BisectDriver` - Run a program once per structural pass and report which one moved the answer.
 - :cpp:any:`~einsums::compute_graph::BisectReport` - The whole run.
 - :cpp:any:`~einsums::compute_graph::BisectTrial` - What one pass did to the numbers.
@@ -32,6 +33,8 @@ Classes
 - :cpp:any:`~einsums::compute_graph::CacheLevel` - Cache level description.
 - :cpp:any:`~einsums::compute_graph::CaptureContext` - Thread-local capture context for recording operations into a graph.
 - :cpp:any:`~einsums::compute_graph::CaptureGuard` - RAII guard for graph capture.
+- :cpp:any:`~einsums::compute_graph::CheapestPlacement` - Runs each node where its estimated time is lowest, transfers included.
+- :cpp:any:`~einsums::compute_graph::CompareDescriptor` - Metadata for ``OpKind::Compare``: ``out = (A op B) ? 1 : 0`` element by element.
 - :cpp:any:`~einsums::compute_graph::ComparisonContext` - Everything ``compare`` is allowed to consult.
 - :cpp:any:`~einsums::compute_graph::ConditionalDescriptor` - Metadata for conditional (if-then-else) nodes.
 - :cpp:any:`~einsums::compute_graph::ConformanceOperands` - The tensors one sample's node reads and writes, in the node's order.
@@ -51,18 +54,23 @@ Classes
 - :cpp:any:`~einsums::compute_graph::DeviceProfile` - Performance profile for a single device (CPU or GPU).
 - :cpp:any:`~einsums::compute_graph::DeviceProfileDB` - Database of device profiles for known CPUs and GPUs.
 - :cpp:any:`~einsums::compute_graph::DeviceShadowMap` - Manages device (GPU) shadow allocations for tensors.
+- :cpp:any:`~einsums::compute_graph::DeviceTransferCounts` - Copies between host and device memory; see ``Graph::device_transfers``.
 - :cpp:any:`~einsums::compute_graph::DiisAccelerator` - Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
+- :cpp:any:`~einsums::compute_graph::dispatch::BlasOperand` - How BLAS reads one merged two-axis operand: its transpose flag and leading dimension.
+- :cpp:any:`~einsums::compute_graph::dispatch::FusedAxis` - One operand's axes for a group of index letters, merged into a single axis.
 - :cpp:any:`~einsums::compute_graph::DotDescriptor` - Metadata for the DENSE ``OpKind::Dot`` nodes.
 - :cpp:any:`~einsums::compute_graph::EfficiencyCurve` - Measured speedup against thread count for one kernel family at one size class.
 - :cpp:any:`~einsums::compute_graph::EinsumDescriptor` - Metadata for Einsum nodes, enabling optimization passes.
 - :cpp:any:`~einsums::compute_graph::EinsumFormatString` - Compile-time validated einsum format string (fmtlib pattern).
-- :cpp:any:`~einsums::compute_graph::EinsumIndexLists` - The index lists and operators an einsum will actually run with.
-- :cpp:any:`~einsums::compute_graph::EinsumIndices` - Mutable index specification for einsum operations.
-- :cpp:any:`~einsums::compute_graph::EinsumParams` - Mutable scalar parameters for einsum operations.
+- :cpp:any:`~einsums::compute_graph::EinsumIndexLists` - An einsum's index lists and operators, gathered.
+- :cpp:any:`~einsums::compute_graph::EinsumIndices` - The index specification of an einsum, as an executor holds it.
+- :cpp:any:`~einsums::compute_graph::EinsumParams` - The scalar parameters of an einsum, as an executor holds them.
 - :cpp:any:`~einsums::compute_graph::element_ops::ElementOpRegistry` - Element-wise kernels looked up by name.
 - :cpp:any:`~einsums::compute_graph::element_ops::ElementOpSignature` - What a registered op promises about its shape.
 - :cpp:any:`~einsums::compute_graph::ElementwiseBinaryDescriptor` - Metadata for the DENSE element-wise binary kinds, ``OpKind::DirectProduct`` and ``OpKind::DirectDivision``.
-- :cpp:any:`~einsums::compute_graph::ElementwiseParams` - Live-mutable scalars for every kind whose operation is ``dst = alpha*<source> + beta*dst``, shared with the executor lambda - the same snapshot + shared-params pattern as ``EinsumParams``.
+- :cpp:any:`~einsums::compute_graph::ElementwiseParams` - The scalars of every kind whose operation is ``dst = alpha*<source> + beta*dst``.
+- :cpp:any:`~einsums::compute_graph::EligibleDevicePlacement` - Runs a node on device 0 whenever its eligible set has one, whatever the plan says.
+- :cpp:any:`~einsums::compute_graph::EligiblePlaces` - Which places a node can run on: always the host, and any number of devices.
 - :cpp:any:`~einsums::compute_graph::EscapeAnalysis` - Writers, readers and sub-graph reach for every tensor of one graph.
 - :cpp:any:`~einsums::compute_graph::EventLog` - An observer that keeps every event, for reading after the replay: the way to observe a replay from Python, whose callbacks would serialize the executors on the GIL.
 - :cpp:any:`~einsums::compute_graph::ExecutionEvent` - One thing that happened while a replay ran.
@@ -82,6 +90,11 @@ Classes
 - :cpp:any:`~einsums::compute_graph::GemmEfficiencyPoint` - A single measured GEMM efficiency data point.
 - :cpp:any:`~einsums::compute_graph::GemmHint` - BLAS-level batching hint for 2D×2D→2D einsums.
 - :cpp:any:`~einsums::compute_graph::GemmOperand` - One operand of a GEMM-shaped einsum, recorded as data.
+- :cpp:any:`~einsums::compute_graph::GemvDescriptor` - Metadata for ``OpKind::Gemv`` nodes: ``y = alpha*op(A)*x + beta*y``.
+- :cpp:any:`~einsums::compute_graph::GerDescriptor` - Metadata for ``OpKind::Ger`` nodes: the rank-1 update ``A += alpha * x * y^T``, or ``A += alpha * x * y^H`` when ``conjugated``.
+- :cpp:any:`~einsums::compute_graph::GesvDescriptor` - Metadata for ``OpKind::Gesv`` nodes: solve ``A X = B`` in place.
+- :cpp:any:`~einsums::compute_graph::GetrfDescriptor` - Metadata for ``OpKind::Getrf`` nodes: the LU factorization ``A = P L U`` in place, with the row interchanges written to a pivot array.
+- :cpp:any:`~einsums::compute_graph::GetrsDescriptor` - Metadata for ``OpKind::Getrs`` nodes: solve ``A X = B`` in place against a factorization ``OpKind::Getrf`` produced.
 - :cpp:any:`~einsums::compute_graph::Graph` - A directed acyclic graph (DAG) of tensor operations.
 - :cpp:any:`~einsums::compute_graph::GraphAnchor` - A name for a graph that stays correct when the graph is moved.
 - :cpp:any:`~einsums::compute_graph::GraphError` - Structured error for ComputeGraph operations.
@@ -90,14 +103,16 @@ Classes
 - :cpp:any:`~einsums::compute_graph::GroupedElementwiseDescriptor` - Metadata for the grouped element-wise kinds: @ref OpKind::GroupedPermute, ``OpKind::GroupedDirectProduct`` and @ref OpKind::GroupedDirectDivision.
 - :cpp:any:`~einsums::compute_graph::GroupedGatherRotateDescriptor` - Metadata for ``OpKind::GroupedGatherRotate`` nodes.
 - :cpp:any:`~einsums::compute_graph::GroupedSandwichDescriptor` - Metadata for ``OpKind::GroupedSandwich`` nodes.
+- :cpp:any:`~einsums::compute_graph::HeevDescriptor` - Metadata for the DENSE ``OpKind::Heev`` nodes: the Hermitian eigendecomposition :math:`A = V \operatorname{diag}(W) V^H`, in place.
+- :cpp:any:`~einsums::compute_graph::HostPlacement` - Runs every node on the host, whatever the plan says.
 - :cpp:any:`~einsums::compute_graph::InterfaceManifest` - A graph's named, typed, space-annotated, ownership-scoped interface.
+- :cpp:any:`~einsums::compute_graph::InvertDescriptor` - Metadata for ``OpKind::Invert`` nodes: ``A := A^{-1}``, in place.
 - :cpp:any:`~einsums::compute_graph::laplace::QuadratureGrid` - One quadrature rule for :math:`1/x` on a bounded positive interval.
 - :cpp:any:`~einsums::compute_graph::laplace::SpectralRange` - The smallest and largest value a signed sum of per-axis vectors can take.
 - :cpp:any:`~einsums::compute_graph::LaplaceQuadratureDescriptor` - Metadata for ``OpKind::LaplaceQuadrature`` nodes.
 - :cpp:any:`~einsums::compute_graph::LetterVars` - Resolves an index letter of one contraction to the variable standing for its extent.
 - :cpp:any:`~einsums::compute_graph::LinkPlacement` - Where an operand's link (contracted) indices sit in its index list.
 - :cpp:any:`~einsums::compute_graph::LoopDescriptor` - Metadata for loop nodes.
-- :cpp:any:`~einsums::compute_graph::LoopNode` - An iterative subgraph with convergence-based early exit.
 - :cpp:any:`~einsums::compute_graph::LoopState` - Live state a ``LoopDescriptor`` shares with its executor.
 - :cpp:any:`~einsums::compute_graph::LuPivots` - The row interchanges ``getrf`` produces, as something a graph can outlive.
 - :cpp:any:`~einsums::compute_graph::ManifestEntry` - One named slot of a graph's interface: an operand the graph does not own.
@@ -108,12 +123,16 @@ Classes
 - :cpp:any:`~einsums::compute_graph::NaryEinsumStep` - One contraction of an ``plan_nary_einsum`` plan.
 - :cpp:any:`~einsums::compute_graph::NaturalAuxiliaryFactorization` - Offer a three-index tensor over a truncated auxiliary index.
 - :cpp:any:`~einsums::compute_graph::Node` - A single operation node in the computation graph.
+- :cpp:any:`~einsums::compute_graph::NodeEdit` - The fields of one node while a pass edits it through ``Graph::edit``.
 - :cpp:any:`~einsums::compute_graph::NodeEffects` - What a node does that its tensor lists do not show.
 - :cpp:any:`~einsums::compute_graph::NodeFeatures` - A set of ``NodeFeature`` values.
 - :cpp:any:`~einsums::compute_graph::NodeIndexLists` - The letter lists of a node that carries any: an einsum's (live) or a permute's.
 - :cpp:any:`~einsums::compute_graph::NodeRun` - One node's share of a replay.
+- :cpp:any:`~einsums::compute_graph::NodeRunner` - Runs the nodes of one replay of one graph, with everything running a node means.
+- :cpp:any:`~einsums::compute_graph::NodeSchedule` - How a replay is to run a node: the fields that say when and how wide, not what.
 - :cpp:any:`~einsums::compute_graph::NodeTiming` - Per-node timing entry.
 - :cpp:any:`~einsums::compute_graph::NodeTimingSample` - One raw timing sample, as a replay records it.
+- :cpp:any:`~einsums::compute_graph::NormDescriptor` - Metadata for the DENSE ``OpKind::Norm`` nodes: ``result = ||A||``.
 - :cpp:any:`~einsums::compute_graph::OpData` - A node's operation-specific descriptor, or none.
 - :cpp:any:`~einsums::compute_graph::OpenMPExecutor` - OpenMP task-based executor, launches independent nodes in parallel.
 - :cpp:any:`~einsums::compute_graph::OperandAccessor` - One operand's live geometry, resolved once when an executor is built.
@@ -131,6 +150,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::passes::AntisymmetryInference` - Tag the output of a permutation operator with the antisymmetry it unconditionally has.
 - :cpp:any:`~einsums::compute_graph::passes::AxisTiling` - Rewrite a program as a loop over slices of its free axes, under a memory cap.
 - :cpp:any:`~einsums::compute_graph::passes::BasisTruncation` - Truncate an index space to the natural orbitals a density says are occupied.
+- :cpp:any:`~einsums::compute_graph::passes::BufferIo` - The buffers one node reads and writes.
 - :cpp:any:`~einsums::compute_graph::passes::CommunicationElimination` - Distributed-execution cleanup pass: removes redundant communication nodes.
 - :cpp:any:`~einsums::compute_graph::passes::CommunicationInsertion` - Distributed-execution pass: inserts collective communication where partial results need combining.
 - :cpp:any:`~einsums::compute_graph::passes::CommunicationScheduling` - Distributed-execution pass: overlaps collective communication with computation.
@@ -141,6 +161,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::passes::CSE` - Common Subexpression Elimination (CSE): merges two nodes that compute the same value -- or one that is a fixed multiple of the other -- and redirects readers of the duplicate onto the survivor's output.
 - :cpp:any:`~einsums::compute_graph::passes::DeadNodeElimination` - Dead node elimination (DNE): removes producers whose every output is an unread graph-owned intermediate.
 - :cpp:any:`~einsums::compute_graph::passes::DeltaElimination` - Eliminate contractions against a tagged Kronecker delta by index substitution.
+- :cpp:any:`~einsums::compute_graph::passes::DeviceEligibility` - Records which nodes a device can run, so placement can ask "can" apart from "should".
 - :cpp:any:`~einsums::compute_graph::passes::DistributionPlanning` - Distribution-planning pass: chooses a process-grid layout for each deferred tensor.
 - :cpp:any:`~einsums::compute_graph::passes::DistributiveFactoring` - Distributive factoring pass: factors out shared operands from accumulating einsums.
 - :cpp:any:`~einsums::compute_graph::passes::ElementWiseFusion` - Element-wise operation fusion: collapses directly consecutive Scale or axpby ops on the same tensor into a single node.
@@ -189,6 +210,12 @@ Classes
 - :cpp:any:`~einsums::compute_graph::PermuteEfficiencyPoint` - A single measured permute (tensor transpose) data point.
 - :cpp:any:`~einsums::compute_graph::PermuteFormatString` - Compile-time validated permute format string.
 - :cpp:any:`~einsums::compute_graph::Pipeline` - A pipeline of sequential stages with optional iterative loops.
+- :cpp:any:`~einsums::compute_graph::PivotAccessor` - An LU pivot operand, resolved once when an executor is built.
+- :cpp:any:`~einsums::compute_graph::Place` - One place a node can run: the host, or the device with a given ordinal.
+- :cpp:any:`~einsums::compute_graph::PlacementOperand` - One operand of the node a policy is asked about.
+- :cpp:any:`~einsums::compute_graph::PlacementPolicy` - Chooses where a node runs, when it runs.
+- :cpp:any:`~einsums::compute_graph::PlacementQuery` - Everything a ``PlacementPolicy`` may read about one node, at the moment it is dispatched.
+- :cpp:any:`~einsums::compute_graph::PlannedPlacement` - Runs each node where the graph's plan put it. The default.
 - :cpp:any:`~einsums::compute_graph::PolyComparison` - The verdict of ``compare_explain``, with the rung that produced it.
 - :cpp:any:`~einsums::compute_graph::PredExpr` - A boolean expression a conditional or a loop evaluates at execute time.
 - :cpp:any:`~einsums::compute_graph::ProvenanceTag` - What a tensor is, for a pass that has to recognize it rather than merely size it.
@@ -198,6 +225,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::RaiseFailure` - Why a region could not be raised.
 - :cpp:any:`~einsums::compute_graph::Reason` - A reason a pass gives, declared once: a stable code and the words a person reads.
 - :cpp:any:`~einsums::compute_graph::Region` - A contiguous run of raisable nodes, and what crosses its boundary.
+- :cpp:any:`~einsums::compute_graph::RegionFee` - What opening one OpenMP region costs at each width, in microseconds over width 1.
 - :cpp:any:`~einsums::compute_graph::RegionOptions` - Knobs for ``form_regions``.
 - :cpp:any:`~einsums::compute_graph::RunCostPoint` - The extra cost per element of a memory pattern at one contiguous run length.
 - :cpp:any:`~einsums::compute_graph::RunMetrics` - What the last replay of a graph did, as ``Graph::last_run`` reports it.
@@ -205,6 +233,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::ScalarAccessor` - One SCALAR operand's live address, resolved once when an executor is built.
 - :cpp:any:`~einsums::compute_graph::ScaleDescriptor` - Metadata for ``OpKind::Scale`` nodes: ``A *= factor``.
 - :cpp:any:`~einsums::compute_graph::SearchBudget` - A wall-clock allowance for one pass's run.
+- :cpp:any:`~einsums::compute_graph::SelectDescriptor` - Metadata for ``OpKind::Select``: ``out = (mask != 0) ? A : B`` element by element.
 - :cpp:any:`~einsums::compute_graph::SequentialExecutor` - Sequential executor, executes nodes in topological order.
 - :cpp:any:`~einsums::compute_graph::SerializabilityBlocker` - One node that blocks a graph from being saved, and what blocks it.
 - :cpp:any:`~einsums::compute_graph::SetupDescriptor` - Metadata for setup nodes: a body computed once per bound problem.
@@ -218,9 +247,11 @@ Classes
 - :cpp:any:`~einsums::compute_graph::SymbolicPoly` - A multivariate polynomial in index-space scales, always in canonical form.
 - :cpp:any:`~einsums::compute_graph::SymbolicTerm` - One term of a cost polynomial: a coefficient times a monomial.
 - :cpp:any:`~einsums::compute_graph::SymbolicVar` - One variable of a cost polynomial: either an annotated space or an unannotated letter.
+- :cpp:any:`~einsums::compute_graph::SymmGemmDescriptor` - Metadata for ``OpKind::SymmGemm`` nodes: the congruence ``C = op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` when ``conjugate``.
 - :cpp:any:`~einsums::compute_graph::TensorBacking` - The storage behind a tensor the graph reads, or writes, but never holds whole.
 - :cpp:any:`~einsums::compute_graph::TensorExpr` - The raised algebra of one region.
 - :cpp:any:`~einsums::compute_graph::TensorHandle` - Type-erased handle to a tensor, storing pointer and metadata.
+- :cpp:any:`~einsums::compute_graph::TensorOps` - What one tensor type can do, as plain functions over a pointer to the tensor object.
 - :cpp:any:`~einsums::compute_graph::TensorSlot` - A rebindable tensor reference.
 - :cpp:any:`~einsums::compute_graph::TensorUsage` - Every use of one owning buffer, in ascending position order.
 - :cpp:any:`~einsums::compute_graph::TensorUse` - One read or write of a tensor buffer by one node.
@@ -230,6 +261,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::TiledEinsumDescriptor` - Metadata for a TILED einsum node.
 - :cpp:any:`~einsums::compute_graph::TiledElementwiseDescriptor` - Metadata for a TILED elementwise node (scale or axpy).
 - :cpp:any:`~einsums::compute_graph::TiledPermuteDescriptor` - Metadata for a TILED permute node (``OpKind::Custom``).
+- :cpp:any:`~einsums::compute_graph::TiledViewCopyDescriptor` - Metadata for a copy between a tiled view and a tiled tensor of its extents (``OpKind::Custom``).
 - :cpp:any:`~einsums::compute_graph::TileQuery` - What a ``tiles`` hook is asked about: the tile grid of the node's tiled output and the graph's parameters.
 - :cpp:any:`~einsums::compute_graph::TraceDescriptor` - Metadata for the DENSE ``OpKind::Trace`` nodes: ``result = sum_i A(i,i)``.
 - :cpp:any:`~einsums::compute_graph::UsageAnalysis` - Graph-wide reader/writer/liveness index: one forward scan, shared by every pass, with one alias convention. Build once, query everywhere.
@@ -273,16 +305,23 @@ Functions
 - :cpp:any:`~einsums::compute_graph::blas_route_is_moldable` - Whether a BLAS call's thread count can be dictated by its caller.
 - :cpp:any:`~einsums::compute_graph::block_copy` - Copy a contiguous N-dimensional sub-region of ``src`` into ``dst``.
 - :cpp:any:`~einsums::compute_graph::build_executor` - Build a ``Node::execute`` callable from data alone.
+- :cpp:any:`~einsums::compute_graph::builtin_placement_policy` - The built-in policy a value of ``einsums:graph:placement`` names.
+- :cpp:any:`~einsums::compute_graph::builtin_placement_policy_names` - The values ``builtin_placement_policy`` accepts, in the order they are documented.
 - :cpp:any:`~einsums::compute_graph::check_descriptor` - Run the claims of the codec registered as ``name`` against ``samples``.
 - :cpp:any:`~einsums::compute_graph::cmp_op_from_name` - The ``CmpOp`` spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::cmp_op_name` - Name of a ``CmpOp``, for diagnostics and for the IR's by-name rule.
-- :cpp:any:`~einsums::compute_graph::compare` - Order two cost polynomials, always.
+- :cpp:any:`~einsums::compute_graph::compare` - Graph-aware element-wise comparison into a mask: ``out = (A op B) ? 1 : 0``.
 - :cpp:any:`~einsums::compute_graph::compare_explain` - Order two cost polynomials, always, and report which rung decided.
 - :cpp:any:`~einsums::compute_graph::compare_rung_name` - Name of a ``CompareRung`` value.
 - :cpp:any:`~einsums::compute_graph::compose_approximation` - The bound that holds after applying an approximation of size ``second`` on top of one of size ``first``.
 - :cpp:any:`~einsums::compute_graph::conj` - Graph-aware in-place complex conjugate: ``A := conj(A)``. A no-op for real dtypes, matching ``numpy.conj`` on a real array. Captured as an opaque Custom node, since the einsum-rewriting passes do not reason about conjugation.
 - :cpp:any:`~einsums::compute_graph::contribution_symmetry` - Is what ``writer`` adds to its output unchanged, up to a sign, when its output's axes are permuted by ``sigma``?
 - :cpp:any:`~einsums::compute_graph::cost_component_name` - Name of a ``CostComponent`` value.
+- :cpp:any:`~einsums::compute_graph::cummax` - Graph-aware running maximum along ``axis``, as ``numpy.maximum.accumulate``.
+- :cpp:any:`~einsums::compute_graph::cummin` - Graph-aware running minimum along ``axis``, as ``numpy.minimum.accumulate``.
+- :cpp:any:`~einsums::compute_graph::cumprod` - Graph-aware cumulative product along ``axis``, as ``numpy.cumprod``.
+- :cpp:any:`~einsums::compute_graph::cumsum` - Graph-aware cumulative sum along ``axis``, as ``numpy.cumsum``.
+- :cpp:any:`~einsums::compute_graph::curve_route_from_string` - Parse a ``CurveRoute`` name. Same contract as ``kernel_family_from_string``.
 - :cpp:any:`~einsums::compute_graph::custom` - Record a custom (user-defined) operation that writes the given tensors.
 - :cpp:any:`~einsums::compute_graph::derive_gemm_hint` - Derive a node's ``GemmHint``, or decide it has none.
 - :cpp:any:`~einsums::compute_graph::describe_features` - The features in ``features``, by name, for a diagnostic.
@@ -293,25 +332,29 @@ Functions
 - :cpp:any:`~einsums::compute_graph::diagonal` - Graph-aware diagonal extraction: ``out[i] := A[i, i]``.
 - :cpp:any:`~einsums::compute_graph::diis_add_pair` - Register one ``(amplitude, step)`` pair with a DIIS accelerator.
 - :cpp:any:`~einsums::compute_graph::diis_step` - Take one DIIS step over an accelerator's registered pairs.
+- :cpp:any:`~einsums::compute_graph::dispatch::blas_operand` - The BLAS reading of a logical ``rows`` x ``cols`` operand, or nothing when no axis has unit stride.
+- :cpp:any:`~einsums::compute_graph::dispatch::eager_contraction_site` - A memo site for an eager contraction, which has no graph node to hold one.
 - :cpp:any:`~einsums::compute_graph::dispatch::einsum_empty_operands` - Zero-extent operands: nothing to contract, but BLAS-style semantics still apply the output prefactor. An empty C is a pure no-op; an empty input with a non-empty C (zero-extent link or trace letter) means C = c_pf * C, with c_pf == 0 assigning zero rather than multiplying so stale NaNs never survive. Handled once, before any kernel, so no fast path (BLAS wrappers, PackedGemm tiling, generic loop) needs its own empty-tensor bookkeeping. Returns true when it handled the call.
 - :cpp:any:`~einsums::compute_graph::dispatch::erased_mixed_string_einsum` - The mixed-precision counterpart of ``erased_string_einsum``, on operands whose element types differ.
 - :cpp:any:`~einsums::compute_graph::dispatch::erased_string_einsum` - ``C = c_pf * C + ab_pf * contract(A, B)`` for operands of one element type, on their TensorImpls.
 - :cpp:any:`~einsums::compute_graph::dispatch::fold_repeated_letters` - Fold an operand's repeated letters into one axis each, as a view of the same storage.
+- :cpp:any:`~einsums::compute_graph::dispatch::fuse_axes` - Merge the axes of ``x`` whose role is ``role`` into one axis, if they form one.
 - :cpp:any:`~einsums::compute_graph::dispatch::generic_string_einsum` - Generic runtime nested-loop contraction for arbitrary rank/pattern.
 - :cpp:any:`~einsums::compute_graph::dispatch::last_dispatch_route` - Name of the kernel route the most recent string_einsum call on this thread selected ("packed_gemm", "gemv_mat_vec", "generic_loop", "generic_loop_repeated_indices", "empty_input_scale_only", ...).
 - :cpp:any:`~einsums::compute_graph::dispatch::last_dispatch_route_name` - The kernel route the most recent contraction on this thread took, as a string.
 - :cpp:any:`~einsums::compute_graph::dispatch::mixed_string_einsum` - An einsum whose operands do not all share one element type.
 - :cpp:any:`~einsums::compute_graph::dispatch::reduce_lone_letters` - Sum an operand over its lone letters, the ones in no other operand and not in C.
-- :cpp:any:`~einsums::compute_graph::dispatch::reject_output_alias` - Output aliasing an input is rejected: contractions read operands while writing C, so overlap silently corrupts results. The one provably safe shape is carved out: when C's index list is IDENTICAL to the aliased operand's, every element is read exactly once immediately before its own overwrite (pure elementwise update, e.g. "ij <- ij ; ij" with C aliasing A). A and B sharing a buffer is always fine - inputs are read-only. Must run after the zero-size check so the span arithmetic never sees a zero dimension.
 - :cpp:any:`~einsums::compute_graph::dispatch::string_einsum` - Execute a contraction described by a parsed string spec, on runtime-rank operands.
 - :cpp:any:`~einsums::compute_graph::dispatch::string_permute` - Tensor-object overload of ``string_permute_impl``.
 - :cpp:any:`~einsums::compute_graph::dispatch::string_permute_impl` - The character-index permute behind string specs. Defined in StringDispatch.hpp, which string_einsum needs it for, and explicitly instantiated in the library for the four element types, so a caller of cg::permute compiles none of it.
+- :cpp:any:`~einsums::compute_graph::dispatch::try_fused_gemm` - Run a contraction that is one GEMM over merged axes, if it is one.
 - :cpp:any:`~einsums::compute_graph::dot` - Graph-aware dot product writing result to a pre-allocated scalar. Unlike dot(A, B) which throws during capture, this overload records the operation into the graph and can be used with distributed tensors.
 - :cpp:any:`~einsums::compute_graph::dot_python` - Python-friendly graph-aware dot: writes the result into ``result->data()[0]``.
 - :cpp:any:`~einsums::compute_graph::dotc_python` - Graph-aware Hermitian inner product: ``result := sum_i conj(A_i) * B_i``.
 - :cpp:any:`~einsums::compute_graph::eager_einsum_intermediate_limit` - The most elements an eager einsum over several operands lets a partial product hold.
 - :cpp:any:`~einsums::compute_graph::effects_of` - What ``node`` does beyond its tensors: its registered ``effects`` hook's answer, or ``Node::effects``.
 - :cpp:any:`~einsums::compute_graph::einsum` - Graph-aware einsum over three or more operands: ``C = c_pf * C + ab_pf * (A B D ...)``.
+- :cpp:any:`~einsums::compute_graph::einsum_index_lists` - An einsum's index lists and operators.
 - :cpp:any:`~einsums::compute_graph::einsum_python` - Graph-aware einsum: contract A and B according to ``spec``.
 - :cpp:any:`~einsums::compute_graph::element_ops::global_element_op_registry` - The process-wide element-op registry.
 - :cpp:any:`~einsums::compute_graph::element_ops::register_builtin_element_ops` - Seed ``registry`` with the ops this library ships.
@@ -362,6 +405,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::is_ragged_symbol` - Whether ``symbol`` declares a ragged axis rather than a plain one.
 - :cpp:any:`~einsums::compute_graph::is_raisable` - Whether a node kind can be raised into the algebra.
 - :cpp:any:`~einsums::compute_graph::is_real_valued` - True iff the contained value carries no imaginary component (real alternatives always qualify). Passes that flatten prefactors into real arithmetic must gate on this rather than silently truncating with ``as_real``.
+- :cpp:any:`~einsums::compute_graph::is_rebuild_only` - Whether ``build_executor`` handles ``kind`` although a save refuses it by design.
 - :cpp:any:`~einsums::compute_graph::is_reconstructible` - Whether nodes of ``kind`` can have their executor rebuilt from data alone.
 - :cpp:any:`~einsums::compute_graph::is_zero` - True iff the contained value compares equal to zero.
 - :cpp:any:`~einsums::compute_graph::kernel_family_from_string` - Parse a ``KernelFamily`` name. Returns false and leaves ``out`` alone when the name is not one of the five; an unknown family in a profile file is dropped rather than silently priced as something else.
@@ -374,15 +418,6 @@ Functions
 - :cpp:any:`~einsums::compute_graph::laplace::spectral_range` - The range of :math:`\sum_k \sigma_k \varepsilon_k[i_k]` from each axis's own range.
 - :cpp:any:`~einsums::compute_graph::letter_vars_for` - The letter lookup for one einsum node.
 - :cpp:any:`~einsums::compute_graph::link_placement` - Classify ``indices`` by where the members of ``link_indices`` sit.
-- :cpp:any:`~einsums::compute_graph::live_ab_prefactor` - The product prefactor an einsum will actually apply.
-- :cpp:any:`~einsums::compute_graph::live_alpha` - The source prefactor an axpby will actually apply.
-- :cpp:any:`~einsums::compute_graph::live_beta` - The destination prefactor an axpby will actually apply.
-- :cpp:any:`~einsums::compute_graph::live_c_prefactor` - The destination prefactor an einsum will actually apply.
-- :cpp:any:`~einsums::compute_graph::live_conj_a` - Whether an einsum will actually conjugate its first operand.
-- :cpp:any:`~einsums::compute_graph::live_conj_b` - Whether an einsum will actually conjugate its second operand.
-- :cpp:any:`~einsums::compute_graph::live_factor` - The factor a scale will actually apply.
-- :cpp:any:`~einsums::compute_graph::live_index_lists` - The index lists an einsum will actually run with.
-- :cpp:any:`~einsums::compute_graph::live_or_private_params` - The live scalar block a node carries, or a private one seeded from its snapshots.
 - :cpp:any:`~einsums::compute_graph::load_graph` - Read an ``einsums_graph_ir`` file back as a runnable graph.
 - :cpp:any:`~einsums::compute_graph::load_graph_file` - Read ``path`` back as a runnable graph, throwing on failure.
 - :cpp:any:`~einsums::compute_graph::load_graph_file_into` - Read ``path`` back against ``registry``, throwing on failure. The Python spelling.
@@ -390,18 +425,22 @@ Functions
 - :cpp:any:`~einsums::compute_graph::lower_region` - Rebuild ``region`` of ``graph`` from ``expr``, in place.
 - :cpp:any:`~einsums::compute_graph::make_approximation_record` - Build an ``ApproximationRecord`` in one call.
 - :cpp:any:`~einsums::compute_graph::make_deferred_handle` - Construct the handle a DEFERRED declaration registers.
-- :cpp:any:`~einsums::compute_graph::make_elementwise_params` - A fresh scalar block holding ``alpha`` and ``beta``.
 - :cpp:any:`~einsums::compute_graph::make_handle` - Construct a TensorHandle from a typed tensor.
 - :cpp:any:`~einsums::compute_graph::make_pipeline` - Construct a Pipeline, run ``build(pipeline)`` to register its stages, and return it un-executed.
+- :cpp:any:`~einsums::compute_graph::make_pivot_handle` - Create a TensorHandle for an LU pivot array.
 - :cpp:any:`~einsums::compute_graph::make_provenance_tag` - Build a ``ProvenanceTag``.
 - :cpp:any:`~einsums::compute_graph::make_ragged_symbol` - Spell the ragged symbol for ``space``.
-- :cpp:any:`~einsums::compute_graph::make_random_fn` - The post-materialize random fill a deferred tensor's ``TensorHandle::random_fn`` runs.
 - :cpp:any:`~einsums::compute_graph::make_scalar_handle` - Construct a TensorHandle for a scalar value (rank-0 tensor).
-- :cpp:any:`~einsums::compute_graph::make_zero_fn` - The post-materialize zero fill a deferred tensor's ``TensorHandle::zero_fn`` runs.
 - :cpp:any:`~einsums::compute_graph::manifest_direction_from_name` - The ``ManifestDirection`` spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::manifest_direction_name` - The name of a direction, for diagnostics and for the saved form.
+- :cpp:any:`~einsums::compute_graph::max_axes` - Graph-aware axis-wise maximum: ``A`` reduced by maximum over ``axes``, as ``A.max(axis=...)``.
 - :cpp:any:`~einsums::compute_graph::max_python` - Graph-aware maximum element (real dtypes), written into ``result->data()[0]``. Backs the numpy-style ``A.max()``. Real dtypes only, since complex ordering is not meaningful; use ``norm(MAXABS)`` for the largest magnitude.
+- :cpp:any:`~einsums::compute_graph::maximum` - Graph-aware element-wise maximum: ``C = maximum(A, B)``, as ``numpy.maximum``.
+- :cpp:any:`~einsums::compute_graph::may_build` - Whether ``build_executor`` can have an entry for nodes of ``kind`` at all.
 - :cpp:any:`~einsums::compute_graph::measure_thread_efficiency` - Measure `e(w)` for every kernel family at every size class it is defined at, on this machine.
+- :cpp:any:`~einsums::compute_graph::min_axes` - Graph-aware axis-wise minimum: ``A`` reduced by minimum over ``axes``, as ``A.min(axis=...)``.
+- :cpp:any:`~einsums::compute_graph::min_python` - Graph-aware scalar minimum (real dtypes), written into ``result->data()[0]``.
+- :cpp:any:`~einsums::compute_graph::minimum` - Graph-aware element-wise minimum: ``C = minimum(A, B)``, as ``numpy.minimum``.
 - :cpp:any:`~einsums::compute_graph::named_keys_contain` - True when any key in ``keys`` may touch the same named resource as ``key``.
 - :cpp:any:`~einsums::compute_graph::named_keys_overlap` - True when accesses to ``a`` and ``b`` may touch the same named resource.
 - :cpp:any:`~einsums::compute_graph::named_reads` - Every named resource outside the tensor dataflow this node READS, as ordering keys: ``param_reads`` and the dataset a ``DiskRead`` loads, plus, for a control-flow node, every key read anywhere in its child graphs, plus the named reads a registered descriptor's ``accesses`` hook reports. See ``named_writes``.
@@ -425,9 +464,12 @@ Functions
 - :cpp:any:`~einsums::compute_graph::parse_permute_spec` - Parse a permute specification string.
 - :cpp:any:`~einsums::compute_graph::pass_phase_name` - Lower-case hyphenated name of a phase, for reports and test tables.
 - :cpp:any:`~einsums::compute_graph::pass_tier_name` - Lower-case hyphenated name of a tier, for reports and test tables.
-- :cpp:any:`~einsums::compute_graph::passes::apply_fold` - Multiply ``node's`` prefactor at ``site`` by ``factor``. Caller guarantees ``fold_site`` returned that site. Writes the live params the executor reads AND the snapshot beside them, so later analysis sees the same value.
-- :cpp:any:`~einsums::compute_graph::passes::axpby_beta` - The live ``beta`` of an Axpby node, or null when ``nd`` is not an Axpby or carries no descriptor (a pass-built node) and beta is unknowable.
+- :cpp:any:`~einsums::compute_graph::passes::apply_fold` - Multiply ``node's`` prefactor at ``site`` by ``factor``. Caller guarantees ``fold_site`` returned that site, and makes the change inside Graph::edit so the node gets an executor built from it.
+- :cpp:any:`~einsums::compute_graph::passes::axpby_beta` - The ``beta`` of an Axpby node, or null when ``nd`` is not an Axpby or carries no descriptor (a pass-built node) and beta is unknowable.
+- :cpp:any:`~einsums::compute_graph::passes::buffer_io` - The buffers ``node`` reads and writes; see ``BufferIo``.
 - :cpp:any:`~einsums::compute_graph::passes::carries_permutation_operators` - Whether ``node`` applies a permutation operator (``P(ij)``) to its result.
+- :cpp:any:`~einsums::compute_graph::passes::compute_device_eligibility` - Set ``Node::eligible`` on every node of ``graph`` and of the graphs beneath it.
+- :cpp:any:`~einsums::compute_graph::passes::conflicts` - Whether two nodes have to keep their relative order: one writes a buffer the other reads or writes.
 - :cpp:any:`~einsums::compute_graph::passes::cross_space_severity_name` - Name of a ``CrossSpaceSeverity`` value.
 - :cpp:any:`~einsums::compute_graph::passes::duplicate_materializations` - Tensors with more than one Materialize node, anywhere in ``graph's`` tree.
 - :cpp:any:`~einsums::compute_graph::passes::einsum_is_uniform` - Whether an einsum node's operands all hold one element type.
@@ -438,10 +480,11 @@ Functions
 - :cpp:any:`~einsums::compute_graph::passes::is_exact_power_of_two` - Whether ``v`` is exactly a power of two, sign included.
 - :cpp:any:`~einsums::compute_graph::passes::make_transfer_node` - Build a host<->device transfer node for ``handle``.
 - :cpp:any:`~einsums::compute_graph::passes::multiply_prefactors` - ``lhs * rhs`` over two type-erased prefactors.
+- :cpp:any:`~einsums::compute_graph::passes::node_has_device_kernel` - Whether the executor has a device kernel for ``node's`` operation and shape.
 - :cpp:any:`~einsums::compute_graph::passes::permutation_of` - Where each of ``c's`` letters sits in ``a``, when ``c`` is a permutation of ``a``.
 - :cpp:any:`~einsums::compute_graph::passes::pure_overwrite` - True when ``nd`` overwrites its destination without reading it.
 - :cpp:any:`~einsums::compute_graph::passes::scale_prefactor` - ``pf * a``, preserving the PrefactorScalar's element type.
-- :cpp:any:`~einsums::compute_graph::passes::span_interferes` - Interference gate shared by the passes that collapse a run of nodes into one (DistributiveFactoring, LinearCombinationContractionFolding, GEMMBatching).
+- :cpp:any:`~einsums::compute_graph::passes::span_interferes` - Interference gate shared by the passes that collapse a run of nodes into one (DistributiveFactoring, LinearCombinationContractionFolding, GEMMBatching, StreamContractionFusion).
 - :cpp:any:`~einsums::compute_graph::passes::stranded_materializations` - Graph-owned intermediates that are materialized and that nothing reads or writes.
 - :cpp:any:`~einsums::compute_graph::passes::value_writes_by_buffer` - Every value write each buffer receives, as node positions in program order.
 - :cpp:any:`~einsums::compute_graph::permute` - String-based graph-aware permute with prefactors.
@@ -468,6 +511,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::reset_stale_thread_plan_fallbacks` - Forget the recorded fallbacks. For tests and diagnostics.
 - :cpp:any:`~einsums::compute_graph::reshape` - Graph-aware reshape: copy ``A`` into ``out``, which has the same number of elements in a different shape.
 - :cpp:any:`~einsums::compute_graph::resolve_operand` - Bind an ``OperandAccessor`` to ``id``, or explain why it cannot be bound.
+- :cpp:any:`~einsums::compute_graph::resolve_pivot_operand` - Bind a ``PivotAccessor`` to ``id``, or explain why it cannot be bound.
 - :cpp:any:`~einsums::compute_graph::resolve_scalar_operand` - Bind a ``ScalarAccessor`` to ``id``, or explain why it cannot be bound.
 - :cpp:any:`~einsums::compute_graph::run` - One-shot: ``make_pipeline`` + ``Pipeline::run()``.
 - :cpp:any:`~einsums::compute_graph::run_pass_tree` - Run ``pass`` on ``graph`` and, when the pass opts into sub-graph recursion, on every descendant loop body and branch.
@@ -477,10 +521,12 @@ Functions
 - :cpp:any:`~einsums::compute_graph::scalar_type_from_name` - The element type spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::scalar_type_name` - The name of an element type, for diagnostics and for the saved form.
 - :cpp:any:`~einsums::compute_graph::scale` - Graph-aware scale: multiplies ``A`` in place by the scalar ``factor``.
+- :cpp:any:`~einsums::compute_graph::scan` - Graph-aware prefix scan of ``A`` along ``axis``, with an associative operator chosen by name.
 - :cpp:any:`~einsums::compute_graph::scatter` - Write ``src`` into an arbitrary index selection of ``dst``.
 - :cpp:any:`~einsums::compute_graph::scatter_add` - Graph-aware accumulating scatter: ``dst[indices...] += src[...]``.
+- :cpp:any:`~einsums::compute_graph::schedule_of` - The schedule ``node`` carries now.
 - :cpp:any:`~einsums::compute_graph::self_product_symmetry` - The symmetry the product term of an einsum has when one tensor fills both operand slots.
-- :cpp:any:`~einsums::compute_graph::set_operand_indices` - Rewrite one operand's index list, live and snapshot together.
+- :cpp:any:`~einsums::compute_graph::set_operand_indices` - Rewrite one operand's index list.
 - :cpp:any:`~einsums::compute_graph::shift` - Graph-aware in-place scalar shift: ``A += beta``.
 - :cpp:any:`~einsums::compute_graph::size_class_from_string` - Parse a ``SizeClass`` name. Same contract as ``kernel_family_from_string``.
 - :cpp:any:`~einsums::compute_graph::slot_impl_accessor` - The ``TensorSlot::impl_of`` accessor for one static tensor type.
@@ -516,6 +562,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::try_resolve_operand` - Bind an ``OperandAccessor`` to ``id``, or return an unbound one.
 - :cpp:any:`~einsums::compute_graph::tune` - Measure this machine and write its hardware profile, or report on the profile in effect.
 - :cpp:any:`~einsums::compute_graph::unregister_graph` - Unregister a graph from the profiler.
+- :cpp:any:`~einsums::compute_graph::use_custom_executor` - Give a node the executor its pass wrote, marking it as one ``build_executor`` cannot make.
 - :cpp:any:`~einsums::compute_graph::validate_einsum_spec` - Validate an einsum specification string at compile time.
 - :cpp:any:`~einsums::compute_graph::validate_graph_ir` - Check an ``einsums_graph_ir`` file without building a graph, reporting EVERY problem rather than the first.
 - :cpp:any:`~einsums::compute_graph::validate_graph_ir_file` - Check ``path``, throwing with every problem when it is not valid.
@@ -528,6 +575,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::view_python` - Python-friendly wrapper over ``view_runtime``.
 - :cpp:any:`~einsums::compute_graph::view_runtime` - Runtime-rank counterpart to cg::view: record a non-owning slice of a RuntimeTensor parent.
 - :cpp:any:`~einsums::compute_graph::views_python` - Batched ``view_indexed_python``: record N views of one parent in one call.
+- :cpp:any:`~einsums::compute_graph::where` - Graph-aware select: ``out = (mask != 0) ? A : B``, as ``numpy.where``.
 - :cpp:any:`~einsums::compute_graph::width_rungs_for` - Width rungs for a machine with ``max_threads``: powers of two up to it, plus it. Always non-empty and always starts at 1.
 - :cpp:any:`~einsums::compute_graph::write` - Record a disk write operation: save tensor data to a file.
 - :cpp:any:`~einsums::compute_graph::write_async` - Record an async-capable disk write operation.
@@ -555,6 +603,7 @@ Enumerations
 - :cpp:any:`~einsums::compute_graph::CmpOp` - The comparison a ``PredExpr::Compare`` or ``PredExpr::Iteration`` arm performs.
 - :cpp:any:`~einsums::compute_graph::CompareRung` - Which rung of the fallback chain decided a comparison.
 - :cpp:any:`~einsums::compute_graph::CostComponent` - Which polynomial of a ``SymbolicCost`` a comparison came down to.
+- :cpp:any:`~einsums::compute_graph::CurveRoute` - Whose threads a thread-efficiency curve measured.
 - :cpp:any:`~einsums::compute_graph::DecisionKind` - Whether a pass applied something, declined a candidate, or only had something to say.
 - :cpp:any:`~einsums::compute_graph::DeviceType` - Device type for profile classification.
 - :cpp:any:`~einsums::compute_graph::EinsumOperand` - Which operand of an einsum an index list belongs to.
@@ -571,9 +620,11 @@ Enumerations
 - :cpp:any:`~einsums::compute_graph::PassPhase` - Which phase of the pipeline a pass belongs to, and therefore whether a saved graph may keep its output.
 - :cpp:any:`~einsums::compute_graph::PassTier` - How close to the unoptimized answer a pass's output has to be.
 - :cpp:any:`~einsums::compute_graph::SizeClass` - Working-set size classes, cut at the measured cache levels.
+- :cpp:any:`~einsums::compute_graph::SymmetryReach` - How far an inferred symmetry reaches: the graph's annotation only, or the tensor too.
 - :cpp:any:`~einsums::compute_graph::TermKind` - What an ``ExprTerm`` computes.
 - :cpp:any:`~einsums::compute_graph::Threading` - How a node's executor uses threads, which decides whether ThreadPlanning may widen it.
 - :cpp:any:`~einsums::compute_graph::TiledElementwiseOp` - Which elementwise operation a ``TiledElementwiseDescriptor`` describes.
+- :cpp:any:`~einsums::compute_graph::Validity` - Which of a tensor's copies hold its current value when a node is about to run.
 - :cpp:any:`~einsums::compute_graph::element_ops::ElementOpDomain` - Which element types an op declares itself defined for.
 - :cpp:any:`~einsums::compute_graph::passes::ChainPricing` - What ContractionPlanning prices a bracketing against.
 - :cpp:any:`~einsums::compute_graph::passes::CrossSpaceSeverity` - How much a ``CrossSpaceFinding`` is worth acting on.
@@ -585,7 +636,6 @@ Enumerations
 Types
 -----
 
-- :cpp:any:`~einsums::compute_graph::AxpbyParams` - See ``ElementwiseParams``.
 - :cpp:any:`~einsums::compute_graph::ExtentList` - The extents of a node's outputs, one list per output in the node's output order.
 - :cpp:any:`~einsums::compute_graph::ExtentLookup` - Resolves a variable to a numeric extent, or reports that it cannot.
 - :cpp:any:`~einsums::compute_graph::FamilyId` - Index into ``TensorExpr::families``. Positional and dense, like ``TermId``.
@@ -610,16 +660,22 @@ Variables
 - :cpp:any:`~einsums::compute_graph::graph_ir_schema_version` - The schema version this build writes.
 - :cpp:any:`~einsums::compute_graph::invalid_family` - The family id a term that carries no member letter has.
 - :cpp:any:`~einsums::compute_graph::invalid_term` - The term id no term has, for an empty slot.
+- :cpp:any:`~einsums::compute_graph::kCurveRouteCount` - Number of entries in ``CurveRoute``.
+- :cpp:any:`~einsums::compute_graph::kCurveRouteNames` - The one ``CurveRoute`` name table; both directions read it.
 - :cpp:any:`~einsums::compute_graph::kGemmEngineCount` - Number of entries in ``GemmEngine``.
 - :cpp:any:`~einsums::compute_graph::kGemmEngineNames` - The one ``GemmEngine`` name table; both directions read it.
 - :cpp:any:`~einsums::compute_graph::kKernelFamilyCount` - Number of entries in ``KernelFamily``.
 - :cpp:any:`~einsums::compute_graph::kKernelFamilyNames` - The one ``KernelFamily`` name table; both directions read it.
 - :cpp:any:`~einsums::compute_graph::kSizeClassCount` - Number of entries in ``SizeClass``.
 - :cpp:any:`~einsums::compute_graph::kSizeClassNames` - The one ``SizeClass`` name table; both directions read it.
+- :cpp:any:`~einsums::compute_graph::kThreadSweepRevision` - Revision of the cells ``measure_thread_efficiency`` times, stored with a profile's curves.
+- :cpp:any:`~einsums::compute_graph::lu_pivot_ops` - The operations table of an LU pivot array. Every entry is null: the array has no ``TensorImpl``, the graph neither allocates nor frees it (its buffer is shared with the ``LuPivots`` that named it, or owned by a loaded graph), and it is never reduced across ranks. A distinct table rather than the empty default so that a pivot handle is told from a handle nothing was ever registered for. @see make_pivot_handle
 - :cpp:any:`~einsums::compute_graph::opaque_effects` - Nothing is known about the node beyond its tensor lists: neither hoisted, merged nor removed, and ordered against every access to a named resource (it reads and writes ``any_named_key``).
 - :cpp:any:`~einsums::compute_graph::provenance_identity` - The tag name for a Kronecker delta, the identity over one index space.
 - :cpp:any:`~einsums::compute_graph::pure` - The ``PureTag`` value: ``cg::custom(cg::pure, ...)`` records a pure custom node.
 - :cpp:any:`~einsums::compute_graph::ragged_symbol_prefix` - The prefix that marks a dim symbol as ragged over an index space.
+- :cpp:any:`~einsums::compute_graph::scalar_ops_for` - The operations table of a bare element of type ``T``, which a returning-form op writes through. Only the allreduce is defined. @see make_scalar_handle
+- :cpp:any:`~einsums::compute_graph::tensor_ops_for` - The operations table of tensor type ``TensorType``. @see TensorOps
 - :cpp:any:`~einsums::option::GpuDisable` - Keep every node on the host, making GPUPlacement a no-op.
 - :cpp:any:`~einsums::option::GraphDumpRegions` - Dump the algebra a region rewrite raised, before and after it rewrote.
 - :cpp:any:`~einsums::option::GraphFactorizationCache` - Keep a search pass's result and replay it for a structurally identical graph.
@@ -629,6 +685,7 @@ Variables
 - :cpp:any:`~einsums::option::GraphLaplaceEpsilon` - The relative accuracy a Laplace-transform quadrature is built to.
 - :cpp:any:`~einsums::option::GraphNafThreshold` - The fraction of the largest singular value below which an auxiliary direction is dropped.
 - :cpp:any:`~einsums::option::GraphOptimizerBudget` - How long a search pass may run, in milliseconds. Zero means unlimited.
+- :cpp:any:`~einsums::option::GraphPlacement` - Which placement policy chooses where each node runs as it is dispatched.
 - :cpp:any:`~einsums::option::GraphProfileGroups` - Break a grouped batched GEMM into one profiler zone per shape class. Deliberately CHANGES how the GEMM runs, because a per-group breakdown of one parallel loop is not obtainable any other way. See Detail/GroupedBatchedGemm.hpp.
 - :cpp:any:`~einsums::option::GraphStorageByteWeight` - How many bytes of memory traffic one byte read from or written to storage costs, in AxisTiling's choice of loop.
 - :cpp:any:`~einsums::option::GraphStorageRunBytes` - What one contiguous run of storage costs beyond its bytes, in bytes of memory traffic.
@@ -672,6 +729,7 @@ Macros
    einsums.compute_graph.BackingCounters
    einsums.compute_graph.BackingKind
    einsums.compute_graph.BackingRun
+   einsums.compute_graph.BackingWindow
    einsums.compute_graph.batched_gemm
    einsums.compute_graph.batched_gemm_blocked
    einsums.compute_graph.bisect_mode_name
@@ -682,15 +740,19 @@ Macros
    einsums.compute_graph.block_copy
    einsums.compute_graph.BoundExpr
    einsums.compute_graph.build_executor
+   einsums.compute_graph.builtin_placement_policy
+   einsums.compute_graph.builtin_placement_policy_names
    einsums.compute_graph.CacheLevel
    einsums.compute_graph.CaptureContext
    einsums.compute_graph.CaptureGuard
+   einsums.compute_graph.CheapestPlacement
    einsums.compute_graph.check_descriptor
    einsums.compute_graph.cmp_op_from_name
    einsums.compute_graph.cmp_op_name
    einsums.compute_graph.compare
    einsums.compute_graph.compare_explain
    einsums.compute_graph.compare_rung_name
+   einsums.compute_graph.CompareDescriptor
    einsums.compute_graph.ComparisonContext
    einsums.compute_graph.compose_approximation
    einsums.compute_graph.ConditionalDescriptor
@@ -703,6 +765,11 @@ Macros
    einsums.compute_graph.CostEstimate
    einsums.compute_graph.CostModel
    einsums.compute_graph.CostQuery
+   einsums.compute_graph.cummax
+   einsums.compute_graph.cummin
+   einsums.compute_graph.cumprod
+   einsums.compute_graph.cumsum
+   einsums.compute_graph.curve_route_from_string
    einsums.compute_graph.custom
    einsums.compute_graph.DataflowExecutor
    einsums.compute_graph.Decision
@@ -722,23 +789,29 @@ Macros
    einsums.compute_graph.DeviceProfile
    einsums.compute_graph.DeviceProfileDB
    einsums.compute_graph.DeviceShadowMap
+   einsums.compute_graph.DeviceTransferCounts
    einsums.compute_graph.diagonal
    einsums.compute_graph.diis_add_pair
    einsums.compute_graph.diis_step
    einsums.compute_graph.DiisAccelerator
+   einsums.compute_graph.dispatch.blas_operand
+   einsums.compute_graph.dispatch.BlasOperand
+   einsums.compute_graph.dispatch.eager_contraction_site
    einsums.compute_graph.dispatch.einsum_empty_operands
    einsums.compute_graph.dispatch.erased_mixed_string_einsum
    einsums.compute_graph.dispatch.erased_string_einsum
    einsums.compute_graph.dispatch.fold_repeated_letters
+   einsums.compute_graph.dispatch.fuse_axes
+   einsums.compute_graph.dispatch.FusedAxis
    einsums.compute_graph.dispatch.generic_string_einsum
    einsums.compute_graph.dispatch.last_dispatch_route
    einsums.compute_graph.dispatch.last_dispatch_route_name
    einsums.compute_graph.dispatch.mixed_string_einsum
    einsums.compute_graph.dispatch.reduce_lone_letters
-   einsums.compute_graph.dispatch.reject_output_alias
    einsums.compute_graph.dispatch.string_einsum
    einsums.compute_graph.dispatch.string_permute
    einsums.compute_graph.dispatch.string_permute_impl
+   einsums.compute_graph.dispatch.try_fused_gemm
    einsums.compute_graph.dot
    einsums.compute_graph.dot_python
    einsums.compute_graph.dotc_python
@@ -747,6 +820,7 @@ Macros
    einsums.compute_graph.effects_of
    einsums.compute_graph.EfficiencyCurve
    einsums.compute_graph.einsum
+   einsums.compute_graph.einsum_index_lists
    einsums.compute_graph.einsum_python
    einsums.compute_graph.EinsumDescriptor
    einsums.compute_graph.EinsumFormatString
@@ -763,6 +837,8 @@ Macros
    einsums.compute_graph.element_transform_python
    einsums.compute_graph.ElementwiseBinaryDescriptor
    einsums.compute_graph.ElementwiseParams
+   einsums.compute_graph.EligibleDevicePlacement
+   einsums.compute_graph.EligiblePlaces
    einsums.compute_graph.escape_reason
    einsums.compute_graph.EscapeAnalysis
    einsums.compute_graph.EventLog
@@ -794,11 +870,16 @@ Macros
    einsums.compute_graph.GemmHint
    einsums.compute_graph.GemmOperand
    einsums.compute_graph.gemv
+   einsums.compute_graph.GemvDescriptor
    einsums.compute_graph.ger
    einsums.compute_graph.gerc
+   einsums.compute_graph.GerDescriptor
    einsums.compute_graph.gesv
+   einsums.compute_graph.GesvDescriptor
    einsums.compute_graph.getrf
+   einsums.compute_graph.GetrfDescriptor
    einsums.compute_graph.getrs
+   einsums.compute_graph.GetrsDescriptor
    einsums.compute_graph.global_factorization_registry
    einsums.compute_graph.global_space_registry
    einsums.compute_graph.Graph
@@ -824,18 +905,22 @@ Macros
    einsums.compute_graph.hash
    einsums.compute_graph.heev
    einsums.compute_graph.heev_python
+   einsums.compute_graph.HeevDescriptor
    einsums.compute_graph.hooked_extent_mismatch
    einsums.compute_graph.hooked_output_extents
+   einsums.compute_graph.HostPlacement
    einsums.compute_graph.imag
    einsums.compute_graph.index_role
    einsums.compute_graph.InterfaceManifest
    einsums.compute_graph.invert
+   einsums.compute_graph.InvertDescriptor
    einsums.compute_graph.is_absolute_effect
    einsums.compute_graph.is_grouped_raisable
    einsums.compute_graph.is_one
    einsums.compute_graph.is_ragged_symbol
    einsums.compute_graph.is_raisable
    einsums.compute_graph.is_real_valued
+   einsums.compute_graph.is_rebuild_only
    einsums.compute_graph.is_reconstructible
    einsums.compute_graph.is_zero
    einsums.compute_graph.kernel_family_from_string
@@ -853,42 +938,36 @@ Macros
    einsums.compute_graph.LetterVars
    einsums.compute_graph.link_placement
    einsums.compute_graph.LinkPlacement
-   einsums.compute_graph.live_ab_prefactor
-   einsums.compute_graph.live_alpha
-   einsums.compute_graph.live_beta
-   einsums.compute_graph.live_c_prefactor
-   einsums.compute_graph.live_conj_a
-   einsums.compute_graph.live_conj_b
-   einsums.compute_graph.live_factor
-   einsums.compute_graph.live_index_lists
-   einsums.compute_graph.live_or_private_params
    einsums.compute_graph.load_graph
    einsums.compute_graph.load_graph_file
    einsums.compute_graph.load_graph_file_into
    einsums.compute_graph.load_graph_string
    einsums.compute_graph.LoopDescriptor
-   einsums.compute_graph.LoopNode
    einsums.compute_graph.LoopState
    einsums.compute_graph.lower_region
    einsums.compute_graph.LuPivots
    einsums.compute_graph.make_approximation_record
    einsums.compute_graph.make_deferred_handle
-   einsums.compute_graph.make_elementwise_params
    einsums.compute_graph.make_handle
    einsums.compute_graph.make_pipeline
+   einsums.compute_graph.make_pivot_handle
    einsums.compute_graph.make_provenance_tag
    einsums.compute_graph.make_ragged_symbol
-   einsums.compute_graph.make_random_fn
    einsums.compute_graph.make_scalar_handle
-   einsums.compute_graph.make_zero_fn
    einsums.compute_graph.manifest_direction_from_name
    einsums.compute_graph.manifest_direction_name
    einsums.compute_graph.ManifestEntry
    einsums.compute_graph.MatrixOperand
    einsums.compute_graph.MatrixOrVectorOperand
+   einsums.compute_graph.max_axes
    einsums.compute_graph.max_python
+   einsums.compute_graph.maximum
+   einsums.compute_graph.may_build
    einsums.compute_graph.measure_thread_efficiency
    einsums.compute_graph.MetricFitFactorization
+   einsums.compute_graph.min_axes
+   einsums.compute_graph.min_python
+   einsums.compute_graph.minimum
    einsums.compute_graph.MPIExecutor
    einsums.compute_graph.named_keys_contain
    einsums.compute_graph.named_keys_overlap
@@ -901,14 +980,18 @@ Macros
    einsums.compute_graph.Node
    einsums.compute_graph.node_index_lists
    einsums.compute_graph.NodeDescriptor
+   einsums.compute_graph.NodeEdit
    einsums.compute_graph.NodeEffects
    einsums.compute_graph.NodeFeatures
    einsums.compute_graph.NodeIndexLists
    einsums.compute_graph.NodeRun
+   einsums.compute_graph.NodeRunner
+   einsums.compute_graph.NodeSchedule
    einsums.compute_graph.NodeTiming
    einsums.compute_graph.NodeTimingSample
    einsums.compute_graph.norm
    einsums.compute_graph.norm_python
+   einsums.compute_graph.NormDescriptor
    einsums.compute_graph.OpData
    einsums.compute_graph.open_backing
    einsums.compute_graph.OpenMPExecutor
@@ -944,10 +1027,14 @@ Macros
    einsums.compute_graph.passes.AxisTiling
    einsums.compute_graph.passes.axpby_beta
    einsums.compute_graph.passes.BasisTruncation
+   einsums.compute_graph.passes.buffer_io
+   einsums.compute_graph.passes.BufferIo
    einsums.compute_graph.passes.carries_permutation_operators
    einsums.compute_graph.passes.CommunicationElimination
    einsums.compute_graph.passes.CommunicationInsertion
    einsums.compute_graph.passes.CommunicationScheduling
+   einsums.compute_graph.passes.compute_device_eligibility
+   einsums.compute_graph.passes.conflicts
    einsums.compute_graph.passes.ConstantFolding
    einsums.compute_graph.passes.ContractionPlanning
    einsums.compute_graph.passes.cross_space_severity_name
@@ -956,6 +1043,7 @@ Macros
    einsums.compute_graph.passes.CSE
    einsums.compute_graph.passes.DeadNodeElimination
    einsums.compute_graph.passes.DeltaElimination
+   einsums.compute_graph.passes.DeviceEligibility
    einsums.compute_graph.passes.DistributionPlanning
    einsums.compute_graph.passes.DistributiveFactoring
    einsums.compute_graph.passes.duplicate_materializations
@@ -985,6 +1073,7 @@ Macros
    einsums.compute_graph.passes.MemoryPlanning
    einsums.compute_graph.passes.multiply_prefactors
    einsums.compute_graph.passes.MultiTermFactorization
+   einsums.compute_graph.passes.node_has_device_kernel
    einsums.compute_graph.passes.NodeCost
    einsums.compute_graph.passes.permutation_of
    einsums.compute_graph.passes.PermuteFusion
@@ -1023,8 +1112,14 @@ Macros
    einsums.compute_graph.PermuteFormatString
    einsums.compute_graph.PermuteOperands
    einsums.compute_graph.Pipeline
+   einsums.compute_graph.PivotAccessor
+   einsums.compute_graph.Place
+   einsums.compute_graph.PlacementOperand
+   einsums.compute_graph.PlacementPolicy
+   einsums.compute_graph.PlacementQuery
    einsums.compute_graph.plan_nary_einsum
    einsums.compute_graph.plan_nary_einsum_with_spaces
+   einsums.compute_graph.PlannedPlacement
    einsums.compute_graph.PolyComparison
    einsums.compute_graph.pow
    einsums.compute_graph.PredExpr
@@ -1044,6 +1139,7 @@ Macros
    einsums.compute_graph.reconstruction_blocker
    einsums.compute_graph.refresh_gemm_hint
    einsums.compute_graph.Region
+   einsums.compute_graph.RegionFee
    einsums.compute_graph.RegionOptions
    einsums.compute_graph.register_backing_kind
    einsums.compute_graph.register_default_pass
@@ -1054,6 +1150,7 @@ Macros
    einsums.compute_graph.reset_stale_thread_plan_fallbacks
    einsums.compute_graph.reshape
    einsums.compute_graph.resolve_operand
+   einsums.compute_graph.resolve_pivot_operand
    einsums.compute_graph.resolve_scalar_operand
    einsums.compute_graph.run
    einsums.compute_graph.run_pass_tree
@@ -1069,9 +1166,12 @@ Macros
    einsums.compute_graph.ScalarAccessor
    einsums.compute_graph.scale
    einsums.compute_graph.ScaleDescriptor
+   einsums.compute_graph.scan
    einsums.compute_graph.scatter
    einsums.compute_graph.scatter_add
+   einsums.compute_graph.schedule_of
    einsums.compute_graph.SearchBudget
+   einsums.compute_graph.SelectDescriptor
    einsums.compute_graph.self_product_symmetry
    einsums.compute_graph.SequentialExecutor
    einsums.compute_graph.SerializabilityBlocker
@@ -1105,12 +1205,14 @@ Macros
    einsums.compute_graph.SymbolicVar
    einsums.compute_graph.symm_gemm
    einsums.compute_graph.symmetry_at
+   einsums.compute_graph.SymmGemmDescriptor
    einsums.compute_graph.sync_destination_input
    einsums.compute_graph.tensor_ownership_from_name
    einsums.compute_graph.tensor_ownership_name
    einsums.compute_graph.TensorBacking
    einsums.compute_graph.TensorExpr
    einsums.compute_graph.TensorHandle
+   einsums.compute_graph.TensorOps
    einsums.compute_graph.TensorSlot
    einsums.compute_graph.TensorUsage
    einsums.compute_graph.TensorUse
@@ -1123,6 +1225,7 @@ Macros
    einsums.compute_graph.TiledEinsumDescriptor
    einsums.compute_graph.TiledElementwiseDescriptor
    einsums.compute_graph.TiledPermuteDescriptor
+   einsums.compute_graph.TiledViewCopyDescriptor
    einsums.compute_graph.TileQuery
    einsums.compute_graph.tiles
    einsums.compute_graph.to_string
@@ -1137,6 +1240,7 @@ Macros
    einsums.compute_graph.tune
    einsums.compute_graph.unregister_graph
    einsums.compute_graph.UsageAnalysis
+   einsums.compute_graph.use_custom_executor
    einsums.compute_graph.validate_einsum_spec
    einsums.compute_graph.validate_graph_ir
    einsums.compute_graph.validate_graph_ir_file
@@ -1153,6 +1257,7 @@ Macros
    einsums.compute_graph.ViewDescriptor
    einsums.compute_graph.views_python
    einsums.compute_graph.WaggleBridge
+   einsums.compute_graph.where
    einsums.compute_graph.width_rungs_for
    einsums.compute_graph.Workspace
    einsums.compute_graph.write

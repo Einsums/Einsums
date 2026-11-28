@@ -1,0 +1,33 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.BlasOperand:
+
+=============================================
+einsums::compute_graph::dispatch::BlasOperand
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:class:: BlasOperand
+
+   How BLAS reads one merged two-axis operand: its transpose flag and leading dimension.
+
+
+   .. cpp:member:: char trans
+
+      'n' when the logical rows are contiguous, 't' when the columns are.
+
+
+   .. cpp:member:: std::size_t ld
+
+      The leading dimension of the matrix as stored.

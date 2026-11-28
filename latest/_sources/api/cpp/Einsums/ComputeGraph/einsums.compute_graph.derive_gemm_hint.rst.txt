@@ -18,7 +18,7 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: std::shared_ptr<GemmHint> derive_gemm_hint(packed_gemm::ScalarType dtype, const packed_gemm::ContractionSpec &spec, Graph &graph, TensorId a_id, TensorId b_id, TensorId c_id)
+.. cpp:function:: std::optional<GemmHint> derive_gemm_hint(packed_gemm::ScalarType dtype, const packed_gemm::ContractionSpec &spec, Graph &graph, TensorId a_id, TensorId b_id, TensorId c_id)
 
    Derive a node's ``GemmHint``, or decide it has none.
 

@@ -22,8 +22,8 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
 
    Construct a TensorHandle from a typed tensor.
 
-   Extracts metadata (name, rank, dims, strides, dtype) from the tensor and
-   sets up a validation function that can detect if the tensor is destroyed.
+   Extracts metadata (name, rank, dims, strides, dtype) from the tensor, points the handle at
+   its type's ``TensorOps`` table, and takes the liveness token ``TensorHandle::alive`` reads.
 
    .. code-block:: text
 
@@ -34,5 +34,5 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
    :tparam TensorType: Any type satisfying CoreBasicTensorConcept.
    :param tensor: The tensor to create a handle for. The tensor must outlive the graph.
    :param id: Initial ID (will be reassigned by Graph::register_tensor()).
-   :param identity: Address to record as ``TensorHandle::tensor_ptr``, when that must differ from ``tensor's`` own. Capture passes the caller's wrapper here while handing ``tensor`` the graph's stand-in (see ``Graph::adopt_operand``): the lambdas below then bake in an object the graph keeps alive, while ``tensor_ptr`` keeps naming the tensor the caller knows, which is what every identity comparison against a user-held tensor relies on. Null means "use ``tensor's`` address".
+   :param identity: Address to record as ``TensorHandle::tensor_ptr``, when that must differ from ``tensor's`` own. Capture passes the caller's wrapper here while handing ``tensor`` the graph's stand-in (see ``Graph::adopt_operand``): the liveness token is then the stand-in's, an object the graph keeps alive, while ``tensor_ptr`` keeps naming the tensor the caller knows, which is what every identity comparison against a user-held tensor relies on. Null means "use ``tensor's`` address".
    :returns: A fully populated TensorHandle.

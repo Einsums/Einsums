@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/tensor_lifetime';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -676,16 +676,22 @@ Ensure all tensors outlive the graph, or use graph.create_tensor()
 for intermediates.
 </pre></div>
 </div>
-<p>The validation uses a weak liveness token plus a name-hash canary: at registration
-time the handle takes a <code class="docutils literal notranslate"><span class="pre">std::weak_ptr</span></code> to a token the tensor owns, and records
-the tensor’s name hash.
-An expired token is definitive - the tensor is gone, and reporting it needs no
-read of freed memory.
-Otherwise the hash is re-computed and compared, which catches memory that was
-reused or corrupted.</p>
+<p>The validation uses a weak liveness token: at registration time the handle takes a
+<code class="docutils literal notranslate"><span class="pre">std::weak_ptr</span></code> to a token the tensor owns.
+The token is definitive in both directions.
+An expired token means the tensor is gone, and reporting it needs no read of freed
+memory; a live one means the tensor still exists, so renaming it after capture is
+not mistaken for its destruction.
+A tensor type that publishes no token gets a name-hash canary instead: the handle
+records the tensor’s name hash at registration and compares it with the current
+name, which catches memory that was reused or corrupted but reads the object to
+do so.</p>
 <p>Validation runs while the graph has not executed yet, and a modifying optimizer
 pass puts it back in that state (<code class="docutils literal notranslate"><span class="pre">Graph::mark_sorted</span></code> clears the executed flag).
-The first replay after such a pass therefore re-validates every handle.</p>
+So does a rebind, since the graph then reads a tensor no replay has checked.
+The first replay after either therefore re-validates every handle.
+A slot bound to a tensor that has no storage yet is reported there too: a bound
+tensor’s storage is the caller’s, so the graph does not allocate it.</p>
 <p>Graph-owned views are their own liveness class.
 The slice a <code class="docutils literal notranslate"><span class="pre">cg::view</span></code> / <code class="docutils literal notranslate"><span class="pre">cg::view_runtime</span></code> / <code class="docutils literal notranslate"><span class="pre">cg::tile_view</span></code> node
 publishes lives in a graph-owned holder that the node’s executor re-emplaces on
@@ -696,8 +702,10 @@ itself; liveness of the data behind the view is the parent’s business, and the
 parent carries its own handle and its own check.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>This is a best-effort check. It catches most use-after-free cases but is
-not guaranteed to detect all memory corruption.</p>
+<p>For a type with no liveness token this is a best-effort check. It catches
+most use-after-free cases but is not guaranteed to detect all memory
+corruption, and renaming such a tensor after capture reads as its
+destruction.</p>
 </div>
 </section>
 <section id="when-to-use-what">

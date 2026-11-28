@@ -102,7 +102,7 @@ Defined in header ``Einsums/ComputeGraph/Workspace.hpp``.
       Runtime-rank analog of declare_tensor().
 
       Same deferred-allocation lifecycle as the typed version (no data until
-      materialize_fn fires) but the rank is carried at runtime. Suitable for
+      its Materialize runs) but the rank is carried at runtime. Suitable for
       Python-bound workflows or any workflow that wants a single dispatch
       surface across ranks.
 

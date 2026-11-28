@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/control_flow';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -711,6 +711,23 @@ nodes that have no business seeing it.</p>
 </tbody>
 </table>
 </div>
+<p>A pipeline loop stage is itself a stage graph holding one Loop node, so the two
+loops share one semantics; the pipeline adds only the ordering of stages around
+it.</p>
+</section>
+<section id="executors">
+<h2>Executors<a class="headerlink" href="#executors" title="Link to this heading">#</a></h2>
+<p>A loop body, a branch and a setup body run under the executor running the graph
+that holds them, at every depth, unless the body has an executor of its own:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">DataflowExecutor</span><span class="w"> </span><span class="n">dataflow</span><span class="p">;</span>
+<span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">(</span><span class="n">dataflow</span><span class="p">);</span><span class="w">   </span><span class="c1">// the loop body's nodes run under dataflow too</span>
+
+<span class="n">body</span><span class="p">.</span><span class="n">set_executor</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">make_shared</span><span class="o">&lt;</span><span class="n">cg</span><span class="o">::</span><span class="n">OpenMPExecutor</span><span class="o">&gt;</span><span class="p">());</span>
+<span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">(</span><span class="n">dataflow</span><span class="p">);</span><span class="w">   </span><span class="c1">// the body now runs under its own OpenMP executor</span>
+</pre></div>
+</div>
+<p>With no executor given anywhere, every graph runs on the built-in sequential
+walk.</p>
 </section>
 </section>
 
@@ -766,6 +783,7 @@ nodes that have no business seeing it.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#predicates-as-data">Predicates as Data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixing-control-flow-with-regular-operations">Mixing Control Flow with Regular Operations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conditional-loop-nodes-vs-pipeline">Conditional/Loop Nodes vs Pipeline</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#executors">Executors</a></li>
 </ul>
   </nav></div>
 

@@ -1,0 +1,31 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.use_custom_executor:
+
+===========================================
+einsums::compute_graph::use_custom_executor
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: void use_custom_executor(Node &node, std::function<void ()> executor)
+
+   Give a node the executor its pass wrote, marking it as one ``build_executor`` cannot make.
+
+   For a node that is not yet in a graph; a node already in one takes its executor through
+   ``NodeEdit::set_executor``.
+
+   .. versionadded:: 2.0.0
+
+   :param node: The node.
+   :param executor: What it runs.

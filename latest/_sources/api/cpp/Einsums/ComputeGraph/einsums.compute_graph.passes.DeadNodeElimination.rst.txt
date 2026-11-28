@@ -129,3 +129,17 @@ Defined in header ``Einsums/ComputeGraph/Passes/DeadNodeElimination.hpp``.
    .. cpp:function:: size_t num_eliminated() const
 
       Number of nodes eliminated in the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_eliminated
+
+      .. cpp:member:: std::vector<std::string> pruned_tensors
+
+      .. cpp:member:: size_t pruned_unreported
+
+         Distinct pruned tensors beyond ``max_reported_tensors``, summarized as a count.

@@ -30,4 +30,4 @@ Defined in header ``Einsums/ComputeGraph/Executor.hpp``.
 
    .. cpp:function:: std::string name() const override
 
-   .. cpp:function:: void execute(Graph &graph) override
+   .. cpp:function:: void execute(Graph &graph, NodeRunner &run) override

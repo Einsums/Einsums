@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/workspace';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -718,6 +718,8 @@ methods that handle the distribution mapping automatically. See the
 <a class="reference internal" href="distributed.html"><span class="doc">Distributed Computing</span></a> documentation for a complete shell-batch ERI example.</p>
 <p>The initialization happens as an <code class="docutils literal notranslate"><span class="pre">Initialize</span></code> graph node that runs during
 <code class="docutils literal notranslate"><span class="pre">execute()</span></code> after the <code class="docutils literal notranslate"><span class="pre">Materialize</span></code> node allocates storage.</p>
+<p>A fill function is code, which a saved graph cannot carry, so a graph holding a
+<code class="docutils literal notranslate"><span class="pre">declare_tensor_filled</span></code> tensor refuses <code class="docutils literal notranslate"><span class="pre">save_graph</span></code> and names the tensor.</p>
 <section id="runtime-rank-variants">
 <h3>Runtime-rank variants<a class="headerlink" href="#runtime-rank-variants" title="Link to this heading">#</a></h3>
 <p>The runtime-rank forms take a <code class="docutils literal notranslate"><span class="pre">std::vector&lt;size_t&gt;</span></code> of dimensions instead of a
@@ -793,8 +795,8 @@ overlap then share the same bytes instead of each holding their own allocation:<
 </pre></div>
 </div>
 <p>A tensor is arena-placed only if it is a materialized graph-owned intermediate,
-not viewed or aliased, with <code class="docutils literal notranslate"><span class="pre">materialize_into_fn</span></code> and <code class="docutils literal notranslate"><span class="pre">release_fn</span></code> and a
-nonzero byte size. Everything else keeps its own allocation.</p>
+not viewed or aliased, of a type that can attach external storage and release
+it, and with a nonzero byte size. Everything else keeps its own allocation.</p>
 <p>Pass <code class="docutils literal notranslate"><span class="pre">apply_arena=false</span></code> to get the statistics without the placement:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">pm</span><span class="p">.</span><span class="n">add</span><span class="o">&lt;</span><span class="n">cg</span><span class="o">::</span><span class="n">passes</span><span class="o">::</span><span class="n">MemoryPlanning</span><span class="o">&gt;</span><span class="p">(</span><span class="cm">/*apply_arena=*/</span><span class="nb">false</span><span class="p">);</span>
 </pre></div>

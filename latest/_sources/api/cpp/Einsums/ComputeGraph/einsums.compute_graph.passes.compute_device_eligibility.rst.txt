@@ -1,0 +1,42 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.compute_device_eligibility:
+
+==========================================================
+einsums::compute_graph::passes::compute_device_eligibility
+==========================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/DeviceEligibility.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:function:: bool compute_device_eligibility(Graph &graph)
+
+   Set ``Node::eligible`` on every node of ``graph`` and of the graphs beneath it.
+
+   A node is eligible for device 0 when the executor can dispatch it there: its shape has a
+   device kernel (``node_has_device_kernel``), every operand's element type is one the compiled
+   backend handles (MPS takes only float32; CUDA and the mock take real types, and complex only
+   through the strided-batched GEMM), and no operand is tile-wise sparse (a tiled tensor has no
+   single buffer to transfer). Every other node is host only.
+
+   Whether placing the node on the device would pay, and whether its operands fit in device
+   memory, are not asked here; that is ``GPUPlacement``'s decision. This does not ask whether a
+   device is present either: it is a statement about the node, and the ``DeviceEligibility`` pass
+   and GPUPlacement check availability themselves.
+
+   Idempotent: it overwrites every set, so a node whose operands changed loses a stale device.
+   Keep it in step with try_gpu_blas_dispatch (src/Graph/GpuDispatch.cpp).
+
+   .. versionadded:: 2.0.0
+
+   :param graph: The graph to annotate.
+   :returns: True when any node's set changed.

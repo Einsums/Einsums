@@ -1,0 +1,26 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.blas_operand:
+
+==============================================
+einsums::compute_graph::dispatch::blas_operand
+==============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: std::optional<BlasOperand> blas_operand(const FusedAxis &rows, const FusedAxis &cols)
+
+   The BLAS reading of a logical ``rows`` x ``cols`` operand, or nothing when no axis has unit stride.
+
+   A merged axis of extent 1 has no meaningful stride, so it reads as whichever layout the other
+   axis allows, and the leading dimension is clamped to the stored rows, which BLAS checks.

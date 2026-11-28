@@ -1,0 +1,55 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.BufferIo:
+
+========================================
+einsums::compute_graph::passes::BufferIo
+========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/PassUtil.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:class:: BufferIo
+
+   The buffers one node reads and writes.
+
+   Every id is resolved with ``Graph::buffer_of`` (through a view to its parent, and through a
+   slot redirect to the storage it now shares), so two nodes touching one buffer under different
+   names meet here. The lists are EFFECTIVE (``Graph::effective_io``): a loop or a conditional
+   answers for what its sub-graphs touch, which its own node lists do not record.
+
+   Buffer-level and therefore conservative: two accesses through views of provably disjoint
+   slices of one parent still conflict. The executor's dependency scan is the one that proves
+   slices apart; a pass deciding whether it may move a node past another asks this instead.
+   Where a buffer is used across the whole graph (its first and last use, how many nodes read
+   it) is ``UsageAnalysis``, built on the same resolution.
+
+
+   .. cpp:function:: bool orders(TensorId buffer, bool is_write) const
+
+      Whether one access of ``buffer`` has to stay ordered against this I/O.
+
+      A write is ordered against every read or write of its buffer (WAR, WAW) and a read
+      against every write of it (RAW). Two reads commute.
+
+      :param buffer: A buffer id, already resolved with ``Graph::buffer_of``.
+      :param is_write: Whether the access writes ``buffer``.
+
+
+   .. cpp:member:: std::unordered_set<TensorId> reads
+
+      Buffers the node reads.
+
+
+   .. cpp:member:: std::unordered_set<TensorId> writes
+
+      Buffers the node writes.

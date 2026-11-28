@@ -14,9 +14,19 @@ Variables
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in header ``Einsums/ComputeGraphTypes/Ids.hpp``.
+Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/ComputeGraphTypes/Ids.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
+
+.. cpp:var:: inline constexpr EnumNames<MaxMinOp, 2UL> kMaxMinOpNames
+
+   The spellings of ``MaxMinOp``, as a saved graph writes them.
+
+
+.. cpp:var:: inline constexpr EnumNames<ScanOp, 4UL> kScanOpNames
+
+   The spellings of ``ScanOp``, as the API takes them and a saved graph writes them.
+
 
 .. cpp:var:: inline constexpr NodeId unassigned_node_id
 

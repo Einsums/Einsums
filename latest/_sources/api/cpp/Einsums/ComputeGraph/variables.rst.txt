@@ -50,6 +50,16 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
    The term id no term has, for an empty slot.
 
 
+.. cpp:var:: inline constexpr std::size_t kCurveRouteCount
+
+   Number of entries in ``CurveRoute``.
+
+
+.. cpp:var:: inline constexpr EnumNames<CurveRoute, 2UL> kCurveRouteNames
+
+   The one ``CurveRoute`` name table; both directions read it.
+
+
 .. cpp:var:: inline constexpr std::size_t kGemmEngineCount
 
    Number of entries in ``GemmEngine``.
@@ -65,7 +75,7 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
    Number of entries in ``KernelFamily``.
 
 
-.. cpp:var:: inline constexpr EnumNames<KernelFamily, 5UL> kKernelFamilyNames
+.. cpp:var:: inline constexpr EnumNames<KernelFamily, 7UL> kKernelFamilyNames
 
    The one ``KernelFamily`` name table; both directions read it.
 
@@ -78,6 +88,28 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
 .. cpp:var:: inline constexpr EnumNames<SizeClass, 4UL> kSizeClassNames
 
    The one ``SizeClass`` name table; both directions read it.
+
+
+.. cpp:var:: inline constexpr int kThreadSweepRevision
+
+   Revision of the cells ``measure_thread_efficiency`` times, stored with a profile's curves.
+
+   Raised when a cell changes what it times, so a profile swept before keeps every measurement
+   except the curves of the families whose cell changed, which price from the model until the
+   machine is swept again.
+
+   - 1: the first sweep (also a profile that records no revision).
+   - 2: the batched-GEMM cell runs the grouped batched GEMM a node runs, a dynamic loop, instead of a static loop over GEMM calls written for the cell; grouped permutes get a cell.
+   - 3: the batched-GEMM curves are keyed on member extent as well as working set and recorded net of the region fee; see ``EfficiencyCurve::member_extent`` and ``RegionFee``. Gather-rotate nodes get a cell of their own.
+
+
+.. cpp:var:: inline constexpr TensorOps lu_pivot_ops
+
+   The operations table of an LU pivot array. Every entry is null: the array has no
+   ``TensorImpl``, the graph neither allocates nor frees it (its buffer is shared with the
+   ``LuPivots`` that named it, or owned by a loaded graph), and it is never reduced across ranks.
+   A distinct table rather than the empty default so that a pivot handle is told from a handle
+   nothing was ever registered for. @see make_pivot_handle
 
 
 .. cpp:var:: inline constexpr NodeEffects opaque_effects
@@ -113,6 +145,17 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
       TensorHandle::dim_symbols
 
    .. versionadded:: 2.0.0
+
+
+.. cpp:var:: template <typename T> inline constexpr TensorOps scalar_ops_for
+
+   The operations table of a bare element of type ``T``, which a returning-form op writes through.
+   Only the allreduce is defined. @see make_scalar_handle
+
+
+.. cpp:var:: template <typename TensorType> inline constexpr TensorOps tensor_ops_for
+
+   The operations table of tensor type ``TensorType``. @see TensorOps
 
 
 .. cpp:namespace:: einsums::option
@@ -233,6 +276,17 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
    is NOT arbitrary is that a search pass which exhausts it keeps the best candidate it had found
    and reports being cut off, so exhausting the budget costs optimization rather than
    correctness.
+
+
+.. cpp:var:: inline cl::ConfigOption<std::string> GraphPlacement
+
+   Which placement policy chooses where each node runs as it is dispatched.
+
+   `planned` runs a node where GPUPlacement put it, `host` runs every node on the host, and
+   `device` runs a node on the device whenever it can (see Node::eligible), and `cheapest` runs it
+   where its estimated time, copies included, is lowest. A policy installed on a
+   graph with Graph::set_placement_policy takes precedence. Any other value is an error when a graph
+   is executed, naming the valid ones.
 
 
 .. cpp:var:: inline cl::ConfigOption<bool> GraphProfileGroups

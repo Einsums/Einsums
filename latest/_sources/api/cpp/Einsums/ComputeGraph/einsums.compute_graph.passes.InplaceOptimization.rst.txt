@@ -121,3 +121,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/InplaceOptimization.hpp``.
    .. cpp:function:: size_t num_merged() const
 
       Number of output buffers merged into dying inputs in the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_candidates
+
+      .. cpp:member:: size_t num_merged

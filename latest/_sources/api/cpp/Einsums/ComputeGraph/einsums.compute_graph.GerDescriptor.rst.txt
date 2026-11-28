@@ -1,0 +1,48 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.GerDescriptor:
+
+=====================================
+einsums::compute_graph::GerDescriptor
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: GerDescriptor
+
+   Metadata for ``OpKind::Ger`` nodes: the rank-1 update ``A += alpha * x * y^T``, or ``A += alpha * x * y^H`` when ``conjugated``.
+
+   ``conjugated`` is the whole difference between ``ger`` and ``gerc``, and it
+   has to be recorded for the reason ``DotDescriptor`` records its flag: for a
+   complex operand the two are different updates, and both record under one
+   kind. There is no destination prefactor, since the update always accumulates
+   into ``A``, so the node always lists ``A`` as a trailing input.
+
+   ``alpha`` is a snapshot, as ``GemvDescriptor``'s prefactors are.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: PrefactorScalar alpha
+
+      Prefactor on the outer product (at-capture snapshot).
+
+
+   .. cpp:member:: bool conjugated
+
+      true for ``gerc`` (conjugate y), false for ``ger``.

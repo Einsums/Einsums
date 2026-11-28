@@ -35,4 +35,4 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    :tparam F: Invocable taking that graph reference.
    :param node: The node to look inside. A node holding any other descriptor has no child graph and is visited zero times.
    :param visit: Called once per child graph that exists.
-   :param include_setup: False to skip a ``Setup`` body. For the one caller whose walk order has to agree with a component that descends into loops and conditionals only; see ``Graph::finish_replay_thread_plan``.
+   :param include_setup: False to skip a ``Setup`` body, visiting only loop bodies and conditional branches. For a walk whose order has to agree with a component that descends into those only (see ``Graph::finish_replay_thread_plan``), or one that must not touch what a setup body owns, since a replay may skip that body.

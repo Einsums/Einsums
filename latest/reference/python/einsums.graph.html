@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference/python/einsums.graph';</script>
     <script>
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -629,6 +629,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.dznrm2.html">einsums::blas::vendor::dznrm2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.dzsum1.html">einsums::blas::vendor::dzsum1</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.finalize.html">einsums::blas::vendor::finalize</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.gemm_batch_wants_threads.html">einsums::blas::vendor::gemm_batch_wants_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.icamax.html">einsums::blas::vendor::icamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.idamax.html">einsums::blas::vendor::idamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/BLASVendor/einsums.blas.vendor.initialize.html">einsums::blas::vendor::initialize</a></li>
@@ -800,6 +801,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingCounters.html">einsums::compute_graph::BackingCounters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingKind.html">einsums::compute_graph::BackingKind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingRun.html">einsums::compute_graph::BackingRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BackingWindow.html">einsums::compute_graph::BackingWindow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.batched_gemm.html">einsums::compute_graph::batched_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.batched_gemm_blocked.html">einsums::compute_graph::batched_gemm_blocked</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.bisect_mode_name.html">einsums::compute_graph::bisect_mode_name</a></li>
@@ -810,15 +812,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.block_copy.html">einsums::compute_graph::block_copy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.BoundExpr.html">einsums::compute_graph::BoundExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.build_executor.html">einsums::compute_graph::build_executor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.builtin_placement_policy.html">einsums::compute_graph::builtin_placement_policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.builtin_placement_policy_names.html">einsums::compute_graph::builtin_placement_policy_names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CacheLevel.html">einsums::compute_graph::CacheLevel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CaptureContext.html">einsums::compute_graph::CaptureContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CaptureGuard.html">einsums::compute_graph::CaptureGuard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CheapestPlacement.html">einsums::compute_graph::CheapestPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.check_descriptor.html">einsums::compute_graph::check_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cmp_op_from_name.html">einsums::compute_graph::cmp_op_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cmp_op_name.html">einsums::compute_graph::cmp_op_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare.html">einsums::compute_graph::compare</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare_explain.html">einsums::compute_graph::compare_explain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compare_rung_name.html">einsums::compute_graph::compare_rung_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CompareDescriptor.html">einsums::compute_graph::CompareDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ComparisonContext.html">einsums::compute_graph::ComparisonContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.compose_approximation.html">einsums::compute_graph::compose_approximation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ConditionalDescriptor.html">einsums::compute_graph::ConditionalDescriptor</a></li>
@@ -831,6 +837,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cumsum.html">einsums::compute_graph::cumsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.curve_route_from_string.html">einsums::compute_graph::curve_route_from_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.custom.html">einsums::compute_graph::custom</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DataflowExecutor.html">einsums::compute_graph::DataflowExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Decision.html">einsums::compute_graph::Decision</a></li>
@@ -850,23 +861,29 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html">einsums::compute_graph::DeviceProfile</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfileDB.html">einsums::compute_graph::DeviceProfileDB</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html">einsums::compute_graph::DiisAccelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.eager_contraction_site.html">einsums::compute_graph::dispatch::eager_contraction_site</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.einsum_empty_operands.html">einsums::compute_graph::dispatch::einsum_empty_operands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.erased_mixed_string_einsum.html">einsums::compute_graph::dispatch::erased_mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.erased_string_einsum.html">einsums::compute_graph::dispatch::erased_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.fold_repeated_letters.html">einsums::compute_graph::dispatch::fold_repeated_letters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.fuse_axes.html">einsums::compute_graph::dispatch::fuse_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.FusedAxis.html">einsums::compute_graph::dispatch::FusedAxis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.reject_output_alias.html">einsums::compute_graph::dispatch::reject_output_alias</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_einsum.html">einsums::compute_graph::dispatch::string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_permute.html">einsums::compute_graph::dispatch::string_permute</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.string_permute_impl.html">einsums::compute_graph::dispatch::string_permute_impl</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.try_fused_gemm.html">einsums::compute_graph::dispatch::try_fused_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dot.html">einsums::compute_graph::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dot_python.html">einsums::compute_graph::dot_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dotc_python.html">einsums::compute_graph::dotc_python</a></li>
@@ -875,6 +892,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.effects_of.html">einsums::compute_graph::effects_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EfficiencyCurve.html">einsums::compute_graph::EfficiencyCurve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum.html">einsums::compute_graph::einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum_index_lists.html">einsums::compute_graph::einsum_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.einsum_python.html">einsums::compute_graph::einsum_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EinsumDescriptor.html">einsums::compute_graph::EinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EinsumFormatString.html">einsums::compute_graph::EinsumFormatString</a></li>
@@ -891,6 +909,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.element_transform_python.html">einsums::compute_graph::element_transform_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ElementwiseBinaryDescriptor.html">einsums::compute_graph::ElementwiseBinaryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ElementwiseParams.html">einsums::compute_graph::ElementwiseParams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EligibleDevicePlacement.html">einsums::compute_graph::EligibleDevicePlacement</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EligiblePlaces.html">einsums::compute_graph::EligiblePlaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.escape_reason.html">einsums::compute_graph::escape_reason</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EscapeAnalysis.html">einsums::compute_graph::EscapeAnalysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.EventLog.html">einsums::compute_graph::EventLog</a></li>
@@ -922,11 +942,16 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemmHint.html">einsums::compute_graph::GemmHint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemmOperand.html">einsums::compute_graph::GemmOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gemv.html">einsums::compute_graph::gemv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GemvDescriptor.html">einsums::compute_graph::GemvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ger.html">einsums::compute_graph::ger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gerc.html">einsums::compute_graph::gerc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GerDescriptor.html">einsums::compute_graph::GerDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.gesv.html">einsums::compute_graph::gesv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GesvDescriptor.html">einsums::compute_graph::GesvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.getrf.html">einsums::compute_graph::getrf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GetrfDescriptor.html">einsums::compute_graph::GetrfDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.getrs.html">einsums::compute_graph::getrs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.GetrsDescriptor.html">einsums::compute_graph::GetrsDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.global_factorization_registry.html">einsums::compute_graph::global_factorization_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.global_space_registry.html">einsums::compute_graph::global_space_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Graph.html">einsums::compute_graph::Graph</a></li>
@@ -952,18 +977,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hash.html">einsums::compute_graph::hash</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.heev.html">einsums::compute_graph::heev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.imag.html">einsums::compute_graph::imag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.index_role.html">einsums::compute_graph::index_role</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.InterfaceManifest.html">einsums::compute_graph::InterfaceManifest</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.invert.html">einsums::compute_graph::invert</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.InvertDescriptor.html">einsums::compute_graph::InvertDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_absolute_effect.html">einsums::compute_graph::is_absolute_effect</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_grouped_raisable.html">einsums::compute_graph::is_grouped_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_one.html">einsums::compute_graph::is_one</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_ragged_symbol.html">einsums::compute_graph::is_ragged_symbol</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_raisable.html">einsums::compute_graph::is_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_real_valued.html">einsums::compute_graph::is_real_valued</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_rebuild_only.html">einsums::compute_graph::is_rebuild_only</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_reconstructible.html">einsums::compute_graph::is_reconstructible</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.is_zero.html">einsums::compute_graph::is_zero</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.kernel_family_from_string.html">einsums::compute_graph::kernel_family_from_string</a></li>
@@ -981,42 +1010,36 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LinkPlacement.html">einsums::compute_graph::LinkPlacement</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_ab_prefactor.html">einsums::compute_graph::live_ab_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_alpha.html">einsums::compute_graph::live_alpha</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_beta.html">einsums::compute_graph::live_beta</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_c_prefactor.html">einsums::compute_graph::live_c_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_conj_a.html">einsums::compute_graph::live_conj_a</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_conj_b.html">einsums::compute_graph::live_conj_b</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_factor.html">einsums::compute_graph::live_factor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_index_lists.html">einsums::compute_graph::live_index_lists</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.live_or_private_params.html">einsums::compute_graph::live_or_private_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph.html">einsums::compute_graph::load_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_file.html">einsums::compute_graph::load_graph_file</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_file_into.html">einsums::compute_graph::load_graph_file_into</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.load_graph_string.html">einsums::compute_graph::load_graph_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopDescriptor.html">einsums::compute_graph::LoopDescriptor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopNode.html">einsums::compute_graph::LoopNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_elementwise_params.html">einsums::compute_graph::make_elementwise_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_pipeline.html">einsums::compute_graph::make_pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_pivot_handle.html">einsums::compute_graph::make_pivot_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_provenance_tag.html">einsums::compute_graph::make_provenance_tag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_ragged_symbol.html">einsums::compute_graph::make_ragged_symbol</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_random_fn.html">einsums::compute_graph::make_random_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_scalar_handle.html">einsums::compute_graph::make_scalar_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_zero_fn.html">einsums::compute_graph::make_zero_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.manifest_direction_from_name.html">einsums::compute_graph::manifest_direction_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.manifest_direction_name.html">einsums::compute_graph::manifest_direction_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ManifestEntry.html">einsums::compute_graph::ManifestEntry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MatrixOperand.html">einsums::compute_graph::MatrixOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MatrixOrVectorOperand.html">einsums::compute_graph::MatrixOrVectorOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.max_axes.html">einsums::compute_graph::max_axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.max_python.html">einsums::compute_graph::max_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.maximum.html">einsums::compute_graph::maximum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.may_build.html">einsums::compute_graph::may_build</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.measure_thread_efficiency.html">einsums::compute_graph::measure_thread_efficiency</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MetricFitFactorization.html">einsums::compute_graph::MetricFitFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.min_axes.html">einsums::compute_graph::min_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.min_python.html">einsums::compute_graph::min_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.minimum.html">einsums::compute_graph::minimum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.MPIExecutor.html">einsums::compute_graph::MPIExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.named_keys_contain.html">einsums::compute_graph::named_keys_contain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.named_keys_overlap.html">einsums::compute_graph::named_keys_overlap</a></li>
@@ -1029,14 +1052,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Node.html">einsums::compute_graph::Node</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.node_index_lists.html">einsums::compute_graph::node_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeDescriptor.html">einsums::compute_graph::NodeDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeEdit.html">einsums::compute_graph::NodeEdit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeEffects.html">einsums::compute_graph::NodeEffects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeFeatures.html">einsums::compute_graph::NodeFeatures</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeIndexLists.html">einsums::compute_graph::NodeIndexLists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeRun.html">einsums::compute_graph::NodeRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeRunner.html">einsums::compute_graph::NodeRunner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeSchedule.html">einsums::compute_graph::NodeSchedule</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeTiming.html">einsums::compute_graph::NodeTiming</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NodeTimingSample.html">einsums::compute_graph::NodeTimingSample</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.norm.html">einsums::compute_graph::norm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.norm_python.html">einsums::compute_graph::norm_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
@@ -1072,10 +1099,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.AxisTiling.html">einsums::compute_graph::passes::AxisTiling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.axpby_beta.html">einsums::compute_graph::passes::axpby_beta</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.BasisTruncation.html">einsums::compute_graph::passes::BasisTruncation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.buffer_io.html">einsums::compute_graph::passes::buffer_io</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.BufferIo.html">einsums::compute_graph::passes::BufferIo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.carries_permutation_operators.html">einsums::compute_graph::passes::carries_permutation_operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationElimination.html">einsums::compute_graph::passes::CommunicationElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationInsertion.html">einsums::compute_graph::passes::CommunicationInsertion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CommunicationScheduling.html">einsums::compute_graph::passes::CommunicationScheduling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.compute_device_eligibility.html">einsums::compute_graph::passes::compute_device_eligibility</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.conflicts.html">einsums::compute_graph::passes::conflicts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.ConstantFolding.html">einsums::compute_graph::passes::ConstantFolding</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.ContractionPlanning.html">einsums::compute_graph::passes::ContractionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.cross_space_severity_name.html">einsums::compute_graph::passes::cross_space_severity_name</a></li>
@@ -1084,6 +1115,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.CSE.html">einsums::compute_graph::passes::CSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeadNodeElimination.html">einsums::compute_graph::passes::DeadNodeElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeltaElimination.html">einsums::compute_graph::passes::DeltaElimination</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DeviceEligibility.html">einsums::compute_graph::passes::DeviceEligibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DistributionPlanning.html">einsums::compute_graph::passes::DistributionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.DistributiveFactoring.html">einsums::compute_graph::passes::DistributiveFactoring</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.duplicate_materializations.html">einsums::compute_graph::passes::duplicate_materializations</a></li>
@@ -1113,6 +1145,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MemoryPlanning.html">einsums::compute_graph::passes::MemoryPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.multiply_prefactors.html">einsums::compute_graph::passes::multiply_prefactors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MultiTermFactorization.html">einsums::compute_graph::passes::MultiTermFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.node_has_device_kernel.html">einsums::compute_graph::passes::node_has_device_kernel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.NodeCost.html">einsums::compute_graph::passes::NodeCost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.permutation_of.html">einsums::compute_graph::passes::permutation_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.PermuteFusion.html">einsums::compute_graph::passes::PermuteFusion</a></li>
@@ -1151,8 +1184,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PermuteFormatString.html">einsums::compute_graph::PermuteFormatString</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PermuteOperands.html">einsums::compute_graph::PermuteOperands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Pipeline.html">einsums::compute_graph::Pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PivotAccessor.html">einsums::compute_graph::PivotAccessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Place.html">einsums::compute_graph::Place</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementOperand.html">einsums::compute_graph::PlacementOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementPolicy.html">einsums::compute_graph::PlacementPolicy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlacementQuery.html">einsums::compute_graph::PlacementQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.plan_nary_einsum.html">einsums::compute_graph::plan_nary_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.plan_nary_einsum_with_spaces.html">einsums::compute_graph::plan_nary_einsum_with_spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PlannedPlacement.html">einsums::compute_graph::PlannedPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PolyComparison.html">einsums::compute_graph::PolyComparison</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.pow.html">einsums::compute_graph::pow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.PredExpr.html">einsums::compute_graph::PredExpr</a></li>
@@ -1172,6 +1211,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reconstruction_blocker.html">einsums::compute_graph::reconstruction_blocker</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.refresh_gemm_hint.html">einsums::compute_graph::refresh_gemm_hint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Region.html">einsums::compute_graph::Region</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.RegionFee.html">einsums::compute_graph::RegionFee</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.RegionOptions.html">einsums::compute_graph::RegionOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_backing_kind.html">einsums::compute_graph::register_backing_kind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
@@ -1182,6 +1222,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.reshape.html">einsums::compute_graph::reshape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_operand.html">einsums::compute_graph::resolve_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_pivot_operand.html">einsums::compute_graph::resolve_pivot_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.resolve_scalar_operand.html">einsums::compute_graph::resolve_scalar_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.run.html">einsums::compute_graph::run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.run_pass_tree.html">einsums::compute_graph::run_pass_tree</a></li>
@@ -1197,9 +1238,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ScalarAccessor.html">einsums::compute_graph::ScalarAccessor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scale.html">einsums::compute_graph::scale</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ScaleDescriptor.html">einsums::compute_graph::ScaleDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scan.html">einsums::compute_graph::scan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scatter.html">einsums::compute_graph::scatter</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.scatter_add.html">einsums::compute_graph::scatter_add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.schedule_of.html">einsums::compute_graph::schedule_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SearchBudget.html">einsums::compute_graph::SearchBudget</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SelectDescriptor.html">einsums::compute_graph::SelectDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.self_product_symmetry.html">einsums::compute_graph::self_product_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SequentialExecutor.html">einsums::compute_graph::SequentialExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SerializabilityBlocker.html">einsums::compute_graph::SerializabilityBlocker</a></li>
@@ -1233,12 +1277,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SymbolicVar.html">einsums::compute_graph::SymbolicVar</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.symm_gemm.html">einsums::compute_graph::symm_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.symmetry_at.html">einsums::compute_graph::symmetry_at</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.SymmGemmDescriptor.html">einsums::compute_graph::SymmGemmDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.sync_destination_input.html">einsums::compute_graph::sync_destination_input</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tensor_ownership_from_name.html">einsums::compute_graph::tensor_ownership_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tensor_ownership_name.html">einsums::compute_graph::tensor_ownership_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorBacking.html">einsums::compute_graph::TensorBacking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorExpr.html">einsums::compute_graph::TensorExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorHandle.html">einsums::compute_graph::TensorHandle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorOps.html">einsums::compute_graph::TensorOps</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorSlot.html">einsums::compute_graph::TensorSlot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorUsage.html">einsums::compute_graph::TensorUsage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TensorUse.html">einsums::compute_graph::TensorUse</a></li>
@@ -1251,6 +1297,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledEinsumDescriptor.html">einsums::compute_graph::TiledEinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledElementwiseDescriptor.html">einsums::compute_graph::TiledElementwiseDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledPermuteDescriptor.html">einsums::compute_graph::TiledPermuteDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TiledViewCopyDescriptor.html">einsums::compute_graph::TiledViewCopyDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.TileQuery.html">einsums::compute_graph::TileQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tiles.html">einsums::compute_graph::tiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.to_string.html">einsums::compute_graph::to_string</a></li>
@@ -1265,6 +1312,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.tune.html">einsums::compute_graph::tune</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.unregister_graph.html">einsums::compute_graph::unregister_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.UsageAnalysis.html">einsums::compute_graph::UsageAnalysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.use_custom_executor.html">einsums::compute_graph::use_custom_executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_einsum_spec.html">einsums::compute_graph::validate_einsum_spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_graph_ir.html">einsums::compute_graph::validate_graph_ir</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.validate_graph_ir_file.html">einsums::compute_graph::validate_graph_ir_file</a></li>
@@ -1281,6 +1329,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.ViewDescriptor.html">einsums::compute_graph::ViewDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.views_python.html">einsums::compute_graph::views_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.WaggleBridge.html">einsums::compute_graph::WaggleBridge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.where.html">einsums::compute_graph::where</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.width_rungs_for.html">einsums::compute_graph::width_rungs_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Workspace.html">einsums::compute_graph::Workspace</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.write.html">einsums::compute_graph::write</a></li>
@@ -1305,9 +1354,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.blas_scalar_of.html">einsums::compute_graph::blas_scalar_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.CommDescriptor.html">einsums::compute_graph::CommDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ComputeGraphData.html">einsums::compute_graph::ComputeGraphData</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.DeclaredTensor.html">einsums::compute_graph::DeclaredTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.describe_space_conflict.html">einsums::compute_graph::describe_space_conflict</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.DiskIODescriptor.html">einsums::compute_graph::DiskIODescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ElementTransformDescriptor.html">einsums::compute_graph::ElementTransformDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ElementwiseMaxMinDescriptor.html">einsums::compute_graph::ElementwiseMaxMinDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.EnumNames.html">einsums::compute_graph::EnumNames</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.GemmGroup.html">einsums::compute_graph::GemmGroup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.GraphEdgeData.html">einsums::compute_graph::GraphEdgeData</a></li>
@@ -1327,6 +1378,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.make_index_space.html">einsums::compute_graph::make_index_space</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.op_kind_from_name.html">einsums::compute_graph::op_kind_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.op_kind_name.html">einsums::compute_graph::op_kind_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ReduceAxesDescriptor.html">einsums::compute_graph::ReduceAxesDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.ScanDescriptor.html">einsums::compute_graph::ScanDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpaceId.html">einsums::compute_graph::SpaceId</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpacePolicy.html">einsums::compute_graph::SpacePolicy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.SpaceRegistry.html">einsums::compute_graph::SpaceRegistry</a></li>
@@ -1507,6 +1560,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_min_parallel_elements.html">einsums::hardware::omp_min_parallel_elements</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_min_parallel_flops.html">einsums::hardware::omp_min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.omp_region_cost_ns.html">einsums::hardware::omp_region_cost_ns</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.performance_core_count.html">einsums::hardware::performance_core_count</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.physical_memory_bytes.html">einsums::hardware::physical_memory_bytes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.profile_header.html">einsums::hardware::profile_header</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Hardware/einsums.hardware.profile_header_json.html">einsums::hardware::profile_header_json</a></li>
@@ -1671,6 +1725,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.set.html">einsums::config::set</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.set_dynamic.html">einsums::config::set_dynamic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.try_get.html">einsums::config::try_get</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/einsums.config.write_generation.html">einsums::config::write_generation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/Options/enums.html">Enumerations</a></li>
 </ul>
 </details></li>
@@ -1684,13 +1739,13 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.blis_contraction.html">einsums::packed_gemm::blis_contraction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.blis_contraction_body.html">einsums::packed_gemm::blis_contraction_body</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.BlockingParams.html">einsums::packed_gemm::BlockingParams</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.can_fork_threads.html">einsums::packed_gemm::can_fork_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.choose_k_split.html">einsums::packed_gemm::choose_k_split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.choose_thread_grid.html">einsums::packed_gemm::choose_thread_grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.coalesce_plan.html">einsums::packed_gemm::coalesce_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_blocking.html">einsums::packed_gemm::compute_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_link_indices.html">einsums::packed_gemm::compute_link_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.compute_packing_topology.html">einsums::packed_gemm::compute_packing_topology</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.contains_index.html">einsums::packed_gemm::contains_index</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionKey.html">einsums::packed_gemm::ContractionKey</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionSite.html">einsums::packed_gemm::ContractionSite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.ContractionSpec.html">einsums::packed_gemm::ContractionSpec</a></li>
@@ -1713,9 +1768,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.KSplit.html">einsums::packed_gemm::KSplit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_contraction_route.html">einsums::packed_gemm::last_contraction_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_k_split.html">einsums::packed_gemm::last_k_split</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_output_threads.html">einsums::packed_gemm::last_output_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_blocking.html">einsums::packed_gemm::last_packed_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_decision.html">einsums::packed_gemm::last_packed_decision</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packed_engine.html">einsums::packed_gemm::last_packed_engine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_packing_transpose_threads.html">einsums::packed_gemm::last_packing_transpose_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_route_pin.html">einsums::packed_gemm::last_route_pin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.last_team_size.html">einsums::packed_gemm::last_team_size</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.micro_kernel_entry.html">einsums::packed_gemm::micro_kernel_entry</a></li>
@@ -1724,6 +1781,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.min_parallel_flops.html">einsums::packed_gemm::min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.mn_roles_should_swap.html">einsums::packed_gemm::mn_roles_should_swap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.OperandLayout.html">einsums::packed_gemm::OperandLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.output_division_threads.html">einsums::packed_gemm::output_division_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_1m_panels.html">einsums::packed_gemm::pack_A_1m_panels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_3m_flat.html">einsums::packed_gemm::pack_A_3m_flat</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../api/cpp/Einsums/PackedGemm/einsums.packed_gemm.pack_A_flat.html">einsums::packed_gemm::pack_A_flat</a></li>
@@ -3829,7 +3887,7 @@ graph.apply(pm);                                        // or PassManager::creat
 <ul class="simple">
 <li><p>Constants are seeded only from graph-owned intermediates never written by a node; user-owned inputs are never treated as constant, so a graph fed entirely from user tensors folds nothing.</p></li>
 <li><p>A node is folded only when <strong>all</strong> of its tensors are already <cite>Materialized</cite> at pass time. ConstantFolding runs before the Materialization pass, so deferred (shell) tensors – notably loop-body workspace – are skipped rather than executed against unallocated storage.</p></li>
-<li><p>Never folds control-flow (Conditional, Loop), memory (Alloc, Free, Materialize, Initialize), I/O (DiskRead, DiskWrite), GPU transfer (HostToDevice, DeviceToHost), collective (Allreduce, Broadcast, Allgather, Scatter, Barrier), or Custom nodes.</p></li>
+<li><p>Never folds control-flow (Conditional, Loop), memory (Alloc, Free, Materialize, Initialize), I/O (DiskRead, DiskWrite), GPU transfer (HostToDevice, DeviceToHost), collective (Allreduce), or Custom nodes.</p></li>
 <li><p>Folding has a <strong>side effect</strong>: it mutates tensor data during the pass, not at <cite>execute()</cite> time.</p></li>
 </ul>
 <p><strong>Future improvements</strong></p>
@@ -5005,9 +5063,10 @@ the class’s vtable inside the library.</p>
 <dt class="sig sig-object py" id="einsums.graph.Executor">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.graph.</span></span><span class="sig-name descname"><span class="pre">Executor</span></span><a class="headerlink" href="#einsums.graph.Executor" title="Link to this definition">#</a></dt>
 <dd><p>Abstract base class for graph execution backends.</p>
-<p>An executor determines HOW graph nodes are executed, sequentially,
-in parallel via threads, on GPU streams, etc. The graph structure,
-optimization passes, and capture mechanism are executor-agnostic.</p>
+<p>An executor decides WHEN, and on which thread, each node of a replay runs: one at a time, a
+dependency level at a time, or as soon as its predecessors finish. It does not decide what
+running a node means. That is the <code class="docutils literal notranslate"><span class="pre">NodeRunner</span></code>’s, which is what makes a graph compute the
+same thing, on the same devices, with the same profile, whichever executor replays it.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.graph.Executor.name">
 <span class="sig-name descname"><span class="pre">name</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#einsums.graph.Executor.name" title="Link to this definition">#</a></dt>
@@ -5977,17 +6036,17 @@ All tensors must have the same dimensions as at capture time.</p>
 <span class="sig-name descname"><span class="pre">set_executor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">executor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.graph.Executor" title="einsums.graph.Executor"><span class="pre">Executor</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.graph.Graph.set_executor" title="Link to this definition">#</a></dt>
 <dd><p>Choose the executor plain execute() uses for THIS graph.</p>
 <p>The stored executor applies wherever this graph is executed without an
-explicit executor argument - most importantly loop bodies, which are
-replayed by the loop node via the argument-less execute() and had no
-other way to run on a parallel backend:</p>
+explicit executor argument. A loop body, branch or setup body with no
+executor of its own runs under whichever executor runs the graph holding
+it; one with its own keeps it, whatever runs its parent:</p>
 <div class="highlight-py notranslate"><div class="highlight"><pre><span></span><span class="n">body</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">add_loop</span><span class="p">(</span><span class="s2">"iter"</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="n">cont</span><span class="p">)</span>
-<span class="n">body</span><span class="o">.</span><span class="n">set_executor</span><span class="p">(</span><span class="n">cg</span><span class="o">.</span><span class="n">DataflowExecutor</span><span class="p">())</span>   <span class="c1"># replays overlap independent nodes</span>
+<span class="n">body</span><span class="o">.</span><span class="n">set_executor</span><span class="p">(</span><span class="n">cg</span><span class="o">.</span><span class="n">DataflowExecutor</span><span class="p">())</span>   <span class="c1"># this body overlaps independent nodes</span>
+<span class="n">g</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">cg</span><span class="o">.</span><span class="n">OpenMPExecutor</span><span class="p">())</span>             <span class="c1"># the rest of g runs under OpenMP</span>
 </pre></div>
 </div>
-<p>Pass nullptr/None to restore the built-in sequential path. The custom
-executors dispatch every node’s CPU lambda directly, so graphs with
-GPU-placed nodes should keep the default (it performs the device
-shadow bookkeeping; the executors do not).</p>
+<p>Pass nullptr/None to restore the built-in sequential path. Every
+executor runs a node through the same node runner, so GPU-placed nodes
+and transfers run the same under each.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>executor</strong> – Shared ownership of the executor, or nullptr to reset.</p>
@@ -6497,7 +6556,7 @@ comparator that settles it is the wall clock, so the re-plan is a
 measured trial rather than a decree:</p>
 <ul class="simple">
 <li><p>A graph that has already replayed is planned from its recorded timings, and that plan is final.</p></li>
-<li><p>A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them; if it chooses the same widths the trial ends there (keeping the re-plan’s measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.</p></li>
+<li><p>A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them when replay 2 starts, so a graph that is executed once never pays for one; if it chooses the same widths the trial ends there (keeping the re-plan’s measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.</p></li>
 </ul>
 <p>The consequence is deliberate and is the determinism contract: widths
 move only inside the trial window, so from the fourth replay onward -
@@ -6512,6 +6571,36 @@ count are bit-identical.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>True when at least one node was given a width above 1.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="einsums.graph.Graph.set_thread_width">
+<span class="sig-name descname"><span class="pre">set_thread_width</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.graph.Graph.set_thread_width" title="Link to this definition">#</a></dt>
+<dd><p>Give one node a thread width by hand.</p>
+<p>For measuring a plan rather than making one: replay a graph with a node at each width in
+turn and read what it cost from <code class="docutils literal notranslate"><span class="pre">last_run</span></code>, which is how a planner’s choice is checked
+against the machine. The width is taken as given. None of the planner’s vetoes apply (a
+kernel that cannot be told a width, a node that is sequential by contract), and no kernel
+route is pinned, so call <code class="docutils literal notranslate"><span class="pre">plan_threads</span></code> first and change the widths it chose.</p>
+<p>Setting a width ends any plan trial in progress, so a later replay does not re-plan over
+it. Only <code class="docutils literal notranslate"><span class="pre">DataflowExecutor</span></code> acts on a width.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>id</strong> – The node, by the id <code class="docutils literal notranslate"><span class="pre">last_run</span></code> and <code class="docutils literal notranslate"><span class="pre">timing_report</span></code> give it. Only this graph’s own nodes are searched, not those of a loop body or a branch.</p></li>
+<li><p><strong>width</strong> – Threads the node may use; 0 clears the width, which runs as 1.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – If this graph has no node with that id.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><strong>Exception</strong></a> – If <code class="docutils literal notranslate"><span class="pre">width</span></code> does not fit a node’s width field.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -7099,7 +7188,7 @@ serialized with the graph, for the same reason the widths are not.</p>
 <dt class="sig sig-object py" id="einsums.graph.Graph.thread_replan_armed">
 <span class="sig-name descname"><span class="pre">thread_replan_armed</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></em><a class="headerlink" href="#einsums.graph.Graph.thread_replan_armed" title="Link to this definition">#</a></dt>
 <dd><p>Whether the thread plan is still inside its measured trial window: a
-re-plan is waiting for the next completed replay, or the trial replays
+re-plan is waiting for the next replay, or the trial replays
 are still being timed. False once the widths are final. &#64;see plan_threads</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -7862,7 +7951,7 @@ that issued it and means nothing in another process or another registry.</p>
 <p>For each tensor with AllocState::Deferred, this pass:</p>
 <ol class="arabic simple">
 <li><p>Finds the earliest node that writes to or reads from the tensor, via the shared UsageAnalysis (a view of a deferred tensor counts as a use of its owner, and a use buried in a loop body / conditional branch surfaces at the enclosing control-flow node’s position).</p></li>
-<li><p>Inserts a Materialize node just before that point; its executor calls materialize_fn() to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank’s local partition using the DistributionDescriptor that DistributionPlanning attached).</p></li>
+<li><p>Inserts a Materialize node just before that point; its executor calls the type’s materialize to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank’s local partition using the DistributionDescriptor that DistributionPlanning attached).</p></li>
 <li><p>If init_kind is set (Zero, Random), inserts an Initialize node immediately after.</p></li>
 </ol>
 <p>Allocation happens lazily during graph.execute() when the Materialize node runs, NOT during the
@@ -8029,7 +8118,7 @@ because the Materialize/Free brackets it packs are placed by earlier pipeline pa
 <p><strong>Limitations</strong></p>
 <ul class="simple">
 <li><p>Arena planning is HOST-only and skips any graph that has a Loop or Conditional at its level, or any GPU / host&lt;-&gt;device transfer node; those graphs get statistics only. A Setup node costs only the tensors its body reaches (<code class="docutils literal notranslate"><span class="pre">EscapeAnalysis::touched_by_subtree</span></code>), plus any tensor with no attached pointer, which that query cannot answer for.</p></li>
-<li><p>Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, with materialize_into_fn + release_fn and nonzero bytes, are arena-placed.</p></li>
+<li><p>Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, whose type can attach external storage and release it, and with nonzero bytes, are arena-placed.</p></li>
 <li><p>The interval test uses body-LOCAL node positions and is blind to cross-iteration (loop-carried) liveness; today no in-body Materialize/Free bracket is ever reachable and a wraparound canary fires if FreeInsertion ever places one.</p></li>
 <li><p>Reported cross-loop peak is a max over graphs (a defensible lower bound), not a precise loop-carried peak; device statistics are reporting-only (no device arena is applied, and device_peak_memory / device_reuse_savings are not exposed to Python).</p></li>
 </ul>
@@ -8683,9 +8772,8 @@ control-flow node’s own time includes its body’s, whose nodes have entries o
 <dt class="sig sig-object py" id="einsums.graph.OpenMPExecutor">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.graph.</span></span><span class="sig-name descname"><span class="pre">OpenMPExecutor</span></span><a class="headerlink" href="#einsums.graph.OpenMPExecutor" title="Link to this definition">#</a></dt>
 <dd><p>OpenMP task-based executor, launches independent nodes in parallel.</p>
-<p>Uses OpenMP tasks with dependency tracking. When a node completes,
-it decrements the in-degree of its successors. Successors whose
-in-degree reaches zero are launched as new tasks.</p>
+<p>Runs the graph a dependency level at a time: a level of one node on the calling thread, a
+level of several as an OpenMP parallel loop over its nodes.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>BLAS calls within nodes may use their own OpenMP parallelism.
@@ -9199,7 +9287,7 @@ pipeline.execute();
 </div>
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
-<p>LoopNode for iterative stage configuration</p>
+<p>Graph::add_loop for the Loop node a loop stage holds</p>
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.graph.Pipeline.__init__">
@@ -9238,6 +9326,13 @@ once and revisit an earlier stage.</p>
 <p>Returns a reference to the loop body’s Graph for use with CaptureGuard.
 The loop executes the body repeatedly until the condition returns false
 or max_iterations is reached.</p>
+<p>The stage is a graph named <code class="docutils literal notranslate"><span class="pre">name</span></code> holding one Loop node, the node
+<code class="docutils literal notranslate"><span class="pre">Graph::add_loop</span></code> adds, and the returned body is that node’s (named
+<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;/body</span></code>). So a pipeline loop has the semantics of an in-graph
+loop: a tensor the body uses gets its allocation and initialization in
+the stage graph, ahead of the loop, once per execute rather than once per
+iteration, and passes reason about it as a loop (loop-invariant work in
+the body can be hoisted out of it).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -9256,8 +9351,9 @@ or max_iterations is reached.</p>
 <dt class="sig sig-object py" id="einsums.graph.Pipeline.apply">
 <span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.graph.PassManager" title="einsums.graph.PassManager"><span class="pre">PassManager</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#einsums.graph.Pipeline.apply" title="Link to this definition">#</a></dt>
 <dd><p>Apply a PassManager to all stages.</p>
-<p>Runs all passes on each one-shot stage’s Graph and each loop stage’s
-body Graph. Returns true if any stage was modified.</p>
+<p>Runs all passes on each stage’s Graph. A loop stage’s body is reached
+as any Loop node’s body is, by the passes that descend into sub-graphs.
+Returns true if any stage was modified.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto pm = cg::PassManager::create_default();
 pipeline.apply(pm);
 </pre></div>
@@ -10693,7 +10789,7 @@ graph.apply(pm);
 <ul class="simple">
 <li><p>Members must be <strong>einsum</strong> nodes with two inputs and one output, no repeated index in any of C/A/B (diagonal patterns decline), and non-conjugated (<cite>conj_a</cite>/<cite>conj_b</cite> decline).</p></li>
 <li><p>One operand is the streamed tensor <span class="math notranslate nohighlight">\(S\)</span>, the other the small <span class="math notranslate nohighlight">\(W\)</span>; every C index and every W index must be drawn from <span class="math notranslate nohighlight">\(S\)</span>’s index pattern (the GEMV-shaped class - each element of <span class="math notranslate nohighlight">\(S\)</span> read exactly once).</p></li>
-<li><p><span class="math notranslate nohighlight">\(S\)</span>, <span class="math notranslate nohighlight">\(W\)</span> and C must all be <strong>runtime</strong> tensors (owning or view) of one dtype, each with a live <code class="docutils literal notranslate"><span class="pre">TensorHandle::impl_fn</span></code>; a mixed-dtype member declines (the kernel casts all three to <span class="math notranslate nohighlight">\(S\)</span>’s element type) and so does a tile-wise sparse operand, which has no single geometry to read.</p></li>
+<li><p><span class="math notranslate nohighlight">\(S\)</span>, <span class="math notranslate nohighlight">\(W\)</span> and C must all be <strong>runtime</strong> tensors (owning or view) of one dtype, each with a live <code class="docutils literal notranslate"><span class="pre">TensorHandle::impl</span></code>; a mixed-dtype member declines (the kernel casts all three to <span class="math notranslate nohighlight">\(S\)</span>’s element type) and so does a tile-wise sparse operand, which has no single geometry to read.</p></li>
 <li><p>A group declines when its operands share a buffer, or when a node between its members touches one (see the aliasing note above).</p></li>
 <li><p>On a real dtype, <cite>ab_prefactor</cite> and <cite>c_prefactor</cite> must be real-valued; complex prefactors ride through only on complex dtypes.</p></li>
 <li><p>Distributed operands decline (they belong to the InputSlicing / SUMMAExpansion communication passes).</p></li>
@@ -11232,7 +11328,7 @@ scf.execute();    // Computation runs on materialized tensors
 <span class="sig-name descname"><span class="pre">declare_runtime_tensor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tensor_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">dims</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">GeneralRuntimeTensor</span></span></span><a class="headerlink" href="#einsums.graph.Workspace.declare_runtime_tensor" title="Link to this definition">#</a></dt>
 <dd><p>Runtime-rank analog of declare_tensor().</p>
 <p>Same deferred-allocation lifecycle as the typed version (no data until
-materialize_fn fires) but the rank is carried at runtime. Suitable for
+its Materialize runs) but the rank is carried at runtime. Suitable for
 Python-bound workflows or any workflow that wants a single dispatch
 surface across ranks.</p>
 </dd></dl>
@@ -11384,7 +11480,7 @@ is what orders it against the body around it.</p>
 <span class="sig-prename descclassname"><span class="pre">einsums.graph.</span></span><span class="sig-name descname"><span class="pre">duplicate_materializations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">graph</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.graph.Graph" title="einsums.graph.Graph"><span class="pre">Graph</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#einsums.graph.duplicate_materializations" title="Link to this definition">#</a></dt>
 <dd><p>Tensors with more than one Materialize node, anywhere in <code class="docutils literal notranslate"><span class="pre">graph's</span></code> tree.</p>
 <p>A tensor’s storage is allocated once. Two lifecycles for one buffer survive only because
-<code class="docutils literal notranslate"><span class="pre">materialize_fn</span></code> happens to be idempotent, which is a property of today’s hook rather than a
+<code class="docutils literal notranslate"><span class="pre">materialize()</span></code> happens to be idempotent, which is a property of today’s tensors rather than a
 contract, and the extra node carries a dependency edge that serializes work against itself for
 nothing. Two passes each emitting one is how it happens, and no numeric oracle can see it: both
 allocations produce the same buffer and the answer does not move.</p>
@@ -12170,11 +12266,14 @@ invites and which <code class="docutils literal notranslate"><span class="pre">B
 ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 <p>Categories:</p>
 <ul class="simple">
-<li><p><strong>TensorAlgebra</strong>: Einsum, Permute, Transpose, ElementTransform, KhatriRao</p></li>
+<li><p><strong>TensorAlgebra</strong>: Einsum, Permute, Transpose, ElementTransform</p></li>
 <li><p><strong>BLAS-level</strong>: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct</p></li>
-<li><p><strong>LAPACK-level</strong>: SVD, QR, Syev, Heev, Geev, Gesv, Getrf, Getrs, Invert, Det, Pow, etc.</p></li>
-<li><p><strong>Other</strong>: HPTTPermute, Custom</p></li>
+<li><p><strong>Element-wise, reductions and scans</strong>: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan</p></li>
+<li><p><strong>LAPACK-level</strong>: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm</p></li>
+<li><p><strong>Other</strong>: Custom</p></li>
 </ul>
+<p>A kind is listed here only once some code records nodes of it. Returning-form operations such
+as <code class="docutils literal notranslate"><span class="pre">svd</span></code> or <code class="docutils literal notranslate"><span class="pre">det</span></code> refuse capture and so have none; one gains a kind with its capture form.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Einsum">
 <span class="sig-name descname"><span class="pre">Einsum</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#einsums.graph.OpKind.Einsum" title="Link to this definition">#</a></dt>
@@ -12206,129 +12305,129 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.KhatriRao">
-<span class="sig-name descname"><span class="pre">KhatriRao</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></em><a class="headerlink" href="#einsums.graph.OpKind.KhatriRao" title="Link to this definition">#</a></dt>
-<dd><p>Khatri-Rao product</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.BatchedGemm">
-<span class="sig-name descname"><span class="pre">BatchedGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">6</span></em><a class="headerlink" href="#einsums.graph.OpKind.BatchedGemm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">BatchedGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></em><a class="headerlink" href="#einsums.graph.OpKind.BatchedGemm" title="Link to this definition">#</a></dt>
 <dd><p>Many independent GEMMs in one <cite>gemm_batch</cite> call</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedBatchedGemm">
-<span class="sig-name descname"><span class="pre">GroupedBatchedGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedBatchedGemm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedBatchedGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">6</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedBatchedGemm" title="Link to this definition">#</a></dt>
 <dd><p>Many independent GEMMs of DIFFERING shape in one <cite>gemm_batch_grouped</cite> call</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Gemm">
-<span class="sig-name descname"><span class="pre">Gemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gemm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Gemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gemm" title="Link to this definition">#</a></dt>
 <dd><p>General matrix-matrix multiply (BLAS Level 3)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Gemv">
-<span class="sig-name descname"><span class="pre">Gemv</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">9</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gemv" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Gemv</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gemv" title="Link to this definition">#</a></dt>
 <dd><p>General matrix-vector multiply (BLAS Level 2)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Ger">
-<span class="sig-name descname"><span class="pre">Ger</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></em><a class="headerlink" href="#einsums.graph.OpKind.Ger" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Ger</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">9</span></em><a class="headerlink" href="#einsums.graph.OpKind.Ger" title="Link to this definition">#</a></dt>
 <dd><p>Rank-1 update (BLAS Level 2)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Dot">
-<span class="sig-name descname"><span class="pre">Dot</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">11</span></em><a class="headerlink" href="#einsums.graph.OpKind.Dot" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Dot</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></em><a class="headerlink" href="#einsums.graph.OpKind.Dot" title="Link to this definition">#</a></dt>
 <dd><p>Dot product (returns scalar)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedDot">
-<span class="sig-name descname"><span class="pre">GroupedDot</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDot" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedDot</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">11</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDot" title="Link to this definition">#</a></dt>
 <dd><p>Many independent dot products, one per entry, in one node</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Scale">
-<span class="sig-name descname"><span class="pre">Scale</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">13</span></em><a class="headerlink" href="#einsums.graph.OpKind.Scale" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Scale</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12</span></em><a class="headerlink" href="#einsums.graph.OpKind.Scale" title="Link to this definition">#</a></dt>
 <dd><p>Scalar multiplication of entire tensor</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Axpby">
-<span class="sig-name descname"><span class="pre">Axpby</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">14</span></em><a class="headerlink" href="#einsums.graph.OpKind.Axpby" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Axpby</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">13</span></em><a class="headerlink" href="#einsums.graph.OpKind.Axpby" title="Link to this definition">#</a></dt>
 <dd><p>Y = alpha * X + beta * Y</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedAxpby">
-<span class="sig-name descname"><span class="pre">GroupedAxpby</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">15</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedAxpby" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedAxpby</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">14</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedAxpby" title="Link to this definition">#</a></dt>
 <dd><p>Many independent <cite>Y = alpha*X + beta*Y</cite>, one per entry, in one node</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedSandwich">
-<span class="sig-name descname"><span class="pre">GroupedSandwich</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedSandwich" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedSandwich</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">15</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedSandwich" title="Link to this definition">#</a></dt>
 <dd><p>Many independent q-tiled dressed sandwich accumulations, one per entry</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedGatherRotate">
-<span class="sig-name descname"><span class="pre">GroupedGatherRotate</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">17</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedGatherRotate" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedGatherRotate</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">16</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedGatherRotate" title="Link to this definition">#</a></dt>
 <dd><p>Many independent q-tiled gather-and-rotate blocks, one per entry</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DirectProduct">
-<span class="sig-name descname"><span class="pre">DirectProduct</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">18</span></em><a class="headerlink" href="#einsums.graph.OpKind.DirectProduct" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DirectProduct</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">17</span></em><a class="headerlink" href="#einsums.graph.OpKind.DirectProduct" title="Link to this definition">#</a></dt>
 <dd><p>Element-wise (Hadamard) product</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DirectDivision">
-<span class="sig-name descname"><span class="pre">DirectDivision</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">19</span></em><a class="headerlink" href="#einsums.graph.OpKind.DirectDivision" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DirectDivision</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">18</span></em><a class="headerlink" href="#einsums.graph.OpKind.DirectDivision" title="Link to this definition">#</a></dt>
 <dd><p>Element-wise (Hadamard) quotient</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedDirectProduct">
-<span class="sig-name descname"><span class="pre">GroupedDirectProduct</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDirectProduct" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedDirectProduct</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">19</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDirectProduct" title="Link to this definition">#</a></dt>
 <dd><p>Many independent element-wise products, one per member</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.GroupedDirectDivision">
-<span class="sig-name descname"><span class="pre">GroupedDirectDivision</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">21</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDirectDivision" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">GroupedDirectDivision</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></em><a class="headerlink" href="#einsums.graph.OpKind.GroupedDirectDivision" title="Link to this definition">#</a></dt>
 <dd><p>Many independent element-wise quotients, one per member</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.SVD">
-<span class="sig-name descname"><span class="pre">SVD</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">22</span></em><a class="headerlink" href="#einsums.graph.OpKind.SVD" title="Link to this definition">#</a></dt>
-<dd><p>Singular value decomposition</p>
+<dt class="sig sig-object py" id="einsums.graph.OpKind.ElementwiseMaxMin">
+<span class="sig-name descname"><span class="pre">ElementwiseMaxMin</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">21</span></em><a class="headerlink" href="#einsums.graph.OpKind.ElementwiseMaxMin" title="Link to this definition">#</a></dt>
+<dd><p>Element-wise maximum or minimum of two tensors</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.SVD_DD">
-<span class="sig-name descname"><span class="pre">SVD_DD</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">23</span></em><a class="headerlink" href="#einsums.graph.OpKind.SVD_DD" title="Link to this definition">#</a></dt>
-<dd><p>SVD with divide-and-conquer algorithm</p>
+<dt class="sig sig-object py" id="einsums.graph.OpKind.ReduceAxes">
+<span class="sig-name descname"><span class="pre">ReduceAxes</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">22</span></em><a class="headerlink" href="#einsums.graph.OpKind.ReduceAxes" title="Link to this definition">#</a></dt>
+<dd><p>Maximum or minimum of a tensor over some of its axes</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.TruncatedSVD">
-<span class="sig-name descname"><span class="pre">TruncatedSVD</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">24</span></em><a class="headerlink" href="#einsums.graph.OpKind.TruncatedSVD" title="Link to this definition">#</a></dt>
-<dd><p>Truncated SVD (keeping k singular values)</p>
+<dt class="sig sig-object py" id="einsums.graph.OpKind.Compare">
+<span class="sig-name descname"><span class="pre">Compare</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">23</span></em><a class="headerlink" href="#einsums.graph.OpKind.Compare" title="Link to this definition">#</a></dt>
+<dd><p>Element-wise comparison into a 1/0 mask</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.QR">
-<span class="sig-name descname"><span class="pre">QR</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">25</span></em><a class="headerlink" href="#einsums.graph.OpKind.QR" title="Link to this definition">#</a></dt>
-<dd><p>QR decomposition</p>
+<dt class="sig sig-object py" id="einsums.graph.OpKind.Select">
+<span class="sig-name descname"><span class="pre">Select</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">24</span></em><a class="headerlink" href="#einsums.graph.OpKind.Select" title="Link to this definition">#</a></dt>
+<dd><p>Element-wise choice between two tensors by a mask</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="einsums.graph.OpKind.Scan">
+<span class="sig-name descname"><span class="pre">Scan</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">25</span></em><a class="headerlink" href="#einsums.graph.OpKind.Scan" title="Link to this definition">#</a></dt>
+<dd><p>Prefix sum, product, maximum or minimum along one axis</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -12344,248 +12443,176 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Geev">
-<span class="sig-name descname"><span class="pre">Geev</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">28</span></em><a class="headerlink" href="#einsums.graph.OpKind.Geev" title="Link to this definition">#</a></dt>
-<dd><p>General eigendecomposition</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.TruncatedSyev">
-<span class="sig-name descname"><span class="pre">TruncatedSyev</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">29</span></em><a class="headerlink" href="#einsums.graph.OpKind.TruncatedSyev" title="Link to this definition">#</a></dt>
-<dd><p>Truncated symmetric eigendecomposition</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Gesv">
-<span class="sig-name descname"><span class="pre">Gesv</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gesv" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Gesv</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">28</span></em><a class="headerlink" href="#einsums.graph.OpKind.Gesv" title="Link to this definition">#</a></dt>
 <dd><p>General linear system solver (AX = B)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Getrf">
-<span class="sig-name descname"><span class="pre">Getrf</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">31</span></em><a class="headerlink" href="#einsums.graph.OpKind.Getrf" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Getrf</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">29</span></em><a class="headerlink" href="#einsums.graph.OpKind.Getrf" title="Link to this definition">#</a></dt>
 <dd><p>LU factorization</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Getrs">
-<span class="sig-name descname"><span class="pre">Getrs</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">32</span></em><a class="headerlink" href="#einsums.graph.OpKind.Getrs" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Getrs</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></em><a class="headerlink" href="#einsums.graph.OpKind.Getrs" title="Link to this definition">#</a></dt>
 <dd><p>Solve against an LU factorization</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Getri">
-<span class="sig-name descname"><span class="pre">Getri</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">33</span></em><a class="headerlink" href="#einsums.graph.OpKind.Getri" title="Link to this definition">#</a></dt>
-<dd><p>Inverse from LU factorization</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Invert">
-<span class="sig-name descname"><span class="pre">Invert</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">34</span></em><a class="headerlink" href="#einsums.graph.OpKind.Invert" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Invert</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">31</span></em><a class="headerlink" href="#einsums.graph.OpKind.Invert" title="Link to this definition">#</a></dt>
 <dd><p>Matrix inverse</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Pseudoinverse">
-<span class="sig-name descname"><span class="pre">Pseudoinverse</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">35</span></em><a class="headerlink" href="#einsums.graph.OpKind.Pseudoinverse" title="Link to this definition">#</a></dt>
-<dd><p>Moore-Penrose pseudoinverse</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Det">
-<span class="sig-name descname"><span class="pre">Det</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">36</span></em><a class="headerlink" href="#einsums.graph.OpKind.Det" title="Link to this definition">#</a></dt>
-<dd><p>Matrix determinant (returns scalar)</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Pow">
-<span class="sig-name descname"><span class="pre">Pow</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">37</span></em><a class="headerlink" href="#einsums.graph.OpKind.Pow" title="Link to this definition">#</a></dt>
-<dd><p>Matrix power</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.SymmGemm">
-<span class="sig-name descname"><span class="pre">SymmGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">38</span></em><a class="headerlink" href="#einsums.graph.OpKind.SymmGemm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">SymmGemm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">32</span></em><a class="headerlink" href="#einsums.graph.OpKind.SymmGemm" title="Link to this definition">#</a></dt>
 <dd><p>Symmetric double multiply: C = B^T * A * B</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Norm">
-<span class="sig-name descname"><span class="pre">Norm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">39</span></em><a class="headerlink" href="#einsums.graph.OpKind.Norm" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Norm</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">33</span></em><a class="headerlink" href="#einsums.graph.OpKind.Norm" title="Link to this definition">#</a></dt>
 <dd><p>Tensor norm (returns scalar)</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.SolveLyapunov">
-<span class="sig-name descname"><span class="pre">SolveLyapunov</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">40</span></em><a class="headerlink" href="#einsums.graph.OpKind.SolveLyapunov" title="Link to this definition">#</a></dt>
-<dd><p>Continuous Lyapunov equation solver</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.HPTTPermute">
-<span class="sig-name descname"><span class="pre">HPTTPermute</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">41</span></em><a class="headerlink" href="#einsums.graph.OpKind.HPTTPermute" title="Link to this definition">#</a></dt>
-<dd><p>High-performance tensor transpose</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Conditional">
-<span class="sig-name descname"><span class="pre">Conditional</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">42</span></em><a class="headerlink" href="#einsums.graph.OpKind.Conditional" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Conditional</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">34</span></em><a class="headerlink" href="#einsums.graph.OpKind.Conditional" title="Link to this definition">#</a></dt>
 <dd><p>If-then-else branch with subgraphs</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Loop">
-<span class="sig-name descname"><span class="pre">Loop</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">43</span></em><a class="headerlink" href="#einsums.graph.OpKind.Loop" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Loop</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">35</span></em><a class="headerlink" href="#einsums.graph.OpKind.Loop" title="Link to this definition">#</a></dt>
 <dd><p>While/for loop with body subgraph</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Setup">
-<span class="sig-name descname"><span class="pre">Setup</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">44</span></em><a class="headerlink" href="#einsums.graph.OpKind.Setup" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Setup</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">36</span></em><a class="headerlink" href="#einsums.graph.OpKind.Setup" title="Link to this definition">#</a></dt>
 <dd><p>Body computed once per bound problem, skipped by later replays</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.LaplaceQuadrature">
-<span class="sig-name descname"><span class="pre">LaplaceQuadrature</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">45</span></em><a class="headerlink" href="#einsums.graph.OpKind.LaplaceQuadrature" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">LaplaceQuadrature</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">37</span></em><a class="headerlink" href="#einsums.graph.OpKind.LaplaceQuadrature" title="Link to this definition">#</a></dt>
 <dd><p>Laplace-transform points, weights and per-axis exponentials, refit per bind</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Alloc">
-<span class="sig-name descname"><span class="pre">Alloc</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">46</span></em><a class="headerlink" href="#einsums.graph.OpKind.Alloc" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Alloc</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">38</span></em><a class="headerlink" href="#einsums.graph.OpKind.Alloc" title="Link to this definition">#</a></dt>
 <dd><p>Tensor allocation (marks lifetime start)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Free">
-<span class="sig-name descname"><span class="pre">Free</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">47</span></em><a class="headerlink" href="#einsums.graph.OpKind.Free" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Free</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">39</span></em><a class="headerlink" href="#einsums.graph.OpKind.Free" title="Link to this definition">#</a></dt>
 <dd><p>Tensor deallocation (marks lifetime end)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.HostToDevice">
-<span class="sig-name descname"><span class="pre">HostToDevice</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">48</span></em><a class="headerlink" href="#einsums.graph.OpKind.HostToDevice" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">HostToDevice</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">40</span></em><a class="headerlink" href="#einsums.graph.OpKind.HostToDevice" title="Link to this definition">#</a></dt>
 <dd><p>Transfer tensor from host to device memory</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DeviceToHost">
-<span class="sig-name descname"><span class="pre">DeviceToHost</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></em><a class="headerlink" href="#einsums.graph.OpKind.DeviceToHost" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DeviceToHost</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">41</span></em><a class="headerlink" href="#einsums.graph.OpKind.DeviceToHost" title="Link to this definition">#</a></dt>
 <dd><p>Transfer tensor from device to host memory</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.ParallelFor">
-<span class="sig-name descname"><span class="pre">ParallelFor</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></em><a class="headerlink" href="#einsums.graph.OpKind.ParallelFor" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ParallelFor</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">42</span></em><a class="headerlink" href="#einsums.graph.OpKind.ParallelFor" title="Link to this definition">#</a></dt>
 <dd><p>Data-parallel for loop (delegates to TaskPool)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.ParallelReduce">
-<span class="sig-name descname"><span class="pre">ParallelReduce</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">51</span></em><a class="headerlink" href="#einsums.graph.OpKind.ParallelReduce" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ParallelReduce</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">43</span></em><a class="headerlink" href="#einsums.graph.OpKind.ParallelReduce" title="Link to this definition">#</a></dt>
 <dd><p>Data-parallel reduce (delegates to TaskPool)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DiskRead">
-<span class="sig-name descname"><span class="pre">DiskRead</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">52</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiskRead" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DiskRead</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">44</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiskRead" title="Link to this definition">#</a></dt>
 <dd><p>Read tensor data from disk (HDF5, binary, etc.)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DiskWrite">
-<span class="sig-name descname"><span class="pre">DiskWrite</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">53</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiskWrite" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DiskWrite</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">45</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiskWrite" title="Link to this definition">#</a></dt>
 <dd><p>Write tensor data to disk (checkpointing)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Materialize">
-<span class="sig-name descname"><span class="pre">Materialize</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">54</span></em><a class="headerlink" href="#einsums.graph.OpKind.Materialize" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Materialize</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">46</span></em><a class="headerlink" href="#einsums.graph.OpKind.Materialize" title="Link to this definition">#</a></dt>
 <dd><p>Allocate storage for a deferred (shell) tensor</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Initialize">
-<span class="sig-name descname"><span class="pre">Initialize</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">55</span></em><a class="headerlink" href="#einsums.graph.OpKind.Initialize" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Initialize</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">47</span></em><a class="headerlink" href="#einsums.graph.OpKind.Initialize" title="Link to this definition">#</a></dt>
 <dd><p>Fill tensor with initial values (zero, random, disk)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.View">
-<span class="sig-name descname"><span class="pre">View</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">56</span></em><a class="headerlink" href="#einsums.graph.OpKind.View" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">View</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">48</span></em><a class="headerlink" href="#einsums.graph.OpKind.View" title="Link to this definition">#</a></dt>
 <dd><p>Non-owning slice/view of another tensor (zero-copy alias)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.WriteParam">
-<span class="sig-name descname"><span class="pre">WriteParam</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">57</span></em><a class="headerlink" href="#einsums.graph.OpKind.WriteParam" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">WriteParam</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></em><a class="headerlink" href="#einsums.graph.OpKind.WriteParam" title="Link to this definition">#</a></dt>
 <dd><p>Write the value of a scalar tensor into a Pipeline parameter</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Trace">
-<span class="sig-name descname"><span class="pre">Trace</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">58</span></em><a class="headerlink" href="#einsums.graph.OpKind.Trace" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Trace</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></em><a class="headerlink" href="#einsums.graph.OpKind.Trace" title="Link to this definition">#</a></dt>
 <dd><p>Diagonal sum of a square rank-2 tensor (returns scalar)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Allreduce">
-<span class="sig-name descname"><span class="pre">Allreduce</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">59</span></em><a class="headerlink" href="#einsums.graph.OpKind.Allreduce" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Allreduce</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">51</span></em><a class="headerlink" href="#einsums.graph.OpKind.Allreduce" title="Link to this definition">#</a></dt>
 <dd><p>Sum partial results across MPI ranks</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Broadcast">
-<span class="sig-name descname"><span class="pre">Broadcast</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></em><a class="headerlink" href="#einsums.graph.OpKind.Broadcast" title="Link to this definition">#</a></dt>
-<dd><p>Root sends data to all ranks</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Allgather">
-<span class="sig-name descname"><span class="pre">Allgather</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">61</span></em><a class="headerlink" href="#einsums.graph.OpKind.Allgather" title="Link to this definition">#</a></dt>
-<dd><p>Each rank contributes a piece, all receive the whole</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Scatter">
-<span class="sig-name descname"><span class="pre">Scatter</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">62</span></em><a class="headerlink" href="#einsums.graph.OpKind.Scatter" title="Link to this definition">#</a></dt>
-<dd><p>Root distributes pieces to ranks</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="einsums.graph.OpKind.Barrier">
-<span class="sig-name descname"><span class="pre">Barrier</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">63</span></em><a class="headerlink" href="#einsums.graph.OpKind.Barrier" title="Link to this definition">#</a></dt>
-<dd><p>Synchronization point across ranks</p>
-</dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.TileGather">
-<span class="sig-name descname"><span class="pre">TileGather</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">64</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileGather" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">TileGather</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">52</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileGather" title="Link to this definition">#</a></dt>
 <dd><p>Copy a tiled tensor’s tiles into one dense buffer</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.TileScatter">
-<span class="sig-name descname"><span class="pre">TileScatter</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">65</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileScatter" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">TileScatter</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">53</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileScatter" title="Link to this definition">#</a></dt>
 <dd><p>Copy a dense buffer back into a tiled tensor’s tiles</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.TileElementwise">
-<span class="sig-name descname"><span class="pre">TileElementwise</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">66</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileElementwise" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">TileElementwise</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">54</span></em><a class="headerlink" href="#einsums.graph.OpKind.TileElementwise" title="Link to this definition">#</a></dt>
 <dd><p>Apply one elementwise operation to a whole list of tiles</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.DiisStep">
-<span class="sig-name descname"><span class="pre">DiisStep</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">67</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiisStep" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">DiisStep</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">55</span></em><a class="headerlink" href="#einsums.graph.OpKind.DiisStep" title="Link to this definition">#</a></dt>
 <dd><p>Pulay DIIS extrapolation over an accelerator’s (amplitude, step) pairs</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.graph.OpKind.Custom">
-<span class="sig-name descname"><span class="pre">Custom</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">68</span></em><a class="headerlink" href="#einsums.graph.OpKind.Custom" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Custom</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">56</span></em><a class="headerlink" href="#einsums.graph.OpKind.Custom" title="Link to this definition">#</a></dt>
 <dd><p>User-registered custom operation</p>
 </dd></dl>
 
@@ -13066,6 +13093,7 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.set_accuracy_budget"><code class="docutils literal notranslate"><span class="pre">Graph.set_accuracy_budget</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.clear_accuracy_budget"><code class="docutils literal notranslate"><span class="pre">Graph.clear_accuracy_budget</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.plan_threads"><code class="docutils literal notranslate"><span class="pre">Graph.plan_threads</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.set_thread_width"><code class="docutils literal notranslate"><span class="pre">Graph.set_thread_width</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.add_conditional"><code class="docutils literal notranslate"><span class="pre">Graph.add_conditional</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.add_conditional_flag"><code class="docutils literal notranslate"><span class="pre">Graph.add_conditional_flag</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.Graph.add_loop"><code class="docutils literal notranslate"><span class="pre">Graph.add_loop</span></code></a></li>
@@ -13582,7 +13610,6 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.GroupedPermute"><code class="docutils literal notranslate"><span class="pre">OpKind.GroupedPermute</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Transpose"><code class="docutils literal notranslate"><span class="pre">OpKind.Transpose</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.ElementTransform"><code class="docutils literal notranslate"><span class="pre">OpKind.ElementTransform</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.KhatriRao"><code class="docutils literal notranslate"><span class="pre">OpKind.KhatriRao</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.BatchedGemm"><code class="docutils literal notranslate"><span class="pre">OpKind.BatchedGemm</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.GroupedBatchedGemm"><code class="docutils literal notranslate"><span class="pre">OpKind.GroupedBatchedGemm</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Gemm"><code class="docutils literal notranslate"><span class="pre">OpKind.Gemm</span></code></a></li>
@@ -13599,26 +13626,19 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.DirectDivision"><code class="docutils literal notranslate"><span class="pre">OpKind.DirectDivision</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.GroupedDirectProduct"><code class="docutils literal notranslate"><span class="pre">OpKind.GroupedDirectProduct</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.GroupedDirectDivision"><code class="docutils literal notranslate"><span class="pre">OpKind.GroupedDirectDivision</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.SVD"><code class="docutils literal notranslate"><span class="pre">OpKind.SVD</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.SVD_DD"><code class="docutils literal notranslate"><span class="pre">OpKind.SVD_DD</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.TruncatedSVD"><code class="docutils literal notranslate"><span class="pre">OpKind.TruncatedSVD</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.QR"><code class="docutils literal notranslate"><span class="pre">OpKind.QR</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.ElementwiseMaxMin"><code class="docutils literal notranslate"><span class="pre">OpKind.ElementwiseMaxMin</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.ReduceAxes"><code class="docutils literal notranslate"><span class="pre">OpKind.ReduceAxes</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Compare"><code class="docutils literal notranslate"><span class="pre">OpKind.Compare</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Select"><code class="docutils literal notranslate"><span class="pre">OpKind.Select</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Scan"><code class="docutils literal notranslate"><span class="pre">OpKind.Scan</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Syev"><code class="docutils literal notranslate"><span class="pre">OpKind.Syev</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Heev"><code class="docutils literal notranslate"><span class="pre">OpKind.Heev</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Geev"><code class="docutils literal notranslate"><span class="pre">OpKind.Geev</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.TruncatedSyev"><code class="docutils literal notranslate"><span class="pre">OpKind.TruncatedSyev</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Gesv"><code class="docutils literal notranslate"><span class="pre">OpKind.Gesv</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Getrf"><code class="docutils literal notranslate"><span class="pre">OpKind.Getrf</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Getrs"><code class="docutils literal notranslate"><span class="pre">OpKind.Getrs</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Getri"><code class="docutils literal notranslate"><span class="pre">OpKind.Getri</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Invert"><code class="docutils literal notranslate"><span class="pre">OpKind.Invert</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Pseudoinverse"><code class="docutils literal notranslate"><span class="pre">OpKind.Pseudoinverse</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Det"><code class="docutils literal notranslate"><span class="pre">OpKind.Det</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Pow"><code class="docutils literal notranslate"><span class="pre">OpKind.Pow</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.SymmGemm"><code class="docutils literal notranslate"><span class="pre">OpKind.SymmGemm</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Norm"><code class="docutils literal notranslate"><span class="pre">OpKind.Norm</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.SolveLyapunov"><code class="docutils literal notranslate"><span class="pre">OpKind.SolveLyapunov</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.HPTTPermute"><code class="docutils literal notranslate"><span class="pre">OpKind.HPTTPermute</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Conditional"><code class="docutils literal notranslate"><span class="pre">OpKind.Conditional</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Loop"><code class="docutils literal notranslate"><span class="pre">OpKind.Loop</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Setup"><code class="docutils literal notranslate"><span class="pre">OpKind.Setup</span></code></a></li>
@@ -13637,10 +13657,6 @@ ScaleAbsorption looks for OpKind::Scale followed by a prefactor-bearing op.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.WriteParam"><code class="docutils literal notranslate"><span class="pre">OpKind.WriteParam</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Trace"><code class="docutils literal notranslate"><span class="pre">OpKind.Trace</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Allreduce"><code class="docutils literal notranslate"><span class="pre">OpKind.Allreduce</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Broadcast"><code class="docutils literal notranslate"><span class="pre">OpKind.Broadcast</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Allgather"><code class="docutils literal notranslate"><span class="pre">OpKind.Allgather</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Scatter"><code class="docutils literal notranslate"><span class="pre">OpKind.Scatter</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.Barrier"><code class="docutils literal notranslate"><span class="pre">OpKind.Barrier</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.TileGather"><code class="docutils literal notranslate"><span class="pre">OpKind.TileGather</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.TileScatter"><code class="docutils literal notranslate"><span class="pre">OpKind.TileScatter</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#einsums.graph.OpKind.TileElementwise"><code class="docutils literal notranslate"><span class="pre">OpKind.TileElementwise</span></code></a></li>

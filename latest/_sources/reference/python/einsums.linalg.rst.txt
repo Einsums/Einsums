@@ -25,7 +25,12 @@ Summary
 - :py:func:`~einsums.linalg.axpby` — Graph-aware AXPBY: ``Y = alpha * X + beta * Y`` (extended BLAS level-1).
 - :py:func:`~einsums.linalg.axpy` — Graph-aware AXPY: ``Y += alpha * X`` (BLAS level-1).
 - :py:func:`~einsums.linalg.block_copy` — Copy a contiguous N-dimensional sub-region of ``src`` into ``dst``.
+- :py:func:`~einsums.linalg.compare` — Graph-aware element-wise comparison into a mask: ``out = (A op B) ? 1 : 0``.
 - :py:func:`~einsums.linalg.conj` — Graph-aware in-place complex conjugate: ``A := conj(A)``. A no-op for real dtypes, matching ``numpy.conj`` on a real array. Captured as an opaque Custom node, since the einsum-rewriting passes do not reason about conjugation.
+- :py:func:`~einsums.linalg.cummax` — Graph-aware running maximum along ``axis``, as ``numpy.maximum.accumulate``.
+- :py:func:`~einsums.linalg.cummin` — Graph-aware running minimum along ``axis``, as ``numpy.minimum.accumulate``.
+- :py:func:`~einsums.linalg.cumprod` — Graph-aware cumulative product along ``axis``, as ``numpy.cumprod``.
+- :py:func:`~einsums.linalg.cumsum` — Graph-aware cumulative sum along ``axis``, as ``numpy.cumsum``.
 - :py:func:`~einsums.linalg.det` — Determinant of a square matrix (returning scalar).
 - :py:func:`~einsums.linalg.diagonal` — Graph-aware diagonal extraction: ``out[i] := A[i, i]``.
 - :py:func:`~einsums.linalg.direct_division`
@@ -52,6 +57,11 @@ Summary
 - :py:func:`~einsums.linalg.imag` — Graph-aware imaginary part: ``out := Im(A)``. Complex ``A`` produces real ``out``. For real ``A`` it is zeros, since Im(x) == 0, matching numpy ``.imag``. Dense or tiled.
 - :py:func:`~einsums.linalg.invert` — In-place matrix inverse: ``A := A^-1``.
 - :py:func:`~einsums.linalg.max` — Graph-aware maximum element (real dtypes), written into ``result->data()[0]``. Backs the numpy-style ``A.max()``. Real dtypes only, since complex ordering is not meaningful; use ``norm(MAXABS)`` for the largest magnitude.
+- :py:func:`~einsums.linalg.max_axes` — Graph-aware axis-wise maximum: ``A`` reduced by maximum over ``axes``, as ``A.max(axis=...)``.
+- :py:func:`~einsums.linalg.maximum` — Graph-aware element-wise maximum: ``C = maximum(A, B)``, as ``numpy.maximum``.
+- :py:func:`~einsums.linalg.min` — Graph-aware scalar minimum (real dtypes), written into ``result->data()[0]``.
+- :py:func:`~einsums.linalg.min_axes` — Graph-aware axis-wise minimum: ``A`` reduced by minimum over ``axes``, as ``A.min(axis=...)``.
+- :py:func:`~einsums.linalg.minimum` — Graph-aware element-wise minimum: ``C = minimum(A, B)``, as ``numpy.minimum``.
 - :py:func:`~einsums.linalg.norm` — Python-friendly graph-aware norm: writes the result into ``result->data()[0]``.
 - :py:func:`~einsums.linalg.outer_sum` — Outer sum of N rank-1 vectors with per-axis coefficients.
 - :py:func:`~einsums.linalg.pow` — Matrix power: ``A^alpha`` via eigendecomposition.
@@ -59,6 +69,7 @@ Summary
 - :py:func:`~einsums.linalg.real` — Graph-aware real part: ``out := Re(A)``. Complex ``A`` produces real ``out``. For real ``A`` it is a copy, since Re(x) == x, matching numpy ``.real``. Dense or tiled.
 - :py:func:`~einsums.linalg.reshape` — Graph-aware reshape: copy ``A`` into ``out``, which has the same number of elements in a different shape.
 - :py:func:`~einsums.linalg.scale` — Graph-aware scale: multiplies ``A`` in place by the scalar ``factor``.
+- :py:func:`~einsums.linalg.scan` — Graph-aware prefix scan of ``A`` along ``axis``, with an associative operator chosen by name.
 - :py:func:`~einsums.linalg.scatter` — Write ``src`` into an arbitrary index selection of ``dst``.
 - :py:func:`~einsums.linalg.scatter_add` — Graph-aware accumulating scatter: ``dst[indices...] += src[...]``.
 - :py:func:`~einsums.linalg.shift` — Graph-aware in-place scalar shift: ``A += beta``.
@@ -73,6 +84,7 @@ Summary
 - :py:func:`~einsums.linalg.trace` — Trace of a square matrix: ``sum(A_ii)``. Returns the scalar.
 - :py:func:`~einsums.linalg.truncated_svd` — Rank-``k`` truncated SVD (returning): keeps the top ``k`` singular triples of ``A``. Returns ``(U_k, S_k, Vt_k)`` with ``U_k`` of shape ``(m, k)``, ``S_k`` of shape ``(k,)``, and ``Vt_k`` of shape ``(k, n)``.
 - :py:func:`~einsums.linalg.truncated_syev` — Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the top ``k`` eigenpairs of a real symmetric ``A``. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)`` and eigenvalues has shape ``(k,)``.
+- :py:func:`~einsums.linalg.where` — Graph-aware select: ``out = (mask != 0) ? A : B``, as ``numpy.where``.
 - :py:class:`~einsums.linalg.Norm` — Indicates the type of norm to compute.
 - :py:class:`~einsums.linalg.Transpose` — Transpose mode for a matrix operand, mapping 1:1 onto the BLAS op flag. Enumerators are the BLAS letters. ``None`` is avoided because it is a Python keyword.
 - :py:class:`~einsums.linalg.Vectors` — Compute modes for the singular value decomposition.
@@ -85,14 +97,10 @@ Classes
     The row interchanges ``getrf`` produces, as something a graph can outlive.
 
     A pivot array is a list of BLAS integers, which is not one of the dtypes a tensor operand may carry, so it cannot be a graph
-    TENSOR and cannot be a slot. It is instead a handle whose buffer is shared: ``getrf`` and ``getrs`` both bake a copy of the
-    ``shared_ptr`` into their executors at capture time, so the buffer survives however long the graph does even if the handle the
-    caller held is dropped first, and both see the same array on every replay.
-
-    Because the pivots ride outside the dataflow, they carry no ordering of their own. What orders a factorization against its
-    solves is the FACTORIZATION TENSOR: ``getrf`` writes it, ``getrs`` reads it, and the hazard scan serializes the pair on that
-    edge. A ``getrs`` against a handle whose matching ``getrf`` writes a different tensor has nothing holding the two together
-    and is a bug in the caller.
+    TENSOR and cannot be a slot. Capture registers it instead as an LU pivot OPERAND (TensorHandle::lu_pivots): ``getrf``
+    lists it as an output and ``getrs`` as an input, so the schedulers order a solve after its factorization through the node
+    lists. The handle holds a copy of the ``shared_ptr``, so the buffer survives however long the graph does even if the
+    caller drops this object first, and every replay sees the same array.
 
     The buffer is sized by ``getrf`` on the first execution and reused afterwards.
 
@@ -157,11 +165,93 @@ Functions
     * Extract (ia|jb) ERI block:  block_copy(&iajb, eri_mo, {0,0,0,0}, {0, nocc, 0, nocc}, {nocc, nvirt, nocc, nvirt})
 
 
+.. py:function:: compare(out: Any, A: Any, B: Any, op: str) -> None
+                 compare(out: Any, A: Any, scalar: float, op: str) -> None
+
+    Graph-aware element-wise comparison into a mask: ``out = (A op B) ? 1 : 0``.
+
+    A mask is an ordinary tensor of the operands' real type holding exactly 1 or 0; there is no
+    bool dtype. That is the convention the ``is_zero`` element op already uses, so masks compose
+    with what exists: ``direct_product`` is AND, ``maximum`` is OR, and ``1 - m`` is NOT.
+
+    ``op`` is one of ``gt``, ``ge``, ``lt``, ``le``, ``eq``, ``ne``, the spellings a loop or branch
+    predicate's ``CmpOp`` uses. NaN follows IEEE and NumPy: every comparison involving a NaN gives
+    0 except ``ne``, which gives 1. All three tensors have the same rank and extents; nothing
+    broadcasts. ``out`` is overwritten, and may be A or B (the same tensor or view); any other
+    overlap is refused. Real element types only: complex numbers have no order.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The mask.
+    :param A: The left operand.
+    :param B: The right operand.
+    :param op: The comparison's name.
+    :raises Exception: When ``op`` names no comparison (the message lists them), or ``out`` partly overlaps an operand.
+    :raises Any: When the ranks differ.
+    :raises Any: When an extent differs.
+
+
 .. py:function:: conj(A: Any) -> None
 
     Graph-aware in-place complex conjugate: ``A := conj(A)``. A no-op for real
     dtypes, matching ``numpy.conj`` on a real array. Captured as an opaque Custom
     node, since the einsum-rewriting passes do not reason about conjugation.
+
+
+.. py:function:: cummax(out: Any, A: Any, axis: int) -> None
+
+    Graph-aware running maximum along ``axis``, as ``numpy.maximum.accumulate``.
+
+    ``scan`` with ``op = "max"``, inclusive and forward: the same contract and the same
+    refusals. Real element types only.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result, the shape of ``A``; may be ``A`` itself.
+    :param A: The tensor to scan.
+    :param axis: The axis to scan along.
+
+
+.. py:function:: cummin(out: Any, A: Any, axis: int) -> None
+
+    Graph-aware running minimum along ``axis``, as ``numpy.minimum.accumulate``.
+
+    ``scan`` with ``op = "min"``, inclusive and forward: the same contract and the same
+    refusals. Real element types only.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result, the shape of ``A``; may be ``A`` itself.
+    :param A: The tensor to scan.
+    :param axis: The axis to scan along.
+
+
+.. py:function:: cumprod(out: Any, A: Any, axis: int) -> None
+
+    Graph-aware cumulative product along ``axis``, as ``numpy.cumprod``.
+
+    ``scan`` with ``op = "prod"``, inclusive and forward: the same contract and the same
+    refusals.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result, the shape of ``A``; may be ``A`` itself.
+    :param A: The tensor to scan.
+    :param axis: The axis to scan along.
+
+
+.. py:function:: cumsum(out: Any, A: Any, axis: int) -> None
+
+    Graph-aware cumulative sum along ``axis``, as ``numpy.cumsum``.
+
+    ``scan`` with ``op = "sum"``, inclusive and forward: the same contract and the same
+    refusals.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result, the shape of ``A``; may be ``A`` itself.
+    :param A: The tensor to scan.
+    :param axis: The axis to scan along.
 
 
 .. py:function:: det(A: Any) -> Any
@@ -216,6 +306,12 @@ Functions
     recognize a reciprocal can read the first and not the second, and
     `LaplaceTransform` is one, so a caller who wants their denominator
     recognized needs this spelling rather than a lambda.
+
+    The library registers ``recip``, ``square``, ``negate``, ``exp`` and ``log``
+    for every dtype, and ``sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1`` and
+    ``sign`` for real dtypes only. ``log`` is unguarded (a negative real gives NaN,
+    zero gives ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN
+    stays NaN.
 
     Parameterized ops are not reachable here yet; nothing in the Python surface
     needs one, and adding the policy number is a second overload rather than a
@@ -334,8 +430,10 @@ Functions
     ``i`` if ``U(i,i)`` is exactly zero - the factorization is still complete,
     but a solve against it is meaningless.
 
-    The same ``pivots`` object must be handed to the matching ``getrs``, and
-    ordering rides on ``A`` rather than on the pivots.
+    The same ``pivots`` object must be handed to the matching ``getrs``. In a
+    captured graph the pivots are an operand, so the solve is ordered after the
+    factorization through them, and a replay that meets a singular ``A``
+    throws, since no caller is there to read a returned code.
 
 
 .. py:function:: getrs(A: Any, pivots: LuPivots, B: Any) -> int
@@ -574,6 +672,99 @@ Functions
     is not meaningful; use ``norm(MAXABS)`` for the largest magnitude.
 
 
+.. py:function:: max_axes(out: Any, A: Any, axes: list[int]) -> None
+
+    Graph-aware axis-wise maximum: ``A`` reduced by maximum over ``axes``, as ``A.max(axis=...)``.
+
+    The same contract as ``sum_axes``: the axes may come in any order but not twice, each must
+    exist, and ``out`` has rank ``rank(A) - axes.size()`` with the extents of the surviving axes
+    in their original order. ``out`` is overwritten, never accumulated into.
+
+    NaN anywhere in a reduced line makes that output element NaN, as ``numpy.max`` does. An
+    empty reduced axis is refused, since a maximum of no elements has no value; an empty KEPT
+    axis is an empty result and is fine. Real element types only.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The reduction.
+    :param A: The tensor to reduce. Must not overlap ``out``.
+    :param axes: The axes to fold away.
+    :raises Exception: When an axis is listed twice, a reduced axis is empty, or ``out`` overlaps ``A``.
+    :raises Exception: When an axis does not exist.
+    :raises Any: When ``out`` has the wrong rank.
+    :raises Any: When an extent of ``out`` is wrong.
+
+
+.. py:function:: maximum(C: Any, A: Any, B: Any) -> None
+
+    Graph-aware element-wise maximum: ``C = maximum(A, B)``, as ``numpy.maximum``.
+
+    A NaN in either operand is the result, so a NaN is never silently dropped, and of the two
+    signed zeros the maximum is +0 whichever operand holds it. All three tensors have the same
+    rank and extents; nothing broadcasts. C is overwritten, never accumulated into, so a replay
+    gives the answer the first execution gave.
+
+    C may BE A or B (the same tensor or view), which is how a lower clip is written:
+    ``maximum(&x, x, lo)``. Any other overlap between C and an operand is refused. Together with
+    ``minimum`` it clips, and on 1/0 masks it is the logical OR.
+
+    Real element types only: complex numbers have no order, and no complex overload exists.
+
+    .. versionadded:: 2.0.0
+
+    :param C: The destination.
+    :param A: The first operand.
+    :param B: The second operand.
+    :raises Any: When the ranks differ.
+    :raises Any: When an extent differs.
+    :raises Exception: When C partly overlaps A or B.
+
+
+.. py:function:: min(result: Any, A: Any) -> None
+
+    Graph-aware scalar minimum (real dtypes), written into ``result->data()[0]``.
+
+    The partner of ``max_python``, and the same contract: NaN anywhere makes the result NaN,
+    as ``numpy.min`` does, an empty tensor is refused, and the node is recorded the way the
+    scalar ``max`` and ``sum`` record theirs. Backs the numpy-style ``A.min()``.
+
+
+.. py:function:: min_axes(out: Any, A: Any, axes: list[int]) -> None
+
+    Graph-aware axis-wise minimum: ``A`` reduced by minimum over ``axes``, as ``A.min(axis=...)``.
+
+    The mirror of ``max_axes``, with the same contract and the same refusals.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The reduction.
+    :param A: The tensor to reduce. Must not overlap ``out``.
+    :param axes: The axes to fold away.
+    :raises Exception: When an axis is listed twice, a reduced axis is empty, or ``out`` overlaps ``A``.
+    :raises Exception: When an axis does not exist.
+    :raises Any: When ``out`` has the wrong rank.
+    :raises Any: When an extent of ``out`` is wrong.
+
+
+.. py:function:: minimum(C: Any, A: Any, B: Any) -> None
+
+    Graph-aware element-wise minimum: ``C = minimum(A, B)``, as ``numpy.minimum``.
+
+    The mirror of ``maximum``, with the same contract: NaN in either operand is the result, the
+    minimum of the two signed zeros is -0, shapes must match, and C may be A or B but may not
+    otherwise overlap them. ``minimum(&x, x, hi)`` is an upper clip; on 1/0 masks it is the
+    logical AND. Real element types only.
+
+    .. versionadded:: 2.0.0
+
+    :param C: The destination.
+    :param A: The first operand.
+    :param B: The second operand.
+    :raises Any: When the ranks differ.
+    :raises Any: When an extent differs.
+    :raises Exception: When C partly overlaps A or B.
+
+
 .. py:function:: norm(norm_type: Norm, A: Any) -> Any
                  norm(result: Any, norm_type: Norm, A: Any) -> None
 
@@ -656,6 +847,40 @@ Functions
 .. py:function:: scale(factor: Any, A: Any) -> None
 
     Graph-aware scale: multiplies ``A`` in place by the scalar ``factor``.
+
+
+.. py:function:: scan(out: Any, A: Any, axis: int, op: str, exclusive: bool = False, reverse: bool = False) -> None
+
+    Graph-aware prefix scan of ``A`` along ``axis``, with an associative operator chosen by name.
+
+    ``op`` is ``sum``, ``prod``, ``max`` or ``min``. Inclusive by default: element k of each line
+    is the fold of elements 0 through k, as ``numpy.cumsum`` computes it. With ``exclusive``,
+    element 0 is the operator's identity (0, 1, -inf, +inf) and element k folds through k - 1;
+    with ``reverse`` the fold runs from the last element toward the first.
+
+    Every index tuple over the other axes is one independent line, walked by stride, so a view,
+    slice or transpose scans as an owning tensor does. A line is folded sequentially, on one
+    thread, and threads divide the lines among themselves, so a sum or product does not depend on
+    the thread count. ``max`` and ``min`` propagate NaN as ``numpy.maximum.accumulate`` does:
+    once a NaN is seen along a line, every later element of that line is NaN.
+
+    ``out`` has the rank and extents of ``A`` and is overwritten, never accumulated into, so a
+    replay gives the answer the first execution gave. It may be ``A`` itself (the same tensor or
+    view), and the scan then runs in place; any other overlap is refused. A zero extent anywhere
+    makes the scan a no-op.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result.
+    :param A: The tensor to scan.
+    :param axis: The axis to scan along.
+    :param op: The operator's name.
+    :param exclusive: Start each line at the identity, shifted by one.
+    :param reverse: Fold from the last element toward the first.
+    :raises Exception: When ``axis`` is not an axis of ``A``.
+    :raises Exception: When ``op`` names no operator (the message lists them), when ``max`` or ``min`` is asked of a complex tensor, which has no order, or when ``out`` partly overlaps ``A``.
+    :raises Any: When the ranks differ.
+    :raises Any: When an extent differs.
 
 
 .. py:function:: scatter(dst: Any, src: Any, indices: list[list[int]]) -> None
@@ -836,6 +1061,32 @@ Functions
 
     Cannot be used during graph capture (returns by value); ``A`` is left
     unmodified.
+
+
+.. py:function:: where(out: Any, mask: Any, A: Any, B: Any) -> None
+
+    Graph-aware select: ``out = (mask != 0) ? A : B``, as ``numpy.where``.
+
+    A true select, never ``mask*A + (1-mask)*B``: the element not chosen takes no part in the
+    result, so an inf or NaN in the branch not taken (a division by zero there, say) cannot turn
+    the answer into NaN the way ``0 * inf`` would.
+
+    Any nonzero mask value counts as true, so a mask that came through arithmetic still selects.
+    A NaN mask entry is true as well, since NaN is not equal to zero; that is NumPy's truthiness.
+
+    All four tensors have the same rank and extents; nothing broadcasts, and a constant branch is
+    a filled tensor. ``out`` is overwritten and may be any of the three operands (the same tensor
+    or view); any other overlap is refused. Real element types only.
+
+    .. versionadded:: 2.0.0
+
+    :param out: The result.
+    :param mask: The selector.
+    :param A: Chosen where the mask is nonzero.
+    :param B: Chosen where it is zero.
+    :raises Exception: When ``out`` partly overlaps an operand.
+    :raises Any: When the ranks differ.
+    :raises Any: When an extent differs.
 
 
 Enumerations

@@ -79,7 +79,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/MemoryPlanning.hpp``.
    **Limitations**
 
    - Arena planning is HOST-only and skips any graph that has a Loop or Conditional at its level, or any GPU / host<->device transfer node; those graphs get statistics only. A Setup node costs only the tensors its body reaches (``EscapeAnalysis::touched_by_subtree``), plus any tensor with no attached pointer, which that query cannot answer for.
-   - Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, with materialize_into_fn + release_fn and nonzero bytes, are arena-placed.
+   - Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, whose type can attach external storage and release it, and with nonzero bytes, are arena-placed.
    - The interval test uses body-LOCAL node positions and is blind to cross-iteration (loop-carried) liveness; today no in-body Materialize/Free bracket is ever reachable and a wraparound canary fires if FreeInsertion ever places one.
    - Reported cross-loop peak is a max over graphs (a defensible lower bound), not a precise loop-carried peak; device statistics are reporting-only (no device arena is applied, and device_peak_memory / device_reuse_savings are not exposed to Python).
 
@@ -182,3 +182,18 @@ Defined in header ``Einsums/ComputeGraph/Passes/MemoryPlanning.hpp``.
    .. cpp:member:: static constexpr Reason Arena
 
    .. cpp:member:: static constexpr Reason ArenaOverBudget
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t managed_peak_memory
+
+      .. cpp:member:: size_t resident_memory
+
+      .. cpp:member:: size_t planned_arena_bytes
+
+      .. cpp:member:: size_t num_planned
+
+      .. cpp:member:: size_t planned_tensor_bytes

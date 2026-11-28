@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/tutorial_performance';</script>
     <script>
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1161,38 +1161,42 @@ N-only from B, or batch from both. Rank is otherwise unrestricted.</p>
 <td><p>elementwise</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ijk;jkl-&gt;il</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
-<td><p>multi-K</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gemm_fused_runtime</span></code></p></td>
+<td><p>multi-K: one <code class="docutils literal notranslate"><span class="pre">GEMM</span></code> over merged axes</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ijk;klm-&gt;ijlm</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gemm_fused_runtime</span></code></p></td>
+<td><p>multi-M and multi-N: one <code class="docutils literal notranslate"><span class="pre">GEMM</span></code> over merged axes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ijkl;klmn-&gt;ijmn</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gemm_fused_runtime</span></code></p></td>
+<td><p>rank-4 both sides: one <code class="docutils literal notranslate"><span class="pre">GEMM</span></code> over merged axes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ilj;lk-&gt;ijk</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
-<td><p>multi-M and multi-N</p></td>
+<td><p>interleaved: <code class="docutils literal notranslate"><span class="pre">l</span></code> separates the output indices in <code class="docutils literal notranslate"><span class="pre">A</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bik;bkj-&gt;bij</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
 <td><p>batch</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ijkl;klmn-&gt;ijmn</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
-<td><p>rank-4 both sides</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ijk;k-&gt;ij</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ijk;k-&gt;ij</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
 <td><p>all output indices from A</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ij;ji-&gt;i</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ij;ji-&gt;i</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
 <td><p>shared index plus a summed one</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ii;i-&gt;i</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ii;i-&gt;i</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">diagonal:direct_product_runtime</span></code></p></td>
 <td><p>the diagonal as a strided view, then elementwise</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ikk;k-&gt;i</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ikk;k-&gt;i</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">diagonal:gemv_mat_vec_runtime</span></code></p></td>
 <td><p>the diagonal as a strided view, then one <code class="docutils literal notranslate"><span class="pre">GEMV</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ikm;j-&gt;ij</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ikm;j-&gt;ij</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">lone_reduced:ger_runtime</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A</span></code> summed over <code class="docutils literal notranslate"><span class="pre">k</span></code> and <code class="docutils literal notranslate"><span class="pre">m</span></code>, then a rank-1 update</p></td>
 </tr>

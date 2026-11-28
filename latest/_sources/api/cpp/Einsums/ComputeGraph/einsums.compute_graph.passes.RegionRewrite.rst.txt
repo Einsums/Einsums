@@ -167,3 +167,32 @@ Defined in header ``Einsums/ComputeGraph/Passes/RegionRewrite.hpp``.
       .. cpp:member:: NodeId owner
 
       .. cpp:member:: bool is_setup_body
+
+
+   .. cpp:class:: RegionStats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::vector<RegionDump> dumps
+
+      .. cpp:member:: std::vector<std::pair<std::string, std::size_t>> decline_reasons
+
+         Why regions were turned away, counted. A subset of ``skip_reasons``: those are every
+         decline the pass made including per-candidate ones, and these are the region-level ones
+         the structural report is about.
+
+
+      .. cpp:member:: std::vector<std::string> cost_mismatches
+
+      .. cpp:member:: std::unordered_map<const Graph *, SetupSite> sites
+
+         Sub-graph address -> where its setups belong. Cleared once per apply by ``reset_stats``,
+         which the manager calls before it descends.
+
+
+      .. cpp:member:: std::size_t regions_formed
+
+      .. cpp:member:: std::size_t regions_rewritten
+
+      .. cpp:member:: std::size_t regions_declined

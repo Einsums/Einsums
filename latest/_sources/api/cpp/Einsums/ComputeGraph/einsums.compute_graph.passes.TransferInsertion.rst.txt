@@ -109,3 +109,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/TransferInsertion.hpp``.
    .. cpp:function:: size_t num_transfers() const
 
       Number of transfer nodes inserted in the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_transfers

@@ -350,3 +350,20 @@ Defined in header ``Einsums/ComputeGraph/Passes/BasisTruncation.hpp``.
       .. cpp:member:: std::string name
 
          The caller's name for it.
+
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t kept
+
+      .. cpp:member:: std::size_t num_truncated
+
+      .. cpp:member:: double correction
+
+      .. cpp:member:: std::vector<double> occupations
+
+      .. cpp:member:: std::vector<std::string> projected

@@ -35,3 +35,8 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
    .. cpp:member:: std::string source_path
 
       File path for FromDisk initialization
+
+
+   .. cpp:member:: DeclaredTensor declared
+
+      Where the tensor is declared, for an Initialize placed in another graph.

@@ -26,7 +26,7 @@ Macros
 ------
 
 - :c:macro:`EINSUMS_DETAIL_STAGE_STR2` - The compiler of THIS translation unit, not `world().compiler_id`, which is the library's.
-- :c:macro:`EINSUMS_STAGE_MODULE` - Perform the stage-module handshake on pybind11 module ``m`` under ``name``.
+- :c:macro:`EINSUMS_STAGE_MODULE` - Perform the stage-module handshake on extension module ``m`` under ``name``.
 
 .. toctree::
    :maxdepth: 1

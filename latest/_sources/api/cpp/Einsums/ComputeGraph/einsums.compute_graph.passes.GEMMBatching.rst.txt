@@ -158,3 +158,15 @@ Defined in header ``Einsums/ComputeGraph/Passes/GEMMBatching.hpp``.
    .. cpp:function:: size_t num_gate_skipped() const
 
       Groups skipped by the profitability gate this run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_batches
+
+      .. cpp:member:: size_t total_batched
+
+      .. cpp:member:: size_t num_gate_skipped

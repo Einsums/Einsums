@@ -1,0 +1,38 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.is_rebuild_only:
+
+=======================================
+einsums::compute_graph::is_rebuild_only
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: bool is_rebuild_only(OpKind kind) noexcept
+
+   Whether ``build_executor`` handles ``kind`` although a save refuses it by design.
+
+   Two families. The grouped kinds (``is_grouped_raisable``): a group table is a
+   function of one problem's extents, so a file holds the algebraic form and the
+   load groups it again. The lifecycle kinds Materialize, Free and Initialize,
+   and the storage transfers DiskRead and DiskWrite: the resource phase places
+   them for one machine, so a file holds the graph before that phase, and the
+   phase runs again after a load. A node of either family still rebuilds in this
+   process, which is what an edit to it needs. A transfer captured through
+   ``cg::read`` or ``cg::write`` is the exception: its executor is the caller's,
+   and ``build_executor`` refuses it.
+
+   .. versionadded:: 2.0.0
+
+   :param kind: The operation kind.
+   :returns: True when a builder entry exists and ``is_reconstructible`` is false on purpose.

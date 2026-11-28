@@ -1,0 +1,102 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.TensorOps:
+
+=================================
+einsums::compute_graph::TensorOps
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: TensorOps
+
+   What one tensor type can do, as plain functions over a pointer to the tensor object.
+
+   One table per tensor type, built at compile time by ``tensor_ops_for``, and shared by every
+   handle naming a tensor of that type. Its entries are called on ``TensorHandle::live_ptr``, read
+   at call time, so repointing a handle at another tensor is repointing two pointers, with nothing
+   bound to the old object left behind.
+
+   An entry is null when the type lacks the method behind it, decided once per type at compile
+   time. The object pointer is
+   always the type the table was built for; nothing checks it.
+
+   Tables are per shared library (each one that instantiates a type has its own copy), so compare
+   the entries, never the table addresses.
+
+
+   .. cpp:member:: void *(*impl)(void *)
+
+      The tensor's rank-erased ``detail::TensorImpl<T>``, type-erased; ``TensorHandle::impl`` calls it.
+
+
+   .. cpp:member:: bool (*is_materialized)(const void *)
+
+      Whether the tensor has storage now. Null means "always materialized".
+
+
+   .. cpp:member:: void (*materialize)(void *)
+
+   .. cpp:member:: void (*materialize_into)(void *, void *)
+
+      Attach caller-provided storage, typed as the tensor's element.
+
+
+   .. cpp:member:: void (*release)(void *)
+
+   .. cpp:member:: detail::StorageBase *(*storage)(void *)
+
+      The tensor's own storage block. Set only for owning types with a releasable block.
+
+
+   .. cpp:member:: void (*fill_zero)(void *)
+
+      Materialize, then zero.
+
+
+   .. cpp:member:: void (*fill_random)(void *)
+
+      Materialize, then fill uniformly on ``[-1, 1)`` through ``std::rand``, which is what every
+      ``declare_random_*`` has always given: scratch whose values nothing reads for their distribution.
+
+
+   .. cpp:member:: void (*resize_deferred)(void *, std::span<const std::size_t>)
+
+      Give a deferred tensor new extents before it is allocated.
+
+
+   .. cpp:member:: void (*set_distribution)(void *, std::span<const std::size_t>, std::span<const std::size_t>)
+
+      Record a distributed tensor's global extents and this rank's offsets.
+
+
+   .. cpp:member:: void (*allreduce_sum)(void *)
+
+   .. cpp:member:: comm::Request (*iallreduce_sum)(void *)
+
+   .. cpp:member:: std::shared_ptr<const SymmetryDescriptor> (*declared_symmetry)(const void *)
+
+      The symmetry the tensor declares now, or null when it declares none.
+
+
+   .. cpp:member:: void (*set_symmetry)(void *, SymmetryDescriptor)
+
+   .. cpp:member:: std::any (*begin_local_view)(void *, std::size_t, std::size_t, std::size_t)
+
+      Restrict the tensor to a slice; the returned state is the caller's, to hand to
+      ``end_local_view``.
+
+
+   .. cpp:member:: void (*end_local_view)(void *, std::any &)
+
+   .. cpp:member:: const std::string &(*name)(const void *)

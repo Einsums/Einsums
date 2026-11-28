@@ -150,3 +150,15 @@ Defined in header ``Einsums/ComputeGraph/Passes/SymmetrizedAccumulation.hpp``.
 
       Sites actually rewritten (num_matched that also passed the dtype and
       operand gates). Each eliminates one axpby and one tmpP buffer.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_candidates
+
+      .. cpp:member:: size_t num_matched
+
+      .. cpp:member:: size_t num_rewritten

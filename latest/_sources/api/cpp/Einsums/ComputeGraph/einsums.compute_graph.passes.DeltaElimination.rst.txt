@@ -72,3 +72,15 @@ Defined in header ``Einsums/ComputeGraph/Passes/DeltaElimination.hpp``.
    .. cpp:function:: void reset_stats() override
 
       Zero the per-apply counters.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_eliminated
+
+      .. cpp:member:: std::size_t num_dissolved
+
+      .. cpp:member:: std::size_t num_zero_blocks

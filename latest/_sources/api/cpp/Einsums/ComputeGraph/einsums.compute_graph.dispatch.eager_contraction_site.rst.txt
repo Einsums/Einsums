@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.eager_contraction_site:
+
+========================================================
+einsums::compute_graph::dispatch::eager_contraction_site
+========================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: packed_gemm::ContractionSite & eager_contraction_site(const std::vector<std::string> &c_idx, const std::vector<std::string> &a_idx, const std::vector<std::string> &b_idx, const std::vector<std::string> &links, bool conj_a, bool conj_b)
+
+   A memo site for an eager contraction, which has no graph node to hold one.
+
+   A node's ContractionSite lets a repeated contraction skip rebuilding its packing spec and its
+   cache key, about thirty allocations together, which on a small contraction cost more than its
+   arithmetic. An eager call gets the same from one of a few per-thread sites: the one whose
+   remembered spec names these indices, or else the oldest, recycled. PackedGemm re-checks the
+   remembered layouts, extents and the options' write generation on every call, so a site that no
+   longer fits simply resolves again; and its route stays Adaptive, which is exactly what passing
+   no site means, so only the memo changes. Plans are owned by a cache that never evicts, so a
+   site's plan pointer stays valid.

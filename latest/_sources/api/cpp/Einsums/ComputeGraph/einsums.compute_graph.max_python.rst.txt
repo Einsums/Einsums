@@ -18,7 +18,7 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType>) void max_python(ResultType *result, const AType &A)
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && !IsComplexV<typename AType::ValueType>) void max_python(ResultType *result, const AType &A)
 
    Graph-aware maximum element (real dtypes), written into ``result->data()[0]``.
    Backs the numpy-style ``A.max()``. Real dtypes only, since complex ordering

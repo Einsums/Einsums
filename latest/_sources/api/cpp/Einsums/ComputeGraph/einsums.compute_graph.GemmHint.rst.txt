@@ -39,6 +39,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       ``Graph::make_einsum_node`` use.
 
 
+   .. cpp:function:: bool operator==(const GemmHint &) const = default
+
    .. cpp:member:: BlasScalar scalar
 
       Element type for gemm_batch dispatch.

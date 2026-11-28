@@ -352,3 +352,32 @@ Defined in header ``Einsums/ComputeGraph/Passes/SlabStreaming.hpp``.
 
          Held whole by a loop this pass built to stream a larger backed operand beside it: read
          from memory in that loop's body, never a slab at a time there.
+
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::vector<Record> records
+
+      .. cpp:member:: std::size_t num_streamed
+
+      .. cpp:member:: std::size_t num_written
+
+      .. cpp:member:: std::size_t num_boxes
+
+      .. cpp:member:: const Graph *root
+
+      .. cpp:member:: std::vector<BoxUse> box_uses
+
+      .. cpp:member:: std::map<std::string, std::vector<std::size_t>> orders
+
+      .. cpp:member:: std::vector<Decision> order_lines
+
+      .. cpp:member:: std::vector<std::pair<NodeId, TensorId>> compensated
+
+      .. cpp:member:: std::vector<std::string> streamed
+
+      .. cpp:member:: std::vector<std::int64_t> blocks

@@ -22,20 +22,23 @@ Defined in header ``Einsums/ComputeGraph/Executor.hpp``.
 
    Abstract base class for graph execution backends.
 
-   An executor determines HOW graph nodes are executed, sequentially,
-   in parallel via threads, on GPU streams, etc. The graph structure,
-   optimization passes, and capture mechanism are executor-agnostic.
+   An executor decides WHEN, and on which thread, each node of a replay runs: one at a time, a
+   dependency level at a time, or as soon as its predecessors finish. It does not decide what
+   running a node means. That is the ``NodeRunner``'s, which is what makes a graph compute the
+   same thing, on the same devices, with the same profile, whichever executor replays it.
 
 
    .. cpp:function:: virtual ~Executor() = default
 
    .. cpp:function:: virtual std::string name() const = 0
 
-   .. cpp:function:: virtual void execute(Graph &graph) = 0
+   .. cpp:function:: virtual void execute(Graph &graph, NodeRunner &run) = 0
 
-      Execute all nodes of the graph.
+      Run every node of the graph, each through ``run``.
 
-      The graph is guaranteed to be topologically sorted with valid
-      dependency info before this is called.
+      The graph is topologically sorted and its ``Graph::dependencies`` are current before this
+      is called. An executor runs node ``i`` with ``run.run(i)`` and never calls a node's callable
+      itself; any order the dependencies allow is correct.
 
       :param graph: The graph to execute.
+      :param run: Runs one node; valid for this call only.

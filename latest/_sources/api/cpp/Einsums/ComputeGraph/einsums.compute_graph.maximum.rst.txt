@@ -1,0 +1,43 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.maximum:
+
+===============================
+einsums::compute_graph::maximum
+===============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept CType, CoreBasicTensorConcept AType, CoreBasicTensorConcept BType> requires (std::is_same_v<typename CType::ValueType, typename AType::ValueType> && std::is_same_v<typename CType::ValueType, typename BType::ValueType> && !IsComplexV<typename CType::ValueType>) void maximum(CType *C, const AType &A, const BType &B)
+
+   Graph-aware element-wise maximum: ``C = maximum(A, B)``, as ``numpy.maximum``.
+
+   A NaN in either operand is the result, so a NaN is never silently dropped, and of the two
+   signed zeros the maximum is +0 whichever operand holds it. All three tensors have the same
+   rank and extents; nothing broadcasts. C is overwritten, never accumulated into, so a replay
+   gives the answer the first execution gave.
+
+   C may BE A or B (the same tensor or view), which is how a lower clip is written:
+   ``maximum(&x, x, lo)``. Any other overlap between C and an operand is refused. Together with
+   ``minimum`` it clips, and on 1/0 masks it is the logical OR.
+
+   Real element types only: complex numbers have no order, and no complex overload exists.
+
+   .. versionadded:: 2.0.0
+
+   :param C: The destination.
+   :param A: The first operand.
+   :param B: The second operand.
+   :throws RankError: When the ranks differ.
+   :throws DimensionError: When an extent differs.
+   :throws std::invalid_argument: When C partly overlaps A or B.

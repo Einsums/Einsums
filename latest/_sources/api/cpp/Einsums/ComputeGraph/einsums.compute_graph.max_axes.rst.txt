@@ -1,0 +1,41 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.max_axes:
+
+================================
+einsums::compute_graph::max_axes
+================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && !IsComplexV<typename AType::ValueType>) void max_axes(ResultType *out, const AType &A, std::vector<size_t> axes)
+
+   Graph-aware axis-wise maximum: ``A`` reduced by maximum over ``axes``, as ``A.max(axis=...)``.
+
+   The same contract as ``sum_axes``: the axes may come in any order but not twice, each must
+   exist, and ``out`` has rank ``rank(A) - axes.size()`` with the extents of the surviving axes
+   in their original order. ``out`` is overwritten, never accumulated into.
+
+   NaN anywhere in a reduced line makes that output element NaN, as ``numpy.max`` does. An
+   empty reduced axis is refused, since a maximum of no elements has no value; an empty KEPT
+   axis is an empty result and is fine. Real element types only.
+
+   .. versionadded:: 2.0.0
+
+   :param out: The reduction.
+   :param A: The tensor to reduce. Must not overlap ``out``.
+   :param axes: The axes to fold away.
+   :throws std::invalid_argument: When an axis is listed twice, a reduced axis is empty, or ``out`` overlaps ``A``.
+   :throws std::out_of_range: When an axis does not exist.
+   :throws RankError: When ``out`` has the wrong rank.
+   :throws DimensionError: When an extent of ``out`` is wrong.

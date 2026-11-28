@@ -263,3 +263,30 @@ Defined in header ``Einsums/ComputeGraph/Passes/LaplaceTransform.hpp``.
       .. cpp:member:: std::string label
 
       .. cpp:member:: std::function<void (Graph &, Graph &)> emit
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_transformed
+
+      .. cpp:member:: std::size_t num_copied
+
+      .. cpp:member:: std::size_t last_points
+
+      .. cpp:member:: double last_measured
+
+      .. cpp:member:: std::vector<PendingSetup> pending
+
+      .. cpp:member:: std::vector<TensorId> claimed
+
+         Denominators this run has already claimed, so the sweep that reports an unclaimed tag
+         does not report one the rewrite took.
+
+
+      .. cpp:member:: std::vector<TensorId> dissolve
+
+         Denominators whose writer chain the rewrite verified and whose nodes it may now erase.
+         Held until the region loop is over for the reason ``PendingSetup`` is.

@@ -23,8 +23,10 @@ Classes
 - :cpp:any:`~einsums::compute_graph::BatchedGemmDescriptor` - Metadata for BatchedGemm nodes produced by the GEMMBatching pass.
 - :cpp:any:`~einsums::compute_graph::CommDescriptor` - Metadata for distributed communication nodes (Allreduce, Broadcast, etc.).
 - :cpp:any:`~einsums::compute_graph::ComputeGraphData` - Complete serialized compute graph, as used for profiling and visualization.
+- :cpp:any:`~einsums::compute_graph::DeclaredTensor` - Where a lifecycle node's tensor is declared, when that is a graph other than the node's.
 - :cpp:any:`~einsums::compute_graph::DiskIODescriptor` - Metadata for disk I/O nodes (DiskRead / DiskWrite).
 - :cpp:any:`~einsums::compute_graph::ElementTransformDescriptor` - Metadata for ``OpKind::ElementTransform`` nodes whose kernel is NAMED.
+- :cpp:any:`~einsums::compute_graph::ElementwiseMaxMinDescriptor` - Metadata for ``OpKind::ElementwiseMaxMin``: ``C = maximum(A, B)`` or ``minimum(A, B)``.
 - :cpp:any:`~einsums::compute_graph::EnumNames` - A value-to-spelling table for one enumeration.
 - :cpp:any:`~einsums::compute_graph::GemmGroup` - One shape class inside a ``GroupedBatchedGemmDescriptor``.
 - :cpp:any:`~einsums::compute_graph::GraphEdgeData` - Serialized representation of a data-flow edge in a graph snapshot.
@@ -34,6 +36,8 @@ Classes
 - :cpp:any:`~einsums::compute_graph::GrowthClass` - How a space's extent grows with the size of the system.
 - :cpp:any:`~einsums::compute_graph::IndexSpace` - The semantics of one index space, and nothing else.
 - :cpp:any:`~einsums::compute_graph::InitializeDescriptor` - Metadata for Initialize nodes (zero fill, random fill, disk load).
+- :cpp:any:`~einsums::compute_graph::ReduceAxesDescriptor` - Metadata for ``OpKind::ReduceAxes``: the maximum or minimum of A over some of its axes.
+- :cpp:any:`~einsums::compute_graph::ScanDescriptor` - Metadata for ``OpKind::Scan``: a prefix fold of A along one axis.
 - :cpp:any:`~einsums::compute_graph::SpaceId` - Opaque handle to a space held by a ``SpaceRegistry``.
 - :cpp:any:`~einsums::compute_graph::SpacePolicy` - Machine policy attached to a space by name.
 - :cpp:any:`~einsums::compute_graph::SpaceRegistry` - Spaces, the relations declared between them, and the policy table keyed by their names.
@@ -48,7 +52,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::describe_space_conflict` - Name the fields two same-named spaces disagree on, with both values.
 - :cpp:any:`~einsums::compute_graph::init_kind_from_name` - The ``InitKind`` spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::init_kind_name` - The name of an initialization strategy, for diagnostics and the saved form.
-- :cpp:any:`~einsums::compute_graph::is_collective` - Distributed collective kinds (Allreduce, Broadcast, Allgather, Scatter, Barrier).
+- :cpp:any:`~einsums::compute_graph::is_collective` - Distributed collective kinds (Allreduce).
 - :cpp:any:`~einsums::compute_graph::is_control_flow` - Control-flow kinds carrying subgraphs (Conditional, Loop, Setup).
 - :cpp:any:`~einsums::compute_graph::is_infrastructure` - Infrastructure kinds that carry no einsum-style data dependency a distribution/communication pass should reason about: collectives plus materialize/initialize, host/device transfers, disk I/O, and control flow.
 - :cpp:any:`~einsums::compute_graph::is_lifecycle` - Lifecycle/bookkeeping kinds that produce no value of their own (Alloc, Free, Materialize, Initialize). Passes counting value-producing nodes or resolving readers/writers skip these; must stay in lockstep with Graph::effective_io.
@@ -68,10 +72,13 @@ Enumerations
 
 - :cpp:any:`~einsums::compute_graph::AllocState` - Allocation state of a tensor in the graph.
 - :cpp:any:`~einsums::compute_graph::BlasScalar` - Data-type tag for BatchedGemmDescriptor.
+- :cpp:any:`~einsums::compute_graph::DiskIOMode` - What a DiskRead or DiskWrite node moves, which is what its executor is built from.
 - :cpp:any:`~einsums::compute_graph::DistributionHint` - How a space's axis should be laid out across ranks. Machine policy, never part of ``IndexSpace``.
 - :cpp:any:`~einsums::compute_graph::InitKind` - Initialization strategy for deferred tensors.
+- :cpp:any:`~einsums::compute_graph::MaxMinOp` - Which extremum an ``OpKind::ElementwiseMaxMin`` or ``OpKind::ReduceAxes`` node takes.
 - :cpp:any:`~einsums::compute_graph::OpKind` - Identifies the kind of operation a node represents.
 - :cpp:any:`~einsums::compute_graph::Residency` - Where a tensor's data currently resides.
+- :cpp:any:`~einsums::compute_graph::ScanOp` - The associative operator an ``OpKind::Scan`` node folds with.
 - :cpp:any:`~einsums::compute_graph::StorageHint` - Where a space's data should preferentially live. Machine policy, never part of ``IndexSpace``.
 - :cpp:any:`~einsums::compute_graph::Target` - Where a node should execute.
 - :cpp:any:`~einsums::compute_graph::TensorOwnership` - Ownership level of a tensor (determines declaration scope in code generation).
@@ -86,6 +93,8 @@ Types
 Variables
 ---------
 
+- :cpp:any:`~einsums::compute_graph::kMaxMinOpNames` - The spellings of ``MaxMinOp``, as a saved graph writes them.
+- :cpp:any:`~einsums::compute_graph::kScanOpNames` - The spellings of ``ScanOp``, as the API takes them and a saved graph writes them.
 - :cpp:any:`~einsums::compute_graph::unassigned_node_id` - The id a node carries until a graph issues it one.
 
 .. toctree::
@@ -99,9 +108,11 @@ Variables
    einsums.compute_graph.blas_scalar_of
    einsums.compute_graph.CommDescriptor
    einsums.compute_graph.ComputeGraphData
+   einsums.compute_graph.DeclaredTensor
    einsums.compute_graph.describe_space_conflict
    einsums.compute_graph.DiskIODescriptor
    einsums.compute_graph.ElementTransformDescriptor
+   einsums.compute_graph.ElementwiseMaxMinDescriptor
    einsums.compute_graph.EnumNames
    einsums.compute_graph.GemmGroup
    einsums.compute_graph.GraphEdgeData
@@ -121,6 +132,8 @@ Variables
    einsums.compute_graph.make_index_space
    einsums.compute_graph.op_kind_from_name
    einsums.compute_graph.op_kind_name
+   einsums.compute_graph.ReduceAxesDescriptor
+   einsums.compute_graph.ScanDescriptor
    einsums.compute_graph.SpaceId
    einsums.compute_graph.SpacePolicy
    einsums.compute_graph.SpaceRegistry

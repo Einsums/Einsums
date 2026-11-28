@@ -224,3 +224,18 @@ Defined in header ``Einsums/ComputeGraph/Passes/DistributiveFactoring.hpp``.
       .. cpp:member:: std::vector<std::string> summed_tensors
 
          Names of the non-shared tensors that were summed
+
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_groups
+
+      .. cpp:member:: size_t num_eliminated
+
+      .. cpp:member:: size_t num_unprofitable
+
+      .. cpp:member:: std::vector<FactoringGroup> groups

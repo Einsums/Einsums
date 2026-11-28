@@ -1,0 +1,41 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.GetrfDescriptor:
+
+=======================================
+einsums::compute_graph::GetrfDescriptor
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: GetrfDescriptor
+
+   Metadata for ``OpKind::Getrf`` nodes: the LU factorization ``A = P L U`` in place, with the row interchanges written to a pivot array.
+
+   Deliberately EMPTY, as ``GesvDescriptor`` is. The pivot array is not a field
+   here but the node's second OUTPUT: an LU pivot operand (see
+   ``TensorHandle::lu_pivots``), so the getrs that reads it is ordered after this
+   node by the node lists rather than by a pointer both executors hold. The node
+   lists A as its input and A and the pivots as its outputs.
+
+   A singular A is an error at replay. LAPACK still completes the factorization and
+   reports ``info > 0``, and the eager call returns that code to its caller, but a
+   replay has no caller to return it to and a solve against the result is
+   meaningless, so the built executor throws, as a singular gesv does.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.

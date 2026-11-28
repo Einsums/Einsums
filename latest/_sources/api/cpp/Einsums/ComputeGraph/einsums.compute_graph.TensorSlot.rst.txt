@@ -67,7 +67,7 @@ Defined in header ``Einsums/ComputeGraph/TensorSlot.hpp``.
 
       This is how a data-built executor (``build_executor``) reaches the LIVE
       data pointer, dims and strides of an operand. Going through the slot
-      rather than through ``TensorHandle::impl_fn`` is what makes such an
+      rather than through ``TensorHandle::impl`` is what makes such an
       executor follow ``Graph::rebind`` and ``Graph::redirect_slot``, which is
       the same guarantee a capture-baked lambda gets from casting ``ptr`` to
       its capture-time static type.

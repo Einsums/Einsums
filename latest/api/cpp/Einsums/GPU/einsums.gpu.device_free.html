@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
@@ -45,7 +45,7 @@
     <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/GPU/einsums.gpu.device_free';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 04, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -628,6 +628,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.dznrm2.html">einsums::blas::vendor::dznrm2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.dzsum1.html">einsums::blas::vendor::dzsum1</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.finalize.html">einsums::blas::vendor::finalize</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.gemm_batch_wants_threads.html">einsums::blas::vendor::gemm_batch_wants_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.icamax.html">einsums::blas::vendor::icamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.idamax.html">einsums::blas::vendor::idamax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLASVendor/einsums.blas.vendor.initialize.html">einsums::blas::vendor::initialize</a></li>
@@ -799,6 +800,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.BackingCounters.html">einsums::compute_graph::BackingCounters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.BackingKind.html">einsums::compute_graph::BackingKind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.BackingRun.html">einsums::compute_graph::BackingRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.BackingWindow.html">einsums::compute_graph::BackingWindow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.batched_gemm.html">einsums::compute_graph::batched_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.batched_gemm_blocked.html">einsums::compute_graph::batched_gemm_blocked</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.bisect_mode_name.html">einsums::compute_graph::bisect_mode_name</a></li>
@@ -809,15 +811,19 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.block_copy.html">einsums::compute_graph::block_copy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.BoundExpr.html">einsums::compute_graph::BoundExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.build_executor.html">einsums::compute_graph::build_executor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.builtin_placement_policy.html">einsums::compute_graph::builtin_placement_policy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.builtin_placement_policy_names.html">einsums::compute_graph::builtin_placement_policy_names</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CacheLevel.html">einsums::compute_graph::CacheLevel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CaptureContext.html">einsums::compute_graph::CaptureContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CaptureGuard.html">einsums::compute_graph::CaptureGuard</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CheapestPlacement.html">einsums::compute_graph::CheapestPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.check_descriptor.html">einsums::compute_graph::check_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cmp_op_from_name.html">einsums::compute_graph::cmp_op_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cmp_op_name.html">einsums::compute_graph::cmp_op_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.compare.html">einsums::compute_graph::compare</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.compare_explain.html">einsums::compute_graph::compare_explain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.compare_rung_name.html">einsums::compute_graph::compare_rung_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CompareDescriptor.html">einsums::compute_graph::CompareDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ComparisonContext.html">einsums::compute_graph::ComparisonContext</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.compose_approximation.html">einsums::compute_graph::compose_approximation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ConditionalDescriptor.html">einsums::compute_graph::ConditionalDescriptor</a></li>
@@ -830,6 +836,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cumsum.html">einsums::compute_graph::cumsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.curve_route_from_string.html">einsums::compute_graph::curve_route_from_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.custom.html">einsums::compute_graph::custom</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DataflowExecutor.html">einsums::compute_graph::DataflowExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Decision.html">einsums::compute_graph::Decision</a></li>
@@ -849,23 +860,29 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceProfile.html">einsums::compute_graph::DeviceProfile</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceProfileDB.html">einsums::compute_graph::DeviceProfileDB</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DiisAccelerator.html">einsums::compute_graph::DiisAccelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.eager_contraction_site.html">einsums::compute_graph::dispatch::eager_contraction_site</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.einsum_empty_operands.html">einsums::compute_graph::dispatch::einsum_empty_operands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.erased_mixed_string_einsum.html">einsums::compute_graph::dispatch::erased_mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.erased_string_einsum.html">einsums::compute_graph::dispatch::erased_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.fold_repeated_letters.html">einsums::compute_graph::dispatch::fold_repeated_letters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.fuse_axes.html">einsums::compute_graph::dispatch::fuse_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.FusedAxis.html">einsums::compute_graph::dispatch::FusedAxis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.reject_output_alias.html">einsums::compute_graph::dispatch::reject_output_alias</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.string_einsum.html">einsums::compute_graph::dispatch::string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.string_permute.html">einsums::compute_graph::dispatch::string_permute</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.string_permute_impl.html">einsums::compute_graph::dispatch::string_permute_impl</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.try_fused_gemm.html">einsums::compute_graph::dispatch::try_fused_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dot.html">einsums::compute_graph::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dot_python.html">einsums::compute_graph::dot_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dotc_python.html">einsums::compute_graph::dotc_python</a></li>
@@ -874,6 +891,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.effects_of.html">einsums::compute_graph::effects_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EfficiencyCurve.html">einsums::compute_graph::EfficiencyCurve</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.einsum.html">einsums::compute_graph::einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.einsum_index_lists.html">einsums::compute_graph::einsum_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.einsum_python.html">einsums::compute_graph::einsum_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EinsumDescriptor.html">einsums::compute_graph::EinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EinsumFormatString.html">einsums::compute_graph::EinsumFormatString</a></li>
@@ -890,6 +908,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.element_transform_python.html">einsums::compute_graph::element_transform_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ElementwiseBinaryDescriptor.html">einsums::compute_graph::ElementwiseBinaryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ElementwiseParams.html">einsums::compute_graph::ElementwiseParams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EligibleDevicePlacement.html">einsums::compute_graph::EligibleDevicePlacement</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EligiblePlaces.html">einsums::compute_graph::EligiblePlaces</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.escape_reason.html">einsums::compute_graph::escape_reason</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EscapeAnalysis.html">einsums::compute_graph::EscapeAnalysis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.EventLog.html">einsums::compute_graph::EventLog</a></li>
@@ -921,11 +941,16 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GemmHint.html">einsums::compute_graph::GemmHint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GemmOperand.html">einsums::compute_graph::GemmOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.gemv.html">einsums::compute_graph::gemv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GemvDescriptor.html">einsums::compute_graph::GemvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ger.html">einsums::compute_graph::ger</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.gerc.html">einsums::compute_graph::gerc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GerDescriptor.html">einsums::compute_graph::GerDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.gesv.html">einsums::compute_graph::gesv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GesvDescriptor.html">einsums::compute_graph::GesvDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.getrf.html">einsums::compute_graph::getrf</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GetrfDescriptor.html">einsums::compute_graph::GetrfDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.getrs.html">einsums::compute_graph::getrs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.GetrsDescriptor.html">einsums::compute_graph::GetrsDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.global_factorization_registry.html">einsums::compute_graph::global_factorization_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.global_space_registry.html">einsums::compute_graph::global_space_registry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Graph.html">einsums::compute_graph::Graph</a></li>
@@ -951,18 +976,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hash.html">einsums::compute_graph::hash</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.heev.html">einsums::compute_graph::heev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.imag.html">einsums::compute_graph::imag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.index_role.html">einsums::compute_graph::index_role</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.InterfaceManifest.html">einsums::compute_graph::InterfaceManifest</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.invert.html">einsums::compute_graph::invert</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.InvertDescriptor.html">einsums::compute_graph::InvertDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_absolute_effect.html">einsums::compute_graph::is_absolute_effect</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_grouped_raisable.html">einsums::compute_graph::is_grouped_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_one.html">einsums::compute_graph::is_one</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_ragged_symbol.html">einsums::compute_graph::is_ragged_symbol</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_raisable.html">einsums::compute_graph::is_raisable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_real_valued.html">einsums::compute_graph::is_real_valued</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_rebuild_only.html">einsums::compute_graph::is_rebuild_only</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_reconstructible.html">einsums::compute_graph::is_reconstructible</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.is_zero.html">einsums::compute_graph::is_zero</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.kernel_family_from_string.html">einsums::compute_graph::kernel_family_from_string</a></li>
@@ -980,42 +1009,36 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinkPlacement.html">einsums::compute_graph::LinkPlacement</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_ab_prefactor.html">einsums::compute_graph::live_ab_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_alpha.html">einsums::compute_graph::live_alpha</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_beta.html">einsums::compute_graph::live_beta</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_c_prefactor.html">einsums::compute_graph::live_c_prefactor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_conj_a.html">einsums::compute_graph::live_conj_a</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_conj_b.html">einsums::compute_graph::live_conj_b</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_factor.html">einsums::compute_graph::live_factor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_index_lists.html">einsums::compute_graph::live_index_lists</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.live_or_private_params.html">einsums::compute_graph::live_or_private_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.load_graph.html">einsums::compute_graph::load_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.load_graph_file.html">einsums::compute_graph::load_graph_file</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.load_graph_file_into.html">einsums::compute_graph::load_graph_file_into</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.load_graph_string.html">einsums::compute_graph::load_graph_string</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LoopDescriptor.html">einsums::compute_graph::LoopDescriptor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LoopNode.html">einsums::compute_graph::LoopNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_elementwise_params.html">einsums::compute_graph::make_elementwise_params</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_pipeline.html">einsums::compute_graph::make_pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_pivot_handle.html">einsums::compute_graph::make_pivot_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_provenance_tag.html">einsums::compute_graph::make_provenance_tag</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_ragged_symbol.html">einsums::compute_graph::make_ragged_symbol</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_random_fn.html">einsums::compute_graph::make_random_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_scalar_handle.html">einsums::compute_graph::make_scalar_handle</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_zero_fn.html">einsums::compute_graph::make_zero_fn</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.manifest_direction_from_name.html">einsums::compute_graph::manifest_direction_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.manifest_direction_name.html">einsums::compute_graph::manifest_direction_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ManifestEntry.html">einsums::compute_graph::ManifestEntry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.MatrixOperand.html">einsums::compute_graph::MatrixOperand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.MatrixOrVectorOperand.html">einsums::compute_graph::MatrixOrVectorOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.max_axes.html">einsums::compute_graph::max_axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.max_python.html">einsums::compute_graph::max_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.maximum.html">einsums::compute_graph::maximum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.may_build.html">einsums::compute_graph::may_build</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.measure_thread_efficiency.html">einsums::compute_graph::measure_thread_efficiency</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.MetricFitFactorization.html">einsums::compute_graph::MetricFitFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.min_axes.html">einsums::compute_graph::min_axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.min_python.html">einsums::compute_graph::min_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.minimum.html">einsums::compute_graph::minimum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.MPIExecutor.html">einsums::compute_graph::MPIExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.named_keys_contain.html">einsums::compute_graph::named_keys_contain</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.named_keys_overlap.html">einsums::compute_graph::named_keys_overlap</a></li>
@@ -1028,14 +1051,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Node.html">einsums::compute_graph::Node</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.node_index_lists.html">einsums::compute_graph::node_index_lists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeDescriptor.html">einsums::compute_graph::NodeDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeEdit.html">einsums::compute_graph::NodeEdit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeEffects.html">einsums::compute_graph::NodeEffects</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeFeatures.html">einsums::compute_graph::NodeFeatures</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeIndexLists.html">einsums::compute_graph::NodeIndexLists</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeRun.html">einsums::compute_graph::NodeRun</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeRunner.html">einsums::compute_graph::NodeRunner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeSchedule.html">einsums::compute_graph::NodeSchedule</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeTiming.html">einsums::compute_graph::NodeTiming</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NodeTimingSample.html">einsums::compute_graph::NodeTimingSample</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.norm.html">einsums::compute_graph::norm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.norm_python.html">einsums::compute_graph::norm_python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
@@ -1071,10 +1098,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.AxisTiling.html">einsums::compute_graph::passes::AxisTiling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.axpby_beta.html">einsums::compute_graph::passes::axpby_beta</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.BasisTruncation.html">einsums::compute_graph::passes::BasisTruncation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.buffer_io.html">einsums::compute_graph::passes::buffer_io</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.BufferIo.html">einsums::compute_graph::passes::BufferIo</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.carries_permutation_operators.html">einsums::compute_graph::passes::carries_permutation_operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.CommunicationElimination.html">einsums::compute_graph::passes::CommunicationElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.CommunicationInsertion.html">einsums::compute_graph::passes::CommunicationInsertion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.CommunicationScheduling.html">einsums::compute_graph::passes::CommunicationScheduling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.compute_device_eligibility.html">einsums::compute_graph::passes::compute_device_eligibility</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.conflicts.html">einsums::compute_graph::passes::conflicts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.ConstantFolding.html">einsums::compute_graph::passes::ConstantFolding</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.ContractionPlanning.html">einsums::compute_graph::passes::ContractionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.cross_space_severity_name.html">einsums::compute_graph::passes::cross_space_severity_name</a></li>
@@ -1083,6 +1114,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.CSE.html">einsums::compute_graph::passes::CSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.DeadNodeElimination.html">einsums::compute_graph::passes::DeadNodeElimination</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.DeltaElimination.html">einsums::compute_graph::passes::DeltaElimination</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.DeviceEligibility.html">einsums::compute_graph::passes::DeviceEligibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.DistributionPlanning.html">einsums::compute_graph::passes::DistributionPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.DistributiveFactoring.html">einsums::compute_graph::passes::DistributiveFactoring</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.duplicate_materializations.html">einsums::compute_graph::passes::duplicate_materializations</a></li>
@@ -1112,6 +1144,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.MemoryPlanning.html">einsums::compute_graph::passes::MemoryPlanning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.multiply_prefactors.html">einsums::compute_graph::passes::multiply_prefactors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.MultiTermFactorization.html">einsums::compute_graph::passes::MultiTermFactorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.node_has_device_kernel.html">einsums::compute_graph::passes::node_has_device_kernel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.NodeCost.html">einsums::compute_graph::passes::NodeCost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.permutation_of.html">einsums::compute_graph::passes::permutation_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.passes.PermuteFusion.html">einsums::compute_graph::passes::PermuteFusion</a></li>
@@ -1150,8 +1183,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PermuteFormatString.html">einsums::compute_graph::PermuteFormatString</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PermuteOperands.html">einsums::compute_graph::PermuteOperands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Pipeline.html">einsums::compute_graph::Pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PivotAccessor.html">einsums::compute_graph::PivotAccessor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Place.html">einsums::compute_graph::Place</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PlacementOperand.html">einsums::compute_graph::PlacementOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PlacementPolicy.html">einsums::compute_graph::PlacementPolicy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PlacementQuery.html">einsums::compute_graph::PlacementQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.plan_nary_einsum.html">einsums::compute_graph::plan_nary_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.plan_nary_einsum_with_spaces.html">einsums::compute_graph::plan_nary_einsum_with_spaces</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PlannedPlacement.html">einsums::compute_graph::PlannedPlacement</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PolyComparison.html">einsums::compute_graph::PolyComparison</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.pow.html">einsums::compute_graph::pow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.PredExpr.html">einsums::compute_graph::PredExpr</a></li>
@@ -1171,6 +1210,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.reconstruction_blocker.html">einsums::compute_graph::reconstruction_blocker</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.refresh_gemm_hint.html">einsums::compute_graph::refresh_gemm_hint</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Region.html">einsums::compute_graph::Region</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.RegionFee.html">einsums::compute_graph::RegionFee</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.RegionOptions.html">einsums::compute_graph::RegionOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_backing_kind.html">einsums::compute_graph::register_backing_kind</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
@@ -1181,6 +1221,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.reshape.html">einsums::compute_graph::reshape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.resolve_operand.html">einsums::compute_graph::resolve_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.resolve_pivot_operand.html">einsums::compute_graph::resolve_pivot_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.resolve_scalar_operand.html">einsums::compute_graph::resolve_scalar_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.run.html">einsums::compute_graph::run</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.run_pass_tree.html">einsums::compute_graph::run_pass_tree</a></li>
@@ -1196,9 +1237,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ScalarAccessor.html">einsums::compute_graph::ScalarAccessor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.scale.html">einsums::compute_graph::scale</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ScaleDescriptor.html">einsums::compute_graph::ScaleDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.scan.html">einsums::compute_graph::scan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.scatter.html">einsums::compute_graph::scatter</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.scatter_add.html">einsums::compute_graph::scatter_add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.schedule_of.html">einsums::compute_graph::schedule_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SearchBudget.html">einsums::compute_graph::SearchBudget</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SelectDescriptor.html">einsums::compute_graph::SelectDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.self_product_symmetry.html">einsums::compute_graph::self_product_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SequentialExecutor.html">einsums::compute_graph::SequentialExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SerializabilityBlocker.html">einsums::compute_graph::SerializabilityBlocker</a></li>
@@ -1232,12 +1276,14 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SymbolicVar.html">einsums::compute_graph::SymbolicVar</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.symm_gemm.html">einsums::compute_graph::symm_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.symmetry_at.html">einsums::compute_graph::symmetry_at</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.SymmGemmDescriptor.html">einsums::compute_graph::SymmGemmDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.sync_destination_input.html">einsums::compute_graph::sync_destination_input</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.tensor_ownership_from_name.html">einsums::compute_graph::tensor_ownership_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.tensor_ownership_name.html">einsums::compute_graph::tensor_ownership_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorBacking.html">einsums::compute_graph::TensorBacking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorExpr.html">einsums::compute_graph::TensorExpr</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorHandle.html">einsums::compute_graph::TensorHandle</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorOps.html">einsums::compute_graph::TensorOps</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorSlot.html">einsums::compute_graph::TensorSlot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorUsage.html">einsums::compute_graph::TensorUsage</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TensorUse.html">einsums::compute_graph::TensorUse</a></li>
@@ -1250,6 +1296,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TiledEinsumDescriptor.html">einsums::compute_graph::TiledEinsumDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TiledElementwiseDescriptor.html">einsums::compute_graph::TiledElementwiseDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TiledPermuteDescriptor.html">einsums::compute_graph::TiledPermuteDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TiledViewCopyDescriptor.html">einsums::compute_graph::TiledViewCopyDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.TileQuery.html">einsums::compute_graph::TileQuery</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.tiles.html">einsums::compute_graph::tiles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.to_string.html">einsums::compute_graph::to_string</a></li>
@@ -1264,6 +1311,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.tune.html">einsums::compute_graph::tune</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.unregister_graph.html">einsums::compute_graph::unregister_graph</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.UsageAnalysis.html">einsums::compute_graph::UsageAnalysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.use_custom_executor.html">einsums::compute_graph::use_custom_executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.validate_einsum_spec.html">einsums::compute_graph::validate_einsum_spec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.validate_graph_ir.html">einsums::compute_graph::validate_graph_ir</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.validate_graph_ir_file.html">einsums::compute_graph::validate_graph_ir_file</a></li>
@@ -1280,6 +1328,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.ViewDescriptor.html">einsums::compute_graph::ViewDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.views_python.html">einsums::compute_graph::views_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.WaggleBridge.html">einsums::compute_graph::WaggleBridge</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.where.html">einsums::compute_graph::where</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.width_rungs_for.html">einsums::compute_graph::width_rungs_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Workspace.html">einsums::compute_graph::Workspace</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.write.html">einsums::compute_graph::write</a></li>
@@ -1304,9 +1353,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.blas_scalar_of.html">einsums::compute_graph::blas_scalar_of</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.CommDescriptor.html">einsums::compute_graph::CommDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.ComputeGraphData.html">einsums::compute_graph::ComputeGraphData</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.DeclaredTensor.html">einsums::compute_graph::DeclaredTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.describe_space_conflict.html">einsums::compute_graph::describe_space_conflict</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.DiskIODescriptor.html">einsums::compute_graph::DiskIODescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.ElementTransformDescriptor.html">einsums::compute_graph::ElementTransformDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.ElementwiseMaxMinDescriptor.html">einsums::compute_graph::ElementwiseMaxMinDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.EnumNames.html">einsums::compute_graph::EnumNames</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.GemmGroup.html">einsums::compute_graph::GemmGroup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.GraphEdgeData.html">einsums::compute_graph::GraphEdgeData</a></li>
@@ -1326,6 +1377,8 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.make_index_space.html">einsums::compute_graph::make_index_space</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.op_kind_from_name.html">einsums::compute_graph::op_kind_from_name</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.op_kind_name.html">einsums::compute_graph::op_kind_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.ReduceAxesDescriptor.html">einsums::compute_graph::ReduceAxesDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.ScanDescriptor.html">einsums::compute_graph::ScanDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.SpaceId.html">einsums::compute_graph::SpaceId</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.SpacePolicy.html">einsums::compute_graph::SpacePolicy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.SpaceRegistry.html">einsums::compute_graph::SpaceRegistry</a></li>
@@ -1506,6 +1559,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.omp_min_parallel_elements.html">einsums::hardware::omp_min_parallel_elements</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.omp_min_parallel_flops.html">einsums::hardware::omp_min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.omp_region_cost_ns.html">einsums::hardware::omp_region_cost_ns</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.performance_core_count.html">einsums::hardware::performance_core_count</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.physical_memory_bytes.html">einsums::hardware::physical_memory_bytes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.profile_header.html">einsums::hardware::profile_header</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/einsums.hardware.profile_header_json.html">einsums::hardware::profile_header_json</a></li>
@@ -1670,6 +1724,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../Options/einsums.config.set.html">einsums::config::set</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Options/einsums.config.set_dynamic.html">einsums::config::set_dynamic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Options/einsums.config.try_get.html">einsums::config::try_get</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../Options/einsums.config.write_generation.html">einsums::config::write_generation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Options/enums.html">Enumerations</a></li>
 </ul>
 </details></li>
@@ -1683,13 +1738,13 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.blis_contraction.html">einsums::packed_gemm::blis_contraction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.blis_contraction_body.html">einsums::packed_gemm::blis_contraction_body</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.BlockingParams.html">einsums::packed_gemm::BlockingParams</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.can_fork_threads.html">einsums::packed_gemm::can_fork_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.choose_k_split.html">einsums::packed_gemm::choose_k_split</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.choose_thread_grid.html">einsums::packed_gemm::choose_thread_grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.coalesce_plan.html">einsums::packed_gemm::coalesce_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.compute_blocking.html">einsums::packed_gemm::compute_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.compute_link_indices.html">einsums::packed_gemm::compute_link_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.compute_packing_topology.html">einsums::packed_gemm::compute_packing_topology</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.contains_index.html">einsums::packed_gemm::contains_index</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.ContractionKey.html">einsums::packed_gemm::ContractionKey</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.ContractionSite.html">einsums::packed_gemm::ContractionSite</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.ContractionSpec.html">einsums::packed_gemm::ContractionSpec</a></li>
@@ -1712,9 +1767,11 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.KSplit.html">einsums::packed_gemm::KSplit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_contraction_route.html">einsums::packed_gemm::last_contraction_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_k_split.html">einsums::packed_gemm::last_k_split</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_output_threads.html">einsums::packed_gemm::last_output_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_packed_blocking.html">einsums::packed_gemm::last_packed_blocking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_packed_decision.html">einsums::packed_gemm::last_packed_decision</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_packed_engine.html">einsums::packed_gemm::last_packed_engine</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_packing_transpose_threads.html">einsums::packed_gemm::last_packing_transpose_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_route_pin.html">einsums::packed_gemm::last_route_pin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.last_team_size.html">einsums::packed_gemm::last_team_size</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.micro_kernel_entry.html">einsums::packed_gemm::micro_kernel_entry</a></li>
@@ -1723,6 +1780,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.min_parallel_flops.html">einsums::packed_gemm::min_parallel_flops</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.mn_roles_should_swap.html">einsums::packed_gemm::mn_roles_should_swap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.OperandLayout.html">einsums::packed_gemm::OperandLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.output_division_threads.html">einsums::packed_gemm::output_division_threads</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.pack_A_1m_panels.html">einsums::packed_gemm::pack_A_1m_panels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.pack_A_3m_flat.html">einsums::packed_gemm::pack_A_3m_flat</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.pack_A_flat.html">einsums::packed_gemm::pack_A_flat</a></li>

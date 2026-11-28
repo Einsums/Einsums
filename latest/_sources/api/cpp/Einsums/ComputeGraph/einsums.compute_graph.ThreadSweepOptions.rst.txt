@@ -31,7 +31,14 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
 
    .. cpp:member:: size_t repeats
 
-      Timed runs per point; the median is kept
+      Timed samples per point; the median is kept
+
+
+   .. cpp:member:: double min_sample_seconds
+
+      Shortest a sample may be, in seconds: a sample repeats the kernel until it lasts this long
+      and is divided by the count, so a cell that runs in microseconds is not timed against the
+      clock's jitter. Zero times one run per sample.
 
 
    .. cpp:member:: unsigned int max_threads
@@ -51,4 +58,11 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
 
    .. cpp:member:: size_t batch_entries
 
-      Entries in the batched-GEMM cell
+      Members in the element-wise and grouped-permute cells
+
+
+   .. cpp:member:: std::vector<std::uint32_t> batched_gemm_extents
+
+      Square member extents of the batched-GEMM cells, one curve per extent and size class.
+      Ascending. On an M-series laptop the vendor GEMM's speedup at four threads fell from 3.7x
+      at extent 12 to 1.6x at 48 and stayed there, so the default covers that slope and stops.

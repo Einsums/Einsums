@@ -1,0 +1,49 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.TiledViewCopyDescriptor:
+
+===============================================
+einsums::compute_graph::TiledViewCopyDescriptor
+===============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: TiledViewCopyDescriptor
+
+   Metadata for a copy between a tiled view and a tiled tensor of its extents (``OpKind::Custom``).
+
+   A captured contraction cannot take a TiledRuntimeTensorView as an operand: a view of a tile is an
+   alias the graph would have to resolve, and a tile's storage may move. So a view operand is
+   captured as a copy of its slices into a graph-owned tiled tensor, and a view output as a
+   contraction into such a tensor followed by a copy back into the parent's slices. Each copy reads
+   and writes whole tiled tensors, so the graph sees only ordinary tensors.
+
+   The node's first input is the source. Copying into the parent writes only the view's sub-blocks,
+   so it reads its destination, which is its trailing input.
+
+
+   .. cpp:function:: bool operator==(const TiledViewCopyDescriptor &) const = default
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: std::vector<std::vector<std::pair<int, int>>> ranges
+
+      Per axis, per irrep: the half-open range of the parent's tile the view selects.
+
+
+   .. cpp:member:: bool into_parent
+
+      False: the parent's slices into the copy. True: the copy into the parent's slices.

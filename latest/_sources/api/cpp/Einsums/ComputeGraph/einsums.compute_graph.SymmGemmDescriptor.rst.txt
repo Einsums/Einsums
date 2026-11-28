@@ -1,0 +1,60 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.SymmGemmDescriptor:
+
+==========================================
+einsums::compute_graph::SymmGemmDescriptor
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: SymmGemmDescriptor
+
+   Metadata for ``OpKind::SymmGemm`` nodes: the congruence ``C = op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` when ``conjugate``.
+
+   ``trans_a`` and ``trans_b`` are ``'n'`` or ``'t'``: the capture site takes
+   them as template bools, and a file cannot carry a template argument. They are
+   chars rather than bools to match ``GemmDescriptor``, whose fields mean the
+   same thing. ``conjugate`` chooses the Hermitian congruence over the bilinear
+   one, which for a complex B is a different matrix.
+
+   What the descriptor deliberately does not carry is B's declared symmetry. An
+   eager call hands it to the conjugating product, which may then run as
+   ``symm`` or ``hemm``; a built node does not, as a built ``OpKind::Gemm``
+   does not, because a declaration is a property of the tensor bound at the
+   time rather than of the operation.
+
+   There is no prefactor and C is overwritten, so the node lists A and B as
+   inputs and C as its one output.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: char trans_a
+
+      't' when op(A) is A^T.
+
+
+   .. cpp:member:: char trans_b
+
+      't' when op(B) is B^T.
+
+
+   .. cpp:member:: bool conjugate
+
+      true for op(B)^H, false for op(B)^T.

@@ -52,13 +52,13 @@ Functions
 - :cpp:any:`~einsums::packed_gemm::blas_addressable` - Whether a vendor GEMM or GEMV can address rank-2 ``t`` as a matrix, in either orientation.
 - :cpp:any:`~einsums::packed_gemm::blis_contraction` - Execute a tensor contraction with the packed engine.
 - :cpp:any:`~einsums::packed_gemm::blis_contraction_body` - The packed engine on all of K: the vendor fast paths when the plan maps onto one GEMM or a batch of them, and otherwise BLIS-style packed loops over the resolved SIMD rung's tile kernel, its threads dividing the output. ``blis_contraction`` runs it once, or once per share of K.
-- :cpp:any:`~einsums::packed_gemm::can_fork_threads` - Whether a parallel region opened here would run on more than one thread: false inside a region already at the deepest active level the runtime allows, where a nested one runs serially and a thread grid planned for it would only cut the work finer for one thread.
 - :cpp:any:`~einsums::packed_gemm::choose_k_split` - Whether a contraction should sum its contracted extent in shares rather than have its threads divide the output, and into how many shares.
 - :cpp:any:`~einsums::packed_gemm::choose_thread_grid` - The thread grid for an M x N contraction with ``threads`` threads, M groups a whole number of ``m_unit`` rows, and N blocks no wider than ``nc_cap``.
 - :cpp:any:`~einsums::packed_gemm::coalesce_plan` - Coalesce adjacent dims within each group when they tile contiguously.
 - :cpp:any:`~einsums::packed_gemm::compute_blocking` - Compute blocking parameters for the given element size in bytes.
 - :cpp:any:`~einsums::packed_gemm::compute_link_indices` - Compute the unique link indices: A intersection B minus C, preserving order from A.
 - :cpp:any:`~einsums::packed_gemm::compute_packing_topology` - Compute the BLIS packing topology for a contraction.
+- :cpp:any:`~einsums::packed_gemm::contains_index` - Whether ``v`` holds ``s``. A linear scan: an index list is a handful of letters, and a hash set built for the question allocated a node per letter on every contraction.
 - :cpp:any:`~einsums::packed_gemm::copy_panel_row` - Gather-pack A[mc:mc+mc_len, kc:kc+kc_len] into column-major MR*KC panels.
 - :cpp:any:`~einsums::packed_gemm::cpu_config` - Return the native CPU vector configuration (computed once, cached).
 - :cpp:any:`~einsums::packed_gemm::describe_packed_contraction` - What the packed engine would do with the contraction ``key`` describes.
@@ -75,15 +75,18 @@ Functions
 - :cpp:any:`~einsums::packed_gemm::k_split_width` - The thread count a packed contraction decides whether to cut its contracted extent for: the machine's physical cores, detected once.
 - :cpp:any:`~einsums::packed_gemm::last_contraction_route` - Name of the kernel route the most recent ``blis_contraction`` call on this thread took: "gemm_batch", "flatten_gemm", "flatten_gemm_hptt", "flatten_gemm_hptt_chunked", "flatten_gemm_gather", "single_k_gemm" or "packed". The flatten suffixes say how the operands were made flat: already flat, transposed by HPTT, or gathered.
 - :cpp:any:`~einsums::packed_gemm::last_k_split` - Shares the most recent packed contraction on this thread divided its contracted extent into: 1 when its threads divided only the output, more when each summed a share of K into a buffer of its own and the shares were added into C (see ``choose_k_split``). Test introspection only, like ``last_team_size``.
+- :cpp:any:`~einsums::packed_gemm::last_output_threads` - Threads the most recent packed contraction on this thread asked for when its threads divided the output, after the performance-core cap (see ``output_division_threads``); 1 when it ran on one. Test introspection only, like ``last_team_size``.
 - :cpp:any:`~einsums::packed_gemm::last_packed_blocking` - The blocks of the most recent "packed" contraction on this thread. Written only when the route is "packed". Test introspection only, like ``last_packed_engine``.
 - :cpp:any:`~einsums::packed_gemm::last_packed_decision` - Which path the most recent ``try_packed_gemm`` call on this thread chose, or why it declined: "direct_outer_gemm", "direct_ger", "direct_gemv", "stream", "scatter", "single_mn", or a reason for declining such as "defer_small_outer_to_generic". One level above ``last_contraction_route``, which names the kernel route within the scatter and single_mn paths. Empty when the call ended before any decision.
 - :cpp:any:`~einsums::packed_gemm::last_packed_engine` - Which engine the most recent "packed" contraction on this thread ran: "tile", "block_gemm" (one vendor GEMM per cache block, then a scatter), "3m" (the block strategy on three real GEMMs), or "1m" (complex on the real tile kernel). Written only when the route is "packed". Test introspection only.
+- :cpp:any:`~einsums::packed_gemm::last_packing_transpose_threads` - Threads the most recent flatten-route contraction on this thread gave its operand transposes, the most either operand used: 1 when every transpose was too small to be worth a thread team (see the packing step's gate). Test introspection only, like ``last_k_split``.
 - :cpp:any:`~einsums::packed_gemm::last_route_pin` - The route pin the most recent route decision on this thread read. Adaptive means the thread regime decided (``einsums::blas::vendor_call_is_fenced``). Test introspection only.
 - :cpp:any:`~einsums::packed_gemm::last_team_size` - Threads per team in the most recent packed contraction on this thread: 1 when every thread packs its own B panel, the cores sharing an L3 when they share one (see blis_contraction). Test introspection only, like ``last_packed_engine``.
 - :cpp:any:`~einsums::packed_gemm::micro_kernel_entry` - Resolve the micro-kernel for element type T.
 - :cpp:any:`~einsums::packed_gemm::micro_kernel_shape` - The register-block shape of the kernel micro_kernel_entry<T>() resolves to. Query both together and pack panels with this shape.
 - :cpp:any:`~einsums::packed_gemm::min_parallel_flops` - The flop count from which a contraction's loops run on a team.
 - :cpp:any:`~einsums::packed_gemm::mn_roles_should_swap` - Whether this contraction should be packed with the roles of A and B exchanged, as C^T = B^T A^T.
+- :cpp:any:`~einsums::packed_gemm::output_division_threads` - Whether a parallel region opened here would run on more than one thread: false inside a region already at the deepest active level the runtime allows, where a nested one runs serially and a thread grid planned for it would only cut the work finer for one thread. The team a contraction dividing its output among threads runs on.
 - :cpp:any:`~einsums::packed_gemm::pack_A_1m_panels` - Pack the 1e-expanded A block into column-major MR x kh_len real micro-panels (the layout the real tile kernels consume).
 - :cpp:any:`~einsums::packed_gemm::pack_A_3m_flat` - Split-pack the complex A block into three real column-major mc_len x kc_len matrices: Re, (signed) Im, and their sum.
 - :cpp:any:`~einsums::packed_gemm::pack_A_flat` - Pack A[mc:mc+mc_len, kc:kc+kc_len] into a plain column-major mc_len x kc_len matrix (element (i, k) at dst[i + k*mc_len]).
@@ -167,13 +170,13 @@ Macros
    einsums.packed_gemm.blis_contraction
    einsums.packed_gemm.blis_contraction_body
    einsums.packed_gemm.BlockingParams
-   einsums.packed_gemm.can_fork_threads
    einsums.packed_gemm.choose_k_split
    einsums.packed_gemm.choose_thread_grid
    einsums.packed_gemm.coalesce_plan
    einsums.packed_gemm.compute_blocking
    einsums.packed_gemm.compute_link_indices
    einsums.packed_gemm.compute_packing_topology
+   einsums.packed_gemm.contains_index
    einsums.packed_gemm.ContractionKey
    einsums.packed_gemm.ContractionSite
    einsums.packed_gemm.ContractionSpec
@@ -196,9 +199,11 @@ Macros
    einsums.packed_gemm.KSplit
    einsums.packed_gemm.last_contraction_route
    einsums.packed_gemm.last_k_split
+   einsums.packed_gemm.last_output_threads
    einsums.packed_gemm.last_packed_blocking
    einsums.packed_gemm.last_packed_decision
    einsums.packed_gemm.last_packed_engine
+   einsums.packed_gemm.last_packing_transpose_threads
    einsums.packed_gemm.last_route_pin
    einsums.packed_gemm.last_team_size
    einsums.packed_gemm.micro_kernel_entry
@@ -207,6 +212,7 @@ Macros
    einsums.packed_gemm.min_parallel_flops
    einsums.packed_gemm.mn_roles_should_swap
    einsums.packed_gemm.OperandLayout
+   einsums.packed_gemm.output_division_threads
    einsums.packed_gemm.pack_A_1m_panels
    einsums.packed_gemm.pack_A_3m_flat
    einsums.packed_gemm.pack_A_flat

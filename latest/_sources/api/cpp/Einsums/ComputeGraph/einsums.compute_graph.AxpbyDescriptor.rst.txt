@@ -24,6 +24,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    (PrefactorScalar) so complex axpby folds exactly, matching EinsumDescriptor.
 
 
+   .. cpp:function:: bool operator==(const AxpbyDescriptor &) const = default
+
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
@@ -31,14 +33,9 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    .. cpp:member:: PrefactorScalar alpha
 
-      alpha snapshot (at-capture value)
+      Prefactor on X.
 
 
    .. cpp:member:: PrefactorScalar beta
 
-      beta snapshot (at-capture value)
-
-
-   .. cpp:member:: std::shared_ptr<AxpbyParams> params
-
-      live values the executor reads each call
+      Prefactor on Y.

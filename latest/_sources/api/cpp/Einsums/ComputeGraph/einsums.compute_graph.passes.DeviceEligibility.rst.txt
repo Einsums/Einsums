@@ -1,0 +1,72 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.DeviceEligibility:
+
+=================================================
+einsums::compute_graph::passes::DeviceEligibility
+=================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/DeviceEligibility.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:class:: DeviceEligibility : public OptimizerPass
+
+   Records which nodes a device can run, so placement can ask "can" apart from "should".
+
+   Calls ``compute_device_eligibility`` over the whole graph tree. It changes no node's target,
+   operands or executor; ``GPUPlacement`` reads the result. On a machine with no usable device,
+   or with `--einsums:gpu:disable` set, it leaves every node host only.
+
+   Structural-resource, because the answer depends on the backend compiled in and the device
+   present. It writes only ``Node::eligible``, which a save leaves out, so it does not make a
+   graph refuse to be saved.
+
+   **Limitations**
+
+   - One device: the set names device 0 only.
+   - Compiled into the default pipeline on every build, but without a device it records nothing.
+
+
+   .. cpp:function:: std::string name() const override
+
+   .. cpp:function:: PassPhase phase() const override
+
+      See ``OptimizerPass::phase``.
+
+
+   .. cpp:function:: bool changes_saved_form() const override
+
+      Only ``Node::eligible``, which a save does not write.
+
+
+   .. cpp:function:: std::optional<NodeFeatures> understood_features() const override
+
+      Every feature: it reads each node's shape and operand types and rewrites nothing.
+
+
+   .. cpp:function:: void reset_stats() override
+
+   .. cpp:function:: std::vector<std::string> explain() const override
+
+   .. cpp:function:: std::size_t num_eligible() const
+
+      Nodes that held a device in their eligible set after the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: std::size_t num_eligible
+
+      .. cpp:member:: std::size_t num_changed

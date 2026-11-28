@@ -31,6 +31,12 @@ Defined in header ``Einsums/ComputeGraph/Passes/GPUPlacement.hpp``.
    GEMM inside an SCF loop is a candidate) and marks profitable einsums (those that lower
    to a GEMM or GEMV), scales and axpbys with `Target::GPU`, copying each node's executor
    to its `cpu_fallback`.
+
+   Which nodes a device CAN run (shape, element type, operand storage) is the
+   ``DeviceEligibility`` pass's answer, read from ``Node::eligible``; this pass calls the same
+   ``compute_device_eligibility`` first so it works when constructed alone, and decides only
+   which of those nodes it SHOULD place.
+
    It does NOT insert host/device copies — ``TransferInsertion`` does that afterward.
 
    Two placement strategies decide profitability per node:
@@ -143,3 +149,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/GPUPlacement.hpp``.
    .. cpp:member:: double gpu_launch_overhead_us
 
       GPU kernel launch overhead (microseconds)
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_placed

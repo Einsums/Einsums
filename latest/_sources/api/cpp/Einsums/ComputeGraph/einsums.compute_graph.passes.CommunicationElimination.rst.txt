@@ -83,3 +83,10 @@ Defined in header ``Einsums/ComputeGraph/Passes/CommunicationElimination.hpp``.
    .. cpp:function:: void reset_stats() override
 
    .. cpp:function:: size_t num_eliminated() const
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_eliminated

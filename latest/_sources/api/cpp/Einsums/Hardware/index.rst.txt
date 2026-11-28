@@ -42,6 +42,7 @@ Functions
 - :cpp:any:`~einsums::hardware::omp_min_parallel_elements` - Elements below which an elementwise loop should not be parallelized.
 - :cpp:any:`~einsums::hardware::omp_min_parallel_flops` - Work, in flops, below which parallelizing a contraction is a net loss.
 - :cpp:any:`~einsums::hardware::omp_region_cost_ns` - Cost in nanoseconds of entering and leaving an OpenMP parallel region.
+- :cpp:any:`~einsums::hardware::performance_core_count` - The performance cores of a hybrid CPU, or 0 when the CPU is not hybrid or its count is unknown.
 - :cpp:any:`~einsums::hardware::physical_memory_bytes` - Physical memory in bytes.
 - :cpp:any:`~einsums::hardware::profile_header` - The header a profile for this machine and build starts with.
 - :cpp:any:`~einsums::hardware::profile_header_json` - ``profile_header`` as JSON text, for tests and scripts that assemble a profile.
@@ -85,6 +86,7 @@ Variables
 - :cpp:any:`~einsums::option::HardwareOmpMinParallelElements` - Pin the element count at which elementwise kernels go parallel. Negative derives it; zero always.
 - :cpp:any:`~einsums::option::HardwareOmpMinParallelFlops` - Pin the flop count at which a contraction goes parallel. Negative derives it; zero always.
 - :cpp:any:`~einsums::option::HardwareOmpRegionCostNs` - Pin the cost of entering an OpenMP parallel region, in nanoseconds. Negative reads the profile or measures.
+- :cpp:any:`~einsums::option::HardwarePerformanceCores` - Pin the performance-core count a contraction dividing its output caps its team at. Negative detects it; zero leaves the team uncapped.
 - :cpp:any:`~einsums::option::HardwareProfile` - A hardware profile to use in place of searching for one.
 - :cpp:any:`~einsums::option::HardwareSiteProfiles` - The site directory of hardware profiles, searched after the user's cache directory.
 
@@ -109,6 +111,7 @@ Variables
    einsums.hardware.omp_min_parallel_elements
    einsums.hardware.omp_min_parallel_flops
    einsums.hardware.omp_region_cost_ns
+   einsums.hardware.performance_core_count
    einsums.hardware.physical_memory_bytes
    einsums.hardware.profile_header
    einsums.hardware.profile_header_json

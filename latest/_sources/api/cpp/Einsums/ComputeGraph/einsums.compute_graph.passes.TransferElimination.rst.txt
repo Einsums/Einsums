@@ -107,3 +107,11 @@ Defined in header ``Einsums/ComputeGraph/Passes/TransferElimination.hpp``.
    .. cpp:function:: size_t num_eliminated() const
 
       Number of transfer nodes removed in the last run.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_eliminated

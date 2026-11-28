@@ -20,4 +20,4 @@ Defined in header ``Einsums/ComputeGraphTypes/Enums.hpp``.
 
 .. cpp:function:: bool is_collective(OpKind kind)
 
-   Distributed collective kinds (Allreduce, Broadcast, Allgather, Scatter, Barrier).
+   Distributed collective kinds (Allreduce).

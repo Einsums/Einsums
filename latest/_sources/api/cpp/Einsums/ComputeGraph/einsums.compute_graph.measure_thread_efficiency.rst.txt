@@ -31,8 +31,23 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
    Not every family is measured at every size class: a small-GEMM cell at a
    streaming working set is not a small GEMM, and a large-GEMM cell that fits in
    L1 is not a large one. Cells that are not measured resolve through the
-   nearest measured size class in the same family, and then through the default
-   curve.
+   nearest measured size class in the same family and route, and then through
+   the default curve.
+
+   Every cell times the kernel a node of its family runs once a planner has
+   widened it, under the guard the executor holds for that width. The two GEMM
+   families are timed twice, once on each ``CurveRoute``: the packed loops
+   through the string einsum with the route pinned, as a widened contraction
+   runs, and the vendor's GEMM left free to thread. A packed cell whose pin did
+   not take the packed route is dropped rather than recorded under a kernel it
+   did not time. The element-wise cells time an OpenMP loop over a group's
+   members, which is what a widened element-wise node is.
+
+   The batched-GEMM cells are swept per member extent and size class, through
+   the grouped batched GEMM a node calls. When ``profile`` carries a
+   ``RegionFee`` their points are recorded net of it,
+   `t(1) / (t(w) - fee(w))`, so a short cell and a long one of the same member
+   read the same curve; without one they are recorded as timed.
 
    Returns an empty vector when the machine has one thread, since every curve
    would be the single point `s(1) = 1`.

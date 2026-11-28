@@ -1,0 +1,30 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.output_division_threads:
+
+=============================================
+einsums::packed_gemm::output_division_threads
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: int output_division_threads()
+
+   Whether a parallel region opened here would run on more than one thread: false inside a region already at the deepest active level the runtime allows, where a nested one runs serially and a thread grid planned for it would only cut the work finer for one thread. The team a contraction dividing its output among threads runs on.
+
+   The whole team, capped on a hybrid CPU at its performance cores (``hardware::performance_core_count``).
+   Dividing the output gives every thread its rows and columns to pack and multiply, and an efficiency
+   core does that slower while, on Apple silicon, sharing its cluster's matrix unit: on an M4 with four
+   performance and six efficiency cores, a rank-4 ring contraction ran slowest on ten threads at every
+   size from 1.7 Mflop to 1 Gflop, and fastest on two to four. Splitting the contracted extent is
+   another matter, and keeps the whole team.

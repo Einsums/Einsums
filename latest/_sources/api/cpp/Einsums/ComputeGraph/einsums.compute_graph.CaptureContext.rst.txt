@@ -166,7 +166,7 @@ Defined in header ``Einsums/ComputeGraph/CaptureContext.hpp``.
 
       This loss is the **contract, not a bug**, and passes depend on it:
 
-      - ``FreeInsertion`` Part B, ``InplaceOptimization``, ``MemoryPlanning``, and ``DeadNodeElimination`` all gate on the body-map ``is_intermediate``. Because a parent-declared tensor arrives in the body with ``is_intermediate == false`` (and no ``release_fn``), those passes skip it - they are *conservative by loss*. A body-local pass cannot see the parent's readers, so treating a parent tensor as a body-owned intermediate would let it be freed, aliased, or arena-overlapped while the parent still needs it.
+      - ``FreeInsertion`` Part B, ``InplaceOptimization``, ``MemoryPlanning``, and ``DeadNodeElimination`` all gate on the body-map ``is_intermediate``. Because a parent-declared tensor arrives in the body with ``is_intermediate == false``, those passes skip it - they are *conservative by loss*. A body-local pass cannot see the parent's readers, so treating a parent tensor as a body-owned intermediate would let it be freed, aliased, or arena-overlapped while the parent still needs it.
       - ``DeadNodeElimination``'s subtree walk is downward-only (``DeadNodeElimination.cpp:44-45,82-97``). A body-created tensor read by the parent or by a sibling loop is currently protected *only* because parent-declared handles fail the ``is_intermediate`` gate.
 
       Consequently, **propagating metadata across this boundary is not a safe
@@ -194,6 +194,21 @@ Defined in header ``Einsums/ComputeGraph/CaptureContext.hpp``.
       :param scalar: Pointer to the scalar.
       :param name: Human-readable name.
       :returns: The scalar's TensorId in the current graph.
+
+
+   .. cpp:function:: TensorId get_or_register_pivots(const LuPivots &pivots, std::size_t order)
+
+      Look up or create the TensorId of an LU pivot array.
+
+      The array is an operand, so a getrf that writes it and a getrs that reads it are ordered
+      by the node lists like any producer and consumer. It is keyed on the shared buffer, which
+      every copy of one ``LuPivots`` names, through the graph's pointer index; the handle keeps
+      the buffer alive, so its address cannot be reused while the graph names it.
+
+      :param pivots: The pivot array.
+      :param order: ``min(m, n)`` of the matrix it factors, recorded as the array's extent.
+      :throws std::logic_error: If called outside of a capture context.
+      :returns: The pivot array's TensorId in the current graph.
 
 
    .. cpp:function:: template <GraphCapturableTensor TensorType> std::pair<TensorId, TensorSlot *> get_slot(const TensorType &tensor)

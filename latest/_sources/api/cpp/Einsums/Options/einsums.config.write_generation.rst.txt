@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.config.write_generation:
+
+=================================
+einsums::config::write_generation
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/Options/Get.hpp``.
+
+.. cpp:namespace:: einsums::config
+
+.. cpp:function:: std::uint64_t write_generation() noexcept
+
+   A count of every option write so far, from any source: a parse, ``set``, or ``set_dynamic``.
+
+   Lets a cache of decisions made from options tell that one may have changed since: record the
+   value with the decision and treat a different value as a miss. It moves on every write, not
+   only on writes of the options a given decision reads, so it can only cause a re-decision, never
+   hide one. A lock-free atomic read.
+
+   .. versionadded:: 2.0.0
+
+   :returns: The number of option writes made in this process.

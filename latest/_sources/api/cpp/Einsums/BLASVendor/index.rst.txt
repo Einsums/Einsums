@@ -118,6 +118,7 @@ Functions
 - :cpp:any:`~einsums::blas::vendor::dznrm2` - See ``snrm2``.
 - :cpp:any:`~einsums::blas::vendor::dzsum1` - See ``scsum1``.
 - :cpp:any:`~einsums::blas::vendor::finalize` - Tears down the BLAS library.
+- :cpp:any:`~einsums::blas::vendor::gemm_batch_wants_threads` - Whether a GEMM batch of ``flops`` real floating-point operations runs on an OpenMP team.
 - :cpp:any:`~einsums::blas::vendor::icamax` - See ``isamax``.
 - :cpp:any:`~einsums::blas::vendor::idamax` - See ``isamax``.
 - :cpp:any:`~einsums::blas::vendor::initialize` - Initializes the BLAS library.
@@ -326,6 +327,7 @@ Functions
    einsums.blas.vendor.dznrm2
    einsums.blas.vendor.dzsum1
    einsums.blas.vendor.finalize
+   einsums.blas.vendor.gemm_batch_wants_threads
    einsums.blas.vendor.icamax
    einsums.blas.vendor.idamax
    einsums.blas.vendor.initialize

@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.min_python:
+
+==================================
+einsums::compute_graph::min_python
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, CoreBasicTensorConcept AType> requires (std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> && !IsComplexV<typename AType::ValueType>) void min_python(ResultType *result, const AType &A)
+
+   Graph-aware scalar minimum (real dtypes), written into ``result->data()[0]``.
+
+   The partner of ``max_python``, and the same contract: NaN anywhere makes the result NaN,
+   as ``numpy.min`` does, an empty tensor is refused, and the node is recorded the way the
+   scalar ``max`` and ``sum`` record theirs. Backs the numpy-style ``A.min()``.

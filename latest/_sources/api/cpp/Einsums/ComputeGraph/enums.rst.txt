@@ -14,7 +14,7 @@ Enumerations
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/ComputeGraph/BisectDriver.hpp``, ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGraph/Decision.hpp``, ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/EinsumSpec.hpp``, ``Einsums/ComputeGraph/ElementOps.hpp``, ``Einsums/ComputeGraph/EscapeAnalysis.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/NodeFeatures.hpp``, ``Einsums/ComputeGraph/Observer.hpp``, ``Einsums/ComputeGraph/Optimizer.hpp``, ``Einsums/ComputeGraph/Passes/ContractionPlanning.hpp``, ``Einsums/ComputeGraph/Passes/CrossSpaceValidation.hpp``, ``Einsums/ComputeGraph/Passes/DistributiveFactoring.hpp``, ``Einsums/ComputeGraph/Passes/PassUtil.hpp``, ``Einsums/ComputeGraph/Passes/TiledExpansion.hpp``, ``Einsums/ComputeGraph/PredExpr.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``.
+Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/ComputeGraph/BisectDriver.hpp``, ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGraph/Decision.hpp``, ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/EinsumSpec.hpp``, ``Einsums/ComputeGraph/ElementOps.hpp``, ``Einsums/ComputeGraph/EscapeAnalysis.hpp``, ``Einsums/ComputeGraph/Graph.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/NodeFeatures.hpp``, ``Einsums/ComputeGraph/Observer.hpp``, ``Einsums/ComputeGraph/Optimizer.hpp``, ``Einsums/ComputeGraph/Passes/ContractionPlanning.hpp``, ``Einsums/ComputeGraph/Passes/CrossSpaceValidation.hpp``, ``Einsums/ComputeGraph/Passes/DistributiveFactoring.hpp``, ``Einsums/ComputeGraph/Passes/PassUtil.hpp``, ``Einsums/ComputeGraph/Passes/TiledExpansion.hpp``, ``Einsums/ComputeGraph/PlacementPolicy.hpp``, ``Einsums/ComputeGraph/PredExpr.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
@@ -126,6 +126,30 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: Traffic
 
    .. cpp:enumerator:: Resident
+
+
+.. cpp:enum-class:: CurveRoute
+
+   Whose threads a thread-efficiency curve measured.
+
+   A width means different things to different kernels. Einsums' own kernels -
+   the packed GEMM loops, the OpenMP loops over a batch's or a group's members,
+   HPTT - fork from the ICV a node width raises, so their curve is the speedup a
+   planner buys by widening the node. A vendor GEMM threads however the vendor
+   threads: OpenBLAS and MKL take a thread count, and Accelerate ignores one, so
+   a vendor curve swept there is flat at every width whatever the machine can do.
+
+   The planner widens a contraction only after pinning it to the packed loops,
+   and leaves vendor-routed kernels at width 1 wherever the vendor cannot be told
+   a width, so it needs the curve of the kernel it pinned and not the other one.
+   A curve therefore says which side it timed, and a lookup names the side it
+   wants; a lookup that finds no curve of its side takes the default model
+   rather than the other side's measurement.
+
+
+   .. cpp:enumerator:: Einsums
+
+   .. cpp:enumerator:: Vendor
 
 
 .. cpp:enum-class:: DecisionKind
@@ -254,12 +278,15 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
 
    A family is a group of kernels that scale with thread count the same way, so
    one measured curve prices all of them. The split is by how the work is
-   parallelized, not by what it computes: ``GemmLarge`` threads inside the
-   vendor BLAS call, ``BatchedGemm`` threads across independent BLAS calls
-   while each one stays serial, ``Permute`` threads inside HPTT, and
-   ``Elementwise`` threads an OpenMP loop over elements. ``GemmSmall`` is the
-   route that never threads at all, and is a family rather than a size class
-   because the kernel is different code, not the same code on less data.
+   parallelized, not by what it computes: ``GemmLarge`` threads inside one
+   GEMM, ``BatchedGemm`` threads across independent BLAS calls while each one
+   stays serial, ``Permute`` threads inside HPTT, and ``Elementwise`` threads
+   an OpenMP loop over a group's members. ``GemmSmall`` is a GEMM too small to
+   gain from threads, and is a family rather than a size class because the
+   kernel is different code, not the same code on less data.
+
+   A GEMM can be threaded by two different kernels - the packed loops or the
+   vendor's - so the two GEMM families carry a curve per ``CurveRoute``.
 
 
    .. cpp:enumerator:: GemmSmall
@@ -271,6 +298,10 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: Permute
 
    .. cpp:enumerator:: Elementwise
+
+   .. cpp:enumerator:: GroupedPermute
+
+   .. cpp:enumerator:: GroupedRotate
 
 
 .. cpp:enum-class:: ManifestDirection
@@ -483,6 +514,20 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: Streaming
 
 
+.. cpp:enum-class:: SymmetryReach
+
+   How far an inferred symmetry reaches: the graph's annotation only, or the tensor too.
+
+   .. seealso::
+
+      Graph::infer_symmetry
+
+
+   .. cpp:enumerator:: GraphOnly
+
+   .. cpp:enumerator:: Tensor
+
+
 .. cpp:enum-class:: TermKind
 
    What an ``ExprTerm`` computes.
@@ -521,6 +566,24 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: Axpy
 
    .. cpp:enumerator:: Divide
+
+
+.. cpp:enum-class:: Validity
+
+   Which of a tensor's copies hold its current value when a node is about to run.
+
+   The host-and-device bookkeeping of a replay, reduced to what a policy may weigh. A tensor the
+   replay does not track, and every tensor on a build whose device shares the host's memory, is
+   ``Host``: there is no second copy to be stale.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:enumerator:: Host
+
+   .. cpp:enumerator:: Both
+
+   .. cpp:enumerator:: Device
 
 
 .. cpp:namespace:: einsums::compute_graph::element_ops

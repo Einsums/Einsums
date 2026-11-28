@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.schedule_of:
+
+===================================
+einsums::compute_graph::schedule_of
+===================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: NodeSchedule schedule_of(const Node &node) noexcept
+
+   The schedule ``node`` carries now.
+
+   .. versionadded:: 2.0.0
+
+   :param node: The node.
+   :returns: Its schedule fields.

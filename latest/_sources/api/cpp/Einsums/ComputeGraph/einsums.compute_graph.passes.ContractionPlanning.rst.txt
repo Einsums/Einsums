@@ -194,3 +194,18 @@ Defined in header ``Einsums/ComputeGraph/Passes/ContractionPlanning.hpp``.
       .. cpp:member:: bool has_distributed
 
          True if chain involves distributed tensors
+
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t chains_restructured
+
+      .. cpp:member:: size_t intermediates_created
+
+      .. cpp:member:: std::vector<ChainReport> apply_reports
+
+         Per-apply accumulation of the above, appended at the end of each run().

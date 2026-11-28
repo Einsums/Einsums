@@ -353,3 +353,23 @@ Defined in header ``Einsums/ComputeGraph/Passes/TiledExpansion.hpp``.
 
       Gathers not emitted because a dense copy of exactly those tiles was already
       available and nothing had written them since.
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_expanded
+
+      .. cpp:member:: size_t num_tile_nodes
+
+      .. cpp:member:: size_t num_declined
+
+      .. cpp:member:: size_t num_screened
+
+      .. cpp:member:: size_t num_densified
+
+      .. cpp:member:: size_t num_fused
+
+      .. cpp:member:: size_t num_gathers_reused

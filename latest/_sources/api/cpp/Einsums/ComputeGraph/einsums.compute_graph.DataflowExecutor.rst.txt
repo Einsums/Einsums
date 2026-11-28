@@ -48,7 +48,7 @@ Defined in header ``Einsums/ComputeGraph/Executor.hpp``.
 
    .. cpp:function:: std::string name() const override
 
-   .. cpp:function:: void execute(Graph &graph) override
+   .. cpp:function:: void execute(Graph &graph, NodeRunner &run) override
 
    .. cpp:function:: void set_memory_budget(size_t bytes)
 

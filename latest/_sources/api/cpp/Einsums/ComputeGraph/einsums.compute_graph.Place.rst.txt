@@ -1,0 +1,59 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.Place:
+
+=============================
+einsums::compute_graph::Place
+=============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: Place
+
+   One place a node can run: the host, or the device with a given ordinal.
+
+   What a placement policy answers with and what ``EligiblePlaces`` is a set of. ``Target`` names
+   the two places a placement pass plans between; ``Place::of`` maps it, with
+   ``Target::CPU`` as the host and ``Target::GPU`` as device 0, the only device the runtime drives.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: static constexpr Place host() noexcept
+
+      The host.
+
+
+   .. cpp:function:: static constexpr Place device(int ordinal) noexcept
+
+      Device ``ordinal``.
+
+
+   .. cpp:function:: static constexpr Place of(Target target) noexcept
+
+      The place a ``Target`` names: the host for ``Target::CPU``, device 0 for ``Target::GPU``.
+
+
+   .. cpp:function:: constexpr bool is_host() const noexcept
+
+      Whether this is the host.
+
+
+   .. cpp:function:: constexpr bool is_device() const noexcept
+
+      Whether this is a device.
+
+
+   .. cpp:function:: constexpr int ordinal() const noexcept
+
+      The device's ordinal; -1 for the host.

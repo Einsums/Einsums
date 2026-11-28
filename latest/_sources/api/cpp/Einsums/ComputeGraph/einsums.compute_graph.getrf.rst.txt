@@ -30,5 +30,7 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    ``i`` if ``U(i,i)`` is exactly zero - the factorization is still complete,
    but a solve against it is meaningless.
 
-   The same ``pivots`` object must be handed to the matching ``getrs``, and
-   ordering rides on ``A`` rather than on the pivots.
+   The same ``pivots`` object must be handed to the matching ``getrs``. In a
+   captured graph the pivots are an operand, so the solve is ordered after the
+   factorization through them, and a replay that meets a singular ``A``
+   throws, since no caller is there to read a returned code.

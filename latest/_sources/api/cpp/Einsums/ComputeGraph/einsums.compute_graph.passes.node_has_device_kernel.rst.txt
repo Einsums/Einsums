@@ -1,0 +1,35 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.passes.node_has_device_kernel:
+
+======================================================
+einsums::compute_graph::passes::node_has_device_kernel
+======================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Passes/DeviceEligibility.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::passes
+
+.. cpp:function:: bool node_has_device_kernel(const Node &node, const Graph &graph)
+
+   Whether the executor has a device kernel for ``node's`` operation and shape.
+
+   The descriptor-shape half of ``compute_device_eligibility``: an einsum that lowers to a GEMM,
+   a GEMV or a strided-batched GEMM, a scale, or an axpby. It says nothing about element types or
+   operand storage, so a caller that wants the whole answer reads ``Node::eligible`` instead.
+
+   Keep it in step with try_gpu_blas_dispatch (src/Graph/GpuDispatch.cpp).
+
+   .. versionadded:: 2.0.0
+
+   :param node: The node.
+   :param graph: The graph that owns ``node``.
+   :returns: True when a device dispatcher recognizes the node's shape.

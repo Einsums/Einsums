@@ -1,0 +1,52 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.CheapestPlacement:
+
+=========================================
+einsums::compute_graph::CheapestPlacement
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/PlacementPolicy.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: CheapestPlacement final : public PlacementPolicy
+
+   Runs each node where its estimated time is lowest, transfers included.
+
+   With ``bw`` the model's host-device transfer bandwidth and ``launch`` the device's launch latency,
+   a node costs ``host_us`` plus the time to bring its device-only inputs to the host on the host,
+   and ``device_us`` plus ``launch`` plus the time to send its host-only inputs up on the device.
+   Outputs are never charged: a destination the node reads is already its trailing input.
+
+   - Without a device place, or when either estimate is missing, the node runs where it is planned.
+   - The device wins when its total is lower.
+   - A node whose device total is not lower still enters the device when the run it belongs to gains more than the run's boundary traffic and one launch cost: the run as a whole pays for the entry, and its other members then find their inputs already there.
+   - Otherwise the host wins, except that an exact tie keeps the planned place.
+
+   The estimates come from the same pricing the thread planner uses, on the model's CPU profile
+   and, for the device, on its GPU profile. They are dtype-blind and a device profile is a table
+   entry, not a measurement of the device in use, so a close call is not a reliable one.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: explicit CheapestPlacement(CostModel model)
+
+
+      :param model: The model whose CPU and GPU profiles price the node, kept by value.
+
+
+   .. cpp:function:: Place choose(const PlacementQuery &query) const override
+
+   .. cpp:function:: std::string name() const override
+
+   .. cpp:function:: const CostModel * cost_model() const noexcept override

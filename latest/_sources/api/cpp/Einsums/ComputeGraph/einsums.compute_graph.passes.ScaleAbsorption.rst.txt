@@ -137,3 +137,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/ScaleAbsorption.hpp``.
    .. cpp:function:: size_t num_absorbed() const
 
       Number of scale nodes eliminated in the last run (dead-removed or folded).
+
+
+   .. cpp:class:: Stats
+
+      What one run found, which reset_stats starts afresh.
+
+
+      .. cpp:member:: size_t num_absorbed
+
+      .. cpp:member:: std::vector<std::pair<NodeId, TensorId>> compensated

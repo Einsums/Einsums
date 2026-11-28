@@ -42,6 +42,11 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       :returns: The bound space, or an empty optional when the letter carries no annotation.
 
 
+   .. cpp:function:: bool operator==(const EinsumDescriptor &) const = default
+
+      Field-wise; the packed-GEMM memo compares by identity.
+
+
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
@@ -54,12 +59,12 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
 
    .. cpp:member:: PrefactorScalar c_prefactor
 
-      C prefactor (snapshot of EinsumParams::c_pf at capture time)
+      C prefactor
 
 
    .. cpp:member:: PrefactorScalar ab_prefactor
 
-      AB prefactor (snapshot of EinsumParams::ab_pf at capture time)
+      AB prefactor
 
 
    .. cpp:member:: bool conj_a
@@ -83,48 +88,20 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       six permutation vectors. ``expand_permutation_operators`` turns them
       into terms, deterministically, wherever terms are what is needed.
 
-      Stored on the SNAPSHOT side, beside ``spec``, and deliberately not in
-      the live ``indices`` block: no pass rewrites an operator under a running
-      executor, and one that wants to should rebuild the node, the same
-      argument ``PermuteDescriptor`` already makes for its index lists.
-
       .. versionadded:: 2.0.0
 
 
-   .. cpp:member:: std::shared_ptr<EinsumIndices> indices
+   .. cpp:member:: std::optional<GemmHint> gemm_hint
 
-      Live-mutable index state shared with the executor lambda.
-
-      Optimization passes (PermuteFusion, future index rewriters) mutate
-      this in place; the executor dereferences it on every call, so
-      rewrites take effect on the next `graph.execute()`. The
-      `spec` field above is the at-capture snapshot. Analysis passes
-      can read either, but rewriters must update both to keep
-      downstream analysis consistent.
-
-
-   .. cpp:member:: std::shared_ptr<EinsumParams> params
-
-      Live-mutable scalar state shared with the executor lambda, same
-      pattern as `indices`.
-
-      Executors read prefactors from here on
-      every call; `c_prefactor`/`ab_prefactor` above are the at-capture
-      snapshots. Graph::update_prefactors
-      writes both through this handle so the node stays self-contained
-      under passes that reorder or remove nodes.
-
-
-   .. cpp:member:: std::shared_ptr<GemmHint> gemm_hint
-
-      BLAS-level batching hint; non-null only for 2D×2D→2D contractions
+      BLAS-level batching hint; present only for 2D×2D→2D contractions
       with one link index. Read by the GEMMBatching pass.
 
 
    .. cpp:member:: std::shared_ptr<packed_gemm::ContractionSite> site
 
-      This node's packed-GEMM memo, the same object the executor lambda holds -
-      the `indices`/`params` pattern again, and shared for the same reason.
+      This node's packed-GEMM memo, the same object the executor lambda holds. Shared, unlike
+      every other field: it is a cache of how to run the contraction, not part of what the node
+      computes, so a node and its executor may both write it.
 
       A plan-time pass needs somewhere to write the node's kernel route (@ref
       packed_gemm::KernelRoute), and the site is where the dispatch already

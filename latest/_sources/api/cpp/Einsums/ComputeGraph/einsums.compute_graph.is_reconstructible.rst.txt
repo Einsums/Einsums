@@ -41,16 +41,17 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
       The bit is per KIND, which is coarser than per node: ``DirectDivision``
       is reconstructible, yet a TILED direct division records under that kind
       with a ``TiledElementwiseDescriptor`` and is not. Ask
-      ``reconstruction_blocker`` for the per-node answer. ``Syev`` splits the
-      same way, with the tiled arm recording no descriptor at all.
+      ``reconstruction_blocker`` for the per-node answer. ``Syev``,
+      ``Heev`` and ``Norm`` split the same way, with the tiled arm recording
+      no descriptor at all.
 
    .. note::
 
-      ``Syev`` is the first entry whose builder refuses a DTYPE rather than a
-      descriptor. A symmetric eigendecomposition is real; the complex operand
-      is a Hermitian one and records as ``Heev``, which has no entry yet. No
-      capture can produce a complex ``Syev`` node, so the refusal is aimed at
-      a file that describes one.
+      ``Syev`` and ``Heev`` are the entries whose builders refuse a DTYPE
+      rather than a descriptor. A symmetric eigendecomposition is real and a
+      Hermitian one is complex, and each builder names the other kind when
+      handed the other element type. No capture can produce either mismatch,
+      so the refusal is aimed at a file that describes one.
 
    .. note::
 
@@ -72,7 +73,8 @@ Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
       The GROUPED kinds are deliberately false although ``build_executor``
       handles them: a group table is a function of one problem's extents,
       and saving it would freeze that problem into the file. Saving one
-      means saving the algebraic form and re-grouping on load.
+      means saving the algebraic form and re-grouping on load. They and the
+      lifecycle kinds are the ``is_rebuild_only`` set.
 
    :param kind: The operation kind.
    :returns: True when a builder entry exists.

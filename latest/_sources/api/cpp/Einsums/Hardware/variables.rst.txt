@@ -73,6 +73,12 @@ Defined in headers ``Einsums/Hardware/Options.hpp``, ``Einsums/Hardware/Profile.
    Pin the cost of entering an OpenMP parallel region, in nanoseconds. Negative reads the profile or measures.
 
 
+.. cpp:var:: inline cl::ConfigOption<std::int64_t> HardwarePerformanceCores
+
+   Pin the performance-core count a contraction dividing its output caps its team at. Negative
+   detects it; zero leaves the team uncapped.
+
+
 .. cpp:var:: inline cl::ConfigOption<std::string> HardwareProfile
 
    A hardware profile to use in place of searching for one.

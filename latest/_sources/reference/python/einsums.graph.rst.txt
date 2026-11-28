@@ -1637,7 +1637,7 @@ Classes
 
     - Constants are seeded only from graph-owned intermediates never written by a node; user-owned inputs are never treated as constant, so a graph fed entirely from user tensors folds nothing.
     - A node is folded only when **all** of its tensors are already `Materialized` at pass time. ConstantFolding runs before the Materialization pass, so deferred (shell) tensors -- notably loop-body workspace -- are skipped rather than executed against unallocated storage.
-    - Never folds control-flow (Conditional, Loop), memory (Alloc, Free, Materialize, Initialize), I/O (DiskRead, DiskWrite), GPU transfer (HostToDevice, DeviceToHost), collective (Allreduce, Broadcast, Allgather, Scatter, Barrier), or Custom nodes.
+    - Never folds control-flow (Conditional, Loop), memory (Alloc, Free, Materialize, Initialize), I/O (DiskRead, DiskWrite), GPU transfer (HostToDevice, DeviceToHost), collective (Allreduce), or Custom nodes.
     - Folding has a **side effect**: it mutates tensor data during the pass, not at `execute()` time.
 
     **Future improvements**
@@ -2824,9 +2824,10 @@ Classes
 
     Abstract base class for graph execution backends.
 
-    An executor determines HOW graph nodes are executed, sequentially,
-    in parallel via threads, on GPU streams, etc. The graph structure,
-    optimization passes, and capture mechanism are executor-agnostic.
+    An executor decides WHEN, and on which thread, each node of a replay runs: one at a time, a
+    dependency level at a time, or as soon as its predecessors finish. It does not decide what
+    running a node means. That is the ``NodeRunner``'s, which is what makes a graph compute the
+    same thing, on the same devices, with the same profile, whichever executor replays it.
 
 
     .. py:method:: name() -> str
@@ -3654,19 +3655,19 @@ Classes
         Choose the executor plain execute() uses for THIS graph.
 
         The stored executor applies wherever this graph is executed without an
-        explicit executor argument - most importantly loop bodies, which are
-        replayed by the loop node via the argument-less execute() and had no
-        other way to run on a parallel backend:
+        explicit executor argument. A loop body, branch or setup body with no
+        executor of its own runs under whichever executor runs the graph holding
+        it; one with its own keeps it, whatever runs its parent:
 
         .. code-block:: py
 
            body = g.add_loop("iter", 100, cont)
-           body.set_executor(cg.DataflowExecutor())   # replays overlap independent nodes
+           body.set_executor(cg.DataflowExecutor())   # this body overlaps independent nodes
+           g.execute(cg.OpenMPExecutor())             # the rest of g runs under OpenMP
 
-        Pass nullptr/None to restore the built-in sequential path. The custom
-        executors dispatch every node's CPU lambda directly, so graphs with
-        GPU-placed nodes should keep the default (it performs the device
-        shadow bookkeeping; the executors do not).
+        Pass nullptr/None to restore the built-in sequential path. Every
+        executor runs a node through the same node runner, so GPU-placed nodes
+        and transfers run the same under each.
 
         :param executor: Shared ownership of the executor, or nullptr to reset.
 
@@ -4073,7 +4074,7 @@ Classes
         measured trial rather than a decree:
 
         - A graph that has already replayed is planned from its recorded timings, and that plan is final.
-        - A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them; if it chooses the same widths the trial ends there (keeping the re-plan's measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.
+        - A graph that has never replayed is planned from the cost model. Replay 1 warms up and records timings, and a re-plan is computed from them when replay 2 starts, so a graph that is executed once never pays for one; if it chooses the same widths the trial ends there (keeping the re-plan's measured admission priorities). Otherwise replay 2 runs the re-planned widths, replay 3 runs the cold widths again - both steady-state - and the graph keeps whichever replay was faster, the incumbent unless the candidate clearly beat it. A trial the workload never finishes (fewer than three replays) leaves the cold plan in place.
 
         The consequence is deliberate and is the determinism contract: widths
         move only inside the trial window, so from the fourth replay onward -
@@ -4084,6 +4085,27 @@ Classes
 
         :param freeze: Plan now and never re-plan, even from the cold-start model. For workflows that want every replay bit-identical to the first, at the cost of model-quality widths.
         :returns: True when at least one node was given a width above 1.
+
+
+    .. py:method:: set_thread_width(id: int, width: int) -> None
+
+        Give one node a thread width by hand.
+
+        For measuring a plan rather than making one: replay a graph with a node at each width in
+        turn and read what it cost from ``last_run``, which is how a planner's choice is checked
+        against the machine. The width is taken as given. None of the planner's vetoes apply (a
+        kernel that cannot be told a width, a node that is sequential by contract), and no kernel
+        route is pinned, so call ``plan_threads`` first and change the widths it chose.
+
+        Setting a width ends any plan trial in progress, so a later replay does not re-plan over
+        it. Only ``DataflowExecutor`` acts on a width.
+
+        .. versionadded:: 2.0.0
+
+        :param id: The node, by the id ``last_run`` and ``timing_report`` give it. Only this graph's own nodes are searched, not those of a loop body or a branch.
+        :param width: Threads the node may use; 0 clears the width, which runs as 1.
+        :raises Exception: If this graph has no node with that id.
+        :raises Exception: If ``width`` does not fit a node's width field.
 
 
     .. py:method:: add_conditional(label: str, predicate: Callable[[Any], bool]) -> tuple[Graph, Graph]
@@ -4579,7 +4601,7 @@ Classes
         :type: bool
 
         Whether the thread plan is still inside its measured trial window: a
-        re-plan is waiting for the next completed replay, or the trial replays
+        re-plan is waiting for the next replay, or the trial replays
         are still being timed. False once the widths are final. @see plan_threads
 
 
@@ -5315,7 +5337,7 @@ Classes
     For each tensor with AllocState::Deferred, this pass:
 
     1. Finds the earliest node that writes to or reads from the tensor, via the shared UsageAnalysis (a view of a deferred tensor counts as a use of its owner, and a use buried in a loop body / conditional branch surfaces at the enclosing control-flow node's position).
-    2. Inserts a Materialize node just before that point; its executor calls materialize_fn() to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank's local partition using the DistributionDescriptor that DistributionPlanning attached).
+    2. Inserts a Materialize node just before that point; its executor calls the type's materialize to allocate the backing storage (for a distributed, non-replicated tensor it first resizes to this rank's local partition using the DistributionDescriptor that DistributionPlanning attached).
     3. If init_kind is set (Zero, Random), inserts an Initialize node immediately after.
 
     Allocation happens lazily during graph.execute() when the Materialize node runs, NOT during the
@@ -5503,7 +5525,7 @@ Classes
     **Limitations**
 
     - Arena planning is HOST-only and skips any graph that has a Loop or Conditional at its level, or any GPU / host<->device transfer node; those graphs get statistics only. A Setup node costs only the tensors its body reaches (``EscapeAnalysis::touched_by_subtree``), plus any tensor with no attached pointer, which that query cannot answer for.
-    - Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, with materialize_into_fn + release_fn and nonzero bytes, are arena-placed.
+    - Only graph-owned is_intermediate tensors bracketed by exactly one Materialize and one Free node, not viewed or aliased, whose type can attach external storage and release it, and with nonzero bytes, are arena-placed.
     - The interval test uses body-LOCAL node positions and is blind to cross-iteration (loop-carried) liveness; today no in-body Materialize/Free bracket is ever reachable and a wraparound canary fires if FreeInsertion ever places one.
     - Reported cross-loop peak is a max over graphs (a defensible lower bound), not a precise loop-carried peak; device statistics are reporting-only (no device arena is applied, and device_peak_memory / device_reuse_savings are not exposed to Python).
 
@@ -6115,9 +6137,8 @@ Classes
 
     OpenMP task-based executor, launches independent nodes in parallel.
 
-    Uses OpenMP tasks with dependency tracking. When a node completes,
-    it decrements the in-degree of its successors. Successors whose
-    in-degree reaches zero are launched as new tasks.
+    Runs the graph a dependency level at a time: a level of one node on the calling thread, a
+    level of several as an OpenMP parallel loop over its nodes.
 
     .. note::
 
@@ -6625,7 +6646,7 @@ Classes
 
     .. seealso::
 
-       LoopNode for iterative stage configuration
+       Graph::add_loop for the Loop node a loop stage holds
 
 
     .. py:method:: __init__(name: str) -> None
@@ -6658,6 +6679,14 @@ Classes
         The loop executes the body repeatedly until the condition returns false
         or max_iterations is reached.
 
+        The stage is a graph named ``name`` holding one Loop node, the node
+        ``Graph::add_loop`` adds, and the returned body is that node's (named
+        ``<name>/body``). So a pipeline loop has the semantics of an in-graph
+        loop: a tensor the body uses gets its allocation and initialization in
+        the stage graph, ahead of the loop, once per execute rather than once per
+        iteration, and passes reason about it as a loop (loop-invariant work in
+        the body can be hoisted out of it).
+
         :param name: Human-readable name for the loop stage.
         :param max_iterations: Maximum number of iterations (safety limit).
         :param condition: Predicate called after each iteration. Return false to stop.
@@ -6668,8 +6697,9 @@ Classes
 
         Apply a PassManager to all stages.
 
-        Runs all passes on each one-shot stage's Graph and each loop stage's
-        body Graph. Returns true if any stage was modified.
+        Runs all passes on each stage's Graph. A loop stage's body is reached
+        as any Loop node's body is, by the passes that descend into sub-graphs.
+        Returns true if any stage was modified.
 
         .. code-block:: text
 
@@ -7997,7 +8027,7 @@ Classes
 
     - Members must be **einsum** nodes with two inputs and one output, no repeated index in any of C/A/B (diagonal patterns decline), and non-conjugated (`conj_a`/`conj_b` decline).
     - One operand is the streamed tensor :math:`S`, the other the small :math:`W`; every C index and every W index must be drawn from :math:`S`'s index pattern (the GEMV-shaped class - each element of :math:`S` read exactly once).
-    - :math:`S`, :math:`W` and C must all be **runtime** tensors (owning or view) of one dtype, each with a live ``TensorHandle::impl_fn``; a mixed-dtype member declines (the kernel casts all three to :math:`S`'s element type) and so does a tile-wise sparse operand, which has no single geometry to read.
+    - :math:`S`, :math:`W` and C must all be **runtime** tensors (owning or view) of one dtype, each with a live ``TensorHandle::impl``; a mixed-dtype member declines (the kernel casts all three to :math:`S`'s element type) and so does a tile-wise sparse operand, which has no single geometry to read.
     - A group declines when its operands share a buffer, or when a node between its members touches one (see the aliasing note above).
     - On a real dtype, `ab_prefactor` and `c_prefactor` must be real-valued; complex prefactors ride through only on complex dtypes.
     - Distributed operands decline (they belong to the InputSlicing / SUMMAExpansion communication passes).
@@ -8491,7 +8521,7 @@ Classes
         Runtime-rank analog of declare_tensor().
 
         Same deferred-allocation lifecycle as the typed version (no data until
-        materialize_fn fires) but the rank is carried at runtime. Suitable for
+        its Materialize runs) but the rank is carried at runtime. Suitable for
         Python-bound workflows or any workflow that wants a single dispatch
         surface across ranks.
 
@@ -8636,7 +8666,7 @@ Functions
     Tensors with more than one Materialize node, anywhere in ``graph's`` tree.
 
     A tensor's storage is allocated once. Two lifecycles for one buffer survive only because
-    ``materialize_fn`` happens to be idempotent, which is a property of today's hook rather than a
+    ``materialize()`` happens to be idempotent, which is a property of today's tensors rather than a
     contract, and the extra node carries a dependency edge that serializes work against itself for
     nothing. Two passes each emitting one is how it happens, and no numeric oracle can see it: both
     allocations produce the same buffer and the answer does not move.
@@ -9311,10 +9341,14 @@ Enumerations
 
     Categories:
 
-    - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform, KhatriRao
+    - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform
     - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
-    - **LAPACK-level**: SVD, QR, Syev, Heev, Geev, Gesv, Getrf, Getrs, Invert, Det, Pow, etc.
-    - **Other**: HPTTPermute, Custom
+    - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
+    - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
+    - **Other**: Custom
+
+    A kind is listed here only once some code records nodes of it. Returning-form operations such
+    as ``svd`` or ``det`` refuse capture and so have none; one gains a kind with its capture form.
 
 
     .. py:attribute:: Einsum
@@ -9347,130 +9381,130 @@ Enumerations
         Element-wise unary transform
 
 
-    .. py:attribute:: KhatriRao
-        :value: 5
-
-        Khatri-Rao product
-
-
     .. py:attribute:: BatchedGemm
-        :value: 6
+        :value: 5
 
         Many independent GEMMs in one `gemm_batch` call
 
 
     .. py:attribute:: GroupedBatchedGemm
-        :value: 7
+        :value: 6
 
         Many independent GEMMs of DIFFERING shape in one `gemm_batch_grouped` call
 
 
     .. py:attribute:: Gemm
-        :value: 8
+        :value: 7
 
         General matrix-matrix multiply (BLAS Level 3)
 
 
     .. py:attribute:: Gemv
-        :value: 9
+        :value: 8
 
         General matrix-vector multiply (BLAS Level 2)
 
 
     .. py:attribute:: Ger
-        :value: 10
+        :value: 9
 
         Rank-1 update (BLAS Level 2)
 
 
     .. py:attribute:: Dot
-        :value: 11
+        :value: 10
 
         Dot product (returns scalar)
 
 
     .. py:attribute:: GroupedDot
-        :value: 12
+        :value: 11
 
         Many independent dot products, one per entry, in one node
 
 
     .. py:attribute:: Scale
-        :value: 13
+        :value: 12
 
         Scalar multiplication of entire tensor
 
 
     .. py:attribute:: Axpby
-        :value: 14
+        :value: 13
 
         Y = alpha * X + beta * Y
 
 
     .. py:attribute:: GroupedAxpby
-        :value: 15
+        :value: 14
 
         Many independent `Y = alpha*X + beta*Y`, one per entry, in one node
 
 
     .. py:attribute:: GroupedSandwich
-        :value: 16
+        :value: 15
 
         Many independent q-tiled dressed sandwich accumulations, one per entry
 
 
     .. py:attribute:: GroupedGatherRotate
-        :value: 17
+        :value: 16
 
         Many independent q-tiled gather-and-rotate blocks, one per entry
 
 
     .. py:attribute:: DirectProduct
-        :value: 18
+        :value: 17
 
         Element-wise (Hadamard) product
 
 
     .. py:attribute:: DirectDivision
-        :value: 19
+        :value: 18
 
         Element-wise (Hadamard) quotient
 
 
     .. py:attribute:: GroupedDirectProduct
-        :value: 20
+        :value: 19
 
         Many independent element-wise products, one per member
 
 
     .. py:attribute:: GroupedDirectDivision
-        :value: 21
+        :value: 20
 
         Many independent element-wise quotients, one per member
 
 
-    .. py:attribute:: SVD
+    .. py:attribute:: ElementwiseMaxMin
+        :value: 21
+
+        Element-wise maximum or minimum of two tensors
+
+
+    .. py:attribute:: ReduceAxes
         :value: 22
 
-        Singular value decomposition
+        Maximum or minimum of a tensor over some of its axes
 
 
-    .. py:attribute:: SVD_DD
+    .. py:attribute:: Compare
         :value: 23
 
-        SVD with divide-and-conquer algorithm
+        Element-wise comparison into a 1/0 mask
 
 
-    .. py:attribute:: TruncatedSVD
+    .. py:attribute:: Select
         :value: 24
 
-        Truncated SVD (keeping k singular values)
+        Element-wise choice between two tensors by a mask
 
 
-    .. py:attribute:: QR
+    .. py:attribute:: Scan
         :value: 25
 
-        QR decomposition
+        Prefix sum, product, maximum or minimum along one axis
 
 
     .. py:attribute:: Syev
@@ -9485,248 +9519,176 @@ Enumerations
         Hermitian eigendecomposition
 
 
-    .. py:attribute:: Geev
-        :value: 28
-
-        General eigendecomposition
-
-
-    .. py:attribute:: TruncatedSyev
-        :value: 29
-
-        Truncated symmetric eigendecomposition
-
-
     .. py:attribute:: Gesv
-        :value: 30
+        :value: 28
 
         General linear system solver (AX = B)
 
 
     .. py:attribute:: Getrf
-        :value: 31
+        :value: 29
 
         LU factorization
 
 
     .. py:attribute:: Getrs
-        :value: 32
+        :value: 30
 
         Solve against an LU factorization
 
 
-    .. py:attribute:: Getri
-        :value: 33
-
-        Inverse from LU factorization
-
-
     .. py:attribute:: Invert
-        :value: 34
+        :value: 31
 
         Matrix inverse
 
 
-    .. py:attribute:: Pseudoinverse
-        :value: 35
-
-        Moore-Penrose pseudoinverse
-
-
-    .. py:attribute:: Det
-        :value: 36
-
-        Matrix determinant (returns scalar)
-
-
-    .. py:attribute:: Pow
-        :value: 37
-
-        Matrix power
-
-
     .. py:attribute:: SymmGemm
-        :value: 38
+        :value: 32
 
         Symmetric double multiply: C = B^T * A * B
 
 
     .. py:attribute:: Norm
-        :value: 39
+        :value: 33
 
         Tensor norm (returns scalar)
 
 
-    .. py:attribute:: SolveLyapunov
-        :value: 40
-
-        Continuous Lyapunov equation solver
-
-
-    .. py:attribute:: HPTTPermute
-        :value: 41
-
-        High-performance tensor transpose
-
-
     .. py:attribute:: Conditional
-        :value: 42
+        :value: 34
 
         If-then-else branch with subgraphs
 
 
     .. py:attribute:: Loop
-        :value: 43
+        :value: 35
 
         While/for loop with body subgraph
 
 
     .. py:attribute:: Setup
-        :value: 44
+        :value: 36
 
         Body computed once per bound problem, skipped by later replays
 
 
     .. py:attribute:: LaplaceQuadrature
-        :value: 45
+        :value: 37
 
         Laplace-transform points, weights and per-axis exponentials, refit per bind
 
 
     .. py:attribute:: Alloc
-        :value: 46
+        :value: 38
 
         Tensor allocation (marks lifetime start)
 
 
     .. py:attribute:: Free
-        :value: 47
+        :value: 39
 
         Tensor deallocation (marks lifetime end)
 
 
     .. py:attribute:: HostToDevice
-        :value: 48
+        :value: 40
 
         Transfer tensor from host to device memory
 
 
     .. py:attribute:: DeviceToHost
-        :value: 49
+        :value: 41
 
         Transfer tensor from device to host memory
 
 
     .. py:attribute:: ParallelFor
-        :value: 50
+        :value: 42
 
         Data-parallel for loop (delegates to TaskPool)
 
 
     .. py:attribute:: ParallelReduce
-        :value: 51
+        :value: 43
 
         Data-parallel reduce (delegates to TaskPool)
 
 
     .. py:attribute:: DiskRead
-        :value: 52
+        :value: 44
 
         Read tensor data from disk (HDF5, binary, etc.)
 
 
     .. py:attribute:: DiskWrite
-        :value: 53
+        :value: 45
 
         Write tensor data to disk (checkpointing)
 
 
     .. py:attribute:: Materialize
-        :value: 54
+        :value: 46
 
         Allocate storage for a deferred (shell) tensor
 
 
     .. py:attribute:: Initialize
-        :value: 55
+        :value: 47
 
         Fill tensor with initial values (zero, random, disk)
 
 
     .. py:attribute:: View
-        :value: 56
+        :value: 48
 
         Non-owning slice/view of another tensor (zero-copy alias)
 
 
     .. py:attribute:: WriteParam
-        :value: 57
+        :value: 49
 
         Write the value of a scalar tensor into a Pipeline parameter
 
 
     .. py:attribute:: Trace
-        :value: 58
+        :value: 50
 
         Diagonal sum of a square rank-2 tensor (returns scalar)
 
 
     .. py:attribute:: Allreduce
-        :value: 59
+        :value: 51
 
         Sum partial results across MPI ranks
 
 
-    .. py:attribute:: Broadcast
-        :value: 60
-
-        Root sends data to all ranks
-
-
-    .. py:attribute:: Allgather
-        :value: 61
-
-        Each rank contributes a piece, all receive the whole
-
-
-    .. py:attribute:: Scatter
-        :value: 62
-
-        Root distributes pieces to ranks
-
-
-    .. py:attribute:: Barrier
-        :value: 63
-
-        Synchronization point across ranks
-
-
     .. py:attribute:: TileGather
-        :value: 64
+        :value: 52
 
         Copy a tiled tensor's tiles into one dense buffer
 
 
     .. py:attribute:: TileScatter
-        :value: 65
+        :value: 53
 
         Copy a dense buffer back into a tiled tensor's tiles
 
 
     .. py:attribute:: TileElementwise
-        :value: 66
+        :value: 54
 
         Apply one elementwise operation to a whole list of tiles
 
 
     .. py:attribute:: DiisStep
-        :value: 67
+        :value: 55
 
         Pulay DIIS extrapolation over an accelerator's (amplitude, step) pairs
 
 
     .. py:attribute:: Custom
-        :value: 68
+        :value: 56
 
         User-registered custom operation
 

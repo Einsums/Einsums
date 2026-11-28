@@ -1,0 +1,43 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.PivotAccessor:
+
+=====================================
+einsums::compute_graph::PivotAccessor
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ExecutorBuilder.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: PivotAccessor
+
+   An LU pivot operand, resolved once when an executor is built.
+
+   Reads the array through its handle on every call, as ``ScalarAccessor`` reads a raw
+   scalar, so the executor always reaches the array the handle names now.
+
+
+   .. cpp:function:: PivotAccessor() = default
+
+   .. cpp:function:: explicit PivotAccessor(const TensorHandle *handle)
+
+      Read the pivot array ``handle`` names, which must outlive the executor.
+
+
+   .. cpp:function:: bool valid() const noexcept
+
+      Whether this accessor was bound to anything.
+
+
+   .. cpp:function:: std::vector<blas::int_t> * pivots() const
+
+      The pivot array, which a getrf resizes to the order of the matrix it factors.

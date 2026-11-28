@@ -23,9 +23,11 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    Metadata for a TILED einsum node.
 
    A tiled contraction records as ``OpKind::Custom`` and executes per tile through
-   ``detail::tiled_runtime_einsum``. This carries the live state that executor
-   reads, so a pass can inspect and rewrite the operation instead of treating the
-   node as an opaque closure.
+   ``detail::tiled_runtime_einsum``. This carries what that executor computes,
+   so a pass can inspect the operation instead of treating the node as an opaque
+   closure. The executor holds its own copy; a pass that changes these must give
+   the node a new executor through NodeEdit::set_executor, since no builder entry
+   can make one.
 
    Deliberately a DISTINCT type from ``EinsumDescriptor`` rather than a reuse of
    it. A whole-tiled contraction is not a dense one -- its operands have no single
@@ -39,18 +41,18 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    from the tensor handles.
 
 
+   .. cpp:function:: bool operator==(const TiledEinsumDescriptor &) const = default
+
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
       The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
 
 
-   .. cpp:member:: std::shared_ptr<EinsumIndices> indices
+   .. cpp:member:: EinsumIndices indices
 
-      Live index lists, shared with the executor: a pass that rewrites these
-      changes what the next ``graph.execute()`` contracts.
+      The index lists the contraction runs with.
 
 
-   .. cpp:member:: std::shared_ptr<EinsumParams> params
+   .. cpp:member:: EinsumParams params
 
-      Live prefactors, shared with the executor. Same contract as
-      ``EinsumDescriptor::params``.
+      Its prefactors and conjugation flags.
