@@ -8,10 +8,7 @@ dependencies:
   - sphinx-copybutton
   - sphinxcontrib-bibtex
   - sphinxcontrib-qthelp
-  - six
   - pydata-sphinx-theme
-  - doxygen
-  - breathe
   - docutils
   # docs/tools/generate_arguments_rst.py reads the prose sidecar for the argument
   # reference, so the docs build needs a YAML parser. Listed rather than relied on

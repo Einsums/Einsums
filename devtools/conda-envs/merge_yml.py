@@ -328,7 +328,7 @@ if __name__ == "__main__":
 %(prog)s [OPTIONS] [COMPILER=default] [BLAS=openblas]
 
 Options:
-  --docs        Include documentation build dependencies (Sphinx, Doxygen, etc.)
+  --docs        Include documentation build dependencies (Sphinx and its extensions)
   --gpu cuda    Include the CUDA build dependencies (Linux x86_64 only)""",
     )
 
