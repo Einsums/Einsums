@@ -41,12 +41,12 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
     <script src="../../_static/documentation_options.js?v=a8da1a53"></script>
-    <script src="../../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
-    <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference/python/einsums.linalg';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -2289,7 +2289,7 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.linalg.LuPivots">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">LuPivots</span></span><a class="headerlink" href="#einsums.linalg.LuPivots" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">LuPivots</span></span><a class="headerlink" href="#einsums.linalg.LuPivots" title="Link to this definition">#</a></dt>
 <dd><p>The row interchanges <code class="docutils literal notranslate"><span class="pre">getrf</span></code> produces, as something a graph can outlive.</p>
 <p>A pivot array is a list of BLAS integers, which is not one of the dtypes a tensor operand may carry, so it cannot be a graph
 TENSOR and cannot be a slot. Capture registers it instead as an LU pivot OPERAND (TensorHandle::lu_pivots): <code class="docutils literal notranslate"><span class="pre">getrf</span></code>
@@ -2305,7 +2305,7 @@ caller drops this object first, and every replay sees the same array.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.LuPivots.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.linalg.LuPivots.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.linalg.LuPivots.size" title="Link to this definition">#</a></dt>
 <dd><p>The number of interchanges recorded, which is zero until a <code class="docutils literal notranslate"><span class="pre">getrf</span></code> node has executed.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -2599,7 +2599,7 @@ axes want <code class="docutils literal notranslate"><span class="pre">RuntimeTe
 <dt class="sig sig-object py" id="einsums.linalg.gemm">
 <span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.gemm" title="Link to this definition">#</a></dt>
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_a:</span> <span class="pre">Transpose</span> <span class="pre">=</span> <span class="pre">einsums::linear_algebra::Transpose::N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_b:</span> <span class="pre">Transpose</span> <span class="pre">=</span> <span class="pre">einsums::linear_algebra::Transpose::N</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.linalg.Transpose" title="einsums.linalg.Transpose"><span class="pre">Transpose</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">einsums::linear_algebra::Transpose::N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.linalg.Transpose" title="einsums.linalg.Transpose"><span class="pre">Transpose</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">einsums::linear_algebra::Transpose::N</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
 <dd><p>Graph-aware GEMM: <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">alpha</span> <span class="pre">*</span> <span class="pre">op(A)</span> <span class="pre">*</span> <span class="pre">op(B)</span> <span class="pre">+</span> <span class="pre">beta</span> <span class="pre">*</span> <span class="pre">C</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">trans_a</span></code> and <code class="docutils literal notranslate"><span class="pre">trans_b</span></code> (Python kwargs, default <code class="docutils literal notranslate"><span class="pre">False</span></code>) request
 the transpose of the corresponding matrix. All three tensors must be
@@ -2616,7 +2616,7 @@ optimization passes see the dependency via <code class="docutils literal notrans
 <dt class="sig sig-object py" id="einsums.linalg.gemv">
 <span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.linalg.gemv" title="Link to this definition">#</a></dt>
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_a:</span> <span class="pre">Transpose</span> <span class="pre">=</span> <span class="pre">einsums::linear_algebra::Transpose::N</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">gemv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trans_a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.linalg.Transpose" title="einsums.linalg.Transpose"><span class="pre">Transpose</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">einsums::linear_algebra::Transpose::N</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
 <dd><p>Graph-aware GEMV: <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">alpha</span> <span class="pre">*</span> <span class="pre">op(A)</span> <span class="pre">*</span> <span class="pre">z</span> <span class="pre">+</span> <span class="pre">beta</span> <span class="pre">*</span> <span class="pre">y</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">trans_a</span></code> (Python kwarg, default <code class="docutils literal notranslate"><span class="pre">False</span></code>) transposes A. A must be
 rank 2 and z, y must be rank 1; a <code class="docutils literal notranslate"><span class="pre">RankError</span></code> is raised otherwise.</p>
@@ -3062,7 +3062,7 @@ dependencies. <code class="docutils literal notranslate"><span class="pre">resul
 
 <dl class="py function">
 <dt class="sig sig-object py" id="einsums.linalg.pow">
-<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">pow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cutoff:</span> <span class="pre">Any</span> <span class="pre">=</span> <span class="pre">std::numeric_limits&lt;typename</span> <span class="pre">AType::ValueType&gt;::epsilon()</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">GeneralRuntimeTensor</span></span></span><a class="headerlink" href="#einsums.linalg.pow" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">pow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cutoff</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">std::numeric_limits&lt;typename</span> <span class="pre">AType::ValueType&gt;::epsilon()</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">GeneralRuntimeTensor</span></span></span><a class="headerlink" href="#einsums.linalg.pow" title="Link to this definition">#</a></dt>
 <dd><p>Matrix power: <code class="docutils literal notranslate"><span class="pre">A^alpha</span></code> via eigendecomposition.</p>
 <p>Returns a freshly-allocated square matrix. <code class="docutils literal notranslate"><span class="pre">alpha</span></code> may be negative; an
 optional <code class="docutils literal notranslate"><span class="pre">cutoff</span></code> zeros out eigenvalues whose magnitude is below
@@ -3248,7 +3248,7 @@ graph capture (returns by value); <code class="docutils literal notranslate"><sp
 
 <dl class="py function">
 <dt class="sig sig-object py" id="einsums.linalg.svd_dd">
-<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">svd_dd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job:</span> <span class="pre">Vectors</span> <span class="pre">=</span> <span class="pre">einsums::linear_algebra::Vectors::ALL</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#einsums.linalg.svd_dd" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">svd_dd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.linalg.Vectors" title="einsums.linalg.Vectors"><span class="pre">Vectors</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">einsums::linear_algebra::Vectors::ALL</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">GeneralRuntimeTensor</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#einsums.linalg.svd_dd" title="Link to this definition">#</a></dt>
 <dd><p>Divide-and-conquer singular value decomposition (returning): <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">=</span> <span class="pre">U</span> <span class="pre">*</span> <span class="pre">diag(S)</span> <span class="pre">*</span> <span class="pre">Vt</span></code>.</p>
 <p>Faster than <code class="docutils literal notranslate"><span class="pre">svd</span></code> for large matrices; uses LAPACK’s <code class="docutils literal notranslate"><span class="pre">gesdd</span></code> driver.
 Returns <code class="docutils literal notranslate"><span class="pre">(U,</span> <span class="pre">S,</span> <span class="pre">Vt)</span></code> like <code class="docutils literal notranslate"><span class="pre">svd</span></code>. <code class="docutils literal notranslate"><span class="pre">job</span></code> controls whether the
@@ -3365,35 +3365,35 @@ or view); any other overlap is refused. Real element types only.</p>
 <h2>Enumerations<a class="headerlink" href="#enumerations" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.linalg.Norm">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Norm</span></span><a class="headerlink" href="#einsums.linalg.Norm" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Norm</span></span><a class="headerlink" href="#einsums.linalg.Norm" title="Link to this definition">#</a></dt>
 <dd><p>Indicates the type of norm to compute.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Norm.MAXABS">
-<span class="sig-name descname"><span class="pre">MAXABS</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">77</span></em><a class="headerlink" href="#einsums.linalg.Norm.MAXABS" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">MAXABS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">77</span></span><a class="headerlink" href="#einsums.linalg.Norm.MAXABS" title="Link to this definition">#</a></dt>
 <dd><p><span class="math notranslate nohighlight">\(val = max(abs(Aij))\)</span>, largest absolute value of the matrix A.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Norm.ONE">
-<span class="sig-name descname"><span class="pre">ONE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></em><a class="headerlink" href="#einsums.linalg.Norm.ONE" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ONE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">49</span></span><a class="headerlink" href="#einsums.linalg.Norm.ONE" title="Link to this definition">#</a></dt>
 <dd><p><span class="math notranslate nohighlight">\(val = norm1(A)\)</span>, 1-norm of the matrix A (maximum column sum)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Norm.INFTY">
-<span class="sig-name descname"><span class="pre">INFTY</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">73</span></em><a class="headerlink" href="#einsums.linalg.Norm.INFTY" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">INFTY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">73</span></span><a class="headerlink" href="#einsums.linalg.Norm.INFTY" title="Link to this definition">#</a></dt>
 <dd><p><span class="math notranslate nohighlight">\(val = normI(A)\)</span>, infinity norm of the matrix A (maximum row sum)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Norm.FROBENIUS">
-<span class="sig-name descname"><span class="pre">FROBENIUS</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">70</span></em><a class="headerlink" href="#einsums.linalg.Norm.FROBENIUS" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">FROBENIUS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">70</span></span><a class="headerlink" href="#einsums.linalg.Norm.FROBENIUS" title="Link to this definition">#</a></dt>
 <dd><p><span class="math notranslate nohighlight">\(val = normF(A)\)</span>, Frobenius norm of the matrix A (square root of sum of squares).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Norm.TWO">
-<span class="sig-name descname"><span class="pre">TWO</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></em><a class="headerlink" href="#einsums.linalg.Norm.TWO" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">TWO</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">50</span></span><a class="headerlink" href="#einsums.linalg.Norm.TWO" title="Link to this definition">#</a></dt>
 <dd><p><span class="math notranslate nohighlight">\(val = \sqrt{max(\lambda(A^H A))}\)</span>, norm induced by the 2-norm of a vector. Also called the spectral norm.</p>
 </dd></dl>
 
@@ -3401,25 +3401,25 @@ or view); any other overlap is refused. Real element types only.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.linalg.Transpose">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Transpose</span></span><a class="headerlink" href="#einsums.linalg.Transpose" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Transpose</span></span><a class="headerlink" href="#einsums.linalg.Transpose" title="Link to this definition">#</a></dt>
 <dd><p>Transpose mode for a matrix operand, mapping 1:1 onto the BLAS op flag.
 Enumerators are the BLAS letters. <code class="docutils literal notranslate"><span class="pre">None</span></code> is avoided because it is a Python
 keyword.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Transpose.N">
-<span class="sig-name descname"><span class="pre">N</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">78</span></em><a class="headerlink" href="#einsums.linalg.Transpose.N" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">N</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">78</span></span><a class="headerlink" href="#einsums.linalg.Transpose.N" title="Link to this definition">#</a></dt>
 <dd><p>op(A) = A (no transpose).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Transpose.T">
-<span class="sig-name descname"><span class="pre">T</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">84</span></em><a class="headerlink" href="#einsums.linalg.Transpose.T" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">T</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">84</span></span><a class="headerlink" href="#einsums.linalg.Transpose.T" title="Link to this definition">#</a></dt>
 <dd><p>op(A) = A^T (transpose, no conjugation).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Transpose.C">
-<span class="sig-name descname"><span class="pre">C</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">67</span></em><a class="headerlink" href="#einsums.linalg.Transpose.C" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">C</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">67</span></span><a class="headerlink" href="#einsums.linalg.Transpose.C" title="Link to this definition">#</a></dt>
 <dd><p>op(A) = A^H = conj(A)^T (conjugate transpose).</p>
 </dd></dl>
 
@@ -3427,7 +3427,7 @@ keyword.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.linalg.Vectors">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Vectors</span></span><a class="headerlink" href="#einsums.linalg.Vectors" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.linalg.</span></span><span class="sig-name descname"><span class="pre">Vectors</span></span><a class="headerlink" href="#einsums.linalg.Vectors" title="Link to this definition">#</a></dt>
 <dd><p>Compute modes for the singular value decomposition.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.0.0.</span></p>
@@ -3438,19 +3438,19 @@ input should be const and should not be overwritten.</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Vectors.ALL">
-<span class="sig-name descname"><span class="pre">ALL</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">65</span></em><a class="headerlink" href="#einsums.linalg.Vectors.ALL" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ALL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">65</span></span><a class="headerlink" href="#einsums.linalg.Vectors.ALL" title="Link to this definition">#</a></dt>
 <dd><p>Compute all vectors.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Vectors.SOME">
-<span class="sig-name descname"><span class="pre">SOME</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">83</span></em><a class="headerlink" href="#einsums.linalg.Vectors.SOME" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">SOME</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">83</span></span><a class="headerlink" href="#einsums.linalg.Vectors.SOME" title="Link to this definition">#</a></dt>
 <dd><p>Compute some of the vectors. The number is the smaller of the number of rows and columns.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.linalg.Vectors.NONE">
-<span class="sig-name descname"><span class="pre">NONE</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">78</span></em><a class="headerlink" href="#einsums.linalg.Vectors.NONE" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">NONE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">78</span></span><a class="headerlink" href="#einsums.linalg.Vectors.NONE" title="Link to this definition">#</a></dt>
 <dd><p>Don’t compute any vectors.</p>
 </dd></dl>
 
@@ -3642,7 +3642,7 @@ input should be const and should not be overwritten.</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       

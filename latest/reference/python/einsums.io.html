@@ -41,8 +41,8 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
     <script src="../../_static/documentation_options.js?v=a8da1a53"></script>
-    <script src="../../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -2234,7 +2234,7 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.io.EtnFile">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">EtnFile</span></span><a class="headerlink" href="#einsums.io.EtnFile" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">EtnFile</span></span><a class="headerlink" href="#einsums.io.EtnFile" title="Link to this definition">#</a></dt>
 <dd><p>A <code class="docutils literal notranslate"><span class="pre">.etn</span></code> file named once, for the backings of its entries.</p>
 <p>Holds only the path: nothing is opened until a backing is built, and each backing reopens the
 file by path at every slab as <code class="docutils literal notranslate"><span class="pre">etn_backing</span></code>’s do. A program that keeps several tensors in one
@@ -2260,7 +2260,7 @@ T = graph.declare_tensor("T2", dims, backing=ints.entry("T2", write=True))
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.io.EtnFile.entry">
-<span class="sig-name descname"><span class="pre">entry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entry:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">write:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order:</span> <span class="pre">list[int]</span> <span class="pre">=</span> <span class="pre">std::vector&lt;std::size_t&gt;{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="einsums.graph.html#einsums.graph.TensorBacking" title="einsums.graph.TensorBacking"><span class="pre">TensorBacking</span></a></span></span><a class="headerlink" href="#einsums.io.EtnFile.entry" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">entry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entry</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">write</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">std::vector&lt;std::size_t&gt;{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="einsums.graph.html#einsums.graph.TensorBacking" title="einsums.graph.TensorBacking"><span class="pre">TensorBacking</span></a></span></span><a class="headerlink" href="#einsums.io.EtnFile.entry" title="Link to this definition">#</a></dt>
 <dd><p>The backing for one entry of this file: <code class="docutils literal notranslate"><span class="pre">etn_backing</span></code> with this file’s path.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2285,7 +2285,7 @@ T = graph.declare_tensor("T2", dims, backing=ints.entry("T2", write=True))
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.io.EtnFile.path">
-<span class="sig-name descname"><span class="pre">path</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.io.EtnFile.path" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.io.EtnFile.path" title="Link to this definition">#</a></dt>
 <dd><p>The file’s path.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -2294,7 +2294,7 @@ T = graph.declare_tensor("T2", dims, backing=ints.entry("T2", write=True))
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.io.Slab">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">Slab</span></span><a class="headerlink" href="#einsums.io.Slab" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">Slab</span></span><a class="headerlink" href="#einsums.io.Slab" title="Link to this definition">#</a></dt>
 <dd><p>A slab descriptor: per-dimension half-open ranges into a stored tensor.</p>
 <p>For <code class="docutils literal notranslate"><span class="pre">read_slice_etn</span></code> and <code class="docutils literal notranslate"><span class="pre">write_slice_etn</span></code>; <cite>ranges[d]</cite> is <cite>{start, end}</cite>, end exclusive.
 Captured by reference, so mutating <cite>ranges</cite> between replays drives one node over many slabs.</p>
@@ -2307,14 +2307,14 @@ Captured by reference, so mutating <cite>ranges</cite> between replays drives on
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.io.Slab.ranges">
-<span class="sig-name descname"><span class="pre">ranges</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#einsums.io.Slab.ranges" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ranges</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#einsums.io.Slab.ranges" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.io.TensorFile">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">TensorFile</span></span><a class="headerlink" href="#einsums.io.TensorFile" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">TensorFile</span></span><a class="headerlink" href="#einsums.io.TensorFile" title="Link to this definition">#</a></dt>
 <dd><p>A handle on an <code class="docutils literal notranslate"><span class="pre">.etn</span></code> file.</p>
 <p>Writing, rewriting and reserving entries change the handle’s own table until it commits, which
 <code class="docutils literal notranslate"><span class="pre">close</span></code>, <code class="docutils literal notranslate"><span class="pre">flush</span></code> and the destructor do, and each entry operation (<code class="docutils literal notranslate"><span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">swap</span></code>,
@@ -2325,7 +2325,7 @@ process that stops at any point leaves the file as its last commit left it. With
 file another handle has committed to since this one last read it.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.io.TensorFile.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode:</span> <span class="pre">Mode</span> <span class="pre">=</span> <span class="pre">einsums::tensor_io::TensorFile::Mode::ReadWrite</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.io.TensorFile.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#einsums.io.TensorFile.Mode" title="einsums.io.TensorFile.Mode"><span class="pre">Mode</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">einsums::tensor_io::TensorFile::Mode::ReadWrite</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.io.TensorFile.__init__" title="Link to this definition">#</a></dt>
 <dd><p>Open or create a tensor file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2552,20 +2552,20 @@ elements nor the entry table: what <code class="docutils literal notranslate"><s
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.io.TensorFile.Mode">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">Mode</span></span><a class="headerlink" href="#einsums.io.TensorFile.Mode" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Mode</span></span><a class="headerlink" href="#einsums.io.TensorFile.Mode" title="Link to this definition">#</a></dt>
 <dd><dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.io.TensorFile.Mode.Read">
-<span class="sig-name descname"><span class="pre">Read</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#einsums.io.TensorFile.Mode.Read" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Read</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#einsums.io.TensorFile.Mode.Read" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.io.TensorFile.Mode.Write">
-<span class="sig-name descname"><span class="pre">Write</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></em><a class="headerlink" href="#einsums.io.TensorFile.Mode.Write" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Write</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#einsums.io.TensorFile.Mode.Write" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.io.TensorFile.Mode.ReadWrite">
-<span class="sig-name descname"><span class="pre">ReadWrite</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#einsums.io.TensorFile.Mode.ReadWrite" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">ReadWrite</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#einsums.io.TensorFile.Mode.ReadWrite" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -2622,7 +2622,7 @@ have the same extents and element type. The elements pass through a buffer of at
 
 <dl class="py function">
 <dt class="sig sig-object py" id="einsums.io.etn_backing">
-<span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">etn_backing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">write:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order:</span> <span class="pre">list[int]</span> <span class="pre">=</span> <span class="pre">std::vector&lt;std::size_t&gt;{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="einsums.graph.html#einsums.graph.TensorBacking" title="einsums.graph.TensorBacking"><span class="pre">TensorBacking</span></a></span></span><a class="headerlink" href="#einsums.io.etn_backing" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.io.</span></span><span class="sig-name descname"><span class="pre">etn_backing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">write</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">std::vector&lt;std::size_t&gt;{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">update</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="einsums.graph.html#einsums.graph.TensorBacking" title="einsums.graph.TensorBacking"><span class="pre">TensorBacking</span></a></span></span><a class="headerlink" href="#einsums.io.etn_backing" title="Link to this definition">#</a></dt>
 <dd><p>The backing for one entry of a <code class="docutils literal notranslate"><span class="pre">.etn</span></code> file.</p>
 <p>Each read or write opens the file, checks that the entry still has the extents and element
 type it had when the backing was built, and moves the slab: a file rewritten between replays
@@ -2923,7 +2923,7 @@ tensor_io::write_slice_etn("scratch.etn", "T", slab, &amp;block);
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       

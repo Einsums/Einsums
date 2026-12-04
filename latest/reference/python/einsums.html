@@ -41,8 +41,8 @@
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
     <script src="../../_static/documentation_options.js?v=a8da1a53"></script>
-    <script src="../../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Nov 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -2258,7 +2258,7 @@ annotations and the package’s Python source. Do not edit by hand.</p>
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorF">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorF</span></span><a class="headerlink" href="#einsums.RuntimeTensorF" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorF</span></span><a class="headerlink" href="#einsums.RuntimeTensorF" title="Link to this definition">#</a></dt>
 <dd><p>Represents a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Mostly for the Python interface. For rank-templated calls, convert it to a TensorView.</p>
 <div class="versionadded">
@@ -2393,7 +2393,7 @@ An empty descriptor clears the declaration.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorF.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorF.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorF.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>The element count implied by the dims, which is what materialize()
 allocates. Not the owned buffer’s length: alias_to() and
@@ -2406,7 +2406,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorF.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorF.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorF.name" title="Link to this definition">#</a></dt>
 <dd><p>Get the name of the tensor.</p>
 </dd></dl>
 
@@ -2414,7 +2414,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorD">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorD</span></span><a class="headerlink" href="#einsums.RuntimeTensorD" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorD</span></span><a class="headerlink" href="#einsums.RuntimeTensorD" title="Link to this definition">#</a></dt>
 <dd><p>Represents a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Mostly for the Python interface. For rank-templated calls, convert it to a TensorView.</p>
 <div class="versionadded">
@@ -2549,7 +2549,7 @@ An empty descriptor clears the declaration.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorD.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorD.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorD.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>The element count implied by the dims, which is what materialize()
 allocates. Not the owned buffer’s length: alias_to() and
@@ -2562,7 +2562,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorD.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorD.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorD.name" title="Link to this definition">#</a></dt>
 <dd><p>Get the name of the tensor.</p>
 </dd></dl>
 
@@ -2570,7 +2570,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorC</span></span><a class="headerlink" href="#einsums.RuntimeTensorC" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorC</span></span><a class="headerlink" href="#einsums.RuntimeTensorC" title="Link to this definition">#</a></dt>
 <dd><p>Represents a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Mostly for the Python interface. For rank-templated calls, convert it to a TensorView.</p>
 <div class="versionadded">
@@ -2705,7 +2705,7 @@ An empty descriptor clears the declaration.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorC.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorC.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorC.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>The element count implied by the dims, which is what materialize()
 allocates. Not the owned buffer’s length: alias_to() and
@@ -2718,7 +2718,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorC.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorC.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorC.name" title="Link to this definition">#</a></dt>
 <dd><p>Get the name of the tensor.</p>
 </dd></dl>
 
@@ -2726,7 +2726,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorZ">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorZ</span></span><a class="headerlink" href="#einsums.RuntimeTensorZ" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorZ</span></span><a class="headerlink" href="#einsums.RuntimeTensorZ" title="Link to this definition">#</a></dt>
 <dd><p>Represents a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Mostly for the Python interface. For rank-templated calls, convert it to a TensorView.</p>
 <div class="versionadded">
@@ -2861,7 +2861,7 @@ An empty descriptor clears the declaration.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorZ.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorZ.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorZ.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>The element count implied by the dims, which is what materialize()
 allocates. Not the owned buffer’s length: alias_to() and
@@ -2874,7 +2874,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorZ.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorZ.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorZ.name" title="Link to this definition">#</a></dt>
 <dd><p>Get the name of the tensor.</p>
 </dd></dl>
 
@@ -2882,7 +2882,7 @@ use is_materialized() to ask whether storage exists.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.IndexSpace">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">IndexSpace</span></span><a class="headerlink" href="#einsums.IndexSpace" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">IndexSpace</span></span><a class="headerlink" href="#einsums.IndexSpace" title="Link to this definition">#</a></dt>
 <dd><p>A per-irrep selection of indices along one axis of a tiled tensor.</p>
 <p>Each axis of a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code> is partitioned into per-irrep blocks.
 An IndexSpace picks a half-open <code class="docutils literal notranslate"><span class="pre">[start,</span> <span class="pre">stop)</span></code> sub-range out of each
@@ -2927,7 +2927,7 @@ orbitals” (<code class="docutils literal notranslate"><span class="pre">[0,</s
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.MemoryPool">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">MemoryPool</span></span><a class="headerlink" href="#einsums.MemoryPool" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">MemoryPool</span></span><a class="headerlink" href="#einsums.MemoryPool" title="Link to this definition">#</a></dt>
 <dd><p>A pre-reserved region of memory that mimalloc manages exclusively.</p>
 <p>An exclusive mimalloc arena plus a heap bound to it. A carve takes about a microsecond for a
 multi-megabyte block, against tens to hundreds for an mmap, and a free returns the bytes at once.
@@ -2993,49 +2993,49 @@ arena, and arenas are capped and never reclaimed.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.bytes_reserved">
-<span class="sig-name descname"><span class="pre">bytes_reserved</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.bytes_reserved" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">bytes_reserved</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.bytes_reserved" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.bytes_used">
-<span class="sig-name descname"><span class="pre">bytes_used</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.bytes_used" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">bytes_used</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.bytes_used" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.high_water">
-<span class="sig-name descname"><span class="pre">high_water</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.high_water" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">high_water</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.high_water" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.live_borrows">
-<span class="sig-name descname"><span class="pre">live_borrows</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.live_borrows" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">live_borrows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.live_borrows" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.arenas">
-<span class="sig-name descname"><span class="pre">arenas</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.arenas" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">arenas</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.arenas" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.epoch_depth">
-<span class="sig-name descname"><span class="pre">epoch_depth</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.epoch_depth" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">epoch_depth</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.epoch_depth" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.MemoryPool.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.MemoryPool.name" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPool.warn_bytes">
-<span class="sig-name descname"><span class="pre">warn_bytes</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.MemoryPool.warn_bytes" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">warn_bytes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.MemoryPool.warn_bytes" title="Link to this definition">#</a></dt>
 <dd><p>Usage threshold that logs a one-shot warning when crossed; zero disables it.</p>
 </dd></dl>
 
@@ -3043,7 +3043,7 @@ arena, and arenas are capped and never reclaimed.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.MemoryPoolEpoch">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">MemoryPoolEpoch</span></span><a class="headerlink" href="#einsums.MemoryPoolEpoch" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">MemoryPoolEpoch</span></span><a class="headerlink" href="#einsums.MemoryPoolEpoch" title="Link to this definition">#</a></dt>
 <dd><p>RAII scope whose carves are released together when it closes.</p>
 <p>Each epoch gets a heap of its own inside the pool’s arena, so closing it
 bulk-frees every carve made inside it, including ones nothing tracked.
@@ -3070,7 +3070,7 @@ heap, where they stay valid until their tokens die.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.MemoryPoolEpoch.open">
-<span class="sig-name descname"><span class="pre">open</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></em><a class="headerlink" href="#einsums.MemoryPoolEpoch.open" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">open</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#einsums.MemoryPoolEpoch.open" title="Link to this definition">#</a></dt>
 <dd><p>True until <code class="docutils literal notranslate"><span class="pre">close</span></code> or the destructor runs.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -3079,7 +3079,7 @@ heap, where they stay valid until their tokens die.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewF">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewF</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewF" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewF</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewF" title="Link to this definition">#</a></dt>
 <dd><p>Represents a view of a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Like GeneralRuntimeTensor, this kind of view is unable to be used in many of the same ways as a tensor with compile-time rank, and is
 mostly used for communication with the Python interface. To use it with rank-templated Einsums calls, convert it into a TensorView so
@@ -3146,7 +3146,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewF.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorViewF.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorViewF.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -3155,7 +3155,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewD">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewD</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewD" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewD</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewD" title="Link to this definition">#</a></dt>
 <dd><p>Represents a view of a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Like GeneralRuntimeTensor, this kind of view is unable to be used in many of the same ways as a tensor with compile-time rank, and is
 mostly used for communication with the Python interface. To use it with rank-templated Einsums calls, convert it into a TensorView so
@@ -3222,7 +3222,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewD.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorViewD.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorViewD.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -3231,7 +3231,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewC</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewC" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewC</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewC" title="Link to this definition">#</a></dt>
 <dd><p>Represents a view of a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Like GeneralRuntimeTensor, this kind of view is unable to be used in many of the same ways as a tensor with compile-time rank, and is
 mostly used for communication with the Python interface. To use it with rank-templated Einsums calls, convert it into a TensorView so
@@ -3298,7 +3298,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewC.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorViewC.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorViewC.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -3307,7 +3307,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewZ">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewZ</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewZ" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeTensorViewZ</span></span><a class="headerlink" href="#einsums.RuntimeTensorViewZ" title="Link to this definition">#</a></dt>
 <dd><p>Represents a view of a tensor whose properties can be determined at runtime but not compile time.</p>
 <p>Like GeneralRuntimeTensor, this kind of view is unable to be used in many of the same ways as a tensor with compile-time rank, and is
 mostly used for communication with the Python interface. To use it with rank-templated Einsums calls, convert it into a TensorView so
@@ -3374,7 +3374,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeTensorViewZ.size">
-<span class="sig-name descname"><span class="pre">size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></em><a class="headerlink" href="#einsums.RuntimeTensorViewZ.size" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#einsums.RuntimeTensorViewZ.size" title="Link to this definition">#</a></dt>
 <dd><p>Returns the linear size of the tensor.</p>
 <p>(read-only)</p>
 </dd></dl>
@@ -3383,7 +3383,7 @@ that the rank can be coerced at compile time.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">SymmetryDescriptor</span></span><a class="headerlink" href="#einsums.SymmetryDescriptor" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">SymmetryDescriptor</span></span><a class="headerlink" href="#einsums.SymmetryDescriptor" title="Link to this definition">#</a></dt>
 <dd><p>Describes the symmetry of a tensor as a set of generators.</p>
 <p>The group is the generators’ closure; only the generators are stored (ERIs need three).</p>
 <p><strong>Common patterns</strong></p>
@@ -3420,32 +3420,32 @@ accepts as “still symmetric.”</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.symmetric_pair">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">symmetric_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.symmetric_pair" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">symmetric_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.symmetric_pair" title="Link to this definition">#</a></dt>
 <dd><p>Symmetric in a single index pair: <code class="docutils literal notranslate"><span class="pre">T(..,a,..,b,..)</span> <span class="pre">=</span> <span class="pre">T(..,b,..,a,..)</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.antisymmetric_pair">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">antisymmetric_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.antisymmetric_pair" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">antisymmetric_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.antisymmetric_pair" title="Link to this definition">#</a></dt>
 <dd><p>Antisymmetric in a single index pair: <code class="docutils literal notranslate"><span class="pre">T(..,a,..,b,..)</span> <span class="pre">=</span> <span class="pre">-T(..,b,..,a,..)</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.hermitian_pair">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">hermitian_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.hermitian_pair" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">hermitian_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.hermitian_pair" title="Link to this definition">#</a></dt>
 <dd><p>Hermitian in a single index pair (complex tensors):
 <code class="docutils literal notranslate"><span class="pre">T(..,a,..,b,..)</span> <span class="pre">=</span> <span class="pre">conj(T(..,b,..,a,..))</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.anti_hermitian_pair">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">anti_hermitian_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.anti_hermitian_pair" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">anti_hermitian_pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.anti_hermitian_pair" title="Link to this definition">#</a></dt>
 <dd><p>Anti-Hermitian / skew-Hermitian: <code class="docutils literal notranslate"><span class="pre">T(..,a,..,b,..)</span> <span class="pre">=</span> <span class="pre">-conj(T(..,b,..,a,..))</span></code>.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.eri_8fold">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">eri_8fold</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.eri_8fold" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">eri_8fold</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.eri_8fold" title="Link to this definition">#</a></dt>
 <dd><p>8-fold symmetry of real two-electron integrals in chemists’ notation
 <code class="docutils literal notranslate"><span class="pre">(μν|λσ)</span> <span class="pre">=</span> <span class="pre">(νμ|λσ)</span> <span class="pre">=</span> <span class="pre">(μν|σλ)</span> <span class="pre">=</span> <span class="pre">(νμ|σλ)</span> <span class="pre">=</span> <span class="pre">(λσ|μν)</span> <span class="pre">=</span> <span class="pre">(σλ|μν)</span> <span class="pre">=</span> <span class="pre">(λσ|νμ)</span> <span class="pre">=</span> <span class="pre">(σλ|νμ)</span></code>.
 The three generators are: swap(0,1), swap(2,3), group_swap({0,1},{2,3}).</p>
@@ -3453,14 +3453,14 @@ The three generators are: swap(0,1), swap(2,3), group_swap({0,1},{2,3}).</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.eri_4fold">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">eri_4fold</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.eri_4fold" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">eri_4fold</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.eri_4fold" title="Link to this definition">#</a></dt>
 <dd><p>4-fold symmetry of complex two-electron integrals: two real-pair swaps,
 no bra/ket swap (which would also complex-conjugate).</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryDescriptor.ccsd_t2">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">ccsd_t2</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.ccsd_t2" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ccsd_t2</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryDescriptor" title="einsums.SymmetryDescriptor"><span class="pre">SymmetryDescriptor</span></a></span></span><a class="headerlink" href="#einsums.SymmetryDescriptor.ccsd_t2" title="Link to this definition">#</a></dt>
 <dd><p>CCSD T2 amplitudes <code class="docutils literal notranslate"><span class="pre">T[a,b,i,j]</span></code>: antisym in virtual pair (0,1) and
 antisym in occupied pair (2,3), so <code class="docutils literal notranslate"><span class="pre">T[a,b,i,j]</span> <span class="pre">=</span> <span class="pre">-T[b,a,i,j]</span> <span class="pre">=</span>
 <span class="pre">-T[a,b,j,i]</span> <span class="pre">=</span> <span class="pre">T[b,a,j,i]</span></code>.</p>
@@ -3470,7 +3470,7 @@ antisym in occupied pair (2,3), so <code class="docutils literal notranslate"><s
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.SymmetryOp">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">SymmetryOp</span></span><a class="headerlink" href="#einsums.SymmetryOp" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">SymmetryOp</span></span><a class="headerlink" href="#einsums.SymmetryOp" title="Link to this definition">#</a></dt>
 <dd><p>One generator of a tensor’s symmetry group.</p>
 <p><code class="docutils literal notranslate"><span class="pre">permutation[i]</span></code> is the new position of the index that currently sits at
 position <code class="docutils literal notranslate"><span class="pre">i</span></code>. For a tensor <code class="docutils literal notranslate"><span class="pre">T(i0,</span> <span class="pre">i1,</span> <span class="pre">...)</span></code> the operation maps
@@ -3480,19 +3480,19 @@ Hermitian case the right-hand side is additionally complex-conjugated.</p>
 positions must be filled with their natural index (<code class="docutils literal notranslate"><span class="pre">permutation[i]</span> <span class="pre">=</span> <span class="pre">i</span></code>).</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryOp.identity">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">identity</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.identity" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">identity</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.identity" title="Link to this definition">#</a></dt>
 <dd><p>Identity operation: all positions map to themselves.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryOp.swap">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">swap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">+1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conjugate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.swap" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">swap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">+1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conjugate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.swap" title="Link to this definition">#</a></dt>
 <dd><p>Swap two index positions. All other positions are identity.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="einsums.SymmetryOp.group_swap">
-<em class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">group_swap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">g1</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g2</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">+1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conjugate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.group_swap" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">group_swap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">g1</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g2</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sign</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">+1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conjugate</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#einsums.SymmetryOp" title="einsums.SymmetryOp"><span class="pre">SymmetryOp</span></a></span></span><a class="headerlink" href="#einsums.SymmetryOp.group_swap" title="Link to this definition">#</a></dt>
 <dd><p>Swap two index groups, held in vectors, which is the form a binding can pass.
 <code class="docutils literal notranslate"><span class="pre">SymmetryOp.group_swap([0,</span> <span class="pre">2],</span> <span class="pre">[1,</span> <span class="pre">3])</span></code> on <code class="docutils literal notranslate"><span class="pre">T[i,</span> <span class="pre">j,</span> <span class="pre">a,</span> <span class="pre">b]</span></code> exchanges the pair <code class="docutils literal notranslate"><span class="pre">(i,</span> <span class="pre">a)</span></code>
 with the pair <code class="docutils literal notranslate"><span class="pre">(j,</span> <span class="pre">b)</span></code>.</p>
@@ -3502,7 +3502,7 @@ with the pair <code class="docutils literal notranslate"><span class="pre">(j,</
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorF">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorF</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorF" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorF</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorF" title="Link to this definition">#</a></dt>
 <dd><p>A runtime-rank, tile-wise sparse tensor.</p>
 <p>This is the runtime-rank analogue of <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>. Where <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>
 carries its rank as a compile-time template parameter (and therefore keys its
@@ -3641,14 +3641,14 @@ deferred state. The sparsity pattern (which tiles exist) is preserved.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorF.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorF.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorF.name" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorD">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorD</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorD" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorD</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorD" title="Link to this definition">#</a></dt>
 <dd><p>A runtime-rank, tile-wise sparse tensor.</p>
 <p>This is the runtime-rank analogue of <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>. Where <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>
 carries its rank as a compile-time template parameter (and therefore keys its
@@ -3787,14 +3787,14 @@ deferred state. The sparsity pattern (which tiles exist) is preserved.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorD.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorD.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorD.name" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorC</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorC" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorC</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorC" title="Link to this definition">#</a></dt>
 <dd><p>A runtime-rank, tile-wise sparse tensor.</p>
 <p>This is the runtime-rank analogue of <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>. Where <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>
 carries its rank as a compile-time template parameter (and therefore keys its
@@ -3933,14 +3933,14 @@ deferred state. The sparsity pattern (which tiles exist) is preserved.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorC.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorC.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorC.name" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorZ">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorZ</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorZ" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorZ</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorZ" title="Link to this definition">#</a></dt>
 <dd><p>A runtime-rank, tile-wise sparse tensor.</p>
 <p>This is the runtime-rank analogue of <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>. Where <code class="docutils literal notranslate"><span class="pre">TiledTensor</span></code>
 carries its rank as a compile-time template parameter (and therefore keys its
@@ -4079,14 +4079,14 @@ deferred state. The sparsity pattern (which tiles exist) is preserved.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorZ.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorZ.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorZ.name" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewF">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewF</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewF" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewF</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewF" title="Link to this definition">#</a></dt>
 <dd><p>A non-owning, per-irrep-sliced view of a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
 <p>Produced by <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor::view</span></code> with one <code class="docutils literal notranslate"><span class="pre">IndexSpace</span></code> per axis.
 It does not own data: each populated tile is exposed as a
@@ -4139,7 +4139,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewF.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorViewF.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewF.name" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
@@ -4147,7 +4147,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewD">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewD</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewD" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewD</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewD" title="Link to this definition">#</a></dt>
 <dd><p>A non-owning, per-irrep-sliced view of a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
 <p>Produced by <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor::view</span></code> with one <code class="docutils literal notranslate"><span class="pre">IndexSpace</span></code> per axis.
 It does not own data: each populated tile is exposed as a
@@ -4200,7 +4200,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewD.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorViewD.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewD.name" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
@@ -4208,7 +4208,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewC">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewC</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewC" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewC</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewC" title="Link to this definition">#</a></dt>
 <dd><p>A non-owning, per-irrep-sliced view of a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
 <p>Produced by <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor::view</span></code> with one <code class="docutils literal notranslate"><span class="pre">IndexSpace</span></code> per axis.
 It does not own data: each populated tile is exposed as a
@@ -4261,7 +4261,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewC.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorViewC.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewC.name" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
@@ -4269,7 +4269,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewZ">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewZ</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewZ" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">TiledRuntimeTensorViewZ</span></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewZ" title="Link to this definition">#</a></dt>
 <dd><p>A non-owning, per-irrep-sliced view of a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p>
 <p>Produced by <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor::view</span></code> with one <code class="docutils literal notranslate"><span class="pre">IndexSpace</span></code> per axis.
 It does not own data: each populated tile is exposed as a
@@ -4322,7 +4322,7 @@ per-axis ranges for that tile’s irreps. The result is a live
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.TiledRuntimeTensorViewZ.name">
-<span class="sig-name descname"><span class="pre">name</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></em><a class="headerlink" href="#einsums.TiledRuntimeTensorViewZ.name" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#einsums.TiledRuntimeTensorViewZ.name" title="Link to this definition">#</a></dt>
 <dd><p>(read-only)</p>
 </dd></dl>
 
@@ -4388,7 +4388,7 @@ as a RuntimeTensor. Adapter over the typed Tensor&lt;T, 2&gt; entry point.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="einsums.einsum">
-<span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">einsum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_pf:</span> <span class="pre">Any</span> <span class="pre">=</span> <span class="pre">typename</span> <span class="pre">CType::ValueType{0}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ab_pf:</span> <span class="pre">Any</span> <span class="pre">=</span> <span class="pre">typename</span> <span class="pre">AType::ValueType{1}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conj_a:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conj_b:</span> <span class="pre">bool</span> <span class="pre">=</span> <span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.einsum" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">einsum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_pf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">typename</span> <span class="pre">CType::ValueType{0}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ab_pf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">typename</span> <span class="pre">AType::ValueType{1}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conj_a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conj_b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.einsum" title="Link to this definition">#</a></dt>
 <dd><p>Graph-aware einsum: contract A and B according to <code class="docutils literal notranslate"><span class="pre">spec</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">spec</span></code> is a string of the form <code class="docutils literal notranslate"><span class="pre">&quot;&lt;output&gt;</span> <span class="pre">&lt;-</span> <span class="pre">&lt;a&gt;</span> <span class="pre">;</span> <span class="pre">&lt;b&gt;&quot;</span></code>; e.g.
 <code class="docutils literal notranslate"><span class="pre">&quot;ij</span> <span class="pre">&lt;-</span> <span class="pre">ik</span> <span class="pre">;</span> <span class="pre">kj&quot;</span></code> (matrix multiply), <code class="docutils literal notranslate"><span class="pre">&quot;i</span> <span class="pre">&lt;-</span> <span class="pre">ij</span> <span class="pre">;</span> <span class="pre">j&quot;</span></code> (matrix-
@@ -4447,7 +4447,7 @@ generic loop conjugates per element otherwise. Not supported for tiled operands.
 
 <dl class="py function">
 <dt class="sig sig-object py" id="einsums.permute">
-<span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">permute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec:</span> <span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A:</span> <span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_pf:</span> <span class="pre">Any</span> <span class="pre">=</span> <span class="pre">typename</span> <span class="pre">CType::ValueType{0}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a_pf:</span> <span class="pre">Any</span> <span class="pre">=</span> <span class="pre">typename</span> <span class="pre">AType::ValueType{1}</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.permute" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">permute</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">C</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_pf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">typename</span> <span class="pre">CType::ValueType{0}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a_pf</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">typename</span> <span class="pre">AType::ValueType{1}</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#einsums.permute" title="Link to this definition">#</a></dt>
 <dd><p>Graph-aware permute with explicit prefactors.</p>
 <p><code class="docutils literal notranslate"><span class="pre">spec</span></code> is a permutation pattern such as <code class="docutils literal notranslate"><span class="pre">&quot;ji</span> <span class="pre">&lt;-</span> <span class="pre">ij&quot;</span></code> (transpose)
 or <code class="docutils literal notranslate"><span class="pre">&quot;kji</span> <span class="pre">&lt;-</span> <span class="pre">ijk&quot;</span></code> (rank-3 reorder). Computes
@@ -4519,7 +4519,7 @@ Out-of-range values are clamped by spdlog. Compile-time disablement via
 <h2>Enumerations<a class="headerlink" href="#enumerations" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.OptLevel">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">OptLevel</span></span><a class="headerlink" href="#einsums.OptLevel" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">OptLevel</span></span><a class="headerlink" href="#einsums.OptLevel" title="Link to this definition">#</a></dt>
 <dd><p>Optimization level for Graph::optimize(), compiler-style.</p>
 <ul class="simple">
 <li><p>O0: no passes; the graph runs exactly as captured.</p></li>
@@ -4528,103 +4528,103 @@ Out-of-range values are clamped by spdlog. Compile-time disablement via
 </ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.OptLevel.O0">
-<span class="sig-name descname"><span class="pre">O0</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#einsums.OptLevel.O0" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">O0</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#einsums.OptLevel.O0" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.OptLevel.O1">
-<span class="sig-name descname"><span class="pre">O1</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></em><a class="headerlink" href="#einsums.OptLevel.O1" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">O1</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#einsums.OptLevel.O1" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.OptLevel.O2">
-<span class="sig-name descname"><span class="pre">O2</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#einsums.OptLevel.O2" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">O2</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#einsums.OptLevel.O2" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="einsums.RuntimeState">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeState</span></span><a class="headerlink" href="#einsums.RuntimeState" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">einsums.</span></span><span class="sig-name descname"><span class="pre">RuntimeState</span></span><a class="headerlink" href="#einsums.RuntimeState" title="Link to this definition">#</a></dt>
 <dd><p>Holds the possible states for the runtime.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.0.0.</span></p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Invalid">
-<span class="sig-name descname"><span class="pre">Invalid</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">-1</span></em><a class="headerlink" href="#einsums.RuntimeState.Invalid" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Invalid</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">-1</span></span><a class="headerlink" href="#einsums.RuntimeState.Invalid" title="Link to this definition">#</a></dt>
 <dd><p>The state is invalid.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Initialized">
-<span class="sig-name descname"><span class="pre">Initialized</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></em><a class="headerlink" href="#einsums.RuntimeState.Initialized" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Initialized</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#einsums.RuntimeState.Initialized" title="Link to this definition">#</a></dt>
 <dd><p>The runtime has been initialized.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.PreStartup">
-<span class="sig-name descname"><span class="pre">PreStartup</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></em><a class="headerlink" href="#einsums.RuntimeState.PreStartup" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">PreStartup</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#einsums.RuntimeState.PreStartup" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is running the pre-startup functions.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Startup">
-<span class="sig-name descname"><span class="pre">Startup</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></em><a class="headerlink" href="#einsums.RuntimeState.Startup" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Startup</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#einsums.RuntimeState.Startup" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is running the startup functions.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.PreMain">
-<span class="sig-name descname"><span class="pre">PreMain</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></em><a class="headerlink" href="#einsums.RuntimeState.PreMain" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">PreMain</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#einsums.RuntimeState.PreMain" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is preparing to run the main function.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Starting">
-<span class="sig-name descname"><span class="pre">Starting</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></em><a class="headerlink" href="#einsums.RuntimeState.Starting" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Starting</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">4</span></span><a class="headerlink" href="#einsums.RuntimeState.Starting" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is starting the main function.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Running">
-<span class="sig-name descname"><span class="pre">Running</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></em><a class="headerlink" href="#einsums.RuntimeState.Running" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Running</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#einsums.RuntimeState.Running" title="Link to this definition">#</a></dt>
 <dd><p>The main function is running.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.PreShutdown">
-<span class="sig-name descname"><span class="pre">PreShutdown</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">6</span></em><a class="headerlink" href="#einsums.RuntimeState.PreShutdown" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">PreShutdown</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">6</span></span><a class="headerlink" href="#einsums.RuntimeState.PreShutdown" title="Link to this definition">#</a></dt>
 <dd><p>The pre-shutdown functions are running.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Shutdown">
-<span class="sig-name descname"><span class="pre">Shutdown</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7</span></em><a class="headerlink" href="#einsums.RuntimeState.Shutdown" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Shutdown</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">7</span></span><a class="headerlink" href="#einsums.RuntimeState.Shutdown" title="Link to this definition">#</a></dt>
 <dd><p>The shutdown functions are running.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Stopping">
-<span class="sig-name descname"><span class="pre">Stopping</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8</span></em><a class="headerlink" href="#einsums.RuntimeState.Stopping" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Stopping</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">8</span></span><a class="headerlink" href="#einsums.RuntimeState.Stopping" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is stopping.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Terminating">
-<span class="sig-name descname"><span class="pre">Terminating</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">9</span></em><a class="headerlink" href="#einsums.RuntimeState.Terminating" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Terminating</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">9</span></span><a class="headerlink" href="#einsums.RuntimeState.Terminating" title="Link to this definition">#</a></dt>
 <dd><p>The runtime is terminating.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.Stopped">
-<span class="sig-name descname"><span class="pre">Stopped</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></em><a class="headerlink" href="#einsums.RuntimeState.Stopped" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">Stopped</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#einsums.RuntimeState.Stopped" title="Link to this definition">#</a></dt>
 <dd><p>The runtime has stopped.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="einsums.RuntimeState.LastValidState">
-<span class="sig-name descname"><span class="pre">LastValidState</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></em><a class="headerlink" href="#einsums.RuntimeState.LastValidState" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">LastValidState</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">10</span></span><a class="headerlink" href="#einsums.RuntimeState.LastValidState" title="Link to this definition">#</a></dt>
 <dd><p>Indicates the last valid state. Anything past this is considered invalid.</p>
 </dd></dl>
 
@@ -5071,7 +5071,7 @@ Out-of-range values are clamped by spdlog. Compile-time disablement via
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
