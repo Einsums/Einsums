@@ -638,6 +638,23 @@ struct TiledTensor final : public tensor_base::TiledTensor<T, Rank, einsums::Ten
 
     ~TiledTensor() = default;
 
+    TiledTensor<T, Rank> &operator=(TiledTensor const &copy) {
+        this->zero();
+        this->_tile_sizes   = copy.tile_sizes();
+        this->_tile_offsets = copy.tile_offsets();
+        this->_dims         = copy.dims();
+        this->_name         = copy.name();
+        this->_size         = copy.size();
+        this->_grid_size    = copy.grid_size();
+
+        for (auto const &tile : copy.tiles()) {
+            add_tile(tile.first);
+            this->_tiles.at(tile.first) = tile.second;
+        }
+
+        return *this;
+    }
+
     /**
      * @brief Copy assignment.
      *
