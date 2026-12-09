@@ -118,7 +118,7 @@ TEMPLATE_TEST_CASE("GPU Dot TensorView and Tensor", "[tensor_algebra][gpu]", flo
     auto const i_ = 10, j_ = 10, k_ = 10, l_ = 2;
 
     auto     A  = DeviceTensor(create_random_tensor<TestType>("A", i_, k_));
-    auto     B  = DeviceTensor(create_random_tensor<TestType>("B", k_, j_));
+    auto     B  = DeviceTensor(create_random_tensor<TestType>("B", l_, k_));
     TestType C  = TestType{0.0};
     TestType C0 = TestType{0.0};
 

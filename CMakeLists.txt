@@ -27,6 +27,7 @@ endif()
 
 cmake_policy(SET CMP0091 NEW)
 cmake_policy(SET CMP0184 NEW)
+cmake_policy(SET CMP0169 OLD) # Needed for h5cpp
 
 project(Einsums LANGUAGES C CXX)
 
