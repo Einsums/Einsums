@@ -432,6 +432,53 @@ TEST_CASE("tiled einsum1", "[tensor]") {
     using namespace einsums;
     using namespace einsums::tensor_algebra;
 
+    SECTION("Rule of 5") {
+        TiledTensor<double, 2> A("A", std::array{1, 0, 2});
+        for (int i = 0, ij = 1; i < 3; i++) {
+            for (int j = 0; j < 3; j++, ij++) {
+                A(i, j) = ij;
+            }
+        }
+
+        // Copy constructor.
+        TiledTensor<double, 2> B(A);
+
+        for (size_t i = 0; i < 3; i++) {
+            for (size_t j = 0; j < 3; j++) {
+                REQUIRE_THAT(B(i, j), einsums::CheckWithinAbs(A(i, j), 1e-10));
+            }
+        }
+
+        // Move constructor.
+        TiledTensor<double, 2> C(std::move(A));
+
+        for (size_t i = 0; i < 3; i++) {
+            for (size_t j = 0; j < 3; j++) {
+                REQUIRE_THAT(C(i, j), einsums::CheckWithinAbs(B(i, j), 1e-10));
+            }
+        }
+
+        // Default constructor.
+        TiledTensor<double, 2> D, E;
+
+        // Move assignment.
+        D = std::move(B);
+
+        for (size_t i = 0; i < 3; i++) {
+            for (size_t j = 0; j < 3; j++) {
+                REQUIRE_THAT(D(i, j), einsums::CheckWithinAbs(C(i, j), 1e-10));
+            }
+        }
+
+        // Copy assignment.
+        E = C;
+        for (size_t i = 0; i < 3; i++) {
+            for (size_t j = 0; j < 3; j++) {
+                REQUIRE_THAT(E(i, j), einsums::CheckWithinAbs(C(i, j), 1e-10));
+            }
+        }
+    }
+
     SECTION("ik=ij,jk") {
         TiledTensor<double, 2> A("A", std::array{1, 0, 2});
         TiledTensor<double, 2> B("B", std::array{1, 0, 2});

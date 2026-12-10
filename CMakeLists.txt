@@ -27,6 +27,7 @@ endif()
 
 cmake_policy(SET CMP0091 NEW)
 cmake_policy(SET CMP0184 NEW)
+cmake_policy(SET CMP0169 OLD) # Needed for h5cpp
 
 project(Einsums LANGUAGES C CXX)
 
@@ -45,8 +46,8 @@ endif()
 # ##################################################################################################
 set(EINSUMS_VERSION_MAJOR 1)
 set(EINSUMS_VERSION_MINOR 1)
-set(EINSUMS_VERSION_PATCH 6)
-set(EINSUMS_VERSION_DATE "20260930")
+set(EINSUMS_VERSION_PATCH 7)
+set(EINSUMS_VERSION_DATE "20261209")
 set(EINSUMS_VERSION_TAG "")
 
 set(EINSUMS_VERSION "${EINSUMS_VERSION_MAJOR}.${EINSUMS_VERSION_MINOR}.${EINSUMS_VERSION_PATCH}")

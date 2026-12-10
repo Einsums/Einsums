@@ -173,6 +173,12 @@ TEST_CASE("DiskView 7x7x7x7", "[disktensor]") {
         g(All, Range{4, 6}, 2, All) = data2;
     }
 
+    SECTION("Write [7, 1, 7] data to [:, 5, 2, :]") {
+        DiskTensor g(state::data(), "g1", 7, 7, 7, 7);
+        Tensor     data2            = create_random_tensor("data", 7, 1, 7);
+        g(All, Range{5, 6}, 2, All) = data2;
+    }
+
     SECTION("Write/Read [7,7] data to/from [2,2,:,:]") {
         DiskTensor g(state::data(), "g2", 3, 3, 3, 3);
         Tensor     data3 = create_random_tensor("data", 3, 3);
