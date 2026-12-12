@@ -1036,3 +1036,56 @@ def test_tiled_einsum_with_a_permutation_operator(dtype):
     base = np.einsum("imab,mj->ijab", a_ref, b_ref)
     want = 0.5 * c_ref + base - base.transpose(1, 0, 2, 3)
     assert_close(_gather_nd(C, (3, 3, 5, 5), dtype), want.astype(dtype))
+
+
+# ── Declared tiled intermediates start every replay at zero ─────────────────
+# declare_zero_tiled_tensor(..., intermediate=True) promises zeros at the start
+# of each replay. Once TiledExpansion splits the ops, each tile is a graph
+# intermediate of its own and the promise has to hold tile by tile. Under the
+# default pipeline small tiles are never freed between replays, so a first
+# write that ACCUMULATES used to read the previous replay's values from the
+# second replay on. These cases rely on the declared zero alone (no explicit
+# scale(0)), replay three times, and compare with numpy each time.
+
+
+def test_declared_tiled_intermediate_accumulated_first_is_zero_each_replay(dtype):
+    """A CC ladder: W(klij) += 0.5 V(klef) T(ijef), then R(ijab) = W(klij) T(klab)."""
+    rng = np.random.default_rng(31)
+    o, v = [2, 1], [2, 3]
+    v_ref = _normal(rng, (3, 3, 5, 5), dtype)
+    t_ref = _normal(rng, (3, 3, 5, 5), dtype)
+    V = _make_nd(dtype, "V", [o, o, v, v], v_ref)
+    T = _make_nd(dtype, "T", [o, o, v, v], t_ref)
+    R = DTYPE_TO_TRT[np.dtype(dtype).type]("R", [o, o, v, v])  # tiles created by the op
+
+    g = cg.Graph("declared_tiled_ladder")
+    W = g.declare_zero_tiled_tensor("W", [o, o, o, o], dtype=dtype, intermediate=True)
+    with cg.capture(g):
+        einsums.einsum("k,l,i,j <- k,l,e,f ; i,j,e,f", W, V, T, c_pf=1.0, ab_pf=0.5)
+        einsums.einsum("i,j,a,b <- k,l,i,j ; k,l,a,b", R, W, T, c_pf=0.0, ab_pf=1.0)
+
+    g.apply(cg.default_pass_manager())
+    want = np.einsum("klij,klab->ijab", 0.5 * np.einsum("klef,ijef->klij", v_ref, t_ref), t_ref)
+    for _ in range(3):
+        g.execute()
+        assert_close(_gather_nd(R, (3, 3, 5, 5), dtype), want.astype(dtype))
+
+
+def test_declared_tiled_intermediate_axpy_first_is_zero_each_replay(dtype):
+    """S += 2 X into a declared S, then Y = S^T; Y must be 2 X^T on every replay."""
+    rng = np.random.default_rng(37)
+    grid = [[3, 2, 3], [2, 3]]
+    x_ref = _normal(rng, (8, 5), dtype)
+    X = _make_nd(dtype, "X", grid, x_ref)
+    Y = DTYPE_TO_TRT[np.dtype(dtype).type]("Y", [grid[1], grid[0]])
+
+    g = cg.Graph("declared_tiled_axpy")
+    S = g.declare_zero_tiled_tensor("S", grid, dtype=dtype, intermediate=True)
+    with cg.capture(g):
+        einsums.linalg.axpy(2.0, X, S)
+        einsums.permute("j,i <- i,j", Y, S)
+
+    g.apply(cg.default_pass_manager())
+    for _ in range(3):
+        g.execute()
+        assert_close(_gather_nd(Y, (5, 8), dtype), (2.0 * x_ref.T).astype(dtype))
