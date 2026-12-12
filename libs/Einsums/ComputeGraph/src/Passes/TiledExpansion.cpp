@@ -299,6 +299,22 @@ bool TiledExpansion::transform(Graph &graph) {
         }
     }
 
+    // A body registers its own handle for an operand at capture, materialized and with no
+    // ownership claim, so only the graph that declared a tiled tensor knows it is deferred and
+    // zeroed. Its tiles must be minted that way in whichever graph expands them; a body that
+    // minted them materialized would carry one replay's values into the next.
+    _declared_zero.clear();
+    std::function<void(Graph const &)> collect_declared = [&](Graph const &g) {
+        for (auto const &[tid, h] : g.tensors_map()) {
+            if (h.is_tiled && h.tensor_ptr != nullptr && h.alloc_state == AllocState::Deferred && h.init_kind == InitKind::Zero &&
+                !h.caller_bound && !h.tiled_backing) {
+                _declared_zero.insert(h.tensor_ptr);
+            }
+        }
+        g.for_each_subgraph([&](Graph const &sub) { collect_declared(sub); });
+    };
+    collect_declared(graph);
+
     // Parent before children. The children are collected after the parent is rewritten,
     // since that can reallocate the node vector the walk would otherwise be iterating; a body
     // is held by shared_ptr, so the pointers survive it.
@@ -425,8 +441,10 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
         // materialized. Its tiles are left deferred and zeroed in the same way, so each is allocated
         // before its first writer and, for scratch, freed after its last reader, as the whole tensor
         // was before expansion; zeroed, a tile's first write in each replay sees an absent tile.
+        // The declaration may belong to an enclosing graph (see _declared_zero).
         bool const deferred =
-            stored == nullptr && h.alloc_state == AllocState::Deferred && h.init_kind == InitKind::Zero && !h.caller_bound;
+            stored == nullptr && !h.caller_bound &&
+            ((h.alloc_state == AllocState::Deferred && h.init_kind == InitKind::Zero) || _declared_zero.contains(h.tensor_ptr));
         detail::dispatch_scalar_type(h.dtype, [&]<typename T>(T /*tag*/) {
             auto *t = static_cast<TiledRuntimeTensor<T> *>(h.tensor_ptr);
             if (t == nullptr) {

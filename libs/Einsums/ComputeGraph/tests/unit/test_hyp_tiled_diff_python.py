@@ -194,11 +194,11 @@ _LOOP_ORDERS = ([], ["TiledExpansion"], ["TiledExpansion", "Reorder"], ["LoopInv
        prod_op=st.sampled_from(["einsum", "axpy", "scale"]), cons_op=st.sampled_from(["einsum", "axpy", "permute"]),
        axis=_axis(), big=st.booleans(), deferred=st.booleans(), iters=st.integers(1, 3),
        order=st.sampled_from(_LOOP_ORDERS), dtype=st.sampled_from([np.float64, np.complex128, np.float32, np.complex64]),
-       sparse=st.booleans(), seed=st.integers(0, 2**31 - 1))
+       sparse=st.booleans(), replays=st.integers(1, 3), seed=st.integers(0, 2**31 - 1))
 @settings(max_examples=sanitizer_examples(120), deadline=None,
           suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large, HealthCheck.filter_too_much])
 def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, big, deferred, iters, order, dtype, sparse,
-                                 seed):
+                                 replays, seed):
     """A tiled tensor X written on one side of a loop boundary and read on the other.
 
     The producer of X runs before the loop or in its body, the consumer in the
@@ -208,6 +208,10 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
     pass time, which is what makes a consumer's tile prediction depend on seeing
     the producer. The body also scales an unrelated tensor, so the loop is never
     empty.
+
+    The graph runs ``replays`` times. A deferred X is declared zero, so it starts
+    every replay at zero whatever its producer's prefactor, while Y, W and a
+    caller-owned X carry their values from one replay into the next.
     """
     rng = np.random.default_rng(seed)
     cplx = dtype in (np.complex128, np.complex64)
@@ -225,7 +229,7 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
     a, f, y0, w0 = dense(True), dense(True), dense(False), dense(False)
     x0 = np.zeros((n, n), dtype=dtype) if deferred else dense(False)
     s_prod, s_cons = float(rng.choice([-1.5, 0.5, 2.0])), float(rng.choice([-1.0, 0.5, 1.5]))
-    c_pf = 0.0 if deferred else float(rng.choice([0.0, 1.0, 0.5]))
+    c_pf = float(rng.choice([0.0, 1.0, 0.5]))
 
     A = _make(dtype, grid, a, full)
     F = _make(dtype, grid, f, full)
@@ -283,16 +287,19 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
             consume()
 
     x, y, w = x0.astype(np.complex128 if cplx else np.float64), y0.astype(np.complex128 if cplx else np.float64), w0
-    if prod_side == "before":
-        x = produce_np(x)
-    for _ in range(iters):
-        if prod_side == "body":
+    for _ in range(replays):
+        if deferred:
+            x = np.zeros_like(x)
+        if prod_side == "before":
             x = produce_np(x)
-        if cons_side == "body":
+        for _ in range(iters):
+            if prod_side == "body":
+                x = produce_np(x)
+            if cons_side == "body":
+                y = consume_np(y, x)
+            w = 0.5 * w
+        if cons_side == "after":
             y = consume_np(y, x)
-        w = 0.5 * w
-    if cons_side == "after":
-        y = consume_np(y, x)
 
     for step in order:
         if step == "default":
@@ -300,9 +307,10 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
         else:
             _apply_one_pass(g, step)
     _apply_one_pass(g, "Materialization")
-    g.execute()
+    for _ in range(replays):
+        g.execute()
 
     scale = max(1.0, float(np.max(np.abs(y))))
     np.testing.assert_allclose(_gather(Y, n, n), y, rtol=rt, atol=at * scale,
-                               err_msg=f"order={order} producer={prod_op}@{prod_side} consumer={cons_op}@{cons_side}")
+                               err_msg=f"order={order} producer={prod_op}@{prod_side} consumer={cons_op}@{cons_side} replays={replays}")
     np.testing.assert_allclose(_gather(W, n, n), w, rtol=rt, atol=at)

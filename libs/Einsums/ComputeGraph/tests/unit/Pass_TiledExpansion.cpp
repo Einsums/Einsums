@@ -2525,6 +2525,58 @@ TEST_CASE("TiledExpansion - an axpy into a declared tiled intermediate starts fr
     }
 }
 
+// A loop body registers its own handle for a tensor the parent declared, and that handle is
+// materialized with no ownership claim. Expansion read the body's handle, so the tiles of a
+// declared tiled intermediate used only inside a loop were minted materialized, got no lifecycle,
+// and an accumulating first write read the previous replay's values from the second replay on.
+// The tiles now follow the declaration: zeroed once per replay before the loop, carried across
+// the iterations of one replay, as the unexpanded tensor is.
+TEST_CASE("TiledExpansion - a declared tiled intermediate used only inside a loop starts each replay at zero",
+          "[ComputeGraph][Passes][Tiled]") {
+    Grid const g{{3, 2}, {3, 2}};
+    bool const full_pipeline = GENERATE(false, true);
+    INFO((full_pipeline ? "default pipeline" : "expansion and Materialization only"));
+    auto X = make_tiled("X", g, full_coords(g));
+    auto F = make_tiled("F", g, full_coords(g));
+    auto Y = make_tiled("Y", g, full_coords(g));
+    fill_det(X, 1.0);
+    fill_det(F, 2.0);
+    poison(Y);
+
+    cg::Graph graph("tiled_intermediate_in_loop");
+    auto     &S    = graph.declare_zero_tiled_tensor<double>("S", g, /*intermediate=*/true);
+    auto     &body = graph.add_loop("loop", 2, [](size_t it) { return it < 1; });
+    {
+        cg::CaptureGuard const guard(body);
+        cg::einsum("ij <- ik ; kj", 1.0, &S, 1.0, X, F); // S += X F
+        cg::permute("ij <- ij", 0.0, &Y, 1.0, S);
+    }
+    auto const      expansion = std::make_shared<cg::passes::TiledExpansion>(1 << 20, -1.0, kPerTile, kNoFuse);
+    cg::PassManager manager;
+    if (full_pipeline) {
+        auto const defaults = cg::PassManager::create_default();
+        for (auto const &pass : defaults.passes()) {
+            manager.add(pass->name() == "TiledExpansion" ? expansion : pass);
+        }
+    } else {
+        manager.add(expansion);
+        manager.add(std::make_shared<cg::passes::Materialization>());
+    }
+    graph.apply(manager);
+    REQUIRE(expansion->num_expanded() == 2);
+
+    // Two iterations from zero: S = 2 X F at the end of every replay.
+    auto const X_d      = to_dense(X, 5, 5);
+    auto const F_d      = to_dense(F, 5, 5);
+    auto const once     = reference_einsum("ij <- ik ; kj", X_d, F_d);
+    auto const expected = reference_einsum("ij <- ik ; kj", 1.0, once, 1.0, X_d, F_d);
+    for (int replay = 0; replay < 3; ++replay) {
+        INFO("replay " << replay);
+        graph.execute();
+        require_close(Y, expected, 5, 5);
+    }
+}
+
 // When expansion declines the nodes on a declared tiled intermediate (here every one, over a node
 // budget of one), the intermediate runs whole through the tiled executors and keeps the lifecycle
 // it was declared with: materialized and zeroed before its first node, and freed after its last,

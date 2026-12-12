@@ -421,6 +421,12 @@ class EINSUMS_EXPORT TiledExpansion : public OptimizerPass {
     /// Filled by ``run()`` before any graph is expanded; never expanded or screened.
     std::unordered_set<void const *> _cross_graph;
 
+    /// Tiled tensor objects some graph of the tree declared deferred and zeroed
+    /// (``declare_zero_tiled_tensor``), so their tiles are minted deferred and zeroed
+    /// wherever they are expanded. A body's own handle for such a tensor is materialized,
+    /// so it cannot answer that. Filled by ``run()`` before any graph is expanded.
+    std::unordered_set<void const *> _declared_zero;
+
     size_t    _max_nodes;
     double    _zero_tolerance;
     Densify   _densify;
