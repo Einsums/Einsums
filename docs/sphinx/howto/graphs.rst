@@ -101,6 +101,9 @@ The distinction is ``create_`` versus ``declare_``, and it applies to both tenso
     * - ``declare_tensor``, ``declare_zero_tensor``
       - result
       - deferred, placed by the ``Materialization`` pass
+    * - ``declare_zero_tiled_tensor``
+      - result, or scratch with ``intermediate``
+      - deferred, one tile at a time
 
 .. tab-set::
 
@@ -127,6 +130,40 @@ The distinction is ``create_`` versus ``declare_``, and it applies to both tenso
 
             T = g.create_tensor("T", [m, n])                      # scratch
             C = g.create_tensor("C", [m, n], intermediate=False)  # result
+
+A graph-owned tiled tensor has one creator, ``declare_zero_tiled_tensor``, and its ``intermediate`` flag says which it is.
+It starts with no tiles; an operation that writes a tile creates it.
+It is zero at the start of every replay, so the first operation that writes it may accumulate into it.
+A tensor used inside a loop is zeroed once per replay, before the loop, and keeps its values from one iteration to the next.
+Once ``TiledExpansion`` splits the operations on it into per-tile nodes, each tile of a scratch tensor is allocated before its first writer and can be freed after its last reader, so a replay need not hold the whole tensor at once.
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            std::vector<int> const occ{3, 2}, vir{4, 4};
+            auto &W = g.declare_zero_tiled_tensor<double>("W", {occ, occ, occ, occ}, /*intermediate=*/true); // scratch
+            auto &R = g.declare_zero_tiled_tensor<double>("R", {occ, occ, vir, vir});                         // result
+            {
+                cg::CaptureGuard const guard(g);
+                cg::einsum("klij <- klef ; ijef", 1.0, &W, 0.5, V, T2); // accumulates into the zeroed W
+                cg::einsum("ijab <- klij ; klab", 0.0, &R, 1.0, W, T2);
+            }
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            occ, vir = [3, 2], [4, 4]
+            W = g.declare_zero_tiled_tensor("W", [occ, occ, occ, occ], intermediate=True)  # scratch
+            R = g.declare_zero_tiled_tensor("R", [occ, occ, vir, vir])                     # result
+            with cg.capture(g):
+                einsums.einsum("k,l,i,j <- k,l,e,f ; i,j,e,f", W, V, T2, c_pf=1.0, ab_pf=0.5)  # accumulates into the zeroed W
+                einsums.einsum("i,j,a,b <- k,l,i,j ; k,l,a,b", R, W, T2, c_pf=0.0, ab_pf=1.0)
 
 A third option is to own the result yourself: create the tensor outside the graph and pass it in by pointer.
 A tensor the graph does not own is always live, because the graph cannot know what else touches it.

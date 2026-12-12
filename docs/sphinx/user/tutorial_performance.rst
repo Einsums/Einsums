@@ -673,7 +673,9 @@ about the speed.
 
 **Tiled tensors.** A contraction over ``TiledRuntimeTensor`` operands runs tile by tile, each tile
 a dense einsum that is accelerated. The per-tile work around it is not free, so a structure with
-very many tiny tiles spends its time in bookkeeping.
+very many tiny tiles spends its time in bookkeeping. Tiled scratch a graph declares with
+``declare_zero_tiled_tensor(..., intermediate=True)`` is allocated a tile at a time, so a replay
+holds the tiles in use rather than the whole tensor (:doc:`/howto/graphs`).
 
 What's Not Covered
 ==================
