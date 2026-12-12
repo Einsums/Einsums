@@ -88,9 +88,9 @@ cmake --build build
 
 Common configure options (append to the `cmake -S . -B build ...` line):
 
-* `-DEINSUMS_BUILD_PYTHON=ON` - build the `einsums` Python package (codegen tool, bindings, and Python tests) in one switch.
-* `-DEINSUMS_WITH_TESTS=OFF` - skip the test suite for a faster library-only build.
-* `-DEINSUMS_WITH_DOCUMENTATION=ON` - add the HTML documentation targets; build them with `cmake --build build --target docs`.
+* `-DEINSUMS_BUILD_PYTHON=ON`: build the `einsums` Python package (codegen tool, bindings, and Python tests) in one switch.
+* `-DEINSUMS_WITH_TESTS=OFF`: skip the test suite for a faster library-only build.
+* `-DEINSUMS_WITH_DOCUMENTATION=ON`: add the HTML documentation targets; build them with `cmake --build build --target docs`.
 
 To build a single target instead of the whole tree:
 
@@ -110,7 +110,7 @@ ctest --test-dir build -R Einsum1   # only tests matching "Einsum1"
 Test executables can also be run directly, which is handy for a single Catch2 case:
 
 ```bash
-./build/libs/Einsums/TensorAlgebra/tests/unit/Einsum1_test "[test-case-name]" --einsums:debug:no-attach-debugger
+./build/libs/Einsums/TensorAlgebra/tests/unit/Einsum1_test "[test-case-name]"
 ```
 
 Python tests (built with `-DEINSUMS_BUILD_PYTHON=ON`) run through pytest:
@@ -284,7 +284,7 @@ The last is the summary measurement: across all 48 contractions of the Tensor Co
 
 This figure answers "why Einsums?": one Fock build (G = 2J − K from the two-electron integrals and the density matrix) through five execution strategies.
 The gray family is hand code: straightforward unfused serial loops, the same loops fused into a single cache-ordered nest, and that fused nest parallelized with OpenMP.
-The serial pair shows that fusion alone buys almost nothing on one core (a single core cannot saturate memory bandwidth, so halving the traffic does not help); the fused OpenMP nest - the way a careful C programmer would write it - is the strong baseline.
+The serial pair shows that fusion alone buys almost nothing on one core (a single core cannot saturate memory bandwidth, so halving the traffic does not help); the fused OpenMP nest (the way a careful C programmer would write it) is the strong baseline.
 Writing the same math as two `einsum` calls trades that hand fusion for notation and still comes out ahead: each contraction runs on PackedGemm, so the eager pair is 1.6 to 2.5 times faster than the fused OpenMP nest even though it streams the integrals twice.
 Capturing the two calls as a ComputeGraph halves the time again: the StreamContractionFusion pass sees that both contractions read the same tensor and fuses them into one storage-order pass feeding both accumulators, so the integrals are read once, and the build runs three to four and a half times faster than the fused OpenMP nest with no fusion written by the programmer.
 
@@ -424,3 +424,12 @@ For a full density-fitted MP2 written this way and checked against Psi4, see the
 [`examples/psi4-bridge/df_mp2_numpy_style.py`](examples/psi4-bridge/df_mp2_numpy_style.py)
 and the captured version in
 [`df_mp2_graph_numpy_style.py`](examples/psi4-bridge/df_mp2_graph_numpy_style.py).
+
+## Project leadership
+
+Einsums was started and is led by Justin Turney, who sets its direction and makes final decisions.
+Contributions are welcome as pull requests.
+
+## Acknowledgements
+
+Einsums is funded in part by the U.S. National Science Foundation (grants OAC-2410877, OAC-2410878, OAC-2410879 and OAC-2410880).
