@@ -9,6 +9,7 @@
 #include <Einsums/Comm/Collectives.hpp>
 #include <Einsums/Comm/Runtime.hpp>
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/ComputeGraph/Passes/TiledExpansion.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
@@ -20,11 +21,13 @@
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -861,22 +864,199 @@ TEST_CASE("Checkpoint - a restore into a tensor of other extents is refused", "[
                       Catch::Matchers::ContainsSubstring("is 3 long on axis 0 where the tensor is 4"));
 }
 
-// Defends: a tiled tensor was read as a dense Tensor and save segfaulted. It has no single buffer,
-// so a checkpoint refuses it by name and the filter leaves it out.
-TEST_CASE("Checkpoint - a tiled tensor is refused by name, and the filter leaves it out", "[TensorIO][Checkpoint][Error]") {
-    TempFile const             tmp("checkpoint_tiled.etn");
+/// Allocate the tiles of @p tensor at @p coords and give every element a distinct value from @p offset.
+template <typename T>
+void fill_tiles(TiledRuntimeTensor<T> &tensor, std::vector<std::vector<int>> const &coords, double offset) {
+    for (auto const &co : coords) {
+        auto &tile = tensor.tile(co);
+        tile.materialize();
+        for (size_t i = 0; i < tile.size(); ++i) {
+            tile.data()[i] = T(offset + static_cast<double>(i) + 0.5 * static_cast<double>(co[0] + 3 * co[1]));
+        }
+        offset += 100.0;
+    }
+}
+
+/// The tiles @p tensor stores and their elements, to compare a restore against.
+template <typename T>
+std::map<std::vector<int>, std::vector<T>> snapshot(TiledRuntimeTensor<T> const &tensor) {
+    std::map<std::vector<int>, std::vector<T>> out;
+    for (auto const &[co, tile] : tensor.tiles()) {
+        out[co] = std::vector<T>(tile.data(), tile.data() + tile.size());
+    }
+    return out;
+}
+
+// A tiled tensor is a tiled entry in a checkpoint: its grid and the tiles it stores, an absent tile
+// staying absent. Before, save refused it by name (and before that, segfaulted).
+TEMPLATE_LIST_TEST_CASE("Checkpoint - a tiled tensor round-trips with its sparsity", "[TensorIO][Checkpoint]", testing::AllScalarTypes) {
+    TempFile const                      tmp("checkpoint_tiled.etn");
+    std::vector<std::vector<int>> const grid{{1, 2}, {1, 2}};
+    TiledRuntimeTensor<TestType>        T("T", grid);
+    TiledRuntimeTensor<TestType>        U("U", grid);
+    RuntimeTensor<TestType>             D("D", std::vector<size_t>{3, 3});
+    RuntimeTensor<TestType>             E("E", std::vector<size_t>{3, 3});
+    fill_tiles(T, {{0, 0}, {1, 1}}, 1.0);
+    fill_distinct(D, 5.0);
+
+    cg::Graph graph("ckpt_tiled");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &U, T, T);
+        cg::permute("i,j <- j,i", TestType{0}, &E, TestType{1}, D);
+    }
+    graph.execute();
+    auto const T0 = snapshot(T);
+    auto const U0 = snapshot(U);
+    REQUIRE(U0.size() == 2);
+
+    checkpoint::save(tmp.path, graph);
+    {
+        TensorFile const in(tmp.path, TensorFile::Mode::Read);
+        REQUIRE(in.is_tiled("T"));
+        REQUIRE(in.is_tiled("U"));
+        CHECK(in.tile_sizes("U") == grid);
+        CHECK(in.tiles("U") == std::vector<std::vector<int>>{{0, 0}, {1, 1}});
+        CHECK(in.contains("E"));
+    }
+
+    // Change every value, and give U a tile the file does not store: a restore zeroes it.
+    for (auto &[co, tile] : U.tiles()) {
+        tile.zero();
+    }
+    fill_tiles(U, {{0, 1}}, 7.0);
+    E.zero();
+    checkpoint::restore(tmp.path, graph);
+    CHECK(snapshot(T) == T0);
+    auto after = snapshot(U);
+    REQUIRE(after.contains(std::vector<int>{0, 1}));
+    CHECK(std::ranges::all_of(after.at({0, 1}), [](TestType v) { return v == TestType{0}; }));
+    after.erase(std::vector<int>{0, 1});
+    CHECK(after == U0);
+}
+
+// After expansion a graph names each tile of a tiled tensor as a dense tensor of its own. The
+// checkpoint writes those tiles only inside their tiled entry, and a restore fills the tiles in
+// place, so the graph's tile nodes still name live tiles and the next replay is right.
+TEST_CASE("Checkpoint - an expanded tiled graph saves its tiles once and replays after a restore", "[TensorIO][Checkpoint]") {
+    TempFile const                      tmp("checkpoint_tiled_expanded.etn");
+    std::vector<std::vector<int>> const grid{{1, 2}, {2, 1}};
+    TiledRuntimeTensor<double>          A("A", grid);
+    TiledRuntimeTensor<double>          B("B", std::vector<std::vector<int>>{{2, 1}, {1, 2}});
+    TiledRuntimeTensor<double>          C("C", std::vector<std::vector<int>>{{1, 2}, {1, 2}});
+    fill_tiles(A, {{0, 0}, {0, 1}, {1, 0}, {1, 1}}, 1.0);
+    fill_tiles(B, {{0, 0}, {0, 1}, {1, 0}, {1, 1}}, 2.0);
+
+    cg::Graph graph("ckpt_tiled_expanded");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &C, A, B);
+    }
+    cg::PassManager manager;
+    manager.add(std::make_shared<cg::passes::TiledExpansion>());
+    graph.apply(manager);
+    graph.execute();
+    auto const C0 = snapshot(C);
+
+    checkpoint::save(tmp.path, graph);
+    {
+        TensorFile const in(tmp.path, TensorFile::Mode::Read);
+        for (auto const &name : in.tensor_names()) {
+            INFO(name);
+            CHECK(name.find(" - (") == std::string::npos); // no loose copy of a lowered tile
+        }
+        CHECK(in.tiles("C").size() == C0.size());
+    }
+
+    std::map<std::vector<int>, void const *> where;
+    for (auto &[co, tile] : C.tiles()) {
+        where[co] = &tile;
+        tile.zero();
+    }
+    checkpoint::restore(tmp.path, graph);
+    CHECK(snapshot(C) == C0);
+    for (auto const &[co, tile] : C.tiles()) {
+        CHECK(where.at(co) == static_cast<void const *>(&tile));
+    }
+    graph.execute();
+    CHECK(snapshot(C) == C0);
+}
+
+TEST_CASE("Checkpoint - a tiled restore refuses a dense entry and another grid", "[TensorIO][Checkpoint][Error]") {
+    TempFile const             tmp("checkpoint_tiled_refused.etn");
+    TiledRuntimeTensor<double> T("T", std::vector<std::vector<int>>{{1, 2}, {1, 2}});
+    TiledRuntimeTensor<double> U("U", std::vector<std::vector<int>>{{1, 2}, {1, 2}});
+    fill_tiles(T, {{1, 1}}, 1.0);
+    cg::Graph graph("ckpt_tiled_refused");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &U, T, T);
+    }
+    graph.execute();
+
+    SECTION("another grid") {
+        TiledRuntimeTensor<double> other("U", std::vector<std::vector<int>>{{2, 1}, {1, 2}});
+        fill_tiles(other, {{0, 0}}, 3.0);
+        {
+            TensorFile out(tmp.path, TensorFile::Mode::Write);
+            out.write("U", other);
+        }
+        CHECK_THROWS_WITH(checkpoint::restore(tmp.path, graph), Catch::Matchers::ContainsSubstring("on another grid of tiles"));
+    }
+    SECTION("a dense entry") {
+        RuntimeTensor<double> dense("U", std::vector<size_t>{3, 3});
+        fill_distinct(dense, 1.0);
+        {
+            TensorFile out(tmp.path, TensorFile::Mode::Write);
+            out.write("U", dense);
+        }
+        CHECK_THROWS_WITH(checkpoint::restore(tmp.path, graph), Catch::Matchers::ContainsSubstring("and the file holds it dense"));
+    }
+}
+
+// A graph frees a scratch tile after its last reader, so after a replay a tiled intermediate holds
+// tiles with no storage. Written, they would read back as zeros; the tensor is passed over, as a
+// dense tensor with no storage is.
+TEST_CASE("Checkpoint - a tiled intermediate with freed tiles is passed over", "[TensorIO][Checkpoint]") {
+    TempFile const                      tmp("checkpoint_tiled_freed.etn");
+    std::vector<std::vector<int>> const grid{{1, 2}, {1, 2}};
+    TiledRuntimeTensor<double>          A("A", grid);
+    TiledRuntimeTensor<double>          R("R", grid);
+    fill_tiles(A, {{0, 0}, {0, 1}, {1, 0}, {1, 1}}, 1.0);
+
+    cg::Graph graph("ckpt_tiled_freed");
+    auto     &W = graph.declare_zero_tiled_tensor<double>("W", grid, /*intermediate=*/true);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", 1.0, &W, 1.0, A, A);
+        cg::einsum("ik;kj->ij", 0.0, &R, 1.0, W, A);
+    }
+    cg::PassManager manager;
+    manager.add(std::make_shared<cg::passes::TiledExpansion>());
+    manager.add(std::make_shared<cg::passes::Materialization>());
+    manager.add(std::make_shared<cg::passes::FreeInsertion>(0));
+    graph.apply(manager);
+    graph.execute();
+    REQUIRE(!W.tiles().empty());
+    REQUIRE(std::ranges::none_of(W.tiles(), [](auto const &kv) { return kv.second.is_materialized(); }));
+
+    checkpoint::save(tmp.path, graph);
+    TensorFile const in(tmp.path, TensorFile::Mode::Read);
+    CHECK_FALSE(in.contains("W"));
+    CHECK(in.is_tiled("R"));
+}
+
+// A distributed file has no tiled entries, so a distributed checkpoint still refuses a tiled tensor
+// by name, and the filter leaves it out.
+TEST_CASE("Checkpoint - a distributed checkpoint refuses a tiled tensor by name", "[TensorIO][Checkpoint][Error]") {
+    TempFile const             tmp("checkpoint_tiled_distributed.etn", true);
     TiledRuntimeTensor<double> T("T", std::vector<std::vector<int>>{{1, 2}, {1, 2}});
     TiledRuntimeTensor<double> U("U", std::vector<std::vector<int>>{{1, 2}, {1, 2}});
     RuntimeTensor<double>      D("D", std::vector<size_t>{3, 3});
     RuntimeTensor<double>      E("E", std::vector<size_t>{3, 3});
-    auto                      &tile = T.tile({1, 1});
-    tile.materialize();
-    for (size_t i = 0; i < tile.size(); ++i) {
-        tile.data()[i] = 1.0 + static_cast<double>(i);
-    }
+    fill_tiles(T, {{1, 1}}, 1.0);
     fill_distinct(D, 5.0);
-
-    cg::Graph graph("ckpt_tiled");
+    cg::Graph graph("ckpt_tiled_distributed");
     {
         cg::CaptureGuard const guard(graph);
         cg::einsum("ik;kj->ij", &U, T, T);
@@ -884,16 +1064,9 @@ TEST_CASE("Checkpoint - a tiled tensor is refused by name, and the filter leaves
     }
     graph.execute();
 
-    CHECK_THROWS_WITH(checkpoint::save(tmp.path, graph),
-                      Catch::Matchers::ContainsSubstring("is a tiled tensor, which a checkpoint cannot hold"));
-
-    checkpoint::save(tmp.path, graph, {"D", "E"});
-    auto const E0 = E;
-    E.zero();
-    checkpoint::restore(tmp.path, graph);
-    for (size_t i = 0; i < E.size(); ++i) {
-        CHECK(E.data()[i] == E0.data()[i]);
-    }
+    CHECK_THROWS_WITH(checkpoint::save_distributed(tmp.path, graph),
+                      Catch::Matchers::ContainsSubstring("is a tiled tensor, which a distributed checkpoint cannot hold"));
+    checkpoint::save_distributed(tmp.path, graph, {"D", "E"});
 }
 
 // Defends: the distributed checkpoint made the same cast as the serial one.
