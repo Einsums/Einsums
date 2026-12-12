@@ -391,10 +391,30 @@ void Graph::attach_backing(TensorHandle &handle, TensorBacking backing) {
     if (handle.backing || handle.tiled_backing) {
         refuse(fmt::format("the tensor is already backed by {}", (handle.backing ? handle.backing : handle.tiled_backing)->describe()));
     }
-    // A write backing of a tiled tensor would have to describe which tiles the graph leaves, which
-    // is known only after planning; a graph's tiled results are written with TensorFile meanwhile.
+    // Not scratch: the memory passes may hand an intermediate's buffer to another tensor after its
+    // last use, which would put a writer on storage the graph reads, and would let a tensor whose
+    // storage is the graph's result be freed before it is stored.
+    if (handle.is_intermediate) {
+        refuse("a backed tensor is read from or kept in storage, and this one is declared as an intermediate; declare it with "
+               "intermediate=false");
+    }
+    // A write backing of a tiled tensor makes the storage hold the tensor's grid and no tiles. Which
+    // tiles the graph writes is known only once it is planned, so each tile's own write backing is
+    // prepared when expansion makes the tile.
     if (handle.is_tiled && backing.write && !backing.update) {
-        refuse("a tiled tensor takes a read or an update backing; write a tiled result with TensorFile::write");
+        if (!backing.prepare_tiled) {
+            refuse("the write backing cannot hold a tiled tensor");
+        }
+        std::vector<std::vector<int>> grid;
+        detail::dispatch_scalar_type(handle.dtype, [&]<typename T>(T /*tag*/) {
+            if (auto const *tensor = static_cast<TiledRuntimeTensor<T> const *>(handle.live_ptr()); tensor != nullptr) {
+                grid = tensor->tile_sizes();
+            }
+        });
+        if (grid.empty()) {
+            refuse("the tensor no longer exists");
+        }
+        backing = backing.prepare_tiled(grid, handle.dtype);
     }
     bool const tiled_storage = !backing.tile_sizes.empty();
     if (tiled_storage != handle.is_tiled) {
@@ -405,13 +425,6 @@ void Graph::attach_backing(TensorHandle &handle, TensorBacking backing) {
         refuse(tiled_storage   ? "the tiled backing gives no backing for its tiles"
                : backing.write ? "the write backing has no prepare step"
                                : "the backing has no reader");
-    }
-    // Not scratch: the memory passes may hand an intermediate's buffer to another tensor after its
-    // last use, which would put a writer on storage the graph reads, and would let a tensor whose
-    // storage is the graph's result be freed before it is stored.
-    if (handle.is_intermediate) {
-        refuse("a backed tensor is read from or kept in storage, and this one is declared as an intermediate; declare it with "
-               "intermediate=false");
     }
     if (handle.is_tiled) {
         attach_tiled_backing(handle, std::move(backing), refuse);
@@ -481,9 +494,12 @@ void Graph::attach_tiled_backing(TensorHandle &handle, TensorBacking backing, st
         refuse(
             fmt::format("the tensor holds {} and the storage holds {}", scalar_type_name(handle.dtype), scalar_type_name(backing.dtype)));
     }
-    if (handle.init_kind != InitKind::None) {
-        refuse(fmt::format("the tensor is already initialized by '{}' after allocation, and a backing fills it instead",
-                           init_kind_name(handle.init_kind)));
+    // As for a dense tensor, a write backing's tensor may start at zero, which every tile does: a
+    // tile the graph has not written is absent, and an absent tile is zero.
+    bool const zero_for_writes = backing.write && !backing.update && handle.init_kind == InitKind::Zero;
+    if (handle.init_kind != InitKind::None && !zero_for_writes) {
+        refuse(fmt::format("the tensor is already initialized by '{}' after allocation, and a {} fills it instead",
+                           init_kind_name(handle.init_kind), backing.write ? "write backing other than from zero" : "backing"));
     }
     auto const stored = backing.stored_tiles();
     detail::dispatch_scalar_type(handle.dtype, [&]<typename T>(T /*tag*/) {

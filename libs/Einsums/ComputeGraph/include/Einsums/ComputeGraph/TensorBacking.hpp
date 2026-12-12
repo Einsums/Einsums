@@ -170,6 +170,13 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") TensorBacking {
     /// with @ref dims, @ref dtype, @ref read_slab and @ref write_slab filled in. Throws when the
     /// storage already holds something of another shape or type. Set on a write backing only.
     std::function<TensorBacking(std::vector<std::size_t> const &dims, packed_gemm::ScalarType dtype)> prepare;
+    /// Completes a write backing for a TILED tensor, as @ref prepare does for a dense one: given the
+    /// tensor's tile sizes (per axis, the extent of each tile) and element type, makes the storage
+    /// hold a tiled tensor of that grid with no tiles, and returns the tiled backing (@ref tile_sizes,
+    /// @ref stored_tiles, @ref tile), whose @ref tile gives each tile's write backing, unprepared.
+    /// The tiles a graph writes are known only once it is planned, so each is prepared when the
+    /// graph makes it. Set on a write backing whose kind can store a tiled tensor.
+    std::function<TensorBacking(std::vector<std::vector<int>> const &tile_sizes, packed_gemm::ScalarType dtype)> prepare_tiled;
 
     /// The tile sizes of each axis when the storage holds a tiled tensor, one vector per axis, and
     /// empty when it holds a dense one. A tiled backing has no reader or writer of its own: it is
@@ -181,8 +188,8 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") TensorBacking {
     std::function<std::vector<std::vector<int>>()> stored_tiles;
 
     /// The dense backing of the tile at the given coordinates, of the same kind as this one: a
-    /// reader for a read backing, an update backing (still to be prepared) for an update backing.
-    /// Set on a tiled backing only.
+    /// reader for a read backing, an update backing (still to be prepared) for an update backing,
+    /// and a write backing (still to be prepared) for a write backing. Set on a tiled backing only.
     std::function<TensorBacking(std::vector<int> const &coords)> tile;
 
     /// @brief The stored tensor's element type by name, as a ``dtype=`` argument spells it.

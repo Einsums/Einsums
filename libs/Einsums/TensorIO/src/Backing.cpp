@@ -17,6 +17,7 @@
 #include <atomic>
 #include <complex>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -263,25 +264,10 @@ compute_graph::TensorBacking update_backing(std::string const &path, std::string
 }
 
 /// Store a zero tile at @p coords of the tiled entry @p entry, so an update has a value to start from.
-void store_zero_tile(TensorFile &file, std::string const &entry, std::vector<int> const &coords, packed_gemm::ScalarType dtype) {
-    auto const sizes = file.tile_sizes(entry);
-    if (coords.size() != sizes.size()) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled entry '{}' in '{}' has rank {}, and the tile [{}] has {} coordinates", entry,
-                                file.path(), sizes.size(), fmt::join(coords, ","), coords.size());
-    }
-    std::vector<size_t> dims(coords.size());
-    for (size_t d = 0; d < coords.size(); ++d) {
-        if (coords[d] < 0 || std::cmp_greater_equal(coords[d], sizes[d].size())) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled entry '{}' in '{}' has {} tiles on axis {}, and the tile [{}] is outside",
-                                    entry, file.path(), sizes[d].size(), d, fmt::join(coords, ","));
-        }
-        dims[d] = static_cast<size_t>(sizes[d][static_cast<size_t>(coords[d])]);
-    }
-    auto const store = [&]<typename T>() {
-        RuntimeTensor<T> zero("zero", dims);
-        zero.zero();
-        file.write_tile(entry, coords, zero);
-    };
+/// Call @p store with the element type @p dtype names, as its template argument.
+/// @throws std::invalid_argument for an unknown element type, which nothing can be stored as.
+template <typename Store>
+void with_element_type(packed_gemm::ScalarType dtype, std::string const &entry, std::string const &path, Store &&store) {
     switch (dtype) {
     case packed_gemm::ScalarType::Float32:
         store.template operator()<float>();
@@ -297,8 +283,29 @@ void store_zero_tile(TensorFile &file, std::string const &entry, std::vector<int
         break;
     default:
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled entry '{}' in '{}': a tile of unknown element type cannot be stored", entry,
-                                file.path());
+                                path);
     }
+}
+
+void store_zero_tile(TensorFile &file, std::string const &entry, std::vector<int> const &coords, packed_gemm::ScalarType dtype) {
+    auto const sizes = file.tile_sizes(entry);
+    if (coords.size() != sizes.size()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled entry '{}' in '{}' has rank {}, and the tile [{}] has {} coordinates", entry,
+                                file.path(), sizes.size(), fmt::join(coords, ","), coords.size());
+    }
+    std::vector<size_t> dims(coords.size());
+    for (size_t d = 0; d < coords.size(); ++d) {
+        if (coords[d] < 0 || std::cmp_greater_equal(coords[d], sizes[d].size())) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled entry '{}' in '{}' has {} tiles on axis {}, and the tile [{}] is outside",
+                                    entry, file.path(), sizes[d].size(), d, fmt::join(coords, ","));
+        }
+        dims[d] = static_cast<size_t>(sizes[d][static_cast<size_t>(coords[d])]);
+    }
+    with_element_type(dtype, entry, file.path(), [&]<typename T>() {
+        RuntimeTensor<T> zero("zero", dims);
+        zero.zero();
+        file.write_tile(entry, coords, zero);
+    });
 }
 
 /// The backing of the tiled entry @p entry: no reader or writer of its own, and for each tile the
@@ -385,8 +392,10 @@ compute_graph::TensorBacking etn_backing(std::string path, std::string entry, bo
     out.kind     = std::string{etn_backing_kind};
     out.location = {{"entry", entry}, {"path", path}};
     out.write    = true;
-    out.prepare  = [path = std::move(path), entry = std::move(entry), order = std::move(order)](std::vector<size_t> const &dims,
-                                                                                                packed_gemm::ScalarType    dtype) {
+    // Read before the dense preparation below takes the order.
+    bool const ordered = !order.empty();
+    out.prepare        = [path = std::move(path), entry = std::move(entry), order = std::move(order)](std::vector<size_t> const &dims,
+                                                                                                      packed_gemm::ScalarType    dtype) {
         // The graph may choose how a new entry is laid out, unless its caller already has.
         auto state = std::make_shared<OrderState>();
         {
@@ -394,6 +403,38 @@ compute_graph::TensorBacking etn_backing(std::string path, std::string entry, bo
             state->may_choose = hold(file, entry, dims, dtype, order) && order.empty();
         }
         return complete(path, entry, dims, dtype, true, state);
+    };
+    out.prepare_tiled = [path = out.location[1].second, entry = out.location[0].second,
+                         ordered](std::vector<std::vector<int>> const &tile_sizes, packed_gemm::ScalarType dtype) {
+        if (ordered) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                    "etn: entry '{}' is written as a tiled tensor, whose tiles are stored in the declared order, so its "
+                                    "backing takes no order",
+                                    entry);
+        }
+        // The grid replaces whatever the entry held, tiles included: the file then holds exactly the
+        // tiles the graph writes, each made when the graph makes it.
+        {
+            TensorFile file(path, TensorFile::Mode::ReadWrite);
+            with_element_type(dtype, entry, path, [&]<typename T>() { file.template write_grid<T>(entry, tile_sizes); });
+        }
+        compute_graph::TensorBacking prepared;
+        prepared.kind       = std::string{etn_backing_kind};
+        prepared.location   = {{"entry", entry}, {"path", path}};
+        prepared.write      = true;
+        prepared.dtype      = dtype;
+        prepared.tile_sizes = tile_sizes;
+        for (auto const &axis : tile_sizes) {
+            prepared.dims.push_back(static_cast<size_t>(std::accumulate(axis.begin(), axis.end(), 0)));
+        }
+        prepared.stored_tiles = [path, entry]() {
+            TensorFile const file(path, TensorFile::Mode::Read);
+            return file.tiles(entry);
+        };
+        prepared.tile = [path, entry](std::vector<int> const &coords) {
+            return etn_backing(path, detail::tile_entry_name(entry, coords), true);
+        };
+        return prepared;
     };
     return out;
 }

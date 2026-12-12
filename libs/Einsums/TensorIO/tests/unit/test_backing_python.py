@@ -591,3 +591,70 @@ def test_an_update_backed_tiled_tensor_carries_its_tiles_from_replay_to_replay(e
         assert f.tensor_names() == ["T"]
         del f
         assert_close(_dense(back), expected, dtype="float64")
+
+
+_TILED_OF = {
+    "float32": einsums.TiledRuntimeTensorF,
+    "float64": einsums.TiledRuntimeTensorD,
+    "complex64": einsums.TiledRuntimeTensorC,
+    "complex128": einsums.TiledRuntimeTensorZ,
+}
+
+
+def _tiled_of(dtype, name, tiles, values):
+    """A 3 x 3 tiled tensor of ``dtype`` over two irreps per axis, storing ``tiles`` cut from ``values``."""
+    t = _TILED_OF[np.dtype(dtype).name](name, _GRID)
+    for coords in tiles:
+        t.add_tile(list(coords))
+    t.materialize()
+    off, sz = t.tile_offsets(), t.tile_sizes()
+    for i, j in tiles:
+        np.asarray(t.tile_view([i, j]), copy=False)[...] = values[off[0][i] : off[0][i] + sz[0][i], off[1][j] : off[1][j] + sz[1][j]]
+    return t
+
+
+def _dense_of(t, dtype):
+    """The dense picture of a 3 x 3 tiled tensor of ``dtype``, absent tiles zero."""
+    off, sz = t.tile_offsets(), t.tile_sizes()
+    out = np.zeros((3, 3), dtype=dtype)
+    for i in range(len(sz[0])):
+        for j in range(len(sz[1])):
+            if t.has_tile([i, j]):
+                out[off[0][i] : off[0][i] + sz[0][i], off[1][j] : off[1][j] + sz[1][j]] = np.asarray(t.tile_view([i, j]))
+    return out
+
+
+@pytest.mark.parametrize("accumulate_first", [False, True])
+def test_a_write_backed_tiled_result_holds_the_tiles_the_graph_writes(etn_path, dtype, accumulate_first):
+    """The entry holds R's grid from the annotation on, and after each replay exactly the tiles the
+    graph wrote: an earlier tile the graph does not write is gone, and a first write that
+    accumulates starts from zero on every replay."""
+    rng = np.random.default_rng(21)
+    cplx = np.dtype(dtype).kind == "c"
+    def draw():
+        x = rng.standard_normal((3, 3))
+        return (x + 1j * rng.standard_normal((3, 3)) if cplx else x).astype(dtype)
+    _store_tiled(etn_path, "R", _tiled_of(dtype, "old", [(0, 1)], draw()))
+    a, b = draw(), draw()
+    A = _tiled_of(dtype, "A", [(0, 0), (1, 1)], a)  # block diagonal: R gets only diagonal tiles
+    B = _tiled_of(dtype, "B", [(0, 0), (1, 1)], b)
+
+    g = cg.Graph("write_backed_tiled")
+    R = g.declare_zero_tiled_tensor("R", _GRID, dtype=np.dtype(dtype).name)
+    cg.annotate(R, backing=einsums.io.etn(etn_path, "R", write=True), graph=g)
+    with cg.capture(g):
+        einsums.einsum("ij <- ik ; kj", R, A, B, c_pf=1.0 if accumulate_first else 0.0, ab_pf=1.0)
+        einsums.einsum("ij <- ik ; kj", R, B, A, c_pf=1.0, ab_pf=0.5)
+    g.apply(cg.default_pass_manager())
+
+    a_d, b_d = _dense_of(A, dtype), _dense_of(B, dtype)
+    expected = a_d @ b_d + 0.5 * (b_d @ a_d)
+    for _ in range(3):
+        g.execute()
+        f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+        assert f.tensor_names() == ["R"]
+        assert f.tiles("R") == [[0, 0], [1, 1]]
+        back = _TILED_OF[np.dtype(dtype).name]("back", [[3], [3]])
+        f.read("R", back)
+        del f
+        assert_close(_dense_of(back, dtype), expected, dtype=dtype)

@@ -491,6 +491,12 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                     handle.alloc_state = AllocState::Deferred;
                     handle.init_kind   = InitKind::Zero;
                 }
+                // A tile of a written (not updated) tiled result starts at zero, the value of a tile
+                // the graph has not written, and Materialization skips the zero when the tile's first
+                // writer overwrites it whole.
+                if (stored && stored->write && !stored->update) {
+                    handle.init_kind = InitKind::Zero;
+                }
                 TensorId const id = graph.register_tensor(std::move(handle));
                 tile_ids.emplace(std::move(key), id);
                 if (stored) {

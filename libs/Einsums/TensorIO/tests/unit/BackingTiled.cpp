@@ -216,6 +216,52 @@ TEST_CASE("An update-backed tiled tensor starts each replay from its tiles and l
     }
 }
 
+// A tiled result with a write backing: its entry is made to hold the tensor's grid, each tile the
+// graph makes gets a write backing on its own entry and starts at zero, and after every replay the
+// entry holds exactly the tiles the graph wrote, with their values. Before, the backing was refused
+// and a tiled result had to be written with TensorFile afterwards.
+TEST_CASE("A write-backed tiled result leaves exactly the tiles the graph writes in its entry", "[TensorIO][Backing][Tiled]") {
+    TempFile const tmp("write.etn");
+    // The entry already holds a tile, [0,1], that the graph will not write: the backing replaces it.
+    {
+        TensorFile file(tmp.path, TensorFile::Mode::Write);
+        file.write("R", filled("R", {{0, 1}}, 9.0));
+    }
+    // Block-diagonal operands, so the graph writes only R's diagonal tiles.
+    auto const A                = filled("A", {{0, 0}, {1, 1}}, 1.0);
+    auto const B                = filled("B", {{0, 0}, {1, 1}}, 2.0);
+    bool const accumulate_first = GENERATE(false, true);
+    INFO((accumulate_first ? "the first write accumulates" : "the first write overwrites"));
+
+    cg::Graph graph("write_backed_tiled");
+    auto     &R = graph.declare_zero_tiled_tensor<double>("R", grid);
+    graph.annotate_backing(R, tensor_io::etn_backing(tmp.path, "R", true));
+    {
+        TensorFile const file(tmp.path, TensorFile::Mode::Read);
+        CHECK(file.tiles("R").empty());
+        CHECK(file.tile_sizes("R") == grid);
+    }
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ij <- ik ; kj", accumulate_first ? 1.0 : 0.0, &R, 1.0, A, B);
+        cg::einsum("ij <- ik ; kj", 1.0, &R, 0.5, B, A);
+    }
+    auto manager = cg::PassManager::create_default();
+    graph.apply(manager);
+
+    auto const ab       = testing::reference_einsum("ij <- ik ; kj", dense(A), dense(B));
+    auto const expected = testing::reference_einsum("ij <- ik ; kj", 1.0, ab, 0.5, dense(B), dense(A));
+    for (int replay = 0; replay < 3; ++replay) {
+        INFO("replay " << replay);
+        graph.execute();
+        auto const now = stored(tmp.path, "R");
+        CHECK(tiles_held(now) == Coords{{0, 0}, {1, 1}});
+        testing::require_tensors_close(dense(now), expected);
+        TensorFile const file(tmp.path, TensorFile::Mode::Read);
+        CHECK(file.tensor_names() == std::vector<std::string>{"R"});
+    }
+}
+
 TEST_CASE("A node that uses a backed tiled tensor whole is refused at execute", "[TensorIO][Backing][Tiled]") {
     TempFile const tmp("whole.etn");
     {
@@ -335,9 +381,14 @@ TEST_CASE("annotate_backing refuses a tiled tensor or storage it could not pair"
         refused(t, tensor_io::etn_backing(tmp.path, "T"), "its tile [1,1] is already allocated");
         CHECK(t.has_tile({1, 1}));
     }
-    SECTION("a write backing") {
+    SECTION("a write backing with an order") {
         TiledRuntimeTensor<double> t("T", grid);
-        refused(t, tensor_io::etn_backing(tmp.path, "T", true), "a tiled tensor takes a read or an update backing");
+        refused(t, tensor_io::etn_backing(tmp.path, "T", true, {1, 0}), "its backing takes no order");
+    }
+    SECTION("a write backing of a tiled intermediate, before the storage is touched") {
+        auto &w = graph.declare_zero_tiled_tensor<double>("W", grid, /*intermediate=*/true);
+        refused(w, tensor_io::etn_backing(tmp.path, "T", true), "declared as an intermediate");
+        CHECK(tiles_held(stored(tmp.path, "T")) == Coords{{0, 0}});
     }
     SECTION("a dense write backing of a tiled entry") {
         refused(graph.declare_runtime_tensor<double>("T", {3, 3}), tensor_io::etn_backing(tmp.path, "T", true),
