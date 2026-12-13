@@ -31,19 +31,16 @@ include(FetchContent)
 
 # Apiary's emitted C++ is tied to the Clang type printer it was built against, and its CMake helper
 # API is what einsums_finalize_pybind() calls into, so the range is bounded on both sides to stay on
-# 1.x. The floor is 1.5.0, the first release that routes a name with many instantiations through one
-# exact-type dispatch entry instead of pybind11's overload walk; without it a small einsum from Python
-# pays roughly 0.3 us for every overload ahead of the matching one, which is most of the per-call cost
-# of a small dense or tiled contraction. 1.4 made it find the Python-binding library for its consumers
-# (apiary_find_backend, APIARY_BACKEND) and gave hand-written binding code <apiary/Python.hpp>,
-# which einsums_finalize_pybind and the Python module's sources rely on. 1.3 introduced the tool
-# component and the annotations-only package, and 1.3.1 fixed both for consumers (1.3.0 exported
-# apiary::annotations with include directories that do not exist, and left it defined after refusing
-# a find_package for the tool). Since 1.2 it builds against LLVM 22 and 23, parses with the Clang
-# builtin headers of its own LLVM, and its C++ docs driver takes --exclude-header, which
-# docs/CMakeLists.txt passes; since 1.2.1 it gives a template kwarg its C++ default in Python, which
-# syev and heev rely on.
-set(_einsums_apiary_find_args 1.5.0...<2 CONFIG)
+# 2.x. The floor is 2.0.0, which changed what the bindings look like from Python: a nested enum is
+# registered in its class (einsums.io.TensorFile.Mode), enums are enum.Enum under pybind11 as well,
+# and a name that is a Python keyword takes a trailing underscore. It also parses headers in the
+# build's C++ standard, requires a MODULE for each binding, and reports at generation time a
+# parameter the binding library cannot convert. Earlier releases supplied what the rest of this
+# build relies on: the single exact-type dispatch entry for a name with many instantiations, which
+# keeps a small einsum from Python cheap (1.5), apiary_find_backend and <apiary/Python.hpp> (1.4),
+# the tool component and the annotations-only package (1.3.1), and LLVM 22 and 23 support with the
+# C++ docs driver's --exclude-header (1.2).
+set(_einsums_apiary_find_args 2.0.0...<3 CONFIG)
 if(EINSUMS_BUILD_PYTHON OR EINSUMS_WITH_DOCUMENTATION)
   set(APIARY_BUILD_TOOL ON)
   list(APPEND _einsums_apiary_find_args COMPONENTS tool)
@@ -51,12 +48,23 @@ else()
   set(APIARY_BUILD_TOOL OFF)
 endif()
 
+# Apiary's default binding library is nanobind, but Einsums builds _core with pybind11 unless told
+# otherwise. Two binding libraries share C++ types only with modules built by the same library, and
+# psi4 is built on pybind11: a psi4 plugin that links Einsums hands RuntimeTensors to and from
+# _core. The stage modules einsums.stages writes (the DLPNO example is one) are pybind11 code for
+# the same reason. Set here, before Apiary declares APIARY_BACKEND, so the cache entry Apiary finds
+# is this one and -DAPIARY_BACKEND=nanobind still overrides it.
+set(APIARY_BACKEND
+    "pybind11"
+    CACHE STRING "Python-binding library apiary targets: nanobind or pybind11"
+)
+
 fetchcontent_declare(
   Apiary
-  URL https://github.com/Einsums/Apiary/archive/refs/tags/v1.5.0.tar.gz
-  URL_HASH SHA256=fde3562a9d336d878dd03dca909e1c579ed6d5a22b7f0d48097afcf83a5bb333
+  URL https://github.com/Einsums/Apiary/archive/refs/tags/v2.0.0.tar.gz
+  URL_HASH SHA256=f83190d9926964d4509b5e46b39b4a346dccc7a69da7f53e73130033d0bcf26f
   # An installed apiary outside the range, or without the tool when it is needed, is passed over,
-  # and this builds 1.5.0 instead, against whatever LLVM the environment provides.
+  # and this builds 2.0.0 instead, against whatever LLVM the environment provides.
   FIND_PACKAGE_ARGS ${_einsums_apiary_find_args}
 )
 

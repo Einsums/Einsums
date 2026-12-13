@@ -38,11 +38,11 @@ dependencies:
   # cmake/Einsums_SetupApiary.cmake builds it from source when it is absent,
   # which drags in the whole Clang/LLVM dev stack - so the entry is what keeps
   # a plain build cheap. Bounded on both sides: apiary's emitted C++ and its
-  # CMake helper API are 1.x contracts. 1.5 is the floor, as in
-  # cmake/Einsums_SetupApiary.cmake: it dispatches a many-instantiation name
-  # through one exact-type entry, which keeps a small einsum from Python cheap;
-  # an older apiary is passed over for a source build.
-  - apiary >=1.5,<2
+  # CMake helper API are 2.x contracts. 2.0 is the floor, as in
+  # cmake/Einsums_SetupApiary.cmake: it fixes the Python names the bindings
+  # take (nested enums in their class, enum.Enum members); an older apiary is
+  # passed over for a source build.
+  - apiary >=2,<3
   - catch2
   - fftw
   - fmt >=12,<13  # clang 22 / macOS libc++ needs fmt 12 (11.0.x fails consteval, 11.1+ fails the malloc allocator)
@@ -73,7 +73,9 @@ dependencies:
   # Without the hint FindPython will not accept a t-build for
   # `COMPONENTS Interpreter Development`, which is where the fallback comes from.
   - python 3.14.* *_cp314
-  - pybind11
+  # The binding library _core is built with by default; 3.0 is the floor apiary
+  # enforces.
+  - pybind11 >=3
   # The other binding library, for -DAPIARY_BACKEND=nanobind; 3.0 is the floor
   # apiary enforces.
   - nanobind >=3

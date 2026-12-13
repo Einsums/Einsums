@@ -108,14 +108,6 @@ function(einsums_finalize_pybind)
         endforeach()
     endif()
 
-    # Apiary 1.5's helpers have no NO_FORMAT; newer ones list it. clang-format over the generated
-    # TUs is most of a large module's generation time, and only the compiler reads them.
-    get_property(_apiary_features GLOBAL PROPERTY APIARY_ADD_BINDINGS_FEATURES)
-    set(_no_format_arg "")
-    if("NO_FORMAT" IN_LIST _apiary_features)
-        set(_no_format_arg NO_FORMAT)
-    endif()
-
     # Emit one add_custom_command per opted-in module producing its
     # generated TU.
     set(_generated_tus "")
@@ -189,7 +181,9 @@ function(einsums_finalize_pybind)
         set(_docs_json "")
         apiary_add_bindings(
             BINDING DOCS_JSON
-            ${_no_format_arg}
+            # clang-format over the generated TUs is most of a large module's generation time, and
+            # only the compiler reads them.
+            NO_FORMAT
             HEADERS "${_umbrella}"
             SOURCE_INCLUDES ${_relheaders}
             REGISTER_FUNCTION apiary_register_${_mod}

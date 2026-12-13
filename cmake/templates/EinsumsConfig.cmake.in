@@ -157,7 +157,7 @@ einsums_find_package(spdlog @EINSUMS_SPDLOG_VERSION@ EXACT REQUIRED)
 # <apiary/Annotations.hpp>, and it is reached transitively from Logging.hpp. So
 # this is needed even by a consumer that never touches Python. Header-only, and
 # satisfied by an Apiary installed without the codegen tool.
-einsums_find_package(Apiary 1...<2 REQUIRED CONFIG)
+einsums_find_package(Apiary 2...<3 REQUIRED CONFIG)
 # mimalloc is a hard requirement of the allocation layer, and the exported
 # internal targets name its target directly. Nothing here defines that target -
 # a consumer never runs Einsums_SetupAllocator - so without this find_package
@@ -244,11 +244,7 @@ if (@EINSUMS_BUILD_PYTHON@)
   set(Einsums_CXX_STANDARD "@EINSUMS_WITH_CXX_STANDARD@")
   # apiary finds the library and builds stage modules with it
   # (einsums_add_stage_module); the Apiary found above may be one that only
-  # provides the annotations, but 1.4 ships these helpers with them.
-  if(NOT COMMAND apiary_find_backend)
-    message(FATAL_ERROR "Einsums: building against its Python package needs Apiary 1.4 or newer, "
-                        "which finds the binding library; the Apiary found (${Apiary_DIR}) predates it.")
-  endif()
+  # provides the annotations, which ship these helpers too.
   set(APIARY_STABLE_ABI ${Einsums_PYTHON_STABLE_ABI})
   apiary_find_backend(BACKEND ${Einsums_PYTHON_BACKEND} VERSION ${Einsums_PYTHON_BACKEND_VERSION} EXACT)
 endif ()

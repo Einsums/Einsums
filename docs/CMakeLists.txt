@@ -138,6 +138,9 @@ if(TARGET apiary::apiary)
             --source-dir "${PROJECT_SOURCE_DIR}" --build-dir "${CMAKE_BINARY_DIR}"
             --tool $<TARGET_FILE:apiary::apiary> --out-dir "${EINSUMS_CPP_DOCS_DIR}"
             --layout entity --backlink-label-template "modules_{lib}_{module}"
+            # The Python module the API belongs to, and the binding whose apiary command in
+            # build.ninja supplies the compile flags: Tensor's headers reach most of the library.
+            --module-name einsums --flags-from apiary_register_Tensor
             # Not API: kernel bodies stamped into each rung's namespace, which refuse to compile
             # unless their includer names it. Left in, PackedGemm cannot be parsed in one pass.
             --exclude-header Einsums/PackedGemm/MicroKernelBody.hpp

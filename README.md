@@ -41,7 +41,7 @@ Stripes and Waggle are not in the conda environment, so the first configure of a
 Optional requirements:
 
 * A Fast Fourier Transform library, either FFTW3 or DFT from MKL.
-* Python, for the `einsums` Python package (`-DEINSUMS_BUILD_PYTHON=ON`; pybind11 >= 2.11 must be installed, and the conda environment provides it).
+* Python, for the `einsums` Python package (`-DEINSUMS_BUILD_PYTHON=ON`; pybind11 >= 3.0 must be installed, and the conda environment provides it).
 * CUDA for GPU support (work in progress).
 * MPI (Open MPI or MPICH) for distributed execution (work in progress).
 * cpptrace for backtraces.
