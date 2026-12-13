@@ -53,11 +53,11 @@ A tile the tensor does not hold is not in the file, and reads back as absent rat
             V.add_tile([0, 0])                                      # block diagonal: two of four tiles
             V.add_tile([1, 1])
             # ... fill the tiles ...
-            f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Write)
+            f = einsums.io.TensorFile("ints.etn", einsums.io.TensorFile.Mode.Write)
             f.write("V", V)
             del f
 
-            f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Read)
+            f = einsums.io.TensorFile("ints.etn", einsums.io.TensorFile.Mode.Read)
             f.is_tiled("V")    # True
             f.tile_sizes("V")  # [[3, 2], [3, 2]]
             f.tiles("V")       # [[0, 0], [1, 1]]

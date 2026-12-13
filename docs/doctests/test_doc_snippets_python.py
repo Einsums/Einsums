@@ -208,7 +208,7 @@ def _tiled_doc(name, grid, stored, rng):
 
 def _stored_dense(path, entry):
     """The tiled entry gathered into a dense array, absent tiles as zeros."""
-    f = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+    f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
     back = einsums.TiledRuntimeTensorD("back", [[1], [1]])
     f.read(entry, back)
     del f
@@ -226,11 +226,11 @@ def _stored_dense(path, entry):
 def test_files_a_tiled_entry_holds_the_grid_and_only_the_stored_tiles(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     V = _tiled_doc("V", [[3, 2], [3, 2]], [(0, 0), (1, 1)], np.random.default_rng(5))
-    f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Write)
+    f = einsums.io.TensorFile("ints.etn", einsums.io.TensorFile.Mode.Write)
     f.write("V", V)
     del f
 
-    f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Read)
+    f = einsums.io.TensorFile("ints.etn", einsums.io.TensorFile.Mode.Read)
     assert f.is_tiled("V")
     assert f.tile_sizes("V") == [[3, 2], [3, 2]]
     assert f.tiles("V") == [[0, 0], [1, 1]]
@@ -249,7 +249,7 @@ def test_files_a_loop_reads_updates_and_writes_backed_tiled_tensors(tmp_path, mo
         np.asarray(v0.tile_view(list(co)), copy=False)[...] *= 0.1
     t0 = _tiled_doc("T", grid, diagonal, rng)
     for name, path, t in (("V", "ints.etn", v0), ("T", "amps.etn", t0)):
-        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
         f.write(name, t)
         del f
     v, t = _stored_dense("ints.etn", "V"), _stored_dense("amps.etn", "T")
@@ -280,6 +280,6 @@ def test_files_a_loop_reads_updates_and_writes_backed_tiled_tensors(tmp_path, mo
             t = t + r
         np.testing.assert_allclose(_stored_dense("amps.etn", "T"), t, rtol=1e-12, atol=1e-12)
         np.testing.assert_allclose(_stored_dense("amps.etn", "R"), r, rtol=1e-12, atol=1e-12)
-    f = einsums.io.TensorFile("amps.etn", einsums.io.Mode.Read)
+    f = einsums.io.TensorFile("amps.etn", einsums.io.TensorFile.Mode.Read)
     assert f.tiles("T") == [[0, 0], [1, 1]]
     assert f.tiles("R") == [[0, 0], [1, 1]]

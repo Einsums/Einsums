@@ -45,7 +45,7 @@ def _filled(name, shape, dtype, values):
 
 def test_tensor_file_module_layout():
     assert einsums.io.TensorFile is not None
-    assert einsums.io.Mode.Read != einsums.io.Mode.Write
+    assert einsums.io.TensorFile.Mode.Read != einsums.io.TensorFile.Mode.Write
     assert hasattr(einsums.io.TensorFile, "read")
     assert hasattr(einsums.io.TensorFile, "write")
     assert hasattr(einsums.io.TensorFile, "read_slice")
@@ -56,11 +56,11 @@ def test_tensor_file_module_layout():
 def test_full_roundtrip(etn_path, dtype):
     rt = _filled("A", (3, 4), dtype, np.arange(12).reshape(3, 4))
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Write)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Write)
     f.write("A", rt)
     del f
 
-    g = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    g = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     assert g.tensor_names() == ["A"]
     assert g.dims("A") == [3, 4]
 
@@ -96,13 +96,13 @@ def test_full_roundtrip_resizes_from_zero_dim_preserves_layout(etn_path, dtype):
     arr = np.asarray(rt, copy=False)
     assert arr.flags.f_contiguous, "source tensor must be column-major"
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Write)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Write)
     f.write("A", rt)
     del f
 
     # Resize-from-[0]: read() grows rt2 from rank-1 dim [0] to dim [3, 4].
     rt2 = einsums.create_zero_tensor("back", [0], dtype=dtype)
-    g = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    g = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     g.read("A", rt2)
     arr2 = np.asarray(rt2, copy=False)
 
@@ -113,7 +113,7 @@ def test_full_roundtrip_resizes_from_zero_dim_preserves_layout(etn_path, dtype):
 
 @pytest.mark.parametrize("dtype", ALL_DTYPES)
 def test_slice_write_then_full_read(etn_path, dtype):
-    h = einsums.io.TensorFile(etn_path, einsums.io.Mode.ReadWrite)
+    h = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.ReadWrite)
     rt = einsums.create_zero_tensor("A", [4, 4], dtype=dtype)
     h.write("A", rt)
 
@@ -121,7 +121,7 @@ def test_slice_write_then_full_read(etn_path, dtype):
     h.write_slice("A", patch, [(1, 3), (1, 3)])
     del h
 
-    g = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    g = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     rt2 = einsums.create_zero_tensor("back", [4, 4], dtype=dtype)
     g.read("A", rt2)
 
@@ -134,12 +134,12 @@ def test_slice_write_then_full_read(etn_path, dtype):
 @pytest.mark.parametrize("dtype", ALL_DTYPES)
 def test_slice_read_returns_pre_sized_slab(etn_path, dtype):
     values = np.arange(16).reshape(4, 4)
-    h = einsums.io.TensorFile(etn_path, einsums.io.Mode.ReadWrite)
+    h = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.ReadWrite)
     rt = _filled("A", (4, 4), dtype, values)
     h.write("A", rt)
     del h
 
-    g = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    g = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     slab = einsums.create_zero_tensor("s", [2, 3], dtype=dtype)
     g.read_slice("A", slab, [(1, 3), (0, 3)])
     assert_close(np.asarray(slab, copy=False), np.asarray(rt, copy=False)[1:3, 0:3], dtype=dtype)
@@ -147,7 +147,7 @@ def test_slice_read_returns_pre_sized_slab(etn_path, dtype):
 
 
 def test_write_slice_rejects_dim_mismatch(etn_path):
-    h = einsums.io.TensorFile(etn_path, einsums.io.Mode.ReadWrite)
+    h = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.ReadWrite)
     rt = einsums.RuntimeTensorD("A", [4, 4])
     np.asarray(rt, copy=False)[:] = 0.0
     h.write("A", rt)
@@ -173,7 +173,7 @@ def test_read_rejects_dtype_mismatch(etn_path, stored, requested):
     with pytest.raises(ValueError, match=rf"'X'.*holds {stored} data.*the tensor holds {requested}"):
         einsums.io.read(etn_path, "X", dst)
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     with pytest.raises(ValueError):
         f.read("X", dst)
     with pytest.raises(ValueError):
@@ -196,7 +196,7 @@ def test_write_slice_rejects_dtype_mismatch(etn_path, stored, requested):
     einsums.io.write(etn_path, "X", src)
 
     patch = einsums.create_random_tensor("P", [2, 2], dtype=requested)
-    h = einsums.io.TensorFile(etn_path, einsums.io.Mode.ReadWrite)
+    h = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.ReadWrite)
     with pytest.raises(ValueError):
         h.write_slice("X", patch, [(0, 2), (0, 2)])
     del h
@@ -226,7 +226,7 @@ def test_captured_read_rejects_dtype_mismatch(etn_path):
 def test_slice_ranges_must_lie_inside_the_entry(etn_path, dtype):
     einsums.io.write(etn_path, "X", einsums.create_random_tensor("X", [2, 3], dtype=dtype))
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     slab = einsums.create_zero_tensor("s", [1], dtype=dtype)
     with pytest.raises(IndexError):
         f.read_slice("X", slab, [(0, 3), (0, 3)])
@@ -258,7 +258,7 @@ expected = expected.astype(dtype)
 if mode == "write":
     A = einsums.create_zero_tensor("A", [2, 3, 4], dtype=dtype)
     np.asarray(A, copy=False)[...] = expected
-    f = einsums.io.TensorFile(path, einsums.io.Mode.ReadWrite)
+    f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.ReadWrite)
     f.write("A", A)
     # A slab written from row-major memory lands at its logical position.
     patch = einsums.create_zero_tensor("patch", [1, 2, 2], dtype=dtype)
@@ -267,7 +267,7 @@ if mode == "write":
     f.write_slice("B", patch, [(1, 2), (1, 3), (2, 4)])
     del f
 else:
-    f = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+    f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
     back = einsums.create_zero_tensor("back", [2, 3, 4], dtype=dtype)
     f.read("A", back)
     np.testing.assert_array_equal(np.asarray(back, copy=False), expected)
@@ -303,7 +303,7 @@ def test_row_major_process_writes_a_column_major_file(etn_path, dtype):
     _run_row_major_child(etn_path, dtype, "write")
     expected = _pattern(dtype)
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     back = einsums.create_zero_tensor("back", [2, 3, 4], dtype=dtype)
     assert np.asarray(back, copy=False).flags["F_CONTIGUOUS"]
     f.read("A", back)
@@ -352,11 +352,11 @@ def test_tiled_roundtrip_and_one_tile(etn_path, dtype):
     stored = [(0, 0), (1, 2), (0, 1)]
     t = _tiled("T", grid, stored, dtype)
 
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Write)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Write)
     f.write("T", t)
     del f
 
-    g = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+    g = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
     assert g.is_tiled("T")
     assert g.tensor_names() == ["T"]
     assert g.tile_sizes("T") == grid
@@ -379,7 +379,7 @@ def test_tiled_roundtrip_and_one_tile(etn_path, dtype):
 def test_tiled_written_one_tile_at_a_time(etn_path):
     """An empty tiled tensor writes the grid; ``write_tile`` then fills it tile by tile."""
     grid = [[2, 2], [3]]
-    f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Write)
+    f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Write)
     f.write("V", einsums.TiledRuntimeTensorD("V", grid))
     assert f.tiles("V") == []
     tile = _filled("tile", (2, 3), "float64", np.arange(6).reshape(2, 3))

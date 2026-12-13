@@ -74,7 +74,7 @@ def test_graph_slab_round_trip_through_recorded_node(dtype):
     path = _temp_path(f"rt_{dtype}")
     try:
         seed = _arange_tensor("A", (4, 4), dtype)
-        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
         f.write("A", seed)
         del f
 
@@ -92,7 +92,7 @@ def test_graph_slab_round_trip_through_recorded_node(dtype):
         # Read the same slab via the non-graph TensorFile API for a
         # ground-truth comparison.
         truth = einsums.create_zero_tensor("truth", [2, 2], dtype=dtype)
-        f2 = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+        f2 = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
         f2.read_slice("A", truth, [(1, 3), (1, 3)])
         assert_close(np.asarray(block, copy=False), np.asarray(truth, copy=False), dtype=dtype)
         assert_close(np.asarray(block, copy=False), np.asarray(seed, copy=False)[1:3, 1:3], dtype=dtype)
@@ -116,7 +116,7 @@ def test_graph_driven_tile_loop_via_add_loop(dtype):
     path = _temp_path(f"tiles_add_loop_{dtype}")
     try:
         seed = _arange_tensor("A", (4, 4), dtype)
-        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
         f.write("A", seed)
         del f
 
@@ -144,7 +144,7 @@ def test_graph_driven_tile_loop_via_add_loop(dtype):
         g.execute()
 
         rt = einsums.create_zero_tensor("rt", [4, 4], dtype=dtype)
-        f3 = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+        f3 = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
         f3.read("A", rt)
         expected = np.asarray(seed, copy=False) * 10.0
         assert_close(np.asarray(rt, copy=False), expected, dtype=dtype)
@@ -162,7 +162,7 @@ def test_slab_io_runs_immediately_outside_capture(dtype):
     path = _temp_path(f"immediate_{dtype}")
     try:
         seed = _arange_tensor("A", (4, 4), dtype)
-        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
         f.write("A", seed)
         del f
 
@@ -172,7 +172,7 @@ def test_slab_io_runs_immediately_outside_capture(dtype):
         # No cg.capture, runs immediately.
         einsums.io.read_slice(path, "A", slab, block)
         truth = einsums.create_zero_tensor("truth", [2, 2], dtype=dtype)
-        f2 = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+        f2 = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
         f2.read_slice("A", truth, [(1, 3), (1, 3)])
         assert_close(np.asarray(block, copy=False), np.asarray(truth, copy=False), dtype=dtype)
 
@@ -182,7 +182,7 @@ def test_slab_io_runs_immediately_outside_capture(dtype):
 
         # Verify by reading back through the non-graph API.
         check = einsums.create_zero_tensor("check", [2, 2], dtype=dtype)
-        f3 = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+        f3 = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Read)
         f3.read_slice("A", check, [(1, 3), (1, 3)])
         assert_close(np.asarray(check, copy=False), np.full((2, 2), 42.0, dtype=dtype), dtype=dtype)
         del f2, f3
@@ -199,7 +199,7 @@ def test_graph_slab_writes_throw_on_dim_mismatch():
     try:
         seed = einsums.RuntimeTensorD("A", [4, 4])
         np.asarray(seed, copy=False)[:] = 0.0
-        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
         f.write("A", seed)
         del f
 

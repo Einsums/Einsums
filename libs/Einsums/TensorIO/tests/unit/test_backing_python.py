@@ -529,7 +529,7 @@ def _tiled(name, tiles, values):
 
 def _store_tiled(path, name, t):
     """Write a tiled tensor to the file, as a driver storing its integrals or amplitudes does."""
-    f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+    f = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
     f.write(name, t)
     del f
 
@@ -586,7 +586,7 @@ def test_an_update_backed_tiled_tensor_carries_its_tiles_from_replay_to_replay(e
         g.execute()
         expected = _dense(B) @ (_dense(A) @ expected)
         back = einsums.TiledRuntimeTensorD("back", [[3], [3]])
-        f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+        f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
         f.read("T", back)
         assert f.tensor_names() == ["T"]
         del f
@@ -651,7 +651,7 @@ def test_a_write_backed_tiled_result_holds_the_tiles_the_graph_writes(etn_path, 
     expected = a_d @ b_d + 0.5 * (b_d @ a_d)
     for _ in range(3):
         g.execute()
-        f = einsums.io.TensorFile(etn_path, einsums.io.Mode.Read)
+        f = einsums.io.TensorFile(etn_path, einsums.io.TensorFile.Mode.Read)
         assert f.tensor_names() == ["R"]
         assert f.tiles("R") == [[0, 0], [1, 1]]
         back = _TILED_OF[np.dtype(dtype).name]("back", [[3], [3]])

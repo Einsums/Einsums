@@ -205,7 +205,7 @@ def test_a_backed_tiled_tensor_beside_one_kept_whole_across_a_loop_is_refused(tm
     X = _make(np.float64, grid, np.zeros((3, 3)), full)
     Y = _make(np.float64, grid, np.zeros((3, 3)), full)
     path = str(tmp_path / "a.etn")
-    f_out = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+    f_out = einsums.io.TensorFile(path, einsums.io.TensorFile.Mode.Write)
     f_out.write("A", _make(np.float64, grid, rng.standard_normal((3, 3)), full))
     del f_out
     g = cg.Graph("backed_beside_cross_graph")
@@ -289,7 +289,7 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
     workdir = tempfile.mkdtemp(prefix="einsums_tiled_loop_")
     etn = os.path.join(workdir, "backed.etn")
     if backed != "none":
-        f_out = einsums.io.TensorFile(etn, einsums.io.Mode.Write)
+        f_out = einsums.io.TensorFile(etn, einsums.io.TensorFile.Mode.Write)
         f_out.write("A", A)
         f_out.write("Y", Y)
         del f_out
@@ -378,7 +378,7 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
                     return
                 raise
         if backed in ("update", "both"):
-            f_in = einsums.io.TensorFile(etn, einsums.io.Mode.Read)
+            f_in = einsums.io.TensorFile(etn, einsums.io.TensorFile.Mode.Read)
             Y = _TRT[np.dtype(dtype).type]("back", [[n], [n]])
             f_in.read("Y", Y)
             del f_in
