@@ -153,11 +153,14 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
     APIARY_EXPOSE TiledRuntimeTensor(std::string name, std::vector<std::vector<int>> tile_sizes)
         : TiledRuntimeTensor(std::move(name), std::move(tile_sizes), default_row_major()) {}
 
-    TiledRuntimeTensor(TiledRuntimeTensor const &)            = default;
-    TiledRuntimeTensor(TiledRuntimeTensor &&)                 = default;
-    TiledRuntimeTensor &operator=(TiledRuntimeTensor const &) = default;
-    TiledRuntimeTensor &operator=(TiledRuntimeTensor &&)      = default;
-    virtual ~TiledRuntimeTensor()                             = default;
+    TiledRuntimeTensor(TiledRuntimeTensor const &) = default;
+    // noexcept stated, not inferred: MSVC's unordered_map allocates a sentinel when it is move
+    // constructed, so its move constructor may throw, and a defaulted move would inherit that and make
+    // a std::vector of tiled tensors copy every tile when it grows.
+    TiledRuntimeTensor(TiledRuntimeTensor &&) noexcept            = default;
+    TiledRuntimeTensor &operator=(TiledRuntimeTensor const &)     = default;
+    TiledRuntimeTensor &operator=(TiledRuntimeTensor &&) noexcept = default;
+    virtual ~TiledRuntimeTensor()                                 = default;
 
     // ── Shape / metadata ─────────────────────────────────────────────
 
