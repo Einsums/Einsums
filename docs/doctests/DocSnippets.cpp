@@ -19,10 +19,17 @@
 #include <Einsums/ComputeGraph/StringDispatch.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
+#include <Einsums/Tensor/TiledRuntimeTensor.hpp>
+#include <Einsums/TensorIO/Backing.hpp>
+#include <Einsums/TensorIO/Checkpoint.hpp>
+#include <Einsums/TensorIO/TensorFile.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
+#include <Einsums/Testing/ReferenceEinsum.hpp>
+#include <Einsums/Testing/TensorCompare.hpp>
 
 #include <complex>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -42,6 +49,65 @@ RuntimeTensor<double> filled(char const *name, std::vector<size_t> dims, double 
     }
     return t;
 }
+
+/// A tiled tensor storing @p stored, each element a distinct value from @p base.
+TiledRuntimeTensor<double> tiled(char const *name, std::vector<std::vector<int>> const &grid, std::vector<std::vector<int>> const &stored,
+                                 double base) {
+    TiledRuntimeTensor<double> t(name, grid);
+    for (auto const &co : stored) {
+        t.add_tile(co);
+    }
+    t.materialize();
+    for (size_t n = 0; n < stored.size(); ++n) {
+        auto &tile = t.tile(stored[n]);
+        for (size_t i = 0; i < tile.size(); ++i) {
+            tile.data()[i] = base * (1.0 + 0.1 * static_cast<double>(n)) + 0.01 * static_cast<double>(i);
+        }
+    }
+    return t;
+}
+
+/// A tiled tensor gathered into a dense matrix, absent tiles as zeros.
+RuntimeTensor<double> gathered(TiledRuntimeTensor<double> const &t) {
+    auto const &sizes = t.tile_sizes();
+    auto const &off   = t.tile_offsets();
+    size_t      rows = 0, cols = 0;
+    for (int s : sizes[0]) {
+        rows += static_cast<size_t>(s);
+    }
+    for (int s : sizes[1]) {
+        cols += static_cast<size_t>(s);
+    }
+    RuntimeTensor<double> out("gathered", {rows, cols});
+    out.zero();
+    for (auto const &[co, tile] : t.tiles()) {
+        for (int i = 0; i < sizes[0][co[0]]; ++i) {
+            for (int j = 0; j < sizes[1][co[1]]; ++j) {
+                out(off[0][co[0]] + i, off[1][co[1]] + j) = tile(i, j);
+            }
+        }
+    }
+    return out;
+}
+
+/// The tiled entry @p entry of @p path, gathered dense.
+RuntimeTensor<double> stored(std::string const &path, std::string const &entry) {
+    tensor_io::TensorFile      file(path, tensor_io::TensorFile::Mode::Read);
+    TiledRuntimeTensor<double> back("back", {{1}, {1}});
+    file.read(entry, back);
+    return gathered(back);
+}
+
+/// A scratch directory for one test, removed with it.
+struct ScratchDir {
+    std::filesystem::path path;
+    explicit ScratchDir(char const *name) : path(std::filesystem::temp_directory_path() / name) {
+        std::filesystem::remove_all(path);
+        std::filesystem::create_directories(path);
+    }
+    ~ScratchDir() { std::filesystem::remove_all(path); }
+    [[nodiscard]] std::string file(char const *name) const { return (path / name).string(); }
+};
 
 } // namespace
 
@@ -242,6 +308,102 @@ TEST_CASE("docs - graphs: returning forms are rejected during capture", "[Docs][
 }
 
 // ── user/tutorial_performance.rst: the dispatch reference table ─────────────
+
+// ── howto/files.rst ────────────────────────────────────────────────────────
+
+TEST_CASE("docs - files: a tiled entry holds the grid and only the stored tiles", "[Docs][Snippets]") {
+    ScratchDir const dir("einsums_docs_files_entry");
+    auto const       path = dir.file("ints.etn");
+    auto const       V    = tiled("V", {{3, 2}, {3, 2}}, {{0, 0}, {1, 1}}, 0.1);
+    {
+        tensor_io::TensorFile file(path, tensor_io::TensorFile::Mode::Write);
+        file.write("V", V);
+    }
+    tensor_io::TensorFile const file(path, tensor_io::TensorFile::Mode::Read);
+    CHECK(file.is_tiled("V"));
+    CHECK(file.tile_sizes("V") == std::vector<std::vector<int>>{{3, 2}, {3, 2}});
+    CHECK(file.tiles("V") == std::vector<std::vector<int>>{{0, 0}, {1, 1}});
+
+    RuntimeTensor<double> one("one", {1});
+    file.read_tile("V", {1, 1}, one); // resized to fit
+    CHECK(one.dim(0) == 2);
+    CHECK(one.dim(1) == 2);
+}
+
+TEST_CASE("docs - files: a loop reads, updates and writes backed tiled tensors", "[Docs][Snippets]") {
+    ScratchDir const                    dir("einsums_docs_files_graph");
+    std::vector<std::vector<int>> const grid{{3, 2}, {3, 2}};
+    std::vector<std::vector<int>> const diagonal{{0, 0}, {1, 1}};
+    auto const                          ints_path = dir.file("ints.etn");
+    auto const                          amps_path = dir.file("amps.etn");
+    auto const                          v0        = tiled("V", grid, diagonal, 0.05);
+    auto const                          t0        = tiled("T", grid, diagonal, 0.7);
+    {
+        tensor_io::TensorFile ints(ints_path, tensor_io::TensorFile::Mode::Write);
+        ints.write("V", v0);
+        tensor_io::TensorFile amps(amps_path, tensor_io::TensorFile::Mode::Write);
+        amps.write("T", t0);
+    }
+    size_t const iterations = 3;
+
+    // As on the page, with the paths of this test's directory.
+    cg::Graph                  g("amplitudes");
+    TiledRuntimeTensor<double> V("V", grid), T("T", grid);
+    g.annotate_backing(V, tensor_io::etn_backing(ints_path, "V"));                  // read
+    g.annotate_backing(T, tensor_io::etn_backing(amps_path, "T", false, {}, true)); // read, then written back
+    auto &R = g.declare_zero_tiled_tensor<double>("R", grid);
+    g.annotate_backing(R, tensor_io::etn_backing(amps_path, "R", true)); // written
+
+    auto &body = g.add_loop("iterate", iterations, [&](size_t it) { return it + 1 < iterations; });
+    {
+        cg::CaptureGuard const guard(body);
+        cg::einsum("ij <- ik ; kj", 0.0, &R, 1.0, V, T); // R = V T
+        cg::axpy(1.0, R, &T);                            // T = T + R
+    }
+    auto manager = cg::PassManager::create_default();
+    g.apply(manager);
+
+    auto const v = testing::reference_of(gathered(v0));
+    auto       t = testing::reference_of(gathered(t0));
+    for (int replay = 0; replay < 2; ++replay) {
+        INFO("replay " << replay);
+        g.execute();
+        auto r = t;
+        for (size_t it = 0; it < iterations; ++it) {
+            r = testing::reference_einsum("ij <- ik ; kj", v, t);
+            t = testing::reference_permute("ij <- ij", 1.0, t, 1.0, r);
+        }
+        testing::require_tensors_close(stored(amps_path, "T"), t);
+        testing::require_tensors_close(stored(amps_path, "R"), r);
+    }
+    tensor_io::TensorFile const amps(amps_path, tensor_io::TensorFile::Mode::Read);
+    CHECK(amps.tiles("T") == diagonal);
+    CHECK(amps.tiles("R") == diagonal);
+}
+
+TEST_CASE("docs - files: a checkpoint restores a tiled tensor in place", "[Docs][Snippets]") {
+    namespace ckpt = einsums::tensor_io::checkpoint;
+    ScratchDir const                    dir("einsums_docs_files_checkpoint");
+    std::vector<std::vector<int>> const grid{{3, 2}, {3, 2}};
+    auto                                A = tiled("A", grid, {{0, 0}, {1, 1}}, 0.3); // restore writes every tensor it saved
+    auto                                B = tiled("B", grid, {{0, 0}, {1, 1}}, 0.6);
+    TiledRuntimeTensor<double>          C("C", grid);
+
+    cg::Graph graph("checkpointed");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ij <- ik ; kj", 0.0, &C, 1.0, A, B);
+    }
+    graph.execute();
+    auto const before = gathered(C);
+
+    ckpt::save(dir.file("iteration_5.etn"), graph);
+    auto *const tile = &C.tile({0, 0});
+    tile->zero();
+    ckpt::restore(dir.file("iteration_5.etn"), graph);
+    CHECK(&C.tile({0, 0}) == tile); // filled in place
+    testing::require_tensors_close(gathered(C), testing::reference_of(before));
+}
 
 TEST_CASE("docs - performance: the dispatch reference table is accurate", "[Docs][Snippets]") {
     // The table on that page states a route per spec, and a reader uses it to decide how to

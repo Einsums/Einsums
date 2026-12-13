@@ -192,3 +192,94 @@ def test_returning_forms_throw_during_capture(ab):
     with pytest.raises(RuntimeError):
         with cg.capture(g):
             linalg.dot(a, b)
+
+
+# ── howto/files.rst ─────────────────────────────────────────────────────────
+
+
+def _tiled_doc(name, grid, stored, rng):
+    t = einsums.TiledRuntimeTensorD(name, grid)
+    for co in stored:
+        t.add_tile(list(co))
+        tile = np.asarray(t.tile_view(list(co)), copy=False)
+        tile[...] = rng.standard_normal(tile.shape)
+    return t
+
+
+def _stored_dense(path, entry):
+    """The tiled entry gathered into a dense array, absent tiles as zeros."""
+    f = einsums.io.TensorFile(path, einsums.io.Mode.Read)
+    back = einsums.TiledRuntimeTensorD("back", [[1], [1]])
+    f.read(entry, back)
+    del f
+    sizes, offsets = back.tile_sizes(), back.tile_offsets()
+    out = np.zeros((sum(sizes[0]), sum(sizes[1])))
+    for i in range(len(sizes[0])):
+        for j in range(len(sizes[1])):
+            if back.has_tile([i, j]):
+                out[offsets[0][i] : offsets[0][i] + sizes[0][i], offsets[1][j] : offsets[1][j] + sizes[1][j]] = np.asarray(
+                    back.tile_view([i, j]), copy=False
+                )
+    return out
+
+
+def test_files_a_tiled_entry_holds_the_grid_and_only_the_stored_tiles(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    V = _tiled_doc("V", [[3, 2], [3, 2]], [(0, 0), (1, 1)], np.random.default_rng(5))
+    f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Write)
+    f.write("V", V)
+    del f
+
+    f = einsums.io.TensorFile("ints.etn", einsums.io.Mode.Read)
+    assert f.is_tiled("V")
+    assert f.tile_sizes("V") == [[3, 2], [3, 2]]
+    assert f.tiles("V") == [[0, 0], [1, 1]]
+    one = einsums.create_zero_tensor("one", [1], dtype="float64")
+    f.read_tile("V", [1, 1], one)
+    assert np.asarray(one).shape == (2, 2)
+
+
+def test_files_a_loop_reads_updates_and_writes_backed_tiled_tensors(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    rng = np.random.default_rng(7)
+    grid = [[3, 2], [3, 2]]
+    diagonal = [(0, 0), (1, 1)]
+    v0 = _tiled_doc("V", grid, diagonal, rng)
+    for co in diagonal:
+        np.asarray(v0.tile_view(list(co)), copy=False)[...] *= 0.1
+    t0 = _tiled_doc("T", grid, diagonal, rng)
+    for name, path, t in (("V", "ints.etn", v0), ("T", "amps.etn", t0)):
+        f = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+        f.write(name, t)
+        del f
+    v, t = _stored_dense("ints.etn", "V"), _stored_dense("amps.etn", "T")
+
+    # As on the page.
+    iterations = 3
+    ints = einsums.io.EtnFile("ints.etn")
+    amps = einsums.io.EtnFile("amps.etn")
+
+    g = cg.Graph("amplitudes")
+    V = einsums.TiledRuntimeTensorD("V", grid)
+    cg.annotate(V, backing=ints.entry("V"), graph=g)
+    T = einsums.TiledRuntimeTensorD("T", grid)
+    cg.annotate(T, backing=amps.entry("T", update=True), graph=g)
+    R = g.declare_zero_tiled_tensor("R", grid)
+    cg.annotate(R, backing=amps.entry("R", write=True), graph=g)
+
+    body = g.add_loop("iterate", iterations, lambda it: it < iterations - 1)
+    with cg.capture(body):
+        einsums.einsum("ij <- ik ; kj", R, V, T, c_pf=0.0, ab_pf=1.0)
+        einsums.linalg.axpy(1.0, R, T)
+    g.apply(cg.default_pass_manager())
+
+    for _ in range(2):  # the second replay continues from what the first published
+        g.execute()
+        for _ in range(iterations):
+            r = v @ t
+            t = t + r
+        np.testing.assert_allclose(_stored_dense("amps.etn", "T"), t, rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(_stored_dense("amps.etn", "R"), r, rtol=1e-12, atol=1e-12)
+    f = einsums.io.TensorFile("amps.etn", einsums.io.Mode.Read)
+    assert f.tiles("T") == [[0, 0], [1, 1]]
+    assert f.tiles("R") == [[0, 0], [1, 1]]
