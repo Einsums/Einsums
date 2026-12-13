@@ -262,6 +262,112 @@ TEST_CASE("A write-backed tiled result leaves exactly the tiles the graph writes
     }
 }
 
+// A loop body registers its own handle for a tensor its parent declared, and that handle carries
+// no backing. TiledExpansion walks the bodies itself, and did not record the graphs enclosing
+// them, so inside a body a backed tensor looked unbacked: a read- or update-backed tensor's tiles
+// were minted as plain zero tiles (silently wrong), and a write-backed result was never stored.
+// Materialization then allocated a backed tensor whole for the body. Each kind of backing, used only
+// inside a loop, is checked against the same work done flat, over replays and iterations.
+TEST_CASE("Backed tiled tensors used only inside a loop body are read, updated and written per tile", "[TensorIO][Backing][Tiled]") {
+    TempFile const tmp("loop.etn");
+    auto const     full       = Coords{{0, 0}, {0, 1}, {1, 0}, {1, 1}};
+    auto const     a          = filled("a", full, 1.0);
+    auto const     B          = filled("B", full, 2.0);
+    auto const     a_d        = dense(a);
+    auto const     B_d        = dense(B);
+    int const      iterations = 2;
+    auto const     kind       = GENERATE(as<std::string>{}, "read", "update", "write");
+    INFO(kind << " backing");
+
+    cg::Graph graph("backed_in_loop");
+    auto     &body = graph.add_loop("loop", iterations, [](size_t it) { return it + 1 < 2; });
+    auto      acc  = filled("acc", full, 0.0);
+    for (auto &[co, tile] : acc.tiles()) {
+        tile.zero();
+    }
+    TiledRuntimeTensor<double> A("A", grid);
+    TiledRuntimeTensor<double> T("T", grid);
+    TiledRuntimeTensor<double> R("R", grid);
+    if (kind == "read") {
+        {
+            TensorFile file(tmp.path, TensorFile::Mode::Write);
+            file.write("A", a);
+        }
+        graph.annotate_backing(A, tensor_io::etn_backing(tmp.path, "A"));
+        cg::CaptureGuard const guard(body);
+        cg::einsum("ij <- ik ; kj", 1.0, &acc, 1.0, A, B); // acc += A B
+    } else if (kind == "update") {
+        {
+            TensorFile file(tmp.path, TensorFile::Mode::Write);
+            file.write("T", a);
+        }
+        graph.annotate_backing(T, tensor_io::etn_backing(tmp.path, "T", false, {}, true));
+        cg::CaptureGuard const guard(body);
+        cg::einsum("ij <- ik ; kj", 0.0, &R, 1.0, B, T); // T <- B T, through R
+        cg::permute("ij <- ij", 0.0, &T, 1.0, R);
+    } else {
+        auto &W = graph.declare_zero_tiled_tensor<double>("W", grid);
+        graph.annotate_backing(W, tensor_io::etn_backing(tmp.path, "W", true));
+        cg::CaptureGuard const guard(body);
+        cg::einsum("ij <- ik ; kj", 1.0, &W, 1.0, a, B); // W += a B, from zero each replay
+    }
+    auto manager = cg::PassManager::create_default();
+    graph.apply(manager);
+
+    auto const ab    = testing::reference_einsum("ij <- ik ; kj", a_d, B_d);
+    auto       acc_r = testing::reference_of(create_zero_tensor<double>("zero", 3, 3));
+    auto       t_r   = testing::reference_of(a_d);
+    for (int replay = 0; replay < 3; ++replay) {
+        INFO("replay " << replay);
+        graph.execute();
+        if (kind == "read") {
+            for (int it = 0; it < iterations; ++it) {
+                acc_r = testing::reference_einsum("ij <- ik ; kj", 1.0, acc_r, 1.0, a_d, B_d);
+            }
+            testing::require_tensors_close(dense(acc), acc_r);
+        } else if (kind == "update") {
+            for (int it = 0; it < iterations; ++it) {
+                t_r = testing::reference_einsum("ij <- ik ; kj", B_d, t_r);
+            }
+            testing::require_tensors_close(dense(stored(tmp.path, "T")), t_r);
+        } else {
+            auto const twice = testing::reference_einsum("ij <- ik ; kj", 1.0, ab, 1.0, a_d, B_d);
+            testing::require_tensors_close(dense(stored(tmp.path, "W")), twice);
+        }
+    }
+}
+
+// A no-op on a tiled tensor that never holds a tile (here a scale of a declared intermediate no node
+// writes) was left whole by TiledExpansion, and by the stranding rule so was every node on that
+// tensor: the einsum reading it, which updates a backed tensor. That whole node was refused at
+// execute. A no-op now expands to no nodes.
+TEST_CASE("A no-op on an empty tiled tensor does not keep a backed neighbour whole", "[TensorIO][Backing][Tiled]") {
+    TempFile const tmp("noop.etn");
+    auto const     full = Coords{{0, 0}, {0, 1}, {1, 0}, {1, 1}};
+    auto const     y0   = filled("y", full, 1.0);
+    auto const     F    = filled("F", full, 2.0);
+    {
+        TensorFile file(tmp.path, TensorFile::Mode::Write);
+        file.write("Y", y0);
+    }
+    cg::Graph                  graph("noop_beside_backed");
+    auto                      &X = graph.declare_zero_tiled_tensor<double>("X", grid, /*intermediate=*/true);
+    TiledRuntimeTensor<double> Y("Y", grid);
+    graph.annotate_backing(Y, tensor_io::etn_backing(tmp.path, "Y", false, {}, true));
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::scale(2.0, &X);                              // X never holds a tile: a no-op
+        cg::einsum("ij <- ik ; kj", 1.0, &Y, 1.0, X, F); // Y += X F, which adds nothing
+        cg::axpy(1.0, X, &Y);                            // Y += X, likewise
+    }
+    auto manager = cg::PassManager::create_default();
+    graph.apply(manager);
+    for (int replay = 0; replay < 2; ++replay) {
+        graph.execute();
+        testing::require_tensors_close(dense(stored(tmp.path, "Y")), testing::reference_of(dense(y0)));
+    }
+}
+
 TEST_CASE("A node that uses a backed tiled tensor whole is refused at execute", "[TensorIO][Backing][Tiled]") {
     TempFile const tmp("whole.etn");
     {

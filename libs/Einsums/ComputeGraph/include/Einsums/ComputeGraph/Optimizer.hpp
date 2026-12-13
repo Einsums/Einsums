@@ -806,6 +806,36 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) Optimi
      */
     [[nodiscard]] EINSUMS_EXPORT std::shared_ptr<TensorBacking const> tiled_backing_of(Graph const &graph, TensorId tid) const;
 
+    /// While alive, makes a graph the innermost one enclosing the graphs a pass visits next; see
+    /// @ref enclose.
+    class [[nodiscard]] EnclosingScope {
+      public:
+        EnclosingScope(EnclosingScope const &)            = delete;
+        EnclosingScope &operator=(EnclosingScope const &) = delete;
+        EnclosingScope(EnclosingScope &&)                 = delete;
+        EnclosingScope &operator=(EnclosingScope &&)      = delete;
+        ~EnclosingScope() { _chain.pop_back(); }
+
+      private:
+        friend class OptimizerPass;
+        EnclosingScope(std::vector<Graph const *> &chain, Graph const &graph) : _chain(chain) { _chain.push_back(&graph); }
+        std::vector<Graph const *> &_chain;
+    };
+
+    /**
+     * @brief Enter @p graph for a pass that walks its own sub-graphs.
+     *
+     * @ref run_pass_tree records the graphs enclosing the one it hands a pass, so that
+     * @ref backing_of and @ref tiled_backing_of resolve a body's handle for an enclosing graph's
+     * tensor. A pass that returns false from @ref recurse_into_subgraphs and visits the bodies
+     * itself has to record them too: hold the returned scope while visiting @p graph's sub-graphs,
+     * or a backed tensor reads as unbacked inside every body.
+     * @param[in] graph The graph whose sub-graphs are visited next.
+     * @return The scope, which leaves @p graph when it ends.
+     * @versionadded{2.0.0}
+     */
+    [[nodiscard]] EnclosingScope enclose(Graph const &graph) { return {_enclosing, graph}; }
+
     /**
      * @brief Whether a backed tensor is larger than its share of the memory budget.
      *

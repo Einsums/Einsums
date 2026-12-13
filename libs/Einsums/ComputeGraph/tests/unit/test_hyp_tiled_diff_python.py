@@ -22,13 +22,16 @@ from __future__ import annotations
 
 import itertools
 import os
+import shutil
+import tempfile
 
 # The graph draws below are meant to run under the per-pass graph check, which
 # ctest sets for every test; a manual run gets it too.
 os.environ.setdefault("EINSUMS_PASS_VERIFY", "1")
 
 import numpy as np
-from hypothesis import HealthCheck, given, settings
+import pytest
+from hypothesis import HealthCheck, assume, given, settings
 from _sanitizer_scaling import sanitizer_examples
 from hypothesis import strategies as st
 
@@ -190,15 +193,44 @@ _LOOP_ORDERS = ([], ["TiledExpansion"], ["TiledExpansion", "Reorder"], ["LoopInv
                 ["TiledExpansion", "LoopInvariantHoisting", "TiledExpansion"], ["default"], ["default", "default"])
 
 
+def test_a_backed_tiled_tensor_beside_one_kept_whole_across_a_loop_is_refused(tmp_path):
+    """X is written before a loop and read inside it, so TiledExpansion keeps X whole in both graphs
+    (it plans each graph alone), and with it the producer X = A F. A is read-backed: its tiles live
+    in the file, filled one at a time for tile nodes, so the whole-tensor producer is refused at
+    execute rather than reading A as zeros. Expanding across the loop boundary would lift this."""
+    grid = [[1, 2], [1, 2]]
+    full = {(i, j) for i in range(2) for j in range(2)}
+    rng = np.random.default_rng(3)
+    F = _make(np.float64, grid, rng.standard_normal((3, 3)), full)
+    X = _make(np.float64, grid, np.zeros((3, 3)), full)
+    Y = _make(np.float64, grid, np.zeros((3, 3)), full)
+    path = str(tmp_path / "a.etn")
+    f_out = einsums.io.TensorFile(path, einsums.io.Mode.Write)
+    f_out.write("A", _make(np.float64, grid, rng.standard_normal((3, 3)), full))
+    del f_out
+    g = cg.Graph("backed_beside_cross_graph")
+    A = einsums.TiledRuntimeTensorD("A", grid)
+    cg.annotate(A, backing=einsums.io.etn(path, "A"), graph=g)
+    with cg.capture(g):
+        einsums.einsum("ij <- ik ; kj", X, A, F, c_pf=0.0, ab_pf=1.0)
+    body = g.add_loop("l", 2, lambda it: it < 1)
+    with cg.capture(body):
+        einsums.einsum("ij <- ik ; kj", Y, X, F, c_pf=1.0, ab_pf=1.0)
+    g.apply(cg.default_pass_manager())
+    with pytest.raises(RuntimeError, match="uses tiled tensor 'A' whole, and its tiles live in storage"):
+        g.execute()
+
+
 @given(prod_side=st.sampled_from(["before", "body"]), cons_side=st.sampled_from(["body", "after"]),
        prod_op=st.sampled_from(["einsum", "axpy", "scale"]), cons_op=st.sampled_from(["einsum", "axpy", "permute"]),
        axis=_axis(), big=st.booleans(), deferred=st.booleans(), iters=st.integers(1, 3),
        order=st.sampled_from(_LOOP_ORDERS), dtype=st.sampled_from([np.float64, np.complex128, np.float32, np.complex64]),
-       sparse=st.booleans(), replays=st.integers(1, 3), seed=st.integers(0, 2**31 - 1))
+       sparse=st.booleans(), replays=st.integers(1, 3), backed=st.sampled_from(["none", "read", "update", "both"]),
+       seed=st.integers(0, 2**31 - 1))
 @settings(max_examples=sanitizer_examples(120), deadline=None,
           suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large, HealthCheck.filter_too_much])
 def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, big, deferred, iters, order, dtype, sparse,
-                                 replays, seed):
+                                 replays, backed, seed):
     """A tiled tensor X written on one side of a loop boundary and read on the other.
 
     The producer of X runs before the loop or in its body, the consumer in the
@@ -212,7 +244,24 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
     The graph runs ``replays`` times. A deferred X is declared zero, so it starts
     every replay at zero whatever its producer's prefactor, while Y, W and a
     caller-owned X carry their values from one replay into the next.
+
+    ``backed`` keeps A in a ``.etn`` file as a read backing, Y as an update backing, or both. The
+    graph then holds their tiles only as it reads them, and an update-backed Y carries its value
+    from one replay to the next through the file, so the numpy model is the same. A loop body's
+    handle for a backed tensor carries no backing of its own, which is what this draw exercises.
     """
+    # A backed tiled tensor is never used whole, so its nodes must be expanded.
+    assume(backed == "none" or any(step in ("TiledExpansion", "default") for step in order))
+    # X written in one graph and read in another stays whole in both (TiledExpansion plans each
+    # graph alone), and so does every node on it: the producer, which reads A, and the consumer,
+    # which updates Y. A backed tensor on such a node is refused at execute rather than read whole.
+    # LoopInvariantHoisting may move a body producer out of the loop, which changes which graphs X
+    # is in, so the refusal is allowed wherever X can cross, never required, and pinned on its own in
+    # test_a_backed_tiled_tensor_beside_one_kept_whole_across_a_loop_is_refused.
+    hoists = "LoopInvariantHoisting" in order or "default" in order
+    x_may_cross = (prod_side, cons_side) in (("before", "body"), ("body", "after")) or (
+        hoists and prod_side == "body" and cons_side == "body")
+    may_refuse = x_may_cross and ((backed in ("read", "both") and prod_op != "scale") or backed in ("update", "both"))
     rng = np.random.default_rng(seed)
     cplx = dtype in (np.complex128, np.complex64)
     rt = 2e-3 if dtype in _DT32 else 1e-9
@@ -237,6 +286,19 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
     W = _make(dtype, grid, w0, full)
     g = cg.Graph(f"across_{next(_ctr)}")
     name = np.dtype(dtype).name
+    workdir = tempfile.mkdtemp(prefix="einsums_tiled_loop_")
+    etn = os.path.join(workdir, "backed.etn")
+    if backed != "none":
+        f_out = einsums.io.TensorFile(etn, einsums.io.Mode.Write)
+        f_out.write("A", A)
+        f_out.write("Y", Y)
+        del f_out
+    if backed in ("read", "both"):
+        A = _TRT[np.dtype(dtype).type]("A", grid)
+        cg.annotate(A, backing=einsums.io.etn(etn, "A"), graph=g)
+    if backed in ("update", "both"):
+        Y = _TRT[np.dtype(dtype).type]("Y", grid)
+        cg.annotate(Y, backing=einsums.io.EtnFile(etn).entry("Y", update=True), graph=g)
     if deferred:
         X = g.declare_zero_tiled_tensor(f"x{next(_ctr)}", grid, intermediate=True, dtype=name)
     else:
@@ -307,10 +369,23 @@ def test_hyp_tiled_across_a_loop(prod_side, cons_side, prod_op, cons_op, axis, b
         else:
             _apply_one_pass(g, step)
     _apply_one_pass(g, "Materialization")
-    for _ in range(replays):
-        g.execute()
+    try:
+        for _ in range(replays):
+            try:
+                g.execute()
+            except RuntimeError as error:
+                if may_refuse and "whole, and its tiles live in storage" in str(error):
+                    return
+                raise
+        if backed in ("update", "both"):
+            f_in = einsums.io.TensorFile(etn, einsums.io.Mode.Read)
+            Y = _TRT[np.dtype(dtype).type]("back", [[n], [n]])
+            f_in.read("Y", Y)
+            del f_in
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
 
     scale = max(1.0, float(np.max(np.abs(y))))
     np.testing.assert_allclose(_gather(Y, n, n), y, rtol=rt, atol=at * scale,
-                               err_msg=f"order={order} producer={prod_op}@{prod_side} consumer={cons_op}@{cons_side} replays={replays}")
+                               err_msg=f"order={order} producer={prod_op}@{prod_side} consumer={cons_op}@{cons_side} replays={replays} backed={backed}")
     np.testing.assert_allclose(_gather(W, n, n), w, rtol=rt, atol=at)

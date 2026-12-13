@@ -536,11 +536,19 @@ bool Materialization::transform(Graph &graph) {
         }
         bool intermediate = handle.is_intermediate;
         bool backed       = handle.backing != nullptr;
+        bool tiled_backed = handle.tiled_backing != nullptr;
         if (handle.tensor_ptr != nullptr) {
             if (TensorHandle const *declared = graph.find_tensor_by_ptr(handle.tensor_ptr); declared != nullptr) {
                 intermediate = intermediate || declared->is_intermediate;
                 backed       = backed || declared->backing != nullptr;
+                tiled_backed = tiled_backed || declared->tiled_backing != nullptr;
             }
+        }
+        // A tiled tensor whose tiles live in storage is never allocated whole: each tile expansion
+        // mints carries its own backing and lifecycle, as the parent's own arm leaves it alone.
+        // The body's handle does not say so; the declaration does.
+        if (tiled_backed) {
+            continue;
         }
         if (!used && (intermediate || backed)) {
             _stats.num_unused++;

@@ -325,6 +325,8 @@ bool TiledExpansion::transform(Graph &graph) {
         }
         std::vector<Graph *> children;
         g.for_each_subgraph([&children](Graph &sub) { children.push_back(&sub); });
+        // A body's handle for a backed tensor carries no backing; it is found through @p g.
+        auto const scope = enclose(g);
         for (Graph *sub : children) {
             visit(*sub);
         }
@@ -755,7 +757,10 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
     // planned. Deciding first and creating second keeps a rejected candidate from
     // leaving new tiles behind, which would change how the runtime applies c_pf.
     struct Plan {
-        enum class Kind : std::uint8_t { Einsum, Scale, Axpy, Divide, Permute, Dot, Reduction, Producer, ViewCopy, UnaryEinsum };
+        /// Nothing: a node that writes nothing on any execution, which expands to no nodes. Planned
+        /// rather than left whole, since a whole node keeps every node on its tensors whole too (the
+        /// stranding rule), and a whole node beside a backed tensor is refused at execute.
+        enum class Kind : std::uint8_t { Einsum, Scale, Axpy, Divide, Permute, Dot, Reduction, Producer, ViewCopy, UnaryEinsum, Nothing };
 
         size_t                  index{0};
         Kind                    kind{Kind::Scale};
@@ -1014,8 +1019,15 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                     // load-bearing case: positionally it sees no tiles at all.
                     auto const &pa     = tiles_of(a_id, av);
                     auto const  coords = std::vector<std::vector<int>>(pa.begin(), pa.end());
-                    if (coords.empty()) {
-                        continue; // no tiles on any execution: the op is a no-op, leave it alone
+                    if (coords.empty()) { // no tiles on any execution: a no-op
+                        if (planning) {
+                            Plan p;
+                            p.index   = ni;
+                            p.kind    = Plan::Kind::Nothing;
+                            p.touched = {a_id};
+                            plans.push_back(std::move(p));
+                        }
+                        continue;
                     }
                     if (over_budget(coords.size())) {
                         decline(fmt::format("projected {} tiles exceeds the {}-node budget", coords.size(), _max_nodes));
@@ -1135,7 +1147,14 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                 }
                 auto const &px     = tiles_of(x_id, xv);
                 auto const  coords = std::vector<std::vector<int>>(px.begin(), px.end());
-                if (coords.empty()) {
+                if (coords.empty()) { // X has no tiles on any execution: a no-op
+                    if (planning) {
+                        Plan p;
+                        p.index   = ni;
+                        p.kind    = Plan::Kind::Nothing;
+                        p.touched = {x_id, y_id};
+                        plans.push_back(std::move(p));
+                    }
                     continue;
                 }
                 if (over_budget(coords.size())) {
@@ -1316,8 +1335,12 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                     }
                 }
                 p.leftover_pf = pdesc->beta;
-                if (p.a_coords.empty() && p.leftover.empty()) {
-                    continue; // nothing stored anywhere: a no-op, leave it alone
+                if (p.a_coords.empty() && p.leftover.empty()) { // nothing stored anywhere: a no-op
+                    p.kind = Plan::Kind::Nothing;
+                    if (planning) {
+                        plans.push_back(std::move(p));
+                    }
+                    continue;
                 }
                 if (over_budget(p.a_coords.size() + p.leftover.size())) {
                     decline(
@@ -1549,8 +1572,12 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                     }
                 }
                 size_t const scales = c_h.is_tiled ? p.leftover.size() : (is_one(p.beta) ? 0 : 1);
-                if (p.a_coords.empty() && scales == 0 && p.coords.empty()) {
-                    continue; // nothing to write on any execution: leave the no-op alone
+                if (p.a_coords.empty() && scales == 0 && p.coords.empty()) { // nothing to write on any execution
+                    p.kind = Plan::Kind::Nothing;
+                    if (planning) {
+                        plans.push_back(std::move(p));
+                    }
+                    continue;
                 }
                 if (over_budget(p.a_coords.size() + scales)) {
                     decline(fmt::format("projected {} tile nodes exceeds the {}-node budget", p.a_coords.size() + scales, _max_nodes));
@@ -1870,10 +1897,13 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
                 }
             }
 
-            if (plan.a_coords.empty() && plan.leftover.empty()) {
-                // Every tile pair was a structural zero and nothing pre-existed: the
-                // original node is a no-op, but leave it rather than silently changing
-                // what the graph contains.
+            if (plan.a_coords.empty() && plan.leftover.empty()) { // every pair a structural zero, nothing pre-existing
+                plan.index   = ni;
+                plan.kind    = Plan::Kind::Nothing;
+                plan.touched = {a_id, b_id, c_id};
+                if (planning) {
+                    plans.push_back(std::move(plan));
+                }
                 continue;
             }
 
@@ -2645,6 +2675,8 @@ bool TiledExpansion::run_on_graph(Graph &graph) {
         std::vector<Node> emitted;
 
         switch (pl.kind) {
+        case Plan::Kind::Nothing:
+            break;
         case Plan::Kind::Einsum: {
             // Three lowerings, priced by the shared CostModel: one node per tile pair; per block,
             // a gather, one GEMM and a scatter, block by block, wherever that is cheaper than the
