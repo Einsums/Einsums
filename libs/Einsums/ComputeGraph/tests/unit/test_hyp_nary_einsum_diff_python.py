@@ -98,6 +98,10 @@ def _spec(operands, output, conj):
 # numpy's and not a wrong contraction, so the tolerance scales with the magnitude of the terms.
 @example(problem=([["m", "m"], ["k", "l", "m"], ["l", "m"], ["i", "j", "k"]], [], {"i": 1, "j": 4, "k": 3, "l": 3, "m": 3}, "float32",
                   [False] * 4, [False] * 4, False, 0.0, 1.0, "eager", 3))
+# j = 0 leaves a zero-size partial product, which reports itself materialized because it needs no
+# storage; LayoutAssignment re-laid it out through resize_deferred, whose assert aborted Debug builds.
+@example(problem=([["j"], ["k"], ["i", "k"], ["j", "i"], ["j", "j", "k"]], ["k", "j", "i"], {"i": 2, "j": 0, "k": 1}, "float32",
+                  [False] * 5, [False, True, False, True, False], False, -0.5, 1.0, "graph+passes", 14675))
 def test_hyp_nary_einsum_diff(problem):
     operands, output, extent, dtype, conj, views, alias, c_pf, ab_pf, mode, seed = problem
     rng = np.random.default_rng(seed)

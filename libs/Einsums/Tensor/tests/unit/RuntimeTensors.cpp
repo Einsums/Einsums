@@ -560,6 +560,23 @@ TEMPLATE_TEST_CASE("RuntimeTensor::resize_deferred — shape change without allo
         REQUIRE(t.size() == 21);
     }
 
+    // A zero-size tensor needs no storage, so is_materialized() reports it materialized, and
+    // resize_deferred once asserted on that: a graph's deferred intermediate with a zero extent
+    // aborted Debug builds when LayoutAssignment re-laid it out.
+    SECTION("resize_deferred reshapes a zero-size tensor, which holds no storage") {
+        RuntimeTensor<TestType> t{std::vector<size_t>{0, 3}};
+        REQUIRE(t.is_materialized());
+
+        t.resize_deferred(std::vector<size_t>{3, 0});
+        REQUIRE(t.dim(0) == 3);
+        REQUIRE(t.dim(1) == 0);
+
+        t.resize_deferred(std::vector<size_t>{2, 3});
+        REQUIRE_FALSE(t.is_materialized());
+        t.materialize();
+        REQUIRE(t.size() == 6);
+    }
+
     SECTION("variadic and initializer-list overloads work") {
         RuntimeTensor<TestType> a{std::vector<size_t>{4, 4}};
         a.release();

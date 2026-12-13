@@ -574,7 +574,9 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
      * @param dims New dimensions for the tensor.
      */
     void resize_deferred(Dim<Rank> dims) {
-        assert(!is_materialized() && "resize_deferred() must be called before materialize()");
+        // Storage, not is_materialized(): a zero-size tensor needs none and counts as
+        // materialized, but it is still a shell a graph may reshape.
+        assert(!_storage->allocated() && "resize_deferred() must be called before materialize()");
 
         detail::TensorImpl<T> new_impl(reinterpret_cast<T *>(0x1), dims, _impl.is_row_major());
         _impl = std::move(new_impl);

@@ -1456,7 +1456,8 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     }
 
     /// Change the shape of a deferred tensor without allocating (the distribution passes' local
-    /// partition). Asserts it is not materialized.
+    /// partition). Asserts it holds no storage. A zero-size tensor counts as materialized, since
+    /// it needs none, but it is still a shell a graph may reshape.
     template <typename Dims>
         requires requires(Dims const &d) {
             d.begin();
@@ -1464,7 +1465,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
             d.size();
         }
     void resize_deferred(Dims const &dims) {
-        assert(!is_materialized() && "resize_deferred() must be called before materialize()");
+        assert(!_aliased && !_storage->allocated() && "resize_deferred() must be called before materialize()");
         detail::TensorImpl<T> new_impl(reinterpret_cast<T *>(0x1), dims, _impl.stored_row_major());
         _impl = std::move(new_impl);
     }
