@@ -21,6 +21,16 @@ if(MSVC)
   target_compile_definitions(einsums_public_flags INTERFACE _CRT_SECURE_NO_WARNINGS)
 endif()
 
+# Intel's compilers default to -ffp-model=fast, which reassociates, contracts per translation unit
+# and assumes no NaN or infinity. Einsums' kernels and cost model are written for IEEE arithmetic,
+# and a consumer's inline code from our headers must round the way the library's compiled code does.
+# Set on einsums_public_flags so it reaches every module's object library as well as consumers: on
+# the umbrella Einsums target alone it reached only consumers, so tests compiled precise while the
+# library they checked compiled fast.
+if(UNIX AND CMAKE_CXX_COMPILER_ID MATCHES "Intel")
+  target_compile_options(einsums_public_flags INTERFACE -ffp-model=precise -Rno-debug-disables-optimization)
+endif()
+
 # Set C++ standard
 target_compile_features(einsums_private_flags INTERFACE cxx_std_${EINSUMS_WITH_CXX_STANDARD})
 target_compile_features(einsums_public_flags INTERFACE cxx_std_${EINSUMS_WITH_CXX_STANDARD})
