@@ -66,7 +66,7 @@ TEMPLATE_TEST_CASE("Graph - getrf + getrs round trip matches gesv", "[ComputeGra
     REQUIRE(pivots.size() == n);
     for (size_t i = 0; i < n; i++) {
         for (size_t j = 0; j < nrhs; j++) {
-            REQUIRE_THAT(B_graph(i, j), Catch::Matchers::WithinAbs(B_ref(i, j), 1e-6));
+            REQUIRE(solved<T>(B_graph(i, j), B_ref(i, j)));
         }
     }
 }
@@ -100,10 +100,10 @@ TEMPLATE_TEST_CASE("Graph - one factorization serves many right-hand sides", "[C
 
     for (size_t i = 0; i < n; i++) {
         for (size_t j = 0; j < 2; j++) {
-            REQUIRE_THAT(B1(i, j), Catch::Matchers::WithinAbs(B1_ref(i, j), 1e-6));
+            REQUIRE(solved<T>(B1(i, j), B1_ref(i, j)));
         }
         for (size_t j = 0; j < 4; j++) {
-            REQUIRE_THAT(B2(i, j), Catch::Matchers::WithinAbs(B2_ref(i, j), 1e-6));
+            REQUIRE(solved<T>(B2(i, j), B2_ref(i, j)));
         }
     }
 }
