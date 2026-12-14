@@ -253,11 +253,13 @@ def test_the_blocks_do_not_depend_on_which_pairs_share_a_chunk():
     ``compute_pno_integrals`` builds the pairs in runs that fit
     ``Thresholds.in_core_memory``, because the gathers a pair is built from are
     an order larger than the blocks it produces. Nothing reads another pair's
-    raw blocks, so a different split must give the same integrals - and
-    bit-identically, since no operand and no summation order changes.
+    raw blocks, so a different split must give the same integrals.
 
-    The failure this catches is a chunk-scoped buffer surviving into the next
-    chunk, which produces plausible integrals rather than obviously wrong ones.
+    Not bit-identically: no operand and no summation order changes, but
+    Accelerate's kernels round differently for buffers at different addresses,
+    and the macOS leg has measured blocks moving by 2.4e-13 relative. A block
+    built from the wrong data, such as a chunk-scoped buffer surviving into the
+    next chunk, moves by its own size, so the bound below sits far from both.
     """
     reference, _ = load_reference(WATER)
     cut = Thresholds.untruncated()
@@ -280,11 +282,28 @@ def test_the_blocks_do_not_depend_on_which_pairs_share_a_chunk():
     a = _every_block(whole.integral_blocks)
     b = _every_block(split.integral_blocks)
     assert len(a) == len(b)
-    moved = [k for k, (x, y) in enumerate(zip(a, b))
-             if (x is None) != (y is None)
-             or (x is not None and not np.array_equal(x, y))]
+    moved = [k for k, (x, y) in enumerate(zip(a, b)) if _moved(x, y)]
     assert not moved, (f"{len(moved)} blocks moved when the chunk size changed; "
                         f"{_how_far(a, b, moved)}")
+
+
+# A thousand times the largest rounding difference a BLAS has produced here, and
+# ten orders of magnitude below a block built from the wrong pair's data.
+_ROUNDING = 1e-10
+
+
+def _moved(x, y):
+    """Whether a block changed by more than rounding: in presence, shape or value."""
+    if (x is None) != (y is None):
+        return True
+    if x is None:
+        return False
+    if x.shape != y.shape:
+        return True
+    if x.size == 0:
+        return False
+    scale = float(np.max(np.abs(x)))
+    return float(np.max(np.abs(x - y))) > _ROUNDING * max(scale, np.finfo(x.dtype).tiny)
 
 
 def _how_far(a, b, moved):
