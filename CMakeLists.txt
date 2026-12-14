@@ -747,6 +747,12 @@ else()
 
   if(EINSUMS_WITH_HIDDEN_VISIBILITY)
     einsums_add_compile_flag_if_available(-fvisibility=hidden)
+    # -fvisibility=hidden leaves alone a class that its own header marks default, as a shared
+    # spdlog does with logger, so every logger::log_ instantiation our code emits would be exported
+    # under spdlog's name. Hiding inline functions covers those. conda's compiler activation puts
+    # this flag in CXXFLAGS, which is why only a build that replaces CMAKE_CXX_FLAGS (the Intel
+    # legs) went without it; it belongs to the library, not to the environment.
+    einsums_add_compile_flag_if_available(-fvisibility-inlines-hidden)
     einsums_add_link_flag_if_available(-fvisibility=hidden)
     einsums_add_config_define(EINSUMS_HAVE_ELF_HIDDEN_VISIBILITY)
   endif()
