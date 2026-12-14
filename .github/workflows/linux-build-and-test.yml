@@ -26,6 +26,12 @@ on:
         type: boolean
         required: false
         default: false
+      # Nightly only: run only the clang/OpenBLAS/default leg, the one long_fuzz and sde use; every
+      # other leg runs on each push already.
+      fuzz_leg_only:
+        type: boolean
+        required: false
+        default: false
 
 permissions: read-all
 
@@ -33,52 +39,33 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      # Each leg is one (compiler, blas, variant) combination; the options a leg adds are in the
+      # Configure step, keyed on the same triple. Spelled as a cross product with exclusions rather
+      # than as include entries because GitHub always adds an include entry as a leg, so a caller
+      # could never narrow the matrix (the nightly runs the fuzz leg alone).
       matrix:
-        # default = gcc. Intel lives in linux-intel-build.yml (manual only, see there).
-        compiler: [ default, clang ]
-        blas: [ openblas, mkl ]
+        # default = gcc. Intel lives in linux-intel-build.yml.
+        compiler: ${{ fromJSON(inputs.fuzz_leg_only && '["clang"]' || '["default", "clang"]') }}
+        blas: ${{ fromJSON(inputs.fuzz_leg_only && '["openblas"]' || '["openblas", "mkl"]') }}
         build_type: [ RelWithDebInfo ]
-        variant: [ default ]
-        include:
-          # Keyed on blas too, or coverage merges into both default legs and runs twice.
-          - compiler: default
-            blas: openblas
-            cmake_extra: >
-              -DEINSUMS_WITH_COVERAGE=ON
-          # Experimental is OFF by default and nothing else builds it; rides the gcc/MKL leg.
-          - compiler: default
-            blas: mkl
-            cmake_extra: >
-              -DEINSUMS_WITH_EXPERIMENTAL=ON
-          # The only leg that compiles the PROFILER=OFF no-op shims.
-          - compiler: clang
-            blas: openblas
-            build_type: RelWithDebInfo
-            variant: no-profiler
-            cmake_extra: >
-              -DEINSUMS_WITH_PROFILER=OFF
-          # Discrete mock GPU: the only leg that runs the executor's host/device transfer path
-          # (the unified mock skips it). Keep Python ON; the transfer-ownership tests are Python.
-          - compiler: default
-            blas: openblas
-            build_type: RelWithDebInfo
-            variant: mock-discrete
-            cmake_extra: >
-              -DEINSUMS_WITH_GPU_MOCK_DISCRETE=ON
-          # Free-threaded CPython. Python_FIND_ABI's 4th field selects the t-build;
-          # without it FindPython silently falls back to another interpreter.
-          - compiler: default
-            blas: openblas
-            build_type: RelWithDebInfo
-            variant: free-threaded
-            free_threaded: true
-            cmake_extra: >
-              -DPython_FIND_ABI="OFF;ANY;ANY;ON"
-              -DPython_ROOT_DIR="$CONDA_PREFIX"
-              -DPython_FIND_STRATEGY=LOCATION
+        variant: ${{ fromJSON(inputs.fuzz_leg_only && '["default"]' || '["default", "no-profiler", "mock-discrete", "free-threaded"]') }}
         exclude:
           - compiler: clang
             blas: mkl
+          # MKL runs the default variant only.
+          - blas: mkl
+            variant: no-profiler
+          - blas: mkl
+            variant: mock-discrete
+          - blas: mkl
+            variant: free-threaded
+          # no-profiler is a clang leg; mock-discrete and free-threaded are gcc legs.
+          - compiler: default
+            variant: no-profiler
+          - compiler: clang
+            variant: mock-discrete
+          - compiler: clang
+            variant: free-threaded
 
     name: "${{ matrix.compiler }} • ${{ matrix.blas }} • ${{ matrix.build_type }} • ${{ matrix.variant }}"
     runs-on: ubuntu-latest
@@ -108,10 +95,30 @@ jobs:
           compiler: ${{ matrix.compiler }}
           blas: ${{ matrix.blas }}
           source-dir: src
-          free-threaded: ${{ matrix.free_threaded == true }}
+          free-threaded: ${{ matrix.variant == 'free-threaded' }}
 
       - name: Configure CMake
         run: |
+          # What each leg adds. A leg with no arm here fails, so a new matrix entry cannot run
+          # without the options it exists for.
+          case "${{ matrix.compiler }}/${{ matrix.blas }}/${{ matrix.variant }}" in
+            # Coverage rides the gcc/OpenBLAS leg.
+            default/openblas/default) extra=(-DEINSUMS_WITH_COVERAGE=ON) ;;
+            # Experimental is OFF by default and nothing else builds it; rides the gcc/MKL leg.
+            default/mkl/default) extra=(-DEINSUMS_WITH_EXPERIMENTAL=ON) ;;
+            # The leg the nightly fuzzes and runs under SDE: no coverage, no variant switch.
+            clang/openblas/default) extra=() ;;
+            # The only leg that compiles the PROFILER=OFF no-op shims.
+            clang/openblas/no-profiler) extra=(-DEINSUMS_WITH_PROFILER=OFF) ;;
+            # Discrete mock GPU: the only leg that runs the executor's host/device transfer path
+            # (the unified mock skips it). Keep Python ON; the transfer-ownership tests are Python.
+            default/openblas/mock-discrete) extra=(-DEINSUMS_WITH_GPU_MOCK_DISCRETE=ON) ;;
+            # Free-threaded CPython. Python_FIND_ABI's 4th field selects the t-build;
+            # without it FindPython silently falls back to another interpreter.
+            default/openblas/free-threaded)
+              extra=(-DPython_FIND_ABI="OFF;ANY;ANY;ON" -DPython_ROOT_DIR="$CONDA_PREFIX" -DPython_FIND_STRATEGY=LOCATION) ;;
+            *) echo "::error::no options listed for leg ${{ matrix.compiler }}/${{ matrix.blas }}/${{ matrix.variant }}"; exit 1 ;;
+          esac
           cmake \
             -G Ninja \
             -S "$GITHUB_WORKSPACE/src" \
@@ -126,7 +133,7 @@ jobs:
             -D EINSUMS_SHOW_WARNING=OFF \
             -D CMAKE_INSTALL_PREFIX="${{ github.workspace }}/installed" \
             -D CMAKE_PREFIX_PATH="${CONDA_PREFIX}" \
-            ${{ matrix.cmake_extra }} ${{ inputs.build_configure_extra_args }}
+            "${extra[@]}" ${{ inputs.build_configure_extra_args }}
 
       - name: Build and Install
         run: |

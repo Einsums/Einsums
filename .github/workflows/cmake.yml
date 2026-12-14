@@ -11,7 +11,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# Keep every leg here in nightly.yml too; nothing enforces it.
+# nightly.yml runs only the legs this file does not run on a push; see there.
 # stack/ PRs run the heavy legs only with the 'ci-full' label (put it on the top of the stack).
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
     if: ${{ (contains(needs.detect_changes.outputs.filters, 'ci') || contains(needs.detect_changes.outputs.filters, 'src')) && (github.event_name != 'pull_request' || !startsWith(github.head_ref, 'stack/') || contains(github.event.pull_request.labels.*.name, 'ci-full')) }}
     uses: ./.github/workflows/linux-build-and-test.yml
 
-  # Manual only; see linux-intel-build.yml.
+  # Dispatch only here (80 to 115 minutes a leg); the nightly runs it too.
   linux_intel:
     name: Linux (intel)
     needs: [ detect_changes ]

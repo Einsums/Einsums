@@ -1,8 +1,14 @@
 name: Nightly
 
-# Must stay a superset of cmake.yml; nothing enforces it. Deliberate differences:
-# no path filtering (a nightly should catch what filters miss), no intel leg (manual only), and
-# macOS in Debug rather than RelWithDebInfo.
+# Only the legs no push runs: macOS in Debug (the only macOS build with EINSUMS_ASSERT on), the
+# ThreadSanitizer leg, the Linux leg that runs the long fuzz and the SDE rung tests, and the Intel
+# compiler. Every other leg runs on each push to main, against a conda environment solved fresh
+# each time, so repeating it here caught nothing a push did not.
+#
+# A scheduled run tests a commit only if no nightly has finished on it yet, except on Sundays, when
+# it runs regardless: runs repeated on one commit are what surface flaky failures. A dispatch
+# always runs.
+
 on:
   schedule:
     - cron: "17 7 * * *"
@@ -15,21 +21,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux:
-    name: Linux
-    uses: ./.github/workflows/linux-build-and-test.yml
-    with:
-      long_fuzz: true
-      sde: true
+  new_commit:
+    name: New commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Has a nightly already finished on this commit?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != schedule ] || [ "$(date -u +%u)" = 7 ]; then
+            echo "Running: $EVENT, $(date -u +%A)."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Success or failure only: a cancelled run tested nothing.
+          finished=$(gh api "repos/$REPO/actions/workflows/nightly.yml/runs?head_sha=$SHA&status=completed&per_page=100" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and (.conclusion == \"success\" or .conclusion == \"failure\"))] | length")
+          if [ "$finished" -gt 0 ]; then
+            echo "::notice::Skipping: $finished nightly run(s) already finished on $SHA."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
-  windows:
-    name: Windows
-    uses: ./.github/workflows/windows-build-and-test.yml
-
-  # Debug only: the RelWithDebInfo build already runs on every push, and Debug is the build that
-  # turns EINSUMS_ASSERT on.
   macos_debug:
     name: macOS (Debug)
+    needs: [ new_commit ]
+    if: ${{ needs.new_commit.outputs.run == 'true' }}
     uses: ./.github/workflows/macos-build-and-test.yml
     with:
       build_type: Debug
@@ -38,12 +65,22 @@ jobs:
   # Run it by dispatching the Sanitizers workflow with full_matrix.
   sanitizers:
     name: Sanitizers
+    needs: [ new_commit ]
+    if: ${{ needs.new_commit.outputs.run == 'true' }}
     uses: ./.github/workflows/linux-build-and-test-sanitizer.yml
 
-  # Build only; deploys are gated to push/dispatch. docs.yml needs contents: write, and a called
-  # workflow cannot exceed its caller's permissions, so grant it here, not file-wide.
-  documentation:
-    name: Documentation
-    permissions:
-      contents: write
-    uses: ./.github/workflows/docs.yml
+  linux_fuzz:
+    name: Linux
+    needs: [ new_commit ]
+    if: ${{ needs.new_commit.outputs.run == 'true' }}
+    uses: ./.github/workflows/linux-build-and-test.yml
+    with:
+      fuzz_leg_only: true
+      long_fuzz: true
+      sde: true
+
+  intel:
+    name: Linux (intel)
+    needs: [ new_commit ]
+    if: ${{ needs.new_commit.outputs.run == 'true' }}
+    uses: ./.github/workflows/linux-intel-build.yml

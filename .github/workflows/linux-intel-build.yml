@@ -1,7 +1,8 @@
 name: Linux intel build and test workflow
 
-# Manual only (gated in cmake.yml): icpx per-TU memory is at the edge of the 16GB runner.
-# Drop the gate once a full EINSUMS_BUILD_PYTHON=ON build is confirmed green.
+# Runs in the nightly, and from cmake.yml on dispatch; not on every push, because at 80 to 115
+# minutes in Debug these are the longest Linux legs. icpx per-TU memory is at the edge of the 16GB
+# runner, which is why they build Debug.
 
 on:
   workflow_call:
@@ -32,14 +33,9 @@ jobs:
         compiler: [ intel ]
         blas: [ mkl ]
         build_type: [ Debug ]
-        variant: [ default, lp64, ilp64 ]
+        # No leg without MKL_INTERFACE: MKL's config then picks ilp64, which the ilp64 leg covers.
+        variant: [ lp64, ilp64 ]
         include:
-          - variant: default
-            cmake_extra: >
-              -DCMAKE_C_COMPILER=icx
-              -DCMAKE_CXX_COMPILER=icpx
-              -DCMAKE_CXX_FLAGS="--gcc-toolchain=${CONDA_PREFIX} --sysroot=${CONDA_PREFIX}/${HOST}/sysroot -target ${HOST}"
-              -DOpenMP_CXX_INCLUDE_DIR="${CONDA_PREFIX}/include"
           - variant: lp64
             cmake_extra: >
               -DCMAKE_C_COMPILER=icx
@@ -53,7 +49,6 @@ jobs:
               -DCMAKE_CXX_COMPILER=icpx
               -DMKL_INTERFACE=ilp64
               -DCMAKE_CXX_FLAGS="--gcc-toolchain=${CONDA_PREFIX} --sysroot=${CONDA_PREFIX}/${HOST}/sysroot -target ${HOST}"
-              -DENABLE_EXTENDED_PRECISION=ON
 
     name: "${{ matrix.compiler }} • ${{ matrix.blas }} • ${{ matrix.build_type }} • ${{ matrix.variant }}"
     runs-on: ubuntu-latest
