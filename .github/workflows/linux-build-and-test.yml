@@ -48,7 +48,7 @@ jobs:
         compiler: ${{ fromJSON(inputs.fuzz_leg_only && '["clang"]' || '["default", "clang"]') }}
         blas: ${{ fromJSON(inputs.fuzz_leg_only && '["openblas"]' || '["openblas", "mkl"]') }}
         build_type: [ RelWithDebInfo ]
-        variant: ${{ fromJSON(inputs.fuzz_leg_only && '["default"]' || '["default", "no-profiler", "mock-discrete", "free-threaded"]') }}
+        variant: ${{ fromJSON(inputs.fuzz_leg_only && '["default"]' || '["default", "no-profiler", "nanobind", "mock-discrete", "free-threaded"]') }}
         exclude:
           - compiler: clang
             blas: mkl
@@ -56,12 +56,16 @@ jobs:
           - blas: mkl
             variant: no-profiler
           - blas: mkl
+            variant: nanobind
+          - blas: mkl
             variant: mock-discrete
           - blas: mkl
             variant: free-threaded
-          # no-profiler is a clang leg; mock-discrete and free-threaded are gcc legs.
+          # no-profiler and nanobind are clang legs; mock-discrete and free-threaded are gcc legs.
           - compiler: default
             variant: no-profiler
+          - compiler: default
+            variant: nanobind
           - compiler: clang
             variant: mock-discrete
           - compiler: clang
@@ -110,6 +114,9 @@ jobs:
             clang/openblas/default) extra=() ;;
             # The only leg that compiles the PROFILER=OFF no-op shims.
             clang/openblas/no-profiler) extra=(-DEINSUMS_WITH_PROFILER=OFF) ;;
+            # The only leg that binds _core with nanobind; every other leg takes Einsums' pybind11
+            # default. The compiled DLPNO stage module is left out here: einsums.stages writes pybind11.
+            clang/openblas/nanobind) extra=(-DAPIARY_BACKEND=nanobind) ;;
             # Discrete mock GPU: the only leg that runs the executor's host/device transfer path
             # (the unified mock skips it). Keep Python ON; the transfer-ownership tests are Python.
             default/openblas/mock-discrete) extra=(-DEINSUMS_WITH_GPU_MOCK_DISCRETE=ON) ;;
