@@ -37,10 +37,16 @@ jobs:
               # The composite actions and the conda environment every build leg installs.
               - '.github/actions/**'
               - 'devtools/conda-envs/**'
+            # Everything the top-level CMakeLists.txt configures, and the file itself: a change
+            # to the root build file alone once skipped every build leg.
             src:
+              - 'CMakeLists.txt'
               - 'cmake/**'
               - 'libs/**'
               - 'testing/**'
+              - 'examples/**'
+              - 'docs/doctests/**'
+              - 'devtools/profiling/**'
             cmake:
               - 'CMakeLists.txt'
               - '**/CMakeLists.txt'
