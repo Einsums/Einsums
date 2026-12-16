@@ -982,8 +982,17 @@ TEST_CASE("ThreadPlanning - tied lanes that fill the machine are turned down wit
 // it had: never worse than where it started, never better than the full search. This six-node
 // graph on 16 threads keeps 16 steps and then undoes 4 by simulation in its last pass, which keeps
 // nothing, so stopping anywhere in that run costs the plan nothing.
+//
+// Those counts depend on the machine's rates, so the machine is spelled out here. Taken from
+// CostModel::built_in(), it was the table entry for the CPU the test ran on: a GitHub macOS runner
+// matched the Apple M1 entry, whose bandwidth and FLOP rate keep 15 steps, and failed.
 TEST_CASE("ThreadPlanning - the search stops after a run of undone steps", "[ComputeGraph][ThreadPlanning]") {
-    cg::CostModel model                 = cg::CostModel::built_in();
+    cg::CostModel model;
+    model.cpu.mem_bandwidth_gbps        = 120.0;
+    model.cpu.peak_gflops_fp64          = 100.0;
+    model.cpu.peak_gflops_fp32          = 200.0;
+    model.cpu.alloc_overhead_us         = 1.0;
+    model.cpu.caches                    = {};
     model.cpu.max_threads               = 24;
     model.cpu.kernel_launch_overhead_us = 0.0;
     model.cpu.thread_efficiency         = {cg::EfficiencyCurve{
