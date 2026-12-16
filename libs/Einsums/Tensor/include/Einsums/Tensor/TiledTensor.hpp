@@ -638,6 +638,23 @@ struct TiledTensor final : public tensor_base::TiledTensor<T, Rank, einsums::Ten
 
     ~TiledTensor() = default;
 
+    TiledTensor<T, Rank> &operator=(TiledTensor const &copy) {
+        this->zero();
+        this->_tile_sizes   = copy.tile_sizes();
+        this->_tile_offsets = copy.tile_offsets();
+        this->_dims         = copy.dims();
+        this->_name         = copy.name();
+        this->_size         = copy.size();
+        this->_grid_size    = copy.grid_size();
+
+        for (auto const &tile : copy.tiles()) {
+            add_tile(tile.first);
+            this->_tiles.at(tile.first) = tile.second;
+        }
+
+        return *this;
+    }
+
     /**
      * @brief Copy assignment.
      *
@@ -666,14 +683,14 @@ struct TiledTensor final : public tensor_base::TiledTensor<T, Rank, einsums::Ten
     }
 
     /**
-     * @brief Copy assignment.
+     * @brief Move assignment.
      *
-     * This copies the data from the other tensor into this one. The other tensor should be
+     * This move the data from the other tensor into this one. The other tensor should be
      * some sort of tiled tensor as well.
      *
-     * @param copy The tensor to copy.
+     * @param move The tensor to move.
      */
-    TiledTensor<T, Rank> &operator=(TiledTensor<T, Rank> &&copy) = default;
+    TiledTensor<T, Rank> &operator=(TiledTensor<T, Rank> &&move) = default;
 };
 
 /**
@@ -757,6 +774,8 @@ struct TiledTensorView final : public tensor_base::TiledTensor<T, Rank, einsums:
         std::lock_guard lock(*this);
         this->_tiles.emplace(pos, view);
     }
+
+    TiledTensorView<T, Rank> &operator=(TiledTensorView<T, Rank> const &move) = default;
 };
 
 #ifdef EINSUMS_COMPUTE_CODE
@@ -838,6 +857,8 @@ struct TiledDeviceTensor final : public tensor_base::TiledTensor<T, Rank, einsum
      * @param other The tensor to copy.
      */
     TiledDeviceTensor(TiledDeviceTensor<T, Rank> const &other) = default;
+
+    TiledDeviceTensor(TiledDeviceTensor &&other) = default;
 
     /**
      * @brief Copy the data from another tiled tensor into this one.
@@ -955,6 +976,8 @@ struct TiledDeviceTensor final : public tensor_base::TiledTensor<T, Rank, einsum
 
         return *this;
     }
+
+    TiledDeviceTensor<T, Rank> &operator=(TiledDeviceTensor &&other) = default;
 
     /**
      * @brief Cast to normal tensor.
@@ -1126,6 +1149,8 @@ struct TiledDeviceTensorView final : public tensor_base::TiledTensor<T, Rank, De
     auto operator()(std::array<int_type, Rank> const &index) -> HostDevReference<T> {
         return std::apply(*this, index);
     }
+
+    TiledDeviceTensorView<T, Rank> &operator=(TiledDeviceTensorView<T, Rank> const &copy) = default;
 
   private:
     /**

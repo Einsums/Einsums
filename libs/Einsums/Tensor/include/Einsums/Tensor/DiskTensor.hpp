@@ -262,9 +262,10 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         auto const &indices = std::forward_as_tuple(index...);
 
         // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Stride<Rank> strides{};
-        Count<Rank>  counts{};
+        Offset<Rank>           offsets{};
+        Stride<Rank>           strides{};
+        Count<Rank>            counts{};
+        std::array<bool, Rank> is_set{false};
 
         std::fill(counts.begin(), counts.end(), 1.0);
 
@@ -279,18 +280,20 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
             // println("here");
             strides[value] = _strides[value];
             counts[value]  = _dims[value];
+            is_set[value]  = true;
             // dims_all[i] = _dims[value];
         }
         for (auto [i, value] : enumerate(range_positions)) {
             offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
             counts[value]  = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
+            is_set[value]  = true;
         }
 
         // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (auto cnt : counts) {
-            if (cnt > 1) {
-                dims_all[dims_index++] = cnt;
+        for (int i = 0, dims_index = 0; i < counts.size(); i++) {
+            if (is_set[i]) {
+                dims_all[dims_index] = counts[i];
+                dims_index++;
             }
         }
 
@@ -315,9 +318,10 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         auto const &indices = std::forward_as_tuple(index...);
 
         // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Stride<Rank> strides{};
-        Count<Rank>  counts{};
+        Offset<Rank>           offsets{};
+        Stride<Rank>           strides{};
+        Count<Rank>            counts{};
+        std::array<bool, Rank> is_set{false};
 
         std::fill(counts.begin(), counts.end(), 1.0);
 
@@ -332,18 +336,20 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
             // println("here");
             strides[value] = _strides[value];
             counts[value]  = _dims[value];
+            is_set[value]  = true;
             // dims_all[i] = _dims[value];
         }
         for (auto [i, value] : enumerate(range_positions)) {
             offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
             counts[value]  = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
+            is_set[value]  = true;
         }
 
         // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (auto cnt : counts) {
-            if (cnt > 1) {
-                dims_all[dims_index++] = cnt;
+        for (int i = 0, dims_index = 0; i < counts.size(); i++) {
+            if (is_set[i]) {
+                dims_all[dims_index] = counts[i];
+                dims_index++;
             }
         }
 

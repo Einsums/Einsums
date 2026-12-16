@@ -140,6 +140,18 @@ class WithinAbsMatcher : public Catch::Matchers::MatcherGenericBase {
         }
     }
 
+    std::string describe() const override {
+        if constexpr (IsComplexV<std::remove_cvref_t<TestType>>) {
+            return "and " + Catch::StringMaker<RemoveComplexT<std::remove_cvref_t<TestType>>>::convert(target_.real()) +
+                   ((target_.imag() < 0) ? "-" : "+") +
+                   Catch::StringMaker<RemoveComplexT<std::remove_cvref_t<TestType>>>::convert(std::abs(target_.imag())) + "i are within " +
+                   Catch::StringMaker<double>::convert(eps_) + " of each other";
+        } else {
+            return "and " + Catch::StringMaker<std::remove_cvref_t<TestType>>::convert(target_) + " are within " +
+                   Catch::StringMaker<double>::convert(eps_) + " of each other";
+        }
+    }
+
   private:
     TestType        target_;
     double          eps_;

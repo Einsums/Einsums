@@ -31,3 +31,5 @@ dependencies:
   - pytest-cov
   - coverage
   - scipy
+  - python
+  - libpython
