@@ -25,9 +25,9 @@ endif()
 fetchcontent_declare(
   Waggle
   GIT_REPOSITORY https://github.com/Einsums/Waggle.git
-  GIT_TAG 89856b74c9e278cf45eead94d6fade7afac0dcfc # v1.1.1
+  GIT_TAG d339ef4af7df58530817175b0b9ba5d0b151936a # v1.2.0
   FIND_PACKAGE_ARGS
-  1.1
+  1.2
   CONFIG
 )
 fetchcontent_makeavailable(Waggle)
