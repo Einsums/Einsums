@@ -415,3 +415,20 @@ Defined in header ``Einsums/ComputeGraph/Optimizer.hpp``.
    .. cpp:member:: static constexpr Reason UnknownFeature
 
       Why ``admits`` declined a node: the one decline every pass shares, under one code.
+
+
+   .. cpp:class:: EnclosingScope
+
+      While alive, makes a graph the innermost one enclosing the graphs a pass visits next; see
+      ``enclose``.
+
+
+      .. cpp:function:: EnclosingScope(const EnclosingScope &) = delete
+
+      .. cpp:function:: EnclosingScope(EnclosingScope &&) = delete
+
+      .. cpp:function:: EnclosingScope & operator=(const EnclosingScope &) = delete
+
+      .. cpp:function:: EnclosingScope & operator=(EnclosingScope &&) = delete
+
+      .. cpp:function:: ~EnclosingScope()

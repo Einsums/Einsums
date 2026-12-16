@@ -70,7 +70,8 @@ Defined in header ``Einsums/ComputeGraph/Passes/AxisTiling.hpp``.
 
       See ``OptimizerPass::understood_features``.
 
-      Not views, conjugation or redirected slots: a sliced body re-emits a dotc as a dot and bakes the handle's own object.
+      Views only with a fixed box, which a body slices as the tensor beneath; not conjugation or
+      redirected slots: a sliced body re-emits a dotc as a dot and bakes the handle's own object.
 
 
    .. cpp:function:: bool recurse_into_subgraphs() const override
@@ -303,11 +304,13 @@ Defined in header ``Einsums/ComputeGraph/Passes/AxisTiling.hpp``.
       :returns: Their names. Each is scaled by its contraction's destination prefactor once, before the loop, and added to at every iteration; empty when no contraction sums a sliced axis.
 
 
-   .. cpp:member:: static constexpr Reason ZeroCap
+   .. cpp:member:: static constexpr Reason UnfixedView
 
       The codes this pass records its decisions under (``Decision::code``).
       @{
 
+
+   .. cpp:member:: static constexpr Reason ZeroCap
 
    .. cpp:member:: static constexpr Reason NoBudget
 

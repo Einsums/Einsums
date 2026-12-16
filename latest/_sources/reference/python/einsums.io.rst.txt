@@ -119,14 +119,56 @@ Classes
         :param mode: Read, Write, or ReadWrite.
 
 
-    .. py:method:: read(name: str, tensor: GeneralRuntimeTensor) -> None
+    .. py:method:: write(name: str, tensor: TiledRuntimeTensor) -> None
+                   write(name: str, tensor: GeneralRuntimeTensor) -> None
 
-        Read a full tensor into a RuntimeTensor. Resizes the tensor.
+        Write ``tensor`` as the tiled entry ``name``: its grid, and one entry for each tile it stores.
+        Whatever ``name`` held before, dense or tiled, is replaced, tiles included, so the file then
+        holds exactly ``tensor's`` tiles. A tile that is not allocated is stored as zeros.
+
+        :raises Exception: when an entry that is not a tile of ``name`` already has the name of one of its tiles, or a tile's name is longer than an entry holds.
 
 
-    .. py:method:: write(name: str, tensor: GeneralRuntimeTensor) -> None
+    .. py:method:: read(name: str, tensor: TiledRuntimeTensor) -> None
+                   read(name: str, tensor: GeneralRuntimeTensor) -> None
 
-        Write a full RuntimeTensor as a new entry.
+        Read the tiled entry ``name`` into ``tensor``, which then holds the file's grid and exactly the
+        tiles the file stores: a tile it held that the file does not store is dropped, and its grid
+        is replaced when the file's differs.
+
+        :raises Exception: when ``name`` is not tiled, or holds another element type.
+
+
+    .. py:method:: write_tile(name: str, coords: list[int], tile: GeneralRuntimeTensor) -> None
+
+        Write the tile of the tiled entry ``name`` at grid coordinates ``coords`` from ``tile``, which
+        must have that tile's extents. Creates the tile when the file does not store it yet.
+
+        :raises Exception: when ``name`` is not tiled, ``coords`` are outside its grid, or ``tile`` has other extents or another element type.
+
+
+    .. py:method:: read_tile(name: str, coords: list[int], tile: GeneralRuntimeTensor) -> None
+
+        Read the tile of the tiled entry ``name`` at grid coordinates ``coords`` into ``tile``, resized
+        to the tile's extents.
+
+        :raises Exception: when ``name`` is not tiled, ``coords`` are outside its grid, or the tile holds another element type.
+        :raises Exception: when the file does not store that tile, which is then zero.
+
+
+    .. py:method:: is_tiled(name: str) -> bool
+
+        Whether ``name`` is a tiled entry.
+
+
+    .. py:method:: tile_sizes(name: str) -> list[list[int]]
+
+        The grid of the tiled entry ``name``: per axis, the extent of each tile.
+
+
+    .. py:method:: tiles(name: str) -> list[list[int]]
+
+        The grid coordinates of every tile the tiled entry ``name`` stores, in ascending order.
 
 
     .. py:method:: read_slice(name: str, tensor: GeneralRuntimeTensor, ranges: list[tuple[int, int]]) -> None
@@ -257,12 +299,13 @@ Classes
 
     .. py:method:: tensor_names() -> list[str]
 
-        List all tensor names in the file.
+        List all tensor names in the file. A tiled tensor is listed once, by its name; its tiles are
+        listed by ``tiles``.
 
 
     .. py:method:: num_tensors() -> int
 
-        Number of tensors in the file.
+        Number of tensors in the file, a tiled tensor counting once.
 
 
     .. py:method:: flush() -> None
@@ -335,6 +378,20 @@ Functions
     type it had when the backing was built, and moves the slab: a file rewritten between replays
     is used afresh, and one rewritten with a different shape is refused rather than read or
     written as the wrong elements.
+
+    An entry holding a tiled tensor (``TensorFile::write`` of a TiledRuntimeTensor) gives a tiled
+    backing, for a tiled tensor of the same tile grid, as a read or an update backing. Annotating it
+    makes the tensor hold exactly the stored tiles, each deferred, and tiled expansion gives each
+    tile it mints the backing of the tile's own entry, ``<entry>[c0,c1,...]``: the tile is then read
+    when a node first needs it, and an update writes it to ``<entry>[c0,c1,...].next``, published
+    with the file's other updates at the end of the replay. A tile the file does not store is zero;
+    an update backing stores it as zeros when expansion first mints it, so it has a value to start
+    from.
+
+    A write backing annotated on a tiled tensor makes the entry hold the tensor's tile grid and no
+    tiles, replacing whatever it held. Each tile expansion mints gets a write backing on its own
+    entry and starts at zero, so the entry ends each replay holding exactly the tiles the graph
+    wrote. A tiled write backing takes no ``order``.
 
     .. code-block:: text
 

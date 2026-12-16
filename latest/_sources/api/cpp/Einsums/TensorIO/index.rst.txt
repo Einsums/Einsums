@@ -54,6 +54,7 @@ Enumerations
 ------------
 
 - :cpp:any:`~einsums::tensor_io::DType` - Element type identifiers.
+- :cpp:any:`~einsums::tensor_io::EntryKind` - What an entry holds.
 
 Variables
 ---------
@@ -64,9 +65,11 @@ Variables
 - :cpp:any:`~einsums::tensor_io::ETN_MAGIC` - Magic bytes identifying an .etn file.
 - :cpp:any:`~einsums::tensor_io::ETN_MAX_NAME` - Maximum tensor name length (including null terminator).
 - :cpp:any:`~einsums::tensor_io::ETN_MAX_RANK` - Maximum supported tensor rank.
-- :cpp:any:`~einsums::tensor_io::ETN_VERSION` - The format version every commit writes, and the newest this library reads. Version 2 added an entry stored in an axis order other than its declared one (``TensorEntry::stored_order``); version 3 adds the header's generation and checksums (``FileHeader::generation``), which let a reader tell a file whose last commit finished from one torn by a crash.
+- :cpp:any:`~einsums::tensor_io::ETN_VERSION` - The newest format version this library reads and writes. Version 2 added an entry stored in an axis order other than its declared one (``TensorEntry::stored_order``); version 3 adds the header's generation and checksums (``FileHeader::generation``), which let a reader tell a file whose last commit finished from one torn by a crash; version 4 adds tiled tensors (``EntryKind``). A commit writes version 4 only when the file holds a tiled tensor, and version 3 otherwise, so a file of dense tensors stays readable by a library that predates tiles.
 - :cpp:any:`~einsums::tensor_io::ETN_VERSION_CHECKSUMS` - The first version whose header carries ``FileHeader::table_crc`` and ``FileHeader::header_crc``. A file of an earlier version has those bytes zero and is checked by its structure alone.
 - :cpp:any:`~einsums::tensor_io::ETN_VERSION_DECLARED_ORDER` - The oldest version this library reads: every entry stored in its declared axis order and no checksums. DistributedTensorFile still writes it.
+- :cpp:any:`~einsums::tensor_io::ETN_VERSION_DENSE` - The version a commit writes when the file holds no tiled tensor.
+- :cpp:any:`~einsums::tensor_io::ETN_VERSION_TILED` - The first version that holds tiled tensors (``EntryKind::TiledGrid``).
 - :cpp:any:`~einsums::tensor_io::etn_backing_kind` - The kind name an ``.etn`` backing carries and a saved graph records.
 
 .. toctree::

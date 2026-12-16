@@ -1,0 +1,47 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.view_subspaces_python:
+
+=============================================
+einsums::compute_graph::view_subspaces_python
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/View.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <RuntimeRankTensorConcept ParentT> RuntimeTensorView<typename std::remove_cvref_t<ParentT>::ValueType> & view_subspaces_python(ParentT &parent, const std::vector<std::pair<std::int64_t, std::int64_t>> &ranges, const std::vector<std::string> &spaces)
+
+   A view whose axes may be named by a part of a declared direct sum.
+
+   One entry per parent axis in each list. Where ``spaces`` names a space, the axis must be
+   annotated with a direct sum that contains it (``SpaceRegistry::declare_direct_sum``), and the
+   view takes that part's block of the axis; naming the axis's own space takes all of it. Where
+   ``spaces`` is empty the axis follows ``ranges`` as in ``view_python``. The parent's axis must
+   be as long as its sum's declared total, so a layout that does not describe the tensor is
+   refused at capture instead of reading the wrong block.
+
+   The view's axes are annotated too: a named axis with the part it selects, a whole axis with
+   the parent's space, so a contraction over the view binds its letters to the right spaces.
+   The recorded View node holds the resolved ranges, as a range view would.
+
+   Must be called inside a capture context.
+
+   .. code-block:: text
+
+      reg.declare_direct_sum("ri", [("obs", nbf), ("cabs", ncabs)])
+        g.annotate_spaces(K, [ri, ri])
+        with cg.capture(g):
+            K_oc = cg.view(K, ["obs", "cabs"])   # K[:nbf, nbf:]
+
+   .. versionadded:: 2.0.0
+
+   :throws std::invalid_argument: if a list's length differs from the parent's rank, if a named space is not registered, if the axis carries no direct sum containing it, or if the axis's extent differs from the sum's declared total.

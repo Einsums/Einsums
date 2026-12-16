@@ -1064,8 +1064,8 @@ PackedGemm
 .. option:: --einsums:packed-gemm:stream-min-elems <ELEMENTS>
 
     Elements of the supplying operand below which a contraction shaped like a matrix-vector product
-    whose axes do not form a matrix (the exchange ``K(i,j) = A(i,k,j,l) B(k,l)``) is not streamed
-    but left to the packed engine. Below the default, 4096, the call takes a few microseconds
+    whose axes do not form a matrix (the exchange ``K(i,j) = A(i,k,j,l) B(k,l)``), or like a batch
+    dot (``C(k,l) = A(k,l,p,q) B(k,l,p,q)``), is not streamed but left to the packed engine. Below the default, 4096, the call takes a few microseconds
     either way; ``einsums tune`` measures where the stream starts to win.
 
     .. versionadded:: 2.0.0

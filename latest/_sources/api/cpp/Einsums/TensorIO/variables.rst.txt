@@ -53,10 +53,12 @@ Defined in headers ``Einsums/TensorIO/Backing.hpp``, ``Einsums/TensorIO/Format.h
 
 .. cpp:var:: inline constexpr uint32_t ETN_VERSION
 
-   The format version every commit writes, and the newest this library reads. Version 2 added an
-   entry stored in an axis order other than its declared one (``TensorEntry::stored_order``);
-   version 3 adds the header's generation and checksums (``FileHeader::generation``), which let a
-   reader tell a file whose last commit finished from one torn by a crash.
+   The newest format version this library reads and writes. Version 2 added an entry stored in an
+   axis order other than its declared one (``TensorEntry::stored_order``); version 3 adds the
+   header's generation and checksums (``FileHeader::generation``), which let a reader tell a file
+   whose last commit finished from one torn by a crash; version 4 adds tiled tensors
+   (``EntryKind``). A commit writes version 4 only when the file holds a tiled tensor, and version
+   3 otherwise, so a file of dense tensors stays readable by a library that predates tiles.
 
 
 .. cpp:var:: inline constexpr uint32_t ETN_VERSION_CHECKSUMS
@@ -69,6 +71,16 @@ Defined in headers ``Einsums/TensorIO/Backing.hpp``, ``Einsums/TensorIO/Format.h
 
    The oldest version this library reads: every entry stored in its declared axis order and no
    checksums. DistributedTensorFile still writes it.
+
+
+.. cpp:var:: inline constexpr uint32_t ETN_VERSION_DENSE
+
+   The version a commit writes when the file holds no tiled tensor.
+
+
+.. cpp:var:: inline constexpr uint32_t ETN_VERSION_TILED
+
+   The first version that holds tiled tensors (``EntryKind::TiledGrid``).
 
 
 .. cpp:var:: inline constexpr std::string_view etn_backing_kind

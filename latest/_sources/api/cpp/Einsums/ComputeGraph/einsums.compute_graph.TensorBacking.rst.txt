@@ -96,7 +96,9 @@ Defined in header ``Einsums/ComputeGraph/TensorBacking.hpp``.
       Whether the graph also reads the value the storage holds when a replay starts: an UPDATE
       backing, set with ``write``. ``read_slab`` reads that value, ``write_slab`` writes the
       next one beside it, and ``publish`` makes the next one current once the replay has made
-      every access. A crash before the publish leaves the storage holding the previous value.
+      every access. An element no write of a replay reaches keeps the value it started from, so a
+      graph may write only boxes of the tensor. A crash before the publish leaves the storage
+      holding the previous value.
 
 
    .. cpp:member:: std::function<void (const std::vector<const TensorBacking *> &)> publish
@@ -161,3 +163,33 @@ Defined in header ``Einsums/ComputeGraph/TensorBacking.hpp``.
       and element type, makes the storage hold a tensor of that shape and returns the backing
       with ``dims``, ``dtype``, ``read_slab`` and ``write_slab`` filled in. Throws when the
       storage already holds something of another shape or type. Set on a write backing only.
+
+
+   .. cpp:member:: std::function<TensorBacking (const std::vector<std::vector<int>> &, packed_gemm::ScalarType)> prepare_tiled
+
+      Completes a write backing for a TILED tensor, as ``prepare`` does for a dense one: given the
+      tensor's tile sizes (per axis, the extent of each tile) and element type, makes the storage
+      hold a tiled tensor of that grid with no tiles, and returns the tiled backing (``tile_sizes``,
+      ``stored_tiles``, ``tile``), whose ``tile`` gives each tile's write backing, unprepared.
+      The tiles a graph writes are known only once it is planned, so each is prepared when the
+      graph makes it. Set on a write backing whose kind can store a tiled tensor.
+
+
+   .. cpp:member:: std::vector<std::vector<int>> tile_sizes
+
+      The tile sizes of each axis when the storage holds a tiled tensor, one vector per axis, and
+      empty when it holds a dense one. A tiled backing has no reader or writer of its own: it is
+      attached to a tiled tensor, whose tiles each get the dense backing ``tile`` gives.
+
+
+   .. cpp:member:: std::function<std::vector<std::vector<int>> ()> stored_tiles
+
+      The coordinates of the tiles the storage holds, every other tile being zero. Set on a tiled
+      backing only.
+
+
+   .. cpp:member:: std::function<TensorBacking (const std::vector<int> &)> tile
+
+      The dense backing of the tile at the given coordinates, of the same kind as this one: a
+      reader for a read backing, an update backing (still to be prepared) for an update backing,
+      and a write backing (still to be prepared) for a write backing. Set on a tiled backing only.

@@ -1,0 +1,31 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.unary_einsum_python:
+
+===========================================
+einsums::compute_graph::unary_einsum_python
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <TensorConcept AType, TensorConcept CType> requires (std::is_same_v<typename AType::ValueType, typename CType::ValueType>) void unary_einsum_python(const std::string &spec, CType *C, const AType &A, typename CType::ValueType c_pf, typename AType::ValueType a_pf, bool conj_a)
+
+   Graph-aware one-operand einsum, as ``einsums.einsum(spec, C, A)`` reaches it.
+
+   ``einsums.einsum`` routes here when it is given one operand; see the C++ ``cg::einsum`` with a
+   single operand for the semantics. A letter may repeat in the operand, as
+   ``einsum("i,j <- i,j,i,j", D, X)``, numpy's ``"ijij->ij"``. The operand may be tiled, a
+   ``TiledRuntimeTensor`` or a view of one; the output is then tiled too, or a dense one-element
+   tensor when the spec has no output letters, as ``einsum("<- i,j,i,j", e, G)``.
+
+   .. versionadded:: 2.0.0

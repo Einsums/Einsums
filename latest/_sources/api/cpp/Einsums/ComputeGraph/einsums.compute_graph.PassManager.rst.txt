@@ -196,6 +196,32 @@ Defined in header ``Einsums/ComputeGraph/Optimizer.hpp``.
       :param allowance_ms: How long each pass may take, in milliseconds. Zero or negative means unlimited.
 
 
+   .. cpp:function:: void set_max_memory(const std::string &bytes)
+
+      Plan this pipeline against its own memory budget instead of --einsums:max-memory.
+
+      Every budget-derived decision of the passes this pipeline runs uses it: what AxisTiling
+      slices, what SlabStreaming reads in blocks, and how MemoryPlanning places intermediates.
+      The graph records it (``Graph::planned_memory_budget``), and its replays are held to it,
+      so the warning that a replay held more than its budget, and ``RunMetrics::budget_bytes``,
+      use it too. Like ``set_optimizer_budget`` it is a statement about this pipeline: another
+      planned at the same time, on another thread, keeps its own, and the option is left alone.
+
+      .. versionadded:: 2.0.0
+
+      :param bytes: A size as --einsums:max-memory takes it ("4GB", "512mb", "1024b"); "0" plans with no budget.
+      :throws std::runtime_error: If ``bytes`` is not a size.
+
+
+   .. cpp:function:: std::optional<std::size_t> max_memory() const noexcept
+
+      The memory budget this pipeline plans against, set by ``set_max_memory``.
+
+      .. versionadded:: 2.0.0
+
+      :returns: Its bytes (0 for none), or empty when the pipeline plans against --einsums:max-memory.
+
+
    .. cpp:function:: bool run(Graph &graph)
 
       Run all passes in order on the given graph.
@@ -259,41 +285,42 @@ Defined in header ``Einsums/ComputeGraph/Optimizer.hpp``.
       20. LoopInvariantHoisting (structural-algebraic): move invariant ops out of Loop bodies
       21. ScratchPrivatization (structural-resource): clone reused scratch to break false WAR/WAW chains
       22. MultiTermFactorization (structural-algebraic): parenthesize a region's contractions and share terms
-      23. LayoutAssignment (structural-algebraic): choose storage orders so contractions read operands flat
-      24. ContractionPlanning (structural-algebraic): cost-model chain reassociation
-      25. AxisTiling (structural-resource): stream an intermediate the memory budget cannot hold
-      26. SlabStreaming (structural-resource): read a backed tensor too large for its share a slab at a time
-      27. GEMMBatching (tuning): collapse compatible GEMMs into one BatchedGemm
-      28. Reorder (tuning): memory-aware topological sort
-      29. IOPrefetch (tuning): overlap DiskRead with compute
-      30. DistributionPlanning (structural-resource): classify indices for distributed dispatch
-      31. Materialization (tuning): resize deferred tensors to local partitions
-      32. SymmetryPropagation (analysis): infer symmetry on graph intermediates and push to backing tensors for rank-2 BLAS dispatch
-      33. ScalingAnalysis (diagnostic): report every contraction's cost polynomial and what limits it
-      34. StreamContractionFusion (tuning): loop-fuse sibling contractions over one big tensor
+      23. DenominatorFusion (structural-resource): divide by an energy denominator inside the quotient's reader
+      24. LayoutAssignment (structural-algebraic): choose storage orders so contractions read operands flat
+      25. ContractionPlanning (structural-algebraic): cost-model chain reassociation
+      26. AxisTiling (structural-resource): stream an intermediate the memory budget cannot hold
+      27. SlabStreaming (structural-resource): read a backed tensor too large for its share a slab at a time
+      28. GEMMBatching (tuning): collapse compatible GEMMs into one BatchedGemm
+      29. Reorder (tuning): memory-aware topological sort
+      30. IOPrefetch (tuning): overlap DiskRead with compute
+      31. DistributionPlanning (structural-resource): classify indices for distributed dispatch
+      32. Materialization (tuning): resize deferred tensors to local partitions
+      33. SymmetryPropagation (analysis): infer symmetry on graph intermediates and push to backing tensors for rank-2 BLAS dispatch
+      34. ScalingAnalysis (diagnostic): report every contraction's cost polynomial and what limits it
+      35. StreamContractionFusion (tuning): loop-fuse sibling contractions over one big tensor
 
       GPU block (when a GPU backend or mock is available):
 
-      35. DeviceEligibility (structural-resource): record which nodes a device can run
-      36. GPUPlacement (structural-resource): cost-model based node-to-GPU assignment
-      37. TransferInsertion (structural-resource): insert HostToDevice / DeviceToHost nodes
-      38. TransferElimination (structural-resource): drop redundant transfers
-      39. GPUDiagnostics (diagnostic): log placement decisions
-      40. StreamAssignment (tuning): assign CUDA streams for overlap
+      36. DeviceEligibility (structural-resource): record which nodes a device can run
+      37. GPUPlacement (structural-resource): cost-model based node-to-GPU assignment
+      38. TransferInsertion (structural-resource): insert HostToDevice / DeviceToHost nodes
+      39. TransferElimination (structural-resource): drop redundant transfers
+      40. GPUDiagnostics (diagnostic): log placement decisions
+      41. StreamAssignment (tuning): assign CUDA streams for overlap
 
       Distributed block (when MPI or its mock is available):
 
-      41. InputSlicing (structural-resource): create per-rank views of distributed inputs
-      42. SUMMAExpansion (structural-resource): expand einsums to SUMMA loops on square grids
-      43. CommunicationInsertion (structural-resource): insert allreduces for replicated outputs
-      44. CommunicationElimination (structural-resource): drop redundant communications
-      45. CommunicationScheduling (structural-resource): split allreduce into async iallreduce + wait
+      42. InputSlicing (structural-resource): create per-rank views of distributed inputs
+      43. SUMMAExpansion (structural-resource): expand einsums to SUMMA loops on square grids
+      44. CommunicationInsertion (structural-resource): insert allreduces for replicated outputs
+      45. CommunicationElimination (structural-resource): drop redundant communications
+      46. CommunicationScheduling (structural-resource): split allreduce into async iallreduce + wait
 
       Tail (always registered):
 
-      46. InplaceOptimization (tuning): merge elementwise outputs into dying inputs
-      47. FreeInsertion (tuning): free intermediates after last consumer
-      48. MemoryPlanning (tuning): tensor liveness, peak memory, and arena planning
+      47. InplaceOptimization (tuning): merge elementwise outputs into dying inputs
+      48. FreeInsertion (tuning): free intermediates after last consumer
+      49. MemoryPlanning (tuning): tensor liveness, peak memory, and arena planning
 
       Passes registered with ``register_default_pass`` run beside their anchors.
 

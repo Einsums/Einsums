@@ -648,6 +648,12 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       kind's registered ``BackingKind``. A backed tensor is not part of the graph's interface:
       it has no manifest entry, and so nothing to bind.
 
+      A tiled tensor takes a tiled backing (``TensorBacking::tile_sizes`` set), as a read or an
+      update backing, over the same tile grid: it then holds exactly the tiles the storage holds,
+      each deferred, and tiled expansion gives each tile it mints the dense backing of that tile,
+      so each tile is filled, freed and stored as a dense backed tensor is. A node tiled
+      expansion leaves whole over such a tensor is refused when the graph executes.
+
       Separate from ``annotate_tag``, and a tensor may carry both: a tag says what the tensor is,
       a backing where it lives.
 
@@ -656,7 +662,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :param id: The tensor.
       :param backing: The storage, built by the module that knows it.
       :throws std::out_of_range: if no tensor with that id is registered.
-      :throws std::invalid_argument: when the tensor is not a deferred, owning, dense tensor; when it is declared as an intermediate rather than an input; when its extents or element type differ from the backing's; when it already carries a backing; or when the backing has no reader.
+      :throws std::invalid_argument: when the tensor is not a deferred, owning tensor, dense or tiled; when it is declared as an intermediate rather than an input; when its extents, element type or tile grid differ from the backing's, or one is tiled and the other dense; when it already carries a backing; when the backing has no reader; or when a tiled tensor is given a write backing.
 
 
    .. cpp:function:: template <GraphCapturableTensor TensorType> void annotate_backing(const TensorType &tensor, TensorBacking backing)
@@ -1144,6 +1150,23 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       .. versionadded:: 2.0.0
 
       :returns: Time per node (this graph's and every body's, a loop body's summed over its iterations), bytes and calls per backing, and the most graph-managed memory held at once. Empty before the first replay; a replay that threw leaves the one before.
+
+
+   .. cpp:function:: std::optional<std::size_t> planned_memory_budget() const noexcept
+
+      The memory budget the last pass pipeline run on this graph planned against.
+
+      A replay is held to this budget, or to --einsums:max-memory when it is empty: the warning
+      that a replay held more than its budget, and ``RunMetrics::budget_bytes``, use it.
+
+      .. versionadded:: 2.0.0
+
+      :returns: Its bytes (0 for none) when the pipeline named one with ``PassManager::set_max_memory``; empty when it planned against --einsums:max-memory.
+
+
+   .. cpp:function:: void set_planned_memory_budget(std::optional<std::size_t> bytes)
+
+      Record the budget a pass pipeline planned this graph against; PassManager::run calls it.
 
 
    .. cpp:function:: std::uint64_t resident_bytes() const
@@ -2940,6 +2963,11 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       leftover-scale rule (einsum's c_pf, direct_division's and permute's
       beta apply to every stored tile, so stale tiles from a previous
       iteration are zeroed, not kept).
+
+      Once TiledExpansion lowers the ops on it to per-tile nodes, each tile
+      is deferred and zeroed on its own: allocated before its first writer,
+      freed after its last reader or placed in MemoryPlanning's arena, and
+      zeroed unless that writer overwrites it whole.
 
 
    .. cpp:function:: template <typename T> TiledRuntimeTensor<T> & declare_zero_tiled_tensor(std::string name, const std::vector<SpaceTiling> &shape, bool intermediate)

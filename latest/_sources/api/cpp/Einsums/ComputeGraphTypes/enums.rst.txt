@@ -112,7 +112,7 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    Categories:
 
-   - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform
+   - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
    - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
    - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
    - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
@@ -123,6 +123,10 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
 
    .. cpp:enumerator:: Einsum
+
+   .. cpp:enumerator:: UnaryEinsum
+
+   .. cpp:enumerator:: DenominatorEinsum
 
    .. cpp:enumerator:: Permute
 

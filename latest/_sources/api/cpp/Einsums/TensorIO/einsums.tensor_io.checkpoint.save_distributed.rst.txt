@@ -21,3 +21,5 @@ Defined in header ``Einsums/TensorIO/Checkpoint.hpp``.
 .. cpp:function:: void save_distributed(const std::string &path, const compute_graph::Graph &graph, const std::vector<std::string> &tensor_names)
 
    Save distributed Graph tensors: replicated ones written once, distributed ones per-rank.
+
+   :throws std::invalid_argument: for a tiled tensor, which a distributed file cannot hold.

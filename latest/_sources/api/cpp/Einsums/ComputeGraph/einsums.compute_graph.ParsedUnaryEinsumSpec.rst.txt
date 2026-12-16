@@ -1,0 +1,59 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ParsedUnaryEinsumSpec:
+
+=============================================
+einsums::compute_graph::ParsedUnaryEinsumSpec
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/EinsumSpec.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ParsedUnaryEinsumSpec
+
+   An einsum over ONE operand: a diagonal, a trace, a partial trace, a sum over axes, or a relabeling of axes, as ``"i,j <- i,j,i,j"`` or ``"p,q <- p,i,q,i"``.
+
+   A letter may repeat in A, and its occurrences then walk together: ``"i <- i,i"`` reads the
+   diagonal. A letter of A that is not in C is summed. Each letter of C is in A and appears in C
+   once. C may have no letters at all, as in the full trace ``" <- i,i"``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: std::string render() const
+
+      The canonical ``"c <- a"`` spelling, with the ``conj(...)`` wrapper when there is one.
+
+
+   .. cpp:function:: std::vector<std::string> summed_indices() const
+
+      The letters of A that are not in C, each once, in the order A first names them.
+
+
+   .. cpp:member:: std::vector<std::string> c_indices
+
+      The output's indices, each once.
+
+
+   .. cpp:member:: std::vector<std::string> a_indices
+
+      The operand's indices, repeats allowed.
+
+
+   .. cpp:member:: bool conj_a
+
+      Whether the operand is wrapped in conj(...).
+
+
+   .. cpp:member:: std::string raw
+
+      The spec as written.

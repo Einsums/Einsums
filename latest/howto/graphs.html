@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -35,10 +35,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'howto/graphs';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -58,13 +58,13 @@
     <link rel="canonical" href="https://einsums.github.io/Einsums/latest/howto/graphs.html" />
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Build a Spin-Orbital CCSD" href="ccsd.html" />
+    <link rel="next" title="Keep tiled tensors in files" href="files.html" />
     <link rel="prev" title="Views and Slicing" href="views.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -451,6 +451,7 @@
 <li class="toctree-l1"><a class="reference internal" href="contractions.html">Contractions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="views.html">Views and Slicing</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Compute Graphs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="files.html">Keep tiled tensors in files</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Building a method</span></p>
 <ul class="nav bd-sidenav">
@@ -627,6 +628,10 @@ Say which tensors are results and the pass leaves them alone.</p>
 <td><p>result</p></td>
 <td><p>deferred, placed by the <code class="docutils literal notranslate"><span class="pre">Materialization</span></code> pass</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">declare_zero_tiled_tensor</span></code></p></td>
+<td><p>result, or scratch with <code class="docutils literal notranslate"><span class="pre">intermediate</span></code></p></td>
+<td><p>deferred, one tile at a time</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -650,6 +655,39 @@ answer is decided at run time:</p>
 Python</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">T</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">create_tensor</span><span class="p">(</span><span class="s2">"T"</span><span class="p">,</span> <span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>                      <span class="c1"># scratch</span>
 <span class="n">C</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">create_tensor</span><span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">],</span> <span class="n">intermediate</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>  <span class="c1"># result</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>A graph-owned tiled tensor has one creator, <code class="docutils literal notranslate"><span class="pre">declare_zero_tiled_tensor</span></code>, and its <code class="docutils literal notranslate"><span class="pre">intermediate</span></code> flag says which it is.
+It starts with no tiles; an operation that writes a tile creates it.
+It is zero at the start of every replay, so the first operation that writes it may accumulate into it.
+A tensor used inside a loop is zeroed once per replay, before the loop, and keeps its values from one iteration to the next.
+Once <code class="docutils literal notranslate"><span class="pre">TiledExpansion</span></code> splits the operations on it into per-tile nodes, each tile of a scratch tensor is allocated before its first writer and can be freed after its last reader, so a replay need not hold the whole tensor at once.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="cpp" for="sd-tab-item-4">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">occ</span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">},</span><span class="w"> </span><span class="n">vir</span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">};</span>
+<span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">W</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">declare_zero_tiled_tensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"W"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">occ</span><span class="p">,</span><span class="w"> </span><span class="n">occ</span><span class="p">,</span><span class="w"> </span><span class="n">occ</span><span class="p">,</span><span class="w"> </span><span class="n">occ</span><span class="p">},</span><span class="w"> </span><span class="cm">/*intermediate=*/</span><span class="nb">true</span><span class="p">);</span><span class="w"> </span><span class="c1">// scratch</span>
+<span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">R</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">declare_zero_tiled_tensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"R"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">occ</span><span class="p">,</span><span class="w"> </span><span class="n">occ</span><span class="p">,</span><span class="w"> </span><span class="n">vir</span><span class="p">,</span><span class="w"> </span><span class="n">vir</span><span class="p">});</span><span class="w">                         </span><span class="c1">// result</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">guard</span><span class="p">(</span><span class="n">g</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"klij &lt;- klef ; ijef"</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">W</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="n">V</span><span class="p">,</span><span class="w"> </span><span class="n">T2</span><span class="p">);</span><span class="w"> </span><span class="c1">// accumulates into the zeroed W</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"ijab &lt;- klij ; klab"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">R</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="n">W</span><span class="p">,</span><span class="w"> </span><span class="n">T2</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="python" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">occ</span><span class="p">,</span> <span class="n">vir</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+<span class="n">W</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">declare_zero_tiled_tensor</span><span class="p">(</span><span class="s2">"W"</span><span class="p">,</span> <span class="p">[</span><span class="n">occ</span><span class="p">,</span> <span class="n">occ</span><span class="p">,</span> <span class="n">occ</span><span class="p">,</span> <span class="n">occ</span><span class="p">],</span> <span class="n">intermediate</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># scratch</span>
+<span class="n">R</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">declare_zero_tiled_tensor</span><span class="p">(</span><span class="s2">"R"</span><span class="p">,</span> <span class="p">[</span><span class="n">occ</span><span class="p">,</span> <span class="n">occ</span><span class="p">,</span> <span class="n">vir</span><span class="p">,</span> <span class="n">vir</span><span class="p">])</span>                     <span class="c1"># result</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"k,l,i,j &lt;- k,l,e,f ; i,j,e,f"</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="n">T2</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ab_pf</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>  <span class="c1"># accumulates into the zeroed W</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"i,j,a,b &lt;- k,l,i,j ; k,l,a,b"</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">T2</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">ab_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -685,17 +723,17 @@ The same holds for the decompositions: <code class="docutils literal notranslate
 <p><a class="reference internal" href="../api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Graph.html#_CPPv4NK7einsums13compute_graph5Graph7explainEv" title="einsums::compute_graph::Graph::explain"><code class="xref cpp cpp-func docutils literal notranslate"><span class="pre">explain</span></code></a> is a report of the last <code class="docutils literal notranslate"><span class="pre">optimize()</span></code>.
 In Python it is a property rather than a method.</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="cpp" for="sd-tab-item-4">
-C++</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="cpp" for="sd-tab-item-6">
+C++</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">g</span><span class="p">.</span><span class="n">optimize</span><span class="p">();</span>
 <span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">explain</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
 </pre></div>
 </div>
 </div>
-<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="python" for="sd-tab-item-5">
-Python</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="python" for="sd-tab-item-7">
+Python</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">g</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">explain</span><span class="p">)</span>      <span class="c1"># property, not a call</span>
 </pre></div>
@@ -771,11 +809,11 @@ A test that pins a particular tree should remove the allowance with <code class=
       </div>
     </a>
     <a class="right-next"
-       href="ccsd.html"
+       href="files.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Build a Spin-Orbital CCSD</p>
+        <p class="prev-next-title">Keep tiled tensors in files</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -822,8 +860,8 @@ A test that pins a particular tree should remove the allowance with <code class=
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -856,7 +894,7 @@ A test that pins a particular tree should remove the allowance with <code class=
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

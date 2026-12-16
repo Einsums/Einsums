@@ -135,6 +135,72 @@ Defined in header ``Einsums/ComputeGraphTypes/Spaces.hpp``.
       :throws std::invalid_argument: if either id is invalid, if the two are the same space (self-containment is trivially true and asserting it signals a mistake), if the reverse containment is already declared, or if the containment would place some space inside two spaces declared disjoint.
 
 
+   .. cpp:function:: void declare_direct_sum(const std::string &whole, const std::vector<std::pair<std::string, std::size_t>> &parts)
+
+      Declare ``whole`` the direct sum of ``parts``, in order, each with its extent.
+
+      ``declare_direct_sum("ri", {{"obs", nbf}, {"cabs", ncabs}})`` says an axis over ri holds
+      the obs elements first and the cabs elements after them, nbf + ncabs in all, so cabs sits
+      at offset nbf. A view of such an axis can then be asked for by part name
+      (``cg::view_subspaces``) instead of by a hand-written range. Each part is also declared
+      contained in ``whole`` and the parts disjoint from each other, so the relation queries
+      agree with the layout. A part may itself be a direct sum; its declared total must then
+      equal the extent given here, whichever is declared first.
+
+      Declaring the same layout again is a no-op. The declaration is atomic: when it throws,
+      nothing it would have declared is kept.
+
+      .. versionadded:: 2.0.0
+
+      :param whole: The name of the space the parts make up.
+      :param parts: Each part's name and extent, in storage order. At least one.
+      :throws std::invalid_argument: if a name is not registered, if ``parts`` is empty, names a space twice or names ``whole``, if ``whole`` already has a different layout, if an extent disagrees with a nested sum's, or if the containments and disjointness the layout implies contradict what is already declared.
+
+
+   .. cpp:function:: void declare_direct_sum(SpaceId whole, const std::vector<std::pair<SpaceId, std::size_t>> &parts)
+
+      The same declaration, naming the spaces by id.
+
+      :param whole: The space the parts make up.
+      :param parts: Each part and its extent, in storage order.
+
+
+   .. cpp:function:: std::optional<std::size_t> direct_sum_extent(SpaceId whole) const
+
+      The total extent of ``whole``, when it is a declared direct sum.
+
+      .. versionadded:: 2.0.0
+
+      :param whole: The space to ask about.
+      :throws std::invalid_argument: if the id is invalid.
+      :returns: The sum of its parts' extents, or nothing when no layout is declared for it.
+
+
+   .. cpp:function:: std::vector<SpaceId> direct_sum_parts(SpaceId whole) const
+
+      The parts of ``whole``, in storage order, when it is a declared direct sum.
+
+      .. versionadded:: 2.0.0
+
+      :param whole: The space to ask about.
+      :throws std::invalid_argument: if the id is invalid.
+      :returns: Its parts, empty when no layout is declared for it.
+
+
+   .. cpp:function:: std::optional<std::pair<std::size_t, std::size_t>> subspace_range(SpaceId whole, SpaceId part) const
+
+      Where ``part`` sits along an axis over ``whole``: its offset and its extent.
+
+      Follows nested sums, so a part of a part is found at the sum of the two offsets.
+
+      .. versionadded:: 2.0.0
+
+      :param whole: The space the axis ranges over.
+      :param part: The space whose block is wanted.
+      :throws std::invalid_argument: if either id is invalid.
+      :returns: ``(offset, extent)``, or nothing when ``part`` is not inside ``whole's`` declared layout.
+
+
    .. cpp:function:: Tristate is_less(SpaceId smaller, SpaceId larger) const
 
       Whether ``smaller`` has a smaller scale than ``larger``.
@@ -180,3 +246,17 @@ Defined in header ``Einsums/ComputeGraphTypes/Spaces.hpp``.
 
       :param name: The space name.
       :returns: The stored policy, or a default-constructed one (both hints undecided) when none was set.
+
+
+   .. cpp:class:: DirectSumPart
+
+      One part of a declared direct sum: which space, where it starts, how long it is.
+
+
+      .. cpp:function:: bool operator==(const DirectSumPart &) const = default
+
+      .. cpp:member:: SpaceId space
+
+      .. cpp:member:: std::size_t offset
+
+      .. cpp:member:: std::size_t extent

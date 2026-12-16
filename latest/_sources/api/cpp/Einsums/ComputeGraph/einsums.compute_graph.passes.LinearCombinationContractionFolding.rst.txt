@@ -90,7 +90,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/LinearCombinationContractionFold
 
    **Limitations**
 
-   - Members must be **einsum** nodes with two inputs and one output, sharing one operand (same tensor id and index pattern) and reading the *other* operand from the **same** tensor with index patterns that are genuine permutations of one another (at least one member permuted, else it is duplicate-contraction territory, not this pass).
+   - Members must be **einsum** nodes with two inputs and one output, sharing one operand (same tensor id and index pattern) and reading the *other* operand from the **same** tensor with index patterns that are genuine permutations of one another (at least one member permuted, else it is duplicate-contraction territory, not this pass). A read that repeats a letter (a trace or a diagonal, `i,k,j,k`) is no permutation of another read, so its group is declined.
    - Every non-first member must purely accumulate (`c_prefactor == 1`) so the reassociation is exact; the first member may seed (overwrite or any prefactor). A stray overwrite in the tail rejects the group.
    - Conjugated einsums (`conj_a`/`conj_b`) are skipped; conjugation is not threaded through the rewrite (they still execute correctly, just unfolded).
    - Output, shared and non-shared operands must share one dtype; a mixed-dtype triple declines. Each may be a runtime tensor, a typed `Tensor<T,Rank>` or a view: the :math:`L` build and the fused contraction read every operand through its rank-erased geometry, strides included, and the output may be a view the fused contraction writes through.

@@ -47,6 +47,11 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
       (potentially at a different size after distribution planning).
 
 
+   .. cpp:function:: template <Container Dim> GeneralRuntimeTensor(DeferredAlloc, std::string name, const Dim &dims, bool row_major)
+
+      A deferred tensor laid out row-major when ``row_major`` is true, column-major otherwise.
+
+
    .. cpp:function:: GeneralRuntimeTensor(DeferredAlloc, std::string name, std::initializer_list<size_t> dims)
 
    .. cpp:function:: GeneralRuntimeTensor(const GeneralRuntimeTensor<T, Alloc> &copy)
@@ -726,7 +731,8 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
    .. cpp:function:: template <typename Dims> void resize_deferred(const Dims &dims)
 
       Change the shape of a deferred tensor without allocating (the distribution passes' local
-      partition). Asserts it is not materialized.
+      partition). Asserts it holds no storage. A zero-size tensor counts as materialized, since
+      it needs none, but it is still a shell a graph may reshape.
 
 
       Requires ``requires (const Dims &d) { d.begin(); d.end(); d.size(); }``.

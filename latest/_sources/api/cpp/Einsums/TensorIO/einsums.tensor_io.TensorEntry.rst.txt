@@ -57,6 +57,16 @@ Defined in header ``Einsums/TensorIO/Format.hpp``.
       Get the tensor name as a string.
 
 
+   .. cpp:function:: EntryKind entry_kind() const
+
+      What the entry holds.
+
+
+   .. cpp:function:: bool is_grid() const
+
+      Whether the entry is the grid of a tiled tensor, whose data is tile sizes, not elements.
+
+
    .. cpp:member:: char name[64]
 
       Null-terminated tensor name
@@ -78,7 +88,12 @@ Defined in header ``Einsums/TensorIO/Format.hpp``.
       for the declared order. Read and written through ``stored_order`` and ``set_stored_order``.
 
 
-   .. cpp:member:: uint8_t reserved1[3]
+   .. cpp:member:: uint8_t kind
+
+      An ``EntryKind``; zero (dense) in every file before version 4.
+
+
+   .. cpp:member:: uint8_t reserved1[2]
 
       Padding
 

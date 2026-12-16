@@ -445,6 +445,21 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
          Graph::annotate_backing
 
 
+   .. cpp:member:: std::shared_ptr<const TensorBacking> tiled_backing
+
+      Where a tiled tensor's tiles live, when the graph reads or updates them in storage.
+
+      Null for every tensor not annotated through ``Graph::annotate_backing`` with a tiled
+      backing. Kept apart from ``backing``, which every pass reads as the storage of one dense
+      buffer: a tiled tensor has no such buffer. Its tiles do, and tiled expansion gives each tile
+      it mints the dense backing ``TensorBacking::tile`` returns, so from there each tile is an
+      ordinary backed tensor. A node that still uses the tiled tensor whole cannot run.
+
+      .. seealso::
+
+         Graph::annotate_backing
+
+
    .. cpp:member:: std::vector<std::string> dim_symbols
 
       Per-axis symbolic extent declaration, parallel to ``dims``.

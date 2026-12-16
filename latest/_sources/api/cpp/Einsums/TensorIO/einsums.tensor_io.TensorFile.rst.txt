@@ -100,6 +100,78 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
       Read this rank's local partition of a distributed tensor.
 
 
+   .. cpp:function:: template <typename T> void write(std::string_view name, const TiledRuntimeTensor<T> &tensor)
+
+      Write ``tensor`` as the tiled entry ``name``: its grid, and one entry for each tile it stores.
+      Whatever ``name`` held before, dense or tiled, is replaced, tiles included, so the file then
+      holds exactly ``tensor's`` tiles. A tile that is not allocated is stored as zeros.
+
+      :throws std::invalid_argument: when an entry that is not a tile of ``name`` already has the name of one of its tiles, or a tile's name is longer than an entry holds.
+
+
+   .. cpp:function:: template <typename T> void read(std::string_view name, TiledRuntimeTensor<T> &tensor)
+
+      Read the tiled entry ``name`` into ``tensor``, which then holds the file's grid and exactly the
+      tiles the file stores: a tile it held that the file does not store is dropped, and its grid
+      is replaced when the file's differs.
+
+      :throws std::invalid_argument: when ``name`` is not tiled, or holds another element type.
+
+
+   .. cpp:function:: template <typename T> void write_grid(std::string_view name, const std::vector<std::vector<int>> &tile_sizes)
+
+      Create the tiled entry ``name`` with the grid ``tile_sizes`` (per axis, the extent of each
+      tile) and no tiles, to fill one tile at a time with ``write_tile``. Replaces whatever
+      ``name`` held, as ``write`` does.
+
+
+   .. cpp:function:: template <typename T, typename Alloc> void write_tile(std::string_view name, const std::vector<int> &coords, const GeneralRuntimeTensor<T, Alloc> &tile)
+
+      Write the tile of the tiled entry ``name`` at grid coordinates ``coords`` from ``tile``, which
+      must have that tile's extents. Creates the tile when the file does not store it yet.
+
+      :throws std::invalid_argument: when ``name`` is not tiled, ``coords`` are outside its grid, or ``tile`` has other extents or another element type.
+
+
+   .. cpp:function:: template <typename T, typename Alloc> void read_tile(std::string_view name, const std::vector<int> &coords, GeneralRuntimeTensor<T, Alloc> &tile) const
+
+      Read the tile of the tiled entry ``name`` at grid coordinates ``coords`` into ``tile``, resized
+      to the tile's extents.
+
+      :throws std::invalid_argument: when ``name`` is not tiled, ``coords`` are outside its grid, or the tile holds another element type.
+      :throws std::runtime_error: when the file does not store that tile, which is then zero.
+
+
+   .. cpp:function:: bool is_tiled(std::string_view name) const
+
+      Whether ``name`` is a tiled entry.
+
+
+   .. cpp:function:: std::vector<std::vector<int>> tile_sizes(std::string_view name) const
+
+      The grid of the tiled entry ``name``: per axis, the extent of each tile.
+
+
+   .. cpp:function:: std::vector<std::vector<int>> tiles(std::string_view name) const
+
+      The grid coordinates of every tile the tiled entry ``name`` stores, in ascending order.
+
+
+   .. cpp:function:: template <typename T> void write(std::string_view name, const detail::TensorImpl<T> &tensor)
+
+      Write the tensor ``tensor`` describes, of any rank, layout or owning type, as a new entry.
+
+      :throws std::invalid_argument: when its rank is more than an entry holds.
+
+
+   .. cpp:function:: template <typename T> void read(std::string_view name, detail::TensorImpl<T> &tensor)
+
+      Read a full entry into the tensor ``tensor`` describes, whose extents must already be the
+      entry's: a TensorImpl cannot be resized.
+
+      :throws std::invalid_argument: when the entry's type or extents are not the tensor's.
+
+
    .. cpp:function:: template <typename T, typename Alloc> void read(std::string_view name, GeneralRuntimeTensor<T, Alloc> &tensor)
 
       Read a full tensor into a RuntimeTensor. Resizes the tensor.
@@ -296,12 +368,13 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
 
    .. cpp:function:: std::vector<std::string> tensor_names() const
 
-      List all tensor names in the file.
+      List all tensor names in the file. A tiled tensor is listed once, by its name; its tiles are
+      listed by ``tiles``.
 
 
    .. cpp:function:: size_t num_tensors() const
 
-      Number of tensors in the file.
+      Number of tensors in the file, a tiled tensor counting once.
 
 
    .. cpp:function:: void flush()
@@ -336,3 +409,13 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
       .. cpp:member:: std::vector<TensorEntry> entries
 
       .. cpp:member:: bool dirty
+
+
+   .. cpp:class:: GridInfo
+
+      A grid in the table: its element type and tile sizes.
+
+
+      .. cpp:member:: DType dtype
+
+      .. cpp:member:: std::vector<std::vector<int>> sizes

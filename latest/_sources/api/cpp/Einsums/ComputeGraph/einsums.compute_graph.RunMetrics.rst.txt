@@ -63,3 +63,10 @@ Defined in header ``Einsums/ComputeGraph/RunMetrics.hpp``.
       What the replay held from its start to its end outside ``peak_bytes``: the caller's
       tensors and any intermediate given storage outside a lifecycle node (@ref
       Graph::resident_bytes). The program held ``peak_bytes`` plus this at its peak.
+
+
+   .. cpp:member:: std::uint64_t budget_bytes
+
+      The memory budget the replay is held to, in bytes, 0 for none: the one the graph's pass
+      pipeline planned against (``Graph::planned_memory_budget``), or --einsums:max-memory when
+      that pipeline named none. ``peak_bytes`` plus ``resident_bytes`` over it is a budget missed.

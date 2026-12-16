@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.view_subspaces:
+
+======================================
+einsums::compute_graph::view_subspaces
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/View.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <RuntimeRankTensorConcept ParentT> RuntimeTensorView<typename std::remove_cvref_t<ParentT>::ValueType> & view_subspaces(ParentT &parent, const std::vector<std::string> &spaces)
+
+   A view taking, along each axis, the block of the named direct-sum part.
+
+   ``view_subspaces_python`` with every axis named; an empty name takes the whole axis.
+
+   .. versionadded:: 2.0.0

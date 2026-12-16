@@ -633,6 +633,8 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
 
    .. cpp:enumerator:: Always
 
+   .. cpp:enumerator:: Blocks
+
 
 .. cpp:enum-class:: Factor
 

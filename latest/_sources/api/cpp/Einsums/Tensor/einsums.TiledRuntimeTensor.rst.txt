@@ -18,7 +18,7 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
 
 .. cpp:namespace:: einsums
 
-.. cpp:class:: template <typename T> TiledRuntimeTensor : public tensor_base::CoreTensor, public tensor_base::TiledTensorNoExtra, public design_pats::Lockable<std::recursive_mutex>
+.. cpp:class:: template <typename T> TiledRuntimeTensor : public tensor_base::CoreTensor, public tensor_base::TiledTensorNoExtra
 
    A runtime-rank, tile-wise sparse tensor.
 
@@ -70,11 +70,11 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
 
    .. cpp:function:: TiledRuntimeTensor(const TiledRuntimeTensor<T> &) = default
 
-   .. cpp:function:: TiledRuntimeTensor(TiledRuntimeTensor<T> &&) = default
+   .. cpp:function:: TiledRuntimeTensor(TiledRuntimeTensor<T> &&) noexcept = default
 
    .. cpp:function:: TiledRuntimeTensor<T> & operator=(const TiledRuntimeTensor<T> &) = default
 
-   .. cpp:function:: TiledRuntimeTensor<T> & operator=(TiledRuntimeTensor<T> &&) = default
+   .. cpp:function:: TiledRuntimeTensor<T> & operator=(TiledRuntimeTensor<T> &&) noexcept = default
 
    .. cpp:function:: virtual ~TiledRuntimeTensor() = default
 
@@ -180,8 +180,8 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
 
       Declare a tile at ``coord``. The declaration is deferred, with no storage allocated.
 
-      Creates a shell ``RuntimeTensor`` with the right dims for that grid cell
-      but no backing data. The tile is allocated later by ``materialize`` (or
+      Creates a shell ``RuntimeTensor`` with the right dims for that grid cell,
+      laid out as the tensor's layout says (``is_row_major``), but no backing data. The tile is allocated later by ``materialize`` (or
       by the ComputeGraph MaterializationPass). No-op if the tile already
       exists.
 
@@ -194,6 +194,16 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
 
       :param coord: The grid coordinate, one index per axis.
       :returns: Reference to the tile.
+
+
+   .. cpp:function:: void reset_grid(std::vector<std::vector<int>> tile_sizes)
+
+      Drop every tile and take the grid ``tile_sizes``, keeping the name and layout.
+
+      The tensor is then as a newly constructed one with that grid: no tiles, every element zero.
+      Views of its old tiles no longer refer to anything it holds.
+
+      :param tile_sizes: One vector per axis giving that axis's tile extents.
 
 
    .. cpp:function:: const StoredType & tile(const std::vector<int> &coord) const

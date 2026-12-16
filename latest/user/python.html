@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -35,10 +35,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/python';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -615,6 +615,21 @@ so <code class="docutils literal notranslate"><span class="pre">np.asarray(t)</s
 to <a class="reference internal" href="../reference/python/einsums.linalg.html#module-einsums.linalg" title="einsums.linalg"><code class="xref py py-mod docutils literal notranslate"><span class="pre">einsums.linalg</span></code></a> rather than falling through to
 NumPy, so they compose inside a captured <a class="reference internal" href="../libs/Einsums/ComputeGraph/docs/index.html#modules-einsums-computegraph"><span class="std std-ref">ComputeGraph</span></a> workflow.</p>
 </div>
+<p>The other direction, a NumPy array read as an Einsums tensor, copies through
+<code class="docutils literal notranslate"><span class="pre">einsums.asarray</span></code>. For an array too large to hold twice, borrow its memory
+instead: <code class="docutils literal notranslate"><span class="pre">RuntimeTensorD.borrow(name,</span> <span class="pre">array)</span></code> (and <code class="docutils literal notranslate"><span class="pre">RuntimeTensorF</span></code>,
+<code class="docutils literal notranslate"><span class="pre">RuntimeTensorC</span></code>, <code class="docutils literal notranslate"><span class="pre">RuntimeTensorZ</span></code> for the other element types) makes a tensor
+over the array’s own buffer. Einsums tensors are column-major, so an array of
+shape <code class="docutils literal notranslate"><span class="pre">(m,</span> <span class="pre">n,</span> <span class="pre">l)</span></code> is the tensor of dims <code class="docutils literal notranslate"><span class="pre">(l,</span> <span class="pre">n,</span> <span class="pre">m)</span></code>, and einsum specs name its
+axes in that reversed order:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ascontiguousarray</span><span class="p">(</span><span class="n">eri</span><span class="p">)</span>                  <span class="c1"># shape (m, n, l)</span>
+<span class="n">A</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">RuntimeTensorD</span><span class="o">.</span><span class="n">borrow</span><span class="p">(</span><span class="s2">"eri"</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span>    <span class="c1"># dims (l, n, m), no copy</span>
+</pre></div>
+</div>
+<p>The tensor keeps the array alive, as does any graph that captured it, and an
+operation that writes the tensor writes the array. A borrow never copies or
+converts: it refuses an array of another element type, one that is not
+C-contiguous, and one that is read-only.</p>
 </section>
 <section id="capturing-and-optimizing">
 <h2>Capturing and optimizing<a class="headerlink" href="#capturing-and-optimizing" title="Link to this heading">#</a></h2>
@@ -745,8 +760,8 @@ dispatch back into Python.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -779,7 +794,7 @@ dispatch back into Python.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

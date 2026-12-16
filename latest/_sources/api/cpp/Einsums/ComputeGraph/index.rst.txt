@@ -46,6 +46,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::DataflowExecutor` - TaskPool dataflow executor, maximum overlap via continuations.
 - :cpp:any:`~einsums::compute_graph::Decision` - One thing a pass did, declined or said, as a record.
 - :cpp:any:`~einsums::compute_graph::DefaultPassRegistration` - A pass registered into the default pipelines from outside the library.
+- :cpp:any:`~einsums::compute_graph::DenominatorEinsumDescriptor` - Metadata for ``OpKind::DenominatorEinsum``, an einsum whose divided operand is divided element by element by a separable denominator it never stores.
 - :cpp:any:`~einsums::compute_graph::DependencyInfo` - Dependency information for a sorted graph.
 - :cpp:any:`~einsums::compute_graph::DescriptorCodec` - How to save, load and rebuild one descriptor type.
 - :cpp:any:`~einsums::compute_graph::DescriptorHooks` - The optional answers a registered descriptor gives about its node.
@@ -142,6 +143,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::ParsedEinsumSpec` - Result of parsing an einsum specification string.
 - :cpp:any:`~einsums::compute_graph::ParsedNaryEinsumSpec` - The index lists of an einsum over any number of operands.
 - :cpp:any:`~einsums::compute_graph::ParsedPermuteSpec` - Result of parsing a permute specification string.
+- :cpp:any:`~einsums::compute_graph::ParsedUnaryEinsumSpec` - An einsum over ONE operand: a diagonal, a trace, a partial trace, a sum over axes, or a relabeling of axes, as ``"i,j <- i,j,i,j"`` or ``"p,q <- p,i,q,i"``.
 - :cpp:any:`~einsums::compute_graph::PassCounter` - One of a pass's statistics, snapshotted at the top of its ``OptimizerPass::run``.
 - :cpp:any:`~einsums::compute_graph::passes::AntisymmetrizerExpansion` - Lower a contraction's permutation operator into an explicit contraction plus one permuted accumulation per term.
 - :cpp:any:`~einsums::compute_graph::passes::AntisymmetrizerFolding` - Collapse a permutation operator contracted against an antisymmetric operand into a scalar multiple.
@@ -161,6 +163,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::passes::CSE` - Common Subexpression Elimination (CSE): merges two nodes that compute the same value -- or one that is a fixed multiple of the other -- and redirects readers of the duplicate onto the survivor's output.
 - :cpp:any:`~einsums::compute_graph::passes::DeadNodeElimination` - Dead node elimination (DNE): removes producers whose every output is an unread graph-owned intermediate.
 - :cpp:any:`~einsums::compute_graph::passes::DeltaElimination` - Eliminate contractions against a tagged Kronecker delta by index substitution.
+- :cpp:any:`~einsums::compute_graph::passes::DenominatorFusion` - Divide by an energy denominator inside the operation that consumes the quotient, so neither the denominator nor the quotient is ever stored.
 - :cpp:any:`~einsums::compute_graph::passes::DeviceEligibility` - Records which nodes a device can run, so placement can ask "can" apart from "should".
 - :cpp:any:`~einsums::compute_graph::passes::DistributionPlanning` - Distribution-planning pass: chooses a process-grid layout for each deferred tensor.
 - :cpp:any:`~einsums::compute_graph::passes::DistributiveFactoring` - Distributive factoring pass: factors out shared operands from accumulating einsums.
@@ -261,9 +264,12 @@ Classes
 - :cpp:any:`~einsums::compute_graph::TiledEinsumDescriptor` - Metadata for a TILED einsum node.
 - :cpp:any:`~einsums::compute_graph::TiledElementwiseDescriptor` - Metadata for a TILED elementwise node (scale or axpy).
 - :cpp:any:`~einsums::compute_graph::TiledPermuteDescriptor` - Metadata for a TILED permute node (``OpKind::Custom``).
+- :cpp:any:`~einsums::compute_graph::TiledUnaryEinsumDescriptor` - Metadata for a TILED one-operand einsum node (``OpKind::Custom``).
 - :cpp:any:`~einsums::compute_graph::TiledViewCopyDescriptor` - Metadata for a copy between a tiled view and a tiled tensor of its extents (``OpKind::Custom``).
 - :cpp:any:`~einsums::compute_graph::TileQuery` - What a ``tiles`` hook is asked about: the tile grid of the node's tiled output and the graph's parameters.
 - :cpp:any:`~einsums::compute_graph::TraceDescriptor` - Metadata for the DENSE ``OpKind::Trace`` nodes: ``result = sum_i A(i,i)``.
+- :cpp:any:`~einsums::compute_graph::UnaryEinsumDescriptor` - Metadata for ``OpKind::UnaryEinsum``: ``C = c_prefactor*C + a_prefactor*einsum(A)``.
+- :cpp:any:`~einsums::compute_graph::UnaryEinsumFormatString` - Compile-time validated format string for a one-operand einsum.
 - :cpp:any:`~einsums::compute_graph::UsageAnalysis` - Graph-wide reader/writer/liveness index: one forward scan, shared by every pass, with one alias convention. Build once, query everywhere.
 - :cpp:any:`~einsums::compute_graph::ViewAxis` - Per-axis specification for a ``View`` op.
 - :cpp:any:`~einsums::compute_graph::ViewDescriptor` - Metadata for ``View`` nodes, non-owning slice/alias of another tensor.
@@ -462,6 +468,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::parse_einsum_spec` - Parse an einsum specification string.
 - :cpp:any:`~einsums::compute_graph::parse_nary_einsum_spec` - Parse an einsum spec with any number of operands, two or more.
 - :cpp:any:`~einsums::compute_graph::parse_permute_spec` - Parse a permute specification string.
+- :cpp:any:`~einsums::compute_graph::parse_unary_einsum_spec` - Parse an einsum spec with exactly one operand.
 - :cpp:any:`~einsums::compute_graph::pass_phase_name` - Lower-case hyphenated name of a phase, for reports and test tables.
 - :cpp:any:`~einsums::compute_graph::pass_tier_name` - Lower-case hyphenated name of a tier, for reports and test tables.
 - :cpp:any:`~einsums::compute_graph::passes::apply_fold` - Multiply ``node's`` prefactor at ``site`` by ``factor``. Caller guarantees ``fold_site`` returned that site, and makes the change inside Graph::edit so the node gets an executor built from it.
@@ -561,6 +568,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::truncated_syev` - Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the top ``k`` eigenpairs of a real symmetric ``A``. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)`` and eigenvalues has shape ``(k,)``.
 - :cpp:any:`~einsums::compute_graph::try_resolve_operand` - Bind an ``OperandAccessor`` to ``id``, or return an unbound one.
 - :cpp:any:`~einsums::compute_graph::tune` - Measure this machine and write its hardware profile, or report on the profile in effect.
+- :cpp:any:`~einsums::compute_graph::unary_einsum_python` - Graph-aware one-operand einsum, as ``einsums.einsum(spec, C, A)`` reaches it.
 - :cpp:any:`~einsums::compute_graph::unregister_graph` - Unregister a graph from the profiler.
 - :cpp:any:`~einsums::compute_graph::use_custom_executor` - Give a node the executor its pass wrote, marking it as one ``build_executor`` cannot make.
 - :cpp:any:`~einsums::compute_graph::validate_einsum_spec` - Validate an einsum specification string at compile time.
@@ -568,12 +576,15 @@ Functions
 - :cpp:any:`~einsums::compute_graph::validate_graph_ir_file` - Check ``path``, throwing with every problem when it is not valid.
 - :cpp:any:`~einsums::compute_graph::validate_graph_ir_string` - Check ``einsums_graph_ir`` text, reporting every problem.
 - :cpp:any:`~einsums::compute_graph::validate_permute_spec` - Validate a permute specification string at compile time.
+- :cpp:any:`~einsums::compute_graph::validate_unary_einsum_spec` - Validate a one-operand einsum spec at compile time.
 - :cpp:any:`~einsums::compute_graph::value_key` - The value ``leaf`` denotes.
 - :cpp:any:`~einsums::compute_graph::verify_after_pass` - When ``einsums:pass:verify`` is set, fail if ``graph`` breaks a structural invariant, naming ``pass_name`` as the pass that left it that way. A no-op otherwise.
 - :cpp:any:`~einsums::compute_graph::view` - Record a non-owning slice of a tensor.
 - :cpp:any:`~einsums::compute_graph::view_indexed_python` - Python-friendly indexed view supporting rank-reducing integer indices.
 - :cpp:any:`~einsums::compute_graph::view_python` - Python-friendly wrapper over ``view_runtime``.
 - :cpp:any:`~einsums::compute_graph::view_runtime` - Runtime-rank counterpart to cg::view: record a non-owning slice of a RuntimeTensor parent.
+- :cpp:any:`~einsums::compute_graph::view_subspaces` - A view taking, along each axis, the block of the named direct-sum part.
+- :cpp:any:`~einsums::compute_graph::view_subspaces_python` - A view whose axes may be named by a part of a declared direct sum.
 - :cpp:any:`~einsums::compute_graph::views_python` - Batched ``view_indexed_python``: record N views of one parent in one call.
 - :cpp:any:`~einsums::compute_graph::where` - Graph-aware select: ``out = (mask != 0) ? A : B``, as ``numpy.where``.
 - :cpp:any:`~einsums::compute_graph::width_rungs_for` - Width rungs for a machine with ``max_threads``: powers of two up to it, plus it. Always non-empty and always starts at 1.
@@ -774,6 +785,7 @@ Macros
    einsums.compute_graph.DataflowExecutor
    einsums.compute_graph.Decision
    einsums.compute_graph.DefaultPassRegistration
+   einsums.compute_graph.DenominatorEinsumDescriptor
    einsums.compute_graph.DenseOrTiled
    einsums.compute_graph.DependencyInfo
    einsums.compute_graph.derive_gemm_hint
@@ -1012,9 +1024,11 @@ Macros
    einsums.compute_graph.parse_einsum_spec
    einsums.compute_graph.parse_nary_einsum_spec
    einsums.compute_graph.parse_permute_spec
+   einsums.compute_graph.parse_unary_einsum_spec
    einsums.compute_graph.ParsedEinsumSpec
    einsums.compute_graph.ParsedNaryEinsumSpec
    einsums.compute_graph.ParsedPermuteSpec
+   einsums.compute_graph.ParsedUnaryEinsumSpec
    einsums.compute_graph.pass_phase_name
    einsums.compute_graph.pass_tier_name
    einsums.compute_graph.PassCounter
@@ -1043,6 +1057,7 @@ Macros
    einsums.compute_graph.passes.CSE
    einsums.compute_graph.passes.DeadNodeElimination
    einsums.compute_graph.passes.DeltaElimination
+   einsums.compute_graph.passes.DenominatorFusion
    einsums.compute_graph.passes.DeviceEligibility
    einsums.compute_graph.passes.DistributionPlanning
    einsums.compute_graph.passes.DistributiveFactoring
@@ -1225,6 +1240,7 @@ Macros
    einsums.compute_graph.TiledEinsumDescriptor
    einsums.compute_graph.TiledElementwiseDescriptor
    einsums.compute_graph.TiledPermuteDescriptor
+   einsums.compute_graph.TiledUnaryEinsumDescriptor
    einsums.compute_graph.TiledViewCopyDescriptor
    einsums.compute_graph.TileQuery
    einsums.compute_graph.tiles
@@ -1238,6 +1254,9 @@ Macros
    einsums.compute_graph.truncated_syev
    einsums.compute_graph.try_resolve_operand
    einsums.compute_graph.tune
+   einsums.compute_graph.unary_einsum_python
+   einsums.compute_graph.UnaryEinsumDescriptor
+   einsums.compute_graph.UnaryEinsumFormatString
    einsums.compute_graph.unregister_graph
    einsums.compute_graph.UsageAnalysis
    einsums.compute_graph.use_custom_executor
@@ -1246,6 +1265,7 @@ Macros
    einsums.compute_graph.validate_graph_ir_file
    einsums.compute_graph.validate_graph_ir_string
    einsums.compute_graph.validate_permute_spec
+   einsums.compute_graph.validate_unary_einsum_spec
    einsums.compute_graph.value_key
    einsums.compute_graph.VectorOperand
    einsums.compute_graph.verify_after_pass
@@ -1253,6 +1273,8 @@ Macros
    einsums.compute_graph.view_indexed_python
    einsums.compute_graph.view_python
    einsums.compute_graph.view_runtime
+   einsums.compute_graph.view_subspaces
+   einsums.compute_graph.view_subspaces_python
    einsums.compute_graph.ViewAxis
    einsums.compute_graph.ViewDescriptor
    einsums.compute_graph.views_python

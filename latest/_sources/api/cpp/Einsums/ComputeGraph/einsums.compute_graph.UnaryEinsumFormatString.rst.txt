@@ -1,0 +1,53 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.UnaryEinsumFormatString:
+
+===============================================
+einsums::compute_graph::UnaryEinsumFormatString
+===============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/EinsumSpec.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: UnaryEinsumFormatString
+
+   Compile-time validated format string for a one-operand einsum.
+
+   .. code-block:: text
+
+      cg::einsum("i,j <- i,j,i,j", &D, X);  // Compile-time validated
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: template <size_t N> consteval UnaryEinsumFormatString(const char (&s)[N])
+
+      Construct from a string literal, validated at compile time.
+
+      :param s: The spec literal.
+
+
+   .. cpp:function:: explicit UnaryEinsumFormatString(std::string_view s)
+
+      Construct from a runtime string, validated when it is parsed.
+
+      :param s: The spec.
+
+
+   .. cpp:function:: constexpr operator std::string_view() const
+
+      The spec as a string view.
+
+
+   .. cpp:member:: std::string_view str
+
+      The spec.

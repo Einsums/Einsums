@@ -162,6 +162,18 @@ Defined in header ``Einsums/ComputeGraph/Passes/ThreadPlanning.hpp``.
       See ``kSerialFloorUs``.
 
 
+   .. cpp:function:: std::size_t rejection_limit() const
+
+      The rejection limit this planner searches with: kRejectionLimit unless
+      set_rejection_limit changed it.
+
+
+   .. cpp:function:: void set_rejection_limit(std::size_t limit)
+
+      Searches with ``limit`` as the rejection limit; 0 searches until no
+      step is left to try.
+
+
    .. cpp:function:: unsigned int planned_threads() const
 
       Threads the last run planned for.
@@ -218,6 +230,30 @@ Defined in header ``Einsums/ComputeGraph/Passes/ThreadPlanning.hpp``.
       subgraph tree.
 
 
+   .. cpp:function:: std::size_t num_rounds_kept() const
+
+      Widening steps the search took, over the whole subgraph tree. Each one
+      re-prices the graph and simulates its schedule, so this and
+      num_rounds_undone are what the plan cost to make.
+
+
+   .. cpp:function:: std::size_t num_rounds_undone() const
+
+      Widening steps the search tried and undid because they lengthened the
+      simulated schedule, over the whole subgraph tree.
+
+
+   .. cpp:function:: std::size_t num_rounds_bounded() const
+
+      Of num_rounds_undone, the steps turned down by the area bound alone,
+      without re-pricing the graph or simulating its schedule.
+
+
+   .. cpp:function:: std::size_t num_searches_stopped() const
+
+      Searches the rejection limit stopped, over the whole subgraph tree.
+
+
    .. cpp:member:: static constexpr double kSerialFloorUs
 
       Serial time below which a node is never widened, in microseconds.
@@ -228,6 +264,22 @@ Defined in header ``Einsums/ComputeGraph/Passes/ThreadPlanning.hpp``.
       of leaving a 150 us node narrow is 150 us, and the cost of widening a
       30 us one is a slower node plus a share of the machine nobody else can
       use.
+
+
+   .. cpp:member:: static constexpr std::size_t kRejectionLimit
+
+      Simulated steps in a row the search may undo before it stops.
+
+      Each undone step costs a full simulation of the schedule, and on large
+      graphs nearly every step is undone: the DLPNO-CCSD residual of decane
+      undoes 1,092 of 1,108. The first few kept steps carry almost all of the
+      gain, because the ranking puts the largest gain per thread first; the
+      steps kept after a long run of undone ones add little. Stopping after
+      64 in a row simulated 4 to 15 times fewer steps on the DLPNO-CCSD
+      residuals of pentane, decane and a 16-water chain, for a makespan
+      within 0.25% of the full search except on the water chain's first plan
+      (1.3%). A step turned down by the area bound alone costs no simulation
+      and does not count.
 
 
    .. cpp:class:: SubPlan
@@ -288,6 +340,14 @@ Defined in header ``Einsums/ComputeGraph/Passes/ThreadPlanning.hpp``.
       .. cpp:member:: std::size_t num_from_model
 
       .. cpp:member:: std::size_t num_route_pinned
+
+      .. cpp:member:: std::size_t num_rounds_kept
+
+      .. cpp:member:: std::size_t num_rounds_undone
+
+      .. cpp:member:: std::size_t num_rounds_bounded
+
+      .. cpp:member:: std::size_t num_searches_stopped
 
       .. cpp:member:: double makespan_before_us
 

@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -35,10 +35,10 @@
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/tiled';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -690,6 +690,9 @@ and <code class="docutils literal notranslate"><span class="pre">heev</span></co
 <p>Mixing tiled and dense operands in one call is rejected at compile time: a
 tiled <code class="docutils literal notranslate"><span class="pre">einsum</span></code>, <code class="docutils literal notranslate"><span class="pre">permute</span></code>, <code class="docutils literal notranslate"><span class="pre">axpy</span></code> or <code class="docutils literal notranslate"><span class="pre">axpby</span></code> requires <strong>every</strong> operand
 to be tiled.
+The one exception is a full reduction, an <code class="docutils literal notranslate"><span class="pre">einsum</span></code> with no output letters,
+whose output is a dense tensor holding one element (rank 0, or rank 1 of
+extent 1); see <a class="reference internal" href="#full-reductions">Full reductions</a> below.
 For <code class="docutils literal notranslate"><span class="pre">einsum</span></code> each operand may be a <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code> or a
 <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensorView</span></code> of one, such as <code class="docutils literal notranslate"><span class="pre">ERI[v,</span> <span class="pre">v,</span> <span class="pre">v,</span> <span class="pre">v]</span></code> over irrep-blocked
 integrals.
@@ -722,10 +725,37 @@ Skipping them would be a silent numerical difference.</p>
 <dt><strong>A tiled axpy visits the tiles stored in X.</strong></dt><dd><p>The matching Y tile is created when absent, starting zeroed. A tile absent
 from X contributes nothing, and a Y tile with no X counterpart is left alone.</p>
 </dd>
+<dt><strong>Permutation operators.</strong></dt><dd><p>A spec with operators, such as <code class="docutils literal notranslate"><span class="pre">&quot;i,j,a,b</span> <span class="pre">&lt;-</span> <span class="pre">P(i/j)</span> <span class="pre">P(a/b)</span> <span class="pre">i,m,a,b</span> <span class="pre">;</span> <span class="pre">m,j&quot;</span></code>,
+is accepted on tiled operands and means what it means on dense ones: the
+contraction without the operators, written into a tiled temporary shaped
+like C, then one signed permute of that temporary into C per term of the
+expansion, the first carrying <code class="docutils literal notranslate"><span class="pre">c_pf</span></code>.
+Each permute creates C’s tile at the permuted coordinate, so C ends with the
+tiles some term reaches.
+A tiled <code class="docutils literal notranslate"><span class="pre">permute</span></code> with operators adds one signed permute of its input per
+term, the first carrying <code class="docutils literal notranslate"><span class="pre">beta</span></code>; its output may not be its input.
+Captured, these pieces are recorded as separate nodes, which TiledExpansion
+lowers like any other tiled contraction and permute.</p>
+</dd>
 </dl>
-<p>Scalar-output (full-reduction) einsum over tiled operands is not supported.
-Reductions go through <code class="docutils literal notranslate"><span class="pre">dot</span></code>/<code class="docutils literal notranslate"><span class="pre">dotc</span></code>/<code class="docutils literal notranslate"><span class="pre">norm</span></code>/<code class="docutils literal notranslate"><span class="pre">trace</span></code> instead, which write
-into a one-element dense result tensor.</p>
+</section>
+<section id="full-reductions">
+<h3>Full reductions<a class="headerlink" href="#full-reductions" title="Link to this heading">#</a></h3>
+<p>An <code class="docutils literal notranslate"><span class="pre">einsum</span></code> with no output letters sums its operands’ product to a scalar:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">E</span><span class="p">(</span><span class="s">"E"</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">{});</span><span class="w">   </span><span class="c1">// rank 0</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"&lt;- a,b,i,j ; i,j,a,b"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">E</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">ERI</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>A and B are tiled (or views of tiled tensors) and E is dense.
+A tile of A pairs with every tile of B at the same grid position on the letters
+the two share, so the operands may list their letters in different orders and
+neither is permuted; each pair is one dense full contraction.
+Every letter must carry one tile partition wherever it appears.
+<code class="docutils literal notranslate"><span class="pre">c_pf</span></code> applies to E once, also when no pair of tiles exists.
+Captured, TiledExpansion lowers the node to one reduction over the pairs’ tiles,
+so the operands stay free to expand for the other nodes that use them.
+A tiled output for a full reduction is refused: it would have no tiles to write.
+<code class="docutils literal notranslate"><span class="pre">dot</span></code>, <code class="docutils literal notranslate"><span class="pre">dotc</span></code>, <code class="docutils literal notranslate"><span class="pre">norm</span></code> and <code class="docutils literal notranslate"><span class="pre">trace</span></code> remain the dedicated reductions.</p>
 </section>
 </section>
 <section id="views-of-tiles">
@@ -1043,6 +1073,7 @@ data, earlier than the execute-time infer-and-create it replaces.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#building-one">Building one</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#capturing-tiled-operations">Capturing tiled operations</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#semantics">Semantics</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#full-reductions">Full reductions</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#views-of-tiles">Views of tiles</a></li>
@@ -1076,8 +1107,8 @@ data, earlier than the execute-time infer-and-create it replaces.</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1110,7 +1141,7 @@ data, earlier than the execute-time infer-and-create it replaces.</p></li>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

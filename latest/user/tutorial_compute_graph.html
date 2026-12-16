@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -35,10 +35,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/tutorial_compute_graph';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -628,9 +628,9 @@ end so their annotations describe the final node set:</p>
 including a loop or setup body’s own handle for the same buffer.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">TiledExpansion</span></code></dt><dd><p>Lower tiled operations into per-tile dense nodes so every pass below can read them.
-Whether a tiled contraction is densified and whether a tiled elementwise op is
-fused into one node are left to the cost model (<code class="docutils literal notranslate"><span class="pre">Densify::Auto</span></code> and
-<code class="docutils literal notranslate"><span class="pre">FuseTiles::Auto</span></code>).</p>
+Whether a tiled contraction runs one node per tile pair, one GEMM per block of tile
+pairs, or densified, and whether a tiled elementwise op is fused into one node, are
+left to the cost model (<code class="docutils literal notranslate"><span class="pre">Densify::Auto</span></code> and <code class="docutils literal notranslate"><span class="pre">FuseTiles::Auto</span></code>).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">SpacePropagation</span></code></dt><dd><p>Infer the index spaces of intermediates from their producers’ operands.</p>
 </dd>
@@ -676,6 +676,9 @@ accumulation per term.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">MultiTermFactorization</span></code></dt><dd><p>Re-bracket products and share partial products between them. The search half
 is off unless asked for; see <a class="reference internal" href="optimizer.html#tutorial-optimizer"><span class="std std-ref">Tutorial: The Algebraic Optimizer</span></a>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">DenominatorFusion</span></code></dt><dd><p>Divide by an energy denominator built with <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code> inside the einsum or
+axpby that reads the quotient, so neither the denominator nor the quotient is stored.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">LayoutAssignment</span></code></dt><dd><p>Choose each intermediate’s storage order so that contraction kernels make
 fewer internal copies, and fold away a permuted copy the choice makes an
@@ -773,6 +776,31 @@ lets a saved graph be replayed on a different molecule; and a rewrite whose
 value depends on how the spaces compare is judged for the declared family rather
 than for the geometry the capture happened to hold.
 <a class="reference internal" href="optimizer.html#tutorial-optimizer"><span class="std std-ref">Tutorial: The Algebraic Optimizer</span></a> covers both.</p>
+<section id="direct-sums">
+<h3>Direct sums<a class="headerlink" href="#direct-sums" title="Link to this heading">#</a></h3>
+<p>Some spaces are laid end to end inside a larger one. An explicitly correlated
+method stores its RI basis as the orbital basis followed by the complementary
+auxiliary basis, so an axis over <code class="docutils literal notranslate"><span class="pre">ri</span></code> holds the <code class="docutils literal notranslate"><span class="pre">obs</span></code> functions first and
+the <code class="docutils literal notranslate"><span class="pre">cabs</span></code> functions after them. <code class="docutils literal notranslate"><span class="pre">declare_direct_sum</span></code> records that layout,
+with each part’s extent, and also declares each part contained in the whole and
+the parts disjoint from each other:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">registry</span><span class="o">.</span><span class="n">declare_direct_sum</span><span class="p">(</span><span class="s2">"ri"</span><span class="p">,</span> <span class="p">[(</span><span class="s2">"obs"</span><span class="p">,</span> <span class="n">nbf</span><span class="p">),</span> <span class="p">(</span><span class="s2">"cabs"</span><span class="p">,</span> <span class="n">ncabs</span><span class="p">)])</span>
+<span class="n">cg</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="p">(</span><span class="s2">"ri"</span><span class="p">,</span> <span class="s2">"ri"</span><span class="p">),</span> <span class="n">graph</span><span class="o">=</span><span class="n">g</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
+    <span class="n">K_oc</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="p">[</span><span class="s2">"obs"</span><span class="p">,</span> <span class="s2">"cabs"</span><span class="p">])</span>     <span class="c1"># K[:nbf, nbf:]</span>
+    <span class="n">K_c</span>  <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="p">[</span><span class="s2">"cabs"</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)])</span>  <span class="c1"># K[nbf:, :]</span>
+</pre></div>
+</div>
+<p>Each axis of <code class="docutils literal notranslate"><span class="pre">cg.view</span></code> takes a <code class="docutils literal notranslate"><span class="pre">(lo,</span> <span class="pre">hi)</span></code> range, <code class="docutils literal notranslate"><span class="pre">(-1,</span> <span class="pre">-1)</span></code> for the whole
+axis, or a space name. A name selects that part’s block of an axis annotated with
+a sum that contains it, through nested sums too, and the view’s axis is annotated
+with the part, so contractions over the view bind their letters to <code class="docutils literal notranslate"><span class="pre">obs</span></code> and
+<code class="docutils literal notranslate"><span class="pre">cabs</span></code> without a second annotation. The axis must be exactly as long as the
+sum’s declared total; a layout that does not describe the tensor is refused when
+the view is captured rather than read at the wrong offset. From C++ the same view
+is <code class="docutils literal notranslate"><span class="pre">cg::view_subspaces(K,</span> <span class="pre">{&quot;obs&quot;,</span> <span class="pre">&quot;cabs&quot;})</span></code>.</p>
+</section>
 </section>
 <section id="pipeline-multi-stage-workflows">
 <h2>Pipeline: Multi-Stage Workflows<a class="headerlink" href="#pipeline-multi-stage-workflows" title="Link to this heading">#</a></h2>
@@ -1340,7 +1368,10 @@ compilable examples for each feature.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#graph-owned-tensors">Graph-Owned Tensors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#available-operations">Available Operations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#optimization-passes">Optimization Passes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#index-space-annotation">Index Space Annotation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#index-space-annotation">Index Space Annotation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#direct-sums">Direct sums</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-multi-stage-workflows">Pipeline: Multi-Stage Workflows</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#control-flow">Control Flow</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#profiling">Profiling</a></li>
@@ -1386,8 +1417,8 @@ compilable examples for each feature.</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1420,7 +1451,7 @@ compilable examples for each feature.</p></li>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

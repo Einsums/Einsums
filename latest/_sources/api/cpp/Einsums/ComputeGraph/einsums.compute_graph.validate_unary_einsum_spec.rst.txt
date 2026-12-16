@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.validate_unary_einsum_spec:
+
+==================================================
+einsums::compute_graph::validate_unary_einsum_spec
+==================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/EinsumSpec.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: constexpr bool validate_unary_einsum_spec(std::string_view spec)
+
+   Validate a one-operand einsum spec at compile time.
+
+   Checks structural validity only: exactly one arrow, no ``;``, and well-formed ``conj(...)``
+   wrappers. Which letters may repeat or be summed is checked by ``parse_unary_einsum_spec``.
+
+   .. versionadded:: 2.0.0

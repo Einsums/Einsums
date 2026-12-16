@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -35,10 +35,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'howto/index';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 04, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -451,6 +451,7 @@
 <li class="toctree-l1"><a class="reference internal" href="contractions.html">Contractions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="views.html">Views and Slicing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="graphs.html">Compute Graphs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="files.html">Keep tiled tensors in files</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Building a method</span></p>
 <ul class="nav bd-sidenav">
@@ -529,7 +530,7 @@
 <p>Each page here answers a task rather than explaining a feature.
 The <a class="reference internal" href="../user/index.html"><span class="doc">User Guide</span></a> teaches the concepts in order and is the better place to start if Einsums is new to you.
 Come here when you know roughly what you want and need the specific way to do it.</p>
-<p>The code on the contractions, views, graphs, and porting-from-NumPy pages is exercised by the documentation snippet tests in <code class="docutils literal notranslate"><span class="pre">docs/doctests/</span></code>, so what those pages say something returns, prints, or throws is measured output rather than expectation.
+<p>The code on the contractions, views, graphs, files, and porting-from-NumPy pages is exercised by the documentation snippet tests in <code class="docutils literal notranslate"><span class="pre">docs/doctests/</span></code>, so what those pages say something returns, prints, or throws is measured output rather than expectation.
 The other pages are checked against the source but are not run as tests.</p>
 <section id="find-your-task">
 <h2>Find your task<a class="headerlink" href="#find-your-task" title="Link to this heading">#</a></h2>
@@ -565,25 +566,28 @@ The other pages are checked against the source but are not run as tests.</p>
 <tr class="row-even"><td><p>Find out why an optimization pass did nothing</p></td>
 <td><p><a class="reference internal" href="graphs.html#howto-graphs"><span class="std std-ref">Compute Graphs</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Build a correlated method end to end</p></td>
+<tr class="row-odd"><td><p>Keep a tiled tensor in a file, or let a graph read and write its tiles there</p></td>
+<td><p><a class="reference internal" href="files.html#howto-files"><span class="std std-ref">Keep tiled tensors in files</span></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Build a correlated method end to end</p></td>
 <td><p><a class="reference internal" href="ccsd.html#howto-ccsd"><span class="std std-ref">Build a Spin-Orbital CCSD</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Translate code I already have in NumPy</p></td>
+<tr class="row-odd"><td><p>Translate code I already have in NumPy</p></td>
 <td><p><a class="reference internal" href="from_numpy.html#howto-from-numpy"><span class="std std-ref">Porting from NumPy</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Move data between psi4 and Einsums</p></td>
+<tr class="row-even"><td><p>Move data between psi4 and Einsums</p></td>
 <td><p><a class="reference internal" href="from_psi4.html#howto-from-psi4"><span class="std std-ref">Working with psi4</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Add a runtime option to a module</p></td>
+<tr class="row-odd"><td><p>Add a runtime option to a module</p></td>
 <td><p><a class="reference internal" href="add_an_option.html#howto-add-an-option"><span class="std std-ref">Add a Runtime Option</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Create a new module</p></td>
+<tr class="row-even"><td><p>Create a new module</p></td>
 <td><p><a class="reference internal" href="add_a_module.html#howto-add-a-module"><span class="std std-ref">Add a Module</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Expose a C++ type to Python</p></td>
+<tr class="row-odd"><td><p>Expose a C++ type to Python</p></td>
 <td><p><a class="reference internal" href="expose_to_python.html#howto-expose-to-python"><span class="std std-ref">Expose a Type to Python</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p>Write my own optimization pass</p></td>
+<tr class="row-even"><td><p>Write my own optimization pass</p></td>
 <td><p><a class="reference internal" href="write_a_pass.html#howto-write-a-pass"><span class="std std-ref">Write an Optimization Pass</span></a></p></td>
 </tr>
 </tbody>
@@ -595,6 +599,7 @@ The other pages are checked against the source but are not run as tests.</p>
 <li class="toctree-l1"><a class="reference internal" href="contractions.html">Contractions</a></li>
 <li class="toctree-l1"><a class="reference internal" href="views.html">Views and Slicing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="graphs.html">Compute Graphs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="files.html">Keep tiled tensors in files</a></li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
@@ -701,8 +706,8 @@ The statically ranked <a class="reference internal" href="../api/cpp/Einsums/Ten
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -735,7 +740,7 @@ The statically ranked <a class="reference internal" href="../api/cpp/Einsums/Ten
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

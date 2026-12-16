@@ -18,7 +18,7 @@ Modules
 - :ref:`BLASVendor <modules_Einsums_BLASVendor_api>` - 204 functions
 - :ref:`BufferAllocator <modules_Einsums_BufferAllocator_api>` - 4 types, 5 functions
 - :ref:`Comm <modules_Einsums_Comm_api>` - 7 types, 20 functions
-- :ref:`ComputeGraph <modules_Einsums_ComputeGraph_api>` - 260 types, 302 functions
+- :ref:`ComputeGraph <modules_Einsums_ComputeGraph_api>` - 266 types, 307 functions
 - :ref:`ComputeGraphTypes <modules_Einsums_ComputeGraphTypes_api>` - 23 types, 16 functions
 - :ref:`Concepts <modules_Einsums_Concepts_api>` - 57 types, 1 function
 - :ref:`Config <modules_Einsums_Config_api>` - 1 type, 7 functions

@@ -43,6 +43,7 @@ Summary
 - :py:class:`~einsums.graph.DeadNodeElimination` — Dead node elimination (DNE): removes producers whose every output is an unread graph-owned intermediate.
 - :py:class:`~einsums.graph.Decision` — One thing a pass did, declined or said, as a record.
 - :py:class:`~einsums.graph.DeltaElimination` — Eliminate contractions against a tagged Kronecker delta by index substitution.
+- :py:class:`~einsums.graph.DenominatorFusion` — Divide by an energy denominator inside the operation that consumes the quotient, so neither the denominator nor the quotient is ever stored.
 - :py:class:`~einsums.graph.DiisAcceleratorF` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
 - :py:class:`~einsums.graph.DiisAcceleratorD` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
 - :py:class:`~einsums.graph.DiisAcceleratorC` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
@@ -132,6 +133,7 @@ Summary
 - :py:func:`~einsums.graph.validate_graph_ir_file` — Check ``path``, throwing with every problem when it is not valid.
 - :py:func:`~einsums.graph.view` — Python-friendly wrapper over ``view_runtime``.
 - :py:func:`~einsums.graph.view_indexed` — Python-friendly indexed view supporting rank-reducing integer indices.
+- :py:func:`~einsums.graph.view_subspaces` — A view whose axes may be named by a part of a declared direct sum.
 - :py:func:`~einsums.graph.views` — Batched ``view_indexed_python``: record N views of one parent in one call.
 - :py:class:`~einsums.graph.ApproximationEffect` — What a lossy pass's tolerance is a bound ON.
 - :py:class:`~einsums.graph.ApproximationOrigin` — Where a bound's number came from.
@@ -2217,6 +2219,75 @@ Classes
         (read-only)
 
 
+.. py:class:: DenominatorFusion
+
+    Divide by an energy denominator inside the operation that consumes the quotient, so neither the denominator nor the quotient is ever stored.
+
+    An energy denominator ``D(i,j,a,b) = e_i + e_j - e_a - e_b`` holds nothing beyond its vectors,
+    yet the captured chain stores it whole, sweeps it to divide, and stores the quotient for one
+    reader. This pass matches that chain by its structure:
+
+    - a ``cg::outer_sum`` writes D (its ``OuterSumDescriptor`` records each axis's coefficient, and its inputs are the vectors);
+    - a ``direct_division`` writes ``T = alpha * X / D`` without accumulating;
+    - T is graph-owned scratch with exactly one reader, either an einsum that reads it as one operand or an axpby that adds it into its destination.
+
+    The division and the reader become one ``OpKind::DenominatorEinsum`` node at the reader's
+    position, which forms D per element from the vectors and divides X by it inside the sum. The
+    outer sum goes too once every division of its D has been fused. MP2 and MP2-F12 pair energies
+    are the einsum case, ``E(i,j) = sum_ab C(i,j,a,b) * g(i,j,a,b) / D(i,j,a,b)``, and a
+    coupled-cluster amplitude update ``t += r / D`` is the axpby case.
+
+    Exact algebra, so it needs no tag (unlike `LaplaceTransform`, which approximates): each quotient
+    is the one the chain forms, D included bit for bit, but the einsum's terms are summed by the
+    fused kernel in its own fixed order, so the pass re-associates the reduction.
+
+    Real element types only. It declines a division that accumulates, a quotient the graph does not
+    own or that more than one node reads, an einsum with permutation operators or a repeated letter,
+    a destination that aliases the dividend or a vector, and any write to the dividend or a vector
+    between the chain and its reader. Each decline is noted with the reason.
+
+    **Example (Python)**
+
+    .. code-block:: py
+
+       with cg.capture(g):
+           einsums.outer_sum(D, [e_o, e_o, e_v, e_v], [1.0, 1.0, -1.0, -1.0])
+           einsums.linalg.direct_division(1.0, g_ijab, D, 0.0, T)
+           einsums.einsum("i,j <- i,j,a,b ; i,j,a,b", E, C, T)
+       p = cg.DenominatorFusion()
+       pm = cg.PassManager(); pm.add(p)
+       g.apply(pm)   # p.num_fused -> 1; D and T are never written
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:method:: __init__() -> None
+
+    .. py:attribute:: num_candidates
+        :type: int
+
+        Number of divisions examined in the last run.
+
+
+        (read-only)
+
+    .. py:attribute:: num_fused
+        :type: int
+
+        Number of division and reader pairs fused in the last run.
+
+
+        (read-only)
+
+    .. py:attribute:: num_sums_removed
+        :type: int
+
+        Number of outer sums removed because every division of their result was fused.
+
+
+        (read-only)
+
+
 .. py:class:: DiisAcceleratorF
 
     Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
@@ -3727,6 +3798,18 @@ Classes
         :returns: Time per node (this graph's and every body's, a loop body's summed over its iterations), bytes and calls per backing, and the most graph-managed memory held at once. Empty before the first replay; a replay that threw leaves the one before.
 
 
+    .. py:method:: planned_memory_budget() -> int | None
+
+        The memory budget the last pass pipeline run on this graph planned against.
+
+        A replay is held to this budget, or to --einsums:max-memory when it is empty: the warning
+        that a replay held more than its budget, and ``RunMetrics::budget_bytes``, use it.
+
+        .. versionadded:: 2.0.0
+
+        :returns: Its bytes (0 for none) when the pipeline named one with ``PassManager::set_max_memory``; empty when it planned against --einsums:max-memory.
+
+
     .. py:method:: resident_bytes() -> int
 
         The bytes a replay holds from its start to its end that no lifecycle node of it allocates or frees.
@@ -4370,6 +4453,11 @@ Classes
         leftover-scale rule (einsum's c_pf, direct_division's and permute's
         beta apply to every stored tile, so stale tiles from a previous
         iteration are zeroed, not kept).
+
+        Once TiledExpansion lowers the ops on it to per-tile nodes, each tile
+        is deferred and zeroed on its own: allocated before its first writer,
+        freed after its last reader or placed in MemoryPlanning's arena, and
+        zeroed unless that writer overwrites it whole.
 
 
     .. py:method:: declare_internal_tensor(name: str, dims: list[int]) -> GeneralRuntimeTensor
@@ -5115,7 +5203,7 @@ Classes
 
     **Limitations**
 
-    - Members must be **einsum** nodes with two inputs and one output, sharing one operand (same tensor id and index pattern) and reading the *other* operand from the **same** tensor with index patterns that are genuine permutations of one another (at least one member permuted, else it is duplicate-contraction territory, not this pass).
+    - Members must be **einsum** nodes with two inputs and one output, sharing one operand (same tensor id and index pattern) and reading the *other* operand from the **same** tensor with index patterns that are genuine permutations of one another (at least one member permuted, else it is duplicate-contraction territory, not this pass). A read that repeats a letter (a trace or a diagonal, `i,k,j,k`) is no permutation of another read, so its group is declined.
     - Every non-first member must purely accumulate (`c_prefactor == 1`) so the reassociation is exact; the first member may seed (overwrite or any prefactor). A stray overwrite in the tail rejects the group.
     - Conjugated einsums (`conj_a`/`conj_b`) are skipped; conjugation is not threaded through the rewrite (they still execute correctly, just unfolded).
     - Output, shared and non-shared operands must share one dtype; a mixed-dtype triple declines. Each may be a runtime tensor, a typed `Tensor<T,Rank>` or a view: the :math:`L` build and the fused contraction read every operand through its rank-erased geometry, strides included, and the output may be a view the fused contraction writes through.
@@ -6414,6 +6502,32 @@ Classes
         :param allowance_ms: How long each pass may take, in milliseconds. Zero or negative means unlimited.
 
 
+    .. py:method:: set_max_memory(bytes: str) -> None
+
+        Plan this pipeline against its own memory budget instead of --einsums:max-memory.
+
+        Every budget-derived decision of the passes this pipeline runs uses it: what AxisTiling
+        slices, what SlabStreaming reads in blocks, and how MemoryPlanning places intermediates.
+        The graph records it (``Graph::planned_memory_budget``), and its replays are held to it,
+        so the warning that a replay held more than its budget, and ``RunMetrics::budget_bytes``,
+        use it too. Like ``set_optimizer_budget`` it is a statement about this pipeline: another
+        planned at the same time, on another thread, keeps its own, and the option is left alone.
+
+        .. versionadded:: 2.0.0
+
+        :param bytes: A size as --einsums:max-memory takes it ("4GB", "512mb", "1024b"); "0" plans with no budget.
+        :raises Exception: If ``bytes`` is not a size.
+
+
+    .. py:method:: max_memory() -> int | None
+
+        The memory budget this pipeline plans against, set by ``set_max_memory``.
+
+        .. versionadded:: 2.0.0
+
+        :returns: Its bytes (0 for none), or empty when the pipeline plans against --einsums:max-memory.
+
+
     .. py:method:: run(graph: Graph) -> bool
 
         Run all passes in order on the given graph.
@@ -7031,6 +7145,13 @@ Classes
         tensors and any intermediate given storage outside a lifecycle node (@ref
         Graph::resident_bytes). The program held ``peak_bytes`` plus this at its peak.
 
+    .. py:attribute:: budget_bytes
+        :type: int
+
+        The memory budget the replay is held to, in bytes, 0 for none: the one the graph's pass
+        pipeline planned against (``Graph::planned_memory_budget``), or --einsums:max-memory when
+        that pipeline named none. ``peak_bytes`` plus ``resident_bytes`` over it is a budget missed.
+
 
 .. py:class:: ScaleAbsorption
 
@@ -7456,6 +7577,12 @@ Classes
     tensor's are, but only once nothing writes it in memory, and they run after the writes: every
     read and write of a storage carries the storage's key.
 
+    Several statements may write one tensor through views of blocks of their own, each of which is
+    then written into the storage as it is finished, in a loop that slices it or whole. They are
+    decided together, before the walk: streamed only when every one writes a block this pass can
+    move and no two blocks can meet, which a constant bound or an axis's declared ``within`` range
+    shows. One left in memory would be stored with the whole tensor over the others' blocks.
+
     It acts only under a memory budget, the same one AxisTiling plans against: a backed tensor is
     streamed when it is larger than its share of ``--einsums:max-memory``
     (``--einsums:graph:tiling-budget-share``). One that fits is loaded once per replay, which beats
@@ -7464,10 +7591,20 @@ Classes
 
     Declined, with the reason in the skip tally, and left to the whole load: a backed tensor whose
     last-axis letter is repeated in any operand or the destination; one read through a view other
-    than a full one; a contraction that reads one backed tensor on both sides; one with permutation
-    operators; any node but a contraction; operands that are not rank-erased tensors. A backed
-    operand held in memory anyway, one that fits or that the graph wrote, is an ordinary operand,
-    and of two backed operands both over their share the larger is streamed and the smaller held.
+    than a full one; a contraction that reads one backed tensor on both sides under two different
+    last letters; one with permutation operators; any node but a contraction; operands that are
+    not rank-erased tensors. A backed operand held in memory anyway, one that fits or that the
+    graph wrote, is an ordinary operand.
+
+    Two backed operands both over their share whose last axes carry the same letter, appearing
+    once in each, are read in matching blocks of it, so neither is held whole; the budget is split
+    over the two slabs. The pair dots of explicitly correlated MP2, ``k,l <- k,l,p,q ; l,k,p,q``,
+    are this shape. One tensor on both sides is read once a block, and the slab serves both
+    slots. Either operand may be a view with constant bounds, no permutation and no dropped axis:
+    its box is read a block of its last axis at a time, from where the box starts in the stored
+    tensor, unless what the two operands span fits the budget, when each box is read whole once.
+    Of two backed operands over their share that end in different letters, the larger is
+    streamed and the smaller held.
 
     The slab reads run in order with the contraction: a block's read finishes before its
     contraction starts. A graph this pass has rewritten cannot be saved, like one AxisTiling has
@@ -7809,6 +7946,64 @@ Classes
         :param inner: The contained space.
         :param outer: The containing space.
         :raises Exception: if either id is invalid, if the two are the same space (self-containment is trivially true and asserting it signals a mistake), if the reverse containment is already declared, or if the containment would place some space inside two spaces declared disjoint.
+
+
+    .. py:method:: declare_direct_sum(whole: str, parts: list[tuple[str, int]]) -> None
+
+        Declare ``whole`` the direct sum of ``parts``, in order, each with its extent.
+
+        ``declare_direct_sum("ri", {{"obs", nbf}, {"cabs", ncabs}})`` says an axis over ri holds
+        the obs elements first and the cabs elements after them, nbf + ncabs in all, so cabs sits
+        at offset nbf. A view of such an axis can then be asked for by part name
+        (``cg::view_subspaces``) instead of by a hand-written range. Each part is also declared
+        contained in ``whole`` and the parts disjoint from each other, so the relation queries
+        agree with the layout. A part may itself be a direct sum; its declared total must then
+        equal the extent given here, whichever is declared first.
+
+        Declaring the same layout again is a no-op. The declaration is atomic: when it throws,
+        nothing it would have declared is kept.
+
+        .. versionadded:: 2.0.0
+
+        :param whole: The name of the space the parts make up.
+        :param parts: Each part's name and extent, in storage order. At least one.
+        :raises Exception: if a name is not registered, if ``parts`` is empty, names a space twice or names ``whole``, if ``whole`` already has a different layout, if an extent disagrees with a nested sum's, or if the containments and disjointness the layout implies contradict what is already declared.
+
+
+    .. py:method:: direct_sum_extent(whole: SpaceId) -> int | None
+
+        The total extent of ``whole``, when it is a declared direct sum.
+
+        .. versionadded:: 2.0.0
+
+        :param whole: The space to ask about.
+        :returns: The sum of its parts' extents, or nothing when no layout is declared for it.
+        :raises Exception: if the id is invalid.
+
+
+    .. py:method:: direct_sum_parts(whole: SpaceId) -> list[SpaceId]
+
+        The parts of ``whole``, in storage order, when it is a declared direct sum.
+
+        .. versionadded:: 2.0.0
+
+        :param whole: The space to ask about.
+        :returns: Its parts, empty when no layout is declared for it.
+        :raises Exception: if the id is invalid.
+
+
+    .. py:method:: subspace_range(whole: SpaceId, part: SpaceId) -> tuple[int, int] | None
+
+        Where ``part`` sits along an axis over ``whole``: its offset and its extent.
+
+        Follows nested sums, so a part of a part is found at the sum of the two offsets.
+
+        .. versionadded:: 2.0.0
+
+        :param whole: The space the axis ranges over.
+        :param part: The space whose block is wanted.
+        :returns: ``(offset, extent)``, or nothing when ``part`` is not inside ``whole's`` declared layout.
+        :raises Exception: if either id is invalid.
 
 
     .. py:method:: is_less(smaller: SpaceId, larger: SpaceId) -> Tristate
@@ -8313,7 +8508,9 @@ Classes
         Whether the graph also reads the value the storage holds when a replay starts: an UPDATE
         backing, set with ``write``. ``read_slab`` reads that value, ``write_slab`` writes the
         next one beside it, and ``publish`` makes the next one current once the replay has made
-        every access. A crash before the publish leaves the storage holding the previous value.
+        every access. An element no write of a replay reaches keeps the value it started from, so a
+        graph may write only boxes of the tensor. A crash before the publish leaves the storage
+        holding the previous value.
 
     .. py:attribute:: publish_scope
         :type: str
@@ -8322,6 +8519,13 @@ Classes
         are published by one call, so a crash leaves all of them at the values the replay started
         from or all at the values it wrote. A kind sets it to what one atomic step can cover, as
         ``tensor_io.etn`` sets the file's path. Empty: published alone.
+
+    .. py:attribute:: tile_sizes
+        :type: list[list[int]]
+
+        The tile sizes of each axis when the storage holds a tiled tensor, one vector per axis, and
+        empty when it holds a dense one. A tiled backing has no reader or writer of its own: it is
+        attached to a tiled tensor, whose tiles each get the dense backing ``tile`` gives.
 
 
 .. py:class:: ThcFactorization
@@ -9071,6 +9275,35 @@ Functions
     * ``kind == 2``: drop, indexing the axis at ``a`` and removing it from the result Result rank = parent rank − (number of drop axes). This is what backs capture-mode rank-reducing reads like ``A[i]`` / ``A[:, j]`` (the plain ``view`` above only does full/range, i.e. rank-preserving slices).
 
 
+.. py:function:: view_subspaces(parent: Any, ranges: list[tuple[int, int]], spaces: list[str]) -> RuntimeTensorView
+
+    A view whose axes may be named by a part of a declared direct sum.
+
+    One entry per parent axis in each list. Where ``spaces`` names a space, the axis must be
+    annotated with a direct sum that contains it (``SpaceRegistry::declare_direct_sum``), and the
+    view takes that part's block of the axis; naming the axis's own space takes all of it. Where
+    ``spaces`` is empty the axis follows ``ranges`` as in ``view_python``. The parent's axis must
+    be as long as its sum's declared total, so a layout that does not describe the tensor is
+    refused at capture instead of reading the wrong block.
+
+    The view's axes are annotated too: a named axis with the part it selects, a whole axis with
+    the parent's space, so a contraction over the view binds its letters to the right spaces.
+    The recorded View node holds the resolved ranges, as a range view would.
+
+    Must be called inside a capture context.
+
+    .. code-block:: text
+
+       reg.declare_direct_sum("ri", [("obs", nbf), ("cabs", ncabs)])
+         g.annotate_spaces(K, [ri, ri])
+         with cg.capture(g):
+             K_oc = cg.view(K, ["obs", "cabs"])   # K[:nbf, nbf:]
+
+    .. versionadded:: 2.0.0
+
+    :raises Exception: if a list's length differs from the parent's rank, if a named space is not registered, if the axis carries no direct sum containing it, or if the axis's extent differs from the sum's declared total.
+
+
 .. py:function:: views(parent: Any, specs: list[list[tuple[int, int, int]]]) -> list[RuntimeTensorView]
 
     Batched ``view_indexed_python``: record N views of one parent in one call.
@@ -9341,7 +9574,7 @@ Enumerations
 
     Categories:
 
-    - **TensorAlgebra**: Einsum, Permute, Transpose, ElementTransform
+    - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
     - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
     - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
     - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
@@ -9357,338 +9590,350 @@ Enumerations
         Tensor contraction from a string spec, via dispatch::string_einsum()
 
 
-    .. py:attribute:: Permute
+    .. py:attribute:: UnaryEinsum
         :value: 1
+
+        One-operand einsum from a string spec: diagonal, trace, partial trace, axis sum
+
+
+    .. py:attribute:: DenominatorEinsum
+        :value: 2
+
+        One- or two-operand einsum weighted by a separable reciprocal, as DenominatorFusion writes it
+
+
+    .. py:attribute:: Permute
+        :value: 3
 
         Index reordering from a string spec, via dispatch::string_permute_impl()
 
 
     .. py:attribute:: GroupedPermute
-        :value: 2
+        :value: 4
 
         Many independent index reorderings, one per member
 
 
     .. py:attribute:: Transpose
-        :value: 3
+        :value: 5
 
         2D transpose, via tensor_permute::transpose()
 
 
     .. py:attribute:: ElementTransform
-        :value: 4
+        :value: 6
 
         Element-wise unary transform
 
 
     .. py:attribute:: BatchedGemm
-        :value: 5
+        :value: 7
 
         Many independent GEMMs in one `gemm_batch` call
 
 
     .. py:attribute:: GroupedBatchedGemm
-        :value: 6
+        :value: 8
 
         Many independent GEMMs of DIFFERING shape in one `gemm_batch_grouped` call
 
 
     .. py:attribute:: Gemm
-        :value: 7
+        :value: 9
 
         General matrix-matrix multiply (BLAS Level 3)
 
 
     .. py:attribute:: Gemv
-        :value: 8
+        :value: 10
 
         General matrix-vector multiply (BLAS Level 2)
 
 
     .. py:attribute:: Ger
-        :value: 9
+        :value: 11
 
         Rank-1 update (BLAS Level 2)
 
 
     .. py:attribute:: Dot
-        :value: 10
+        :value: 12
 
         Dot product (returns scalar)
 
 
     .. py:attribute:: GroupedDot
-        :value: 11
+        :value: 13
 
         Many independent dot products, one per entry, in one node
 
 
     .. py:attribute:: Scale
-        :value: 12
+        :value: 14
 
         Scalar multiplication of entire tensor
 
 
     .. py:attribute:: Axpby
-        :value: 13
+        :value: 15
 
         Y = alpha * X + beta * Y
 
 
     .. py:attribute:: GroupedAxpby
-        :value: 14
+        :value: 16
 
         Many independent `Y = alpha*X + beta*Y`, one per entry, in one node
 
 
     .. py:attribute:: GroupedSandwich
-        :value: 15
+        :value: 17
 
         Many independent q-tiled dressed sandwich accumulations, one per entry
 
 
     .. py:attribute:: GroupedGatherRotate
-        :value: 16
+        :value: 18
 
         Many independent q-tiled gather-and-rotate blocks, one per entry
 
 
     .. py:attribute:: DirectProduct
-        :value: 17
+        :value: 19
 
         Element-wise (Hadamard) product
 
 
     .. py:attribute:: DirectDivision
-        :value: 18
+        :value: 20
 
         Element-wise (Hadamard) quotient
 
 
     .. py:attribute:: GroupedDirectProduct
-        :value: 19
+        :value: 21
 
         Many independent element-wise products, one per member
 
 
     .. py:attribute:: GroupedDirectDivision
-        :value: 20
+        :value: 22
 
         Many independent element-wise quotients, one per member
 
 
     .. py:attribute:: ElementwiseMaxMin
-        :value: 21
+        :value: 23
 
         Element-wise maximum or minimum of two tensors
 
 
     .. py:attribute:: ReduceAxes
-        :value: 22
+        :value: 24
 
         Maximum or minimum of a tensor over some of its axes
 
 
     .. py:attribute:: Compare
-        :value: 23
+        :value: 25
 
         Element-wise comparison into a 1/0 mask
 
 
     .. py:attribute:: Select
-        :value: 24
+        :value: 26
 
         Element-wise choice between two tensors by a mask
 
 
     .. py:attribute:: Scan
-        :value: 25
+        :value: 27
 
         Prefix sum, product, maximum or minimum along one axis
 
 
     .. py:attribute:: Syev
-        :value: 26
+        :value: 28
 
         Symmetric eigendecomposition
 
 
     .. py:attribute:: Heev
-        :value: 27
+        :value: 29
 
         Hermitian eigendecomposition
 
 
     .. py:attribute:: Gesv
-        :value: 28
+        :value: 30
 
         General linear system solver (AX = B)
 
 
     .. py:attribute:: Getrf
-        :value: 29
+        :value: 31
 
         LU factorization
 
 
     .. py:attribute:: Getrs
-        :value: 30
+        :value: 32
 
         Solve against an LU factorization
 
 
     .. py:attribute:: Invert
-        :value: 31
+        :value: 33
 
         Matrix inverse
 
 
     .. py:attribute:: SymmGemm
-        :value: 32
+        :value: 34
 
         Symmetric double multiply: C = B^T * A * B
 
 
     .. py:attribute:: Norm
-        :value: 33
+        :value: 35
 
         Tensor norm (returns scalar)
 
 
     .. py:attribute:: Conditional
-        :value: 34
+        :value: 36
 
         If-then-else branch with subgraphs
 
 
     .. py:attribute:: Loop
-        :value: 35
+        :value: 37
 
         While/for loop with body subgraph
 
 
     .. py:attribute:: Setup
-        :value: 36
+        :value: 38
 
         Body computed once per bound problem, skipped by later replays
 
 
     .. py:attribute:: LaplaceQuadrature
-        :value: 37
+        :value: 39
 
         Laplace-transform points, weights and per-axis exponentials, refit per bind
 
 
     .. py:attribute:: Alloc
-        :value: 38
+        :value: 40
 
         Tensor allocation (marks lifetime start)
 
 
     .. py:attribute:: Free
-        :value: 39
+        :value: 41
 
         Tensor deallocation (marks lifetime end)
 
 
     .. py:attribute:: HostToDevice
-        :value: 40
+        :value: 42
 
         Transfer tensor from host to device memory
 
 
     .. py:attribute:: DeviceToHost
-        :value: 41
+        :value: 43
 
         Transfer tensor from device to host memory
 
 
     .. py:attribute:: ParallelFor
-        :value: 42
+        :value: 44
 
         Data-parallel for loop (delegates to TaskPool)
 
 
     .. py:attribute:: ParallelReduce
-        :value: 43
+        :value: 45
 
         Data-parallel reduce (delegates to TaskPool)
 
 
     .. py:attribute:: DiskRead
-        :value: 44
+        :value: 46
 
         Read tensor data from disk (HDF5, binary, etc.)
 
 
     .. py:attribute:: DiskWrite
-        :value: 45
+        :value: 47
 
         Write tensor data to disk (checkpointing)
 
 
     .. py:attribute:: Materialize
-        :value: 46
+        :value: 48
 
         Allocate storage for a deferred (shell) tensor
 
 
     .. py:attribute:: Initialize
-        :value: 47
+        :value: 49
 
         Fill tensor with initial values (zero, random, disk)
 
 
     .. py:attribute:: View
-        :value: 48
+        :value: 50
 
         Non-owning slice/view of another tensor (zero-copy alias)
 
 
     .. py:attribute:: WriteParam
-        :value: 49
+        :value: 51
 
         Write the value of a scalar tensor into a Pipeline parameter
 
 
     .. py:attribute:: Trace
-        :value: 50
+        :value: 52
 
         Diagonal sum of a square rank-2 tensor (returns scalar)
 
 
     .. py:attribute:: Allreduce
-        :value: 51
+        :value: 53
 
         Sum partial results across MPI ranks
 
 
     .. py:attribute:: TileGather
-        :value: 52
+        :value: 54
 
         Copy a tiled tensor's tiles into one dense buffer
 
 
     .. py:attribute:: TileScatter
-        :value: 53
+        :value: 55
 
         Copy a dense buffer back into a tiled tensor's tiles
 
 
     .. py:attribute:: TileElementwise
-        :value: 54
+        :value: 56
 
         Apply one elementwise operation to a whole list of tiles
 
 
     .. py:attribute:: DiisStep
-        :value: 55
+        :value: 57
 
         Pulay DIIS extrapolation over an accelerator's (amplitude, step) pairs
 
 
     .. py:attribute:: Custom
-        :value: 56
+        :value: 58
 
         User-registered custom operation
 

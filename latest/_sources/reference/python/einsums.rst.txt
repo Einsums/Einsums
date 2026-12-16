@@ -56,6 +56,7 @@ Summary
 - :py:func:`~einsums.pool_zeros` — Python entry point for ``pool_zeros``.
 - :py:func:`~einsums.seed_random` — Set the seed of the random number generator.
 - :py:func:`~einsums.set_log_level` — Set the runtime log level on the einsums logger.
+- :py:func:`~einsums.unary_einsum` — Graph-aware one-operand einsum, as ``einsums.einsum(spec, C, A)`` reaches it.
 - :py:class:`~einsums.OptLevel` — Optimization level for Graph::optimize(), compiler-style.
 - :py:class:`~einsums.RuntimeState` — Holds the possible states for the runtime.
 
@@ -1117,8 +1118,8 @@ Classes
 
         Declare a tile at ``coord``. The declaration is deferred, with no storage allocated.
 
-        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell
-        but no backing data. The tile is allocated later by ``materialize`` (or
+        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell,
+        laid out as the tensor's layout says (``is_row_major``), but no backing data. The tile is allocated later by ``materialize`` (or
         by the ComputeGraph MaterializationPass). No-op if the tile already
         exists.
 
@@ -1243,8 +1244,8 @@ Classes
 
         Declare a tile at ``coord``. The declaration is deferred, with no storage allocated.
 
-        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell
-        but no backing data. The tile is allocated later by ``materialize`` (or
+        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell,
+        laid out as the tensor's layout says (``is_row_major``), but no backing data. The tile is allocated later by ``materialize`` (or
         by the ComputeGraph MaterializationPass). No-op if the tile already
         exists.
 
@@ -1369,8 +1370,8 @@ Classes
 
         Declare a tile at ``coord``. The declaration is deferred, with no storage allocated.
 
-        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell
-        but no backing data. The tile is allocated later by ``materialize`` (or
+        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell,
+        laid out as the tensor's layout says (``is_row_major``), but no backing data. The tile is allocated later by ``materialize`` (or
         by the ComputeGraph MaterializationPass). No-op if the tile already
         exists.
 
@@ -1495,8 +1496,8 @@ Classes
 
         Declare a tile at ``coord``. The declaration is deferred, with no storage allocated.
 
-        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell
-        but no backing data. The tile is allocated later by ``materialize`` (or
+        Creates a shell ``RuntimeTensor`` with the right dims for that grid cell,
+        laid out as the tensor's layout says (``is_row_major``), but no backing data. The tile is allocated later by ``materialize`` (or
         by the ComputeGraph MaterializationPass). No-op if the tile already
         exists.
 
@@ -1890,6 +1891,19 @@ Functions
     Out-of-range values are clamped by spdlog. Compile-time disablement via
     ``EINSUMS_ACTIVE_LOG_LEVEL`` takes precedence, so a runtime
     ``set_log_level(0)`` cannot re-enable TRACE in a Release build.
+
+
+.. py:function:: unary_einsum(spec: str, C: Any, A: Any, c_pf: Any = typename CType::ValueType{0}, a_pf: Any = typename AType::ValueType{1}, conj_a: bool = False) -> None
+
+    Graph-aware one-operand einsum, as ``einsums.einsum(spec, C, A)`` reaches it.
+
+    ``einsums.einsum`` routes here when it is given one operand; see the C++ ``cg::einsum`` with a
+    single operand for the semantics. A letter may repeat in the operand, as
+    ``einsum("i,j <- i,j,i,j", D, X)``, numpy's ``"ijij->ij"``. The operand may be tiled, a
+    ``TiledRuntimeTensor`` or a view of one; the output is then tiled too, or a dense one-element
+    tensor when the spec has no output letters, as ``einsum("<- i,j,i,j", e, G)``.
+
+    .. versionadded:: 2.0.0
 
 
 Enumerations

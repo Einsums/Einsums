@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.parse_unary_einsum_spec:
+
+===============================================
+einsums::compute_graph::parse_unary_einsum_spec
+===============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/EinsumSpec.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: expected<ParsedUnaryEinsumSpec, GraphError> parse_unary_einsum_spec(std::string_view spec)
+
+   Parse an einsum spec with exactly one operand.
+
+   .. versionadded:: 2.0.0
+
+   :param spec: The spec, as ``"i,j <- i,j,i,j"`` or ``"conj(ij) -> ji"``.
+   :returns: The index lists, or why the spec is malformed: a missing arrow, a ``;`` (that is the two-operand form), an operand with no indices, an output index the operand does not carry, an output index named twice, a permutation operator, or a letter that is not a letter or digit.

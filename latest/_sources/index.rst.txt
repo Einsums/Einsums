@@ -148,6 +148,11 @@ As a short example, the following :code:`einsum` call routes to a single
 
             To the developer guide
 
+.. rubric:: Acknowledgements
+
+Einsums is funded in part by the U.S. National Science Foundation (grants OAC-2410877, OAC-2410878,
+OAC-2410879 and OAC-2410880).
+
 .. Indices and tables
 .. ==================
 ..

@@ -22,6 +22,12 @@ Defined in header ``Einsums/TensorIO/Checkpoint.hpp``.
 
    Restore tensor data into a Graph.
 
+   A tiled tensor is filled in place, so the tiles the graph's nodes name stay the same objects:
+   each tile the file stores is read into the tensor's own tile, and each tile the tensor stores
+   that the file does not is zeroed.
+
+   :throws std::invalid_argument: when the file holds a tiled tensor dense, or on another grid.
+
 
 .. cpp:function:: void restore(const std::string &path, compute_graph::Workspace &workspace)
 

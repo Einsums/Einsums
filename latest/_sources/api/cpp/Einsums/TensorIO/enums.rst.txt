@@ -38,3 +38,26 @@ Defined in header ``Einsums/TensorIO/Format.hpp``.
    .. cpp:enumerator:: UInt32
 
    .. cpp:enumerator:: UInt64
+
+
+.. cpp:enum-class:: EntryKind
+
+   What an entry holds.
+
+   A tiled tensor is a grid entry plus one dense entry for each tile it stores. The grid entry is
+   named for the tensor, has the tensor's element type and full extents, and holds the tile sizes:
+   for each axis the number of tiles, then every axis's tile sizes in order, all as 64-bit integers.
+   A tile entry is named ``<tensor>[<c0>,<c1>,...]`` for its coordinates in the grid and holds the
+   tile as an ordinary dense entry, so everything a dense entry allows (slabs, a stored order, a
+   crash-safe rewrite) a tile allows too. A tile the grid has no entry for is zero.
+
+   Which entries are tiles follows from their names: while a grid named ``T`` exists, an entry named
+   ``T[...]`` for coordinates inside it is one of its tiles, whatever wrote it, and must have the
+   tile's extents and the grid's element type.
+
+
+   .. cpp:enumerator:: Dense
+
+   .. cpp:enumerator:: TiledGrid
+
+   .. cpp:enumerator:: Tile

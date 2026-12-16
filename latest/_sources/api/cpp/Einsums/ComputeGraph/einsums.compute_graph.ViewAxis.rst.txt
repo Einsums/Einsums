@@ -51,6 +51,13 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
       Range exclusive end. Unused for Full / Drop.
 
 
+   .. cpp:member:: std::optional<std::pair<std::int64_t, std::int64_t>> within
+
+      Where the axis stays whatever its bounds resolve to: `[first, second)` of the parent axis.
+      Set by a pass that knows it, such as AxisTiling for a slice of a box, so another pass can
+      tell two views apart without their parameters' values. Resolving bounds outside it throws.
+
+
    .. cpp:enum-class:: Kind
 
       .. cpp:enumerator:: Full
