@@ -120,6 +120,27 @@ struct ExchangeCase {
     }
 };
 
+// The stream thresholds at their declared defaults for the life of a test. A tuned hardware profile
+// may set either (the M4's sets 256 and 262144), and a route pin sized against the defaults then
+// fails on that machine alone.
+class DefaultStreamThresholds {
+  public:
+    DefaultStreamThresholds()
+        : _min_elems(config::get(option::PackedGemmStreamMinElems)), _per_thread(config::get(option::PackedGemmStreamElemsPerThread)) {
+        config::set(option::PackedGemmStreamMinElems, std::int64_t{4096});
+        config::set(option::PackedGemmStreamElemsPerThread, std::int64_t{65536});
+    }
+    DefaultStreamThresholds(DefaultStreamThresholds const &)            = delete;
+    DefaultStreamThresholds &operator=(DefaultStreamThresholds const &) = delete;
+    ~DefaultStreamThresholds() {
+        config::set(option::PackedGemmStreamMinElems, _min_elems);
+        config::set(option::PackedGemmStreamElemsPerThread, _per_thread);
+    }
+
+  private:
+    std::int64_t _min_elems, _per_thread;
+};
+
 } // namespace
 
 TEMPLATE_TEST_CASE("stream_contract - interleaved GEMV-shaped term matches the loop", "[PackedGemm][Stream]", float, double,
@@ -364,6 +385,7 @@ TEMPLATE_TEST_CASE("Stream route - a batch dot streams and matches the reference
 }
 
 TEST_CASE("Stream route - shapes it must leave alone", "[PackedGemm][Stream]") {
+    DefaultStreamThresholds const thresholds;
     SECTION("a contiguous GEMV stays on the direct gemv") {
         size_t const      n   = 16;
         auto              TEI = create_random_tensor<double>("TEI", n, n, n, n);
@@ -455,16 +477,105 @@ TEST_CASE("stream_contract - contiguous axes merge only where every operand allo
     }
 }
 
+// The F12 Coulomb, exchange and fitted-density builds sum S's fastest axes against a W that names them
+// in the opposite order: m,n <- s,l,n,m ; l,s reads W(l,s) with stride 89 along S's unit-stride s.
+// The walk reads such a W through a copy in S's order, which is what lets s and l merge and the
+// kernel vectorize (the Coulomb build ran at 10 GB/s before); each shape must still match the loop,
+// with the caller's W untouched. A rank-3 W in a third order checks the axis renumbering.
+TEST_CASE("stream_contract - a small operand in another axis order than S", "[PackedGemm][Stream]") {
+    struct Shape {
+        char const          *name;
+        std::vector<int64_t> s_dims;
+        std::vector<int>     c_axis, w_axis;
+    };
+    std::vector<Shape> const shapes{
+        {"m,n <- s,l,n,m ; l,s", {5, 6, 7, 8}, {-1, -1, 1, 0}, {1, 0, -1, -1}},
+        {"m,n <- s,n,l,m ; l,s", {5, 7, 6, 8}, {-1, 1, -1, 0}, {1, -1, 0, -1}},
+        {"A <- s,l,A ; l,s", {9, 10, 11}, {-1, -1, 0}, {1, 0, -1}},
+        {"m <- a,b,c,m ; c,a,b", {3, 4, 5, 40}, {-1, -1, -1, 0}, {1, 2, 0, -1}},
+    };
+    for (auto const &sh : shapes) {
+        INFO(sh.name);
+        auto const rank    = sh.s_dims.size();
+        auto const dims_on = [&](std::vector<int> const &map) {
+            std::vector<int64_t> d(static_cast<size_t>(std::ranges::max(map) + 1), 1);
+            for (size_t a = 0; a < rank; a++) {
+                if (map[a] >= 0) {
+                    d[static_cast<size_t>(map[a])] = sh.s_dims[a];
+                }
+            }
+            return d;
+        };
+        pg::StreamLayout const s_layout = column_major(sh.s_dims), c_layout = column_major(dims_on(sh.c_axis)),
+                               w_layout = column_major(dims_on(sh.w_axis));
+        int64_t                s_elems = 1, c_elems = 1, w_elems = 1;
+        for (auto d : s_layout.dims) {
+            s_elems *= d;
+        }
+        for (auto d : c_layout.dims) {
+            c_elems *= d;
+        }
+        for (auto d : w_layout.dims) {
+            w_elems *= d;
+        }
+        auto const s        = random_values<double>(static_cast<size_t>(s_elems), 11);
+        auto const w        = random_values<double>(static_cast<size_t>(w_elems), 12);
+        auto const w_before = w;
+
+        std::vector<double>  c(static_cast<size_t>(c_elems), 1.0), expected(c.size(), 0.0);
+        std::vector<int64_t> coord(rank, 0);
+        for (int64_t e = 0; e < s_elems; e++) {
+            int64_t co = 0, wo = 0;
+            for (size_t a = 0; a < rank; a++) {
+                if (sh.c_axis[a] >= 0) {
+                    co += coord[a] * c_layout.strides[static_cast<size_t>(sh.c_axis[a])];
+                }
+                if (sh.w_axis[a] >= 0) {
+                    wo += coord[a] * w_layout.strides[static_cast<size_t>(sh.w_axis[a])];
+                }
+            }
+            expected[static_cast<size_t>(co)] += 0.5 * s[static_cast<size_t>(e)] * w[static_cast<size_t>(wo)];
+            for (size_t a = 0; a < rank && ++coord[a] == sh.s_dims[a]; a++) {
+                coord[a] = 0;
+            }
+        }
+
+        pg::StreamTerm<double> term{.c        = c.data(),
+                                    .c_layout = c_layout,
+                                    .w        = w.data(),
+                                    .w_layout = w_layout,
+                                    .c_axis   = sh.c_axis,
+                                    .w_axis   = sh.w_axis,
+                                    .alpha    = 0.5,
+                                    .c_pf     = 0.0};
+        std::vector<int>       partition_axes;
+        for (size_t a = 0; a < rank; a++) {
+            if (sh.c_axis[a] >= 0) {
+                partition_axes.push_back(static_cast<int>(a));
+            }
+        }
+        for (auto const &pax : {std::vector<int>{}, partition_axes}) {
+            std::ranges::fill(c, 1.0);
+            pg::stream_contract<double>(s.data(), s_layout, {term}, pax);
+            for (size_t e = 0; e < c.size(); e++) {
+                REQUIRE_THAT(c[e], Catch::Matchers::WithinAbs(expected[e], 1e-12));
+            }
+        }
+        REQUIRE(w == w_before);
+    }
+}
+
 // A contiguous GEMV goes to the vendor's gemv, unless nothing can give that gemv threads: then, with
 // threads to use, it streams. On the M4, Accelerate's gemv ran on one core at any thread count and the
 // stream read the same 800 MB operand 1.6x faster on ten. OpenBLAS (threads through OpenMP) and MKL (a
 // per-thread count) keep their gemv.
 TEST_CASE("Stream route - a large GEMV streams only where the vendor's cannot be threaded", "[PackedGemm][Stream]") {
-    size_t const      n   = 24; // 331776 elements in the supplying operand, past the stream-GEMV minimum
-    auto              TEI = create_random_tensor<double>("TEI", n, n, n, n);
-    auto              D   = create_random_tensor<double>("D", n, n);
-    Tensor<double, 2> J("J", n, n);
-    auto const        J_ref = reference_einsum("ij <- ijkl ; kl", 2.0, TEI, D);
+    DefaultStreamThresholds const thresholds;
+    size_t const                  n   = 24; // 331776 elements in the supplying operand, past the stream-GEMV minimum
+    auto                          TEI = create_random_tensor<double>("TEI", n, n, n, n);
+    auto                          D   = create_random_tensor<double>("D", n, n);
+    Tensor<double, 2>             J("J", n, n);
+    auto const                    J_ref = reference_einsum("ij <- ijkl ; kl", 2.0, TEI, D);
 
     pg::last_contraction_route() = "none";
     einsum(0.0, Indices{i, j}, &J, 2.0, Indices{i, j, k, l}, TEI, Indices{k, l}, D);

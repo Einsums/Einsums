@@ -70,6 +70,94 @@ void for_each_element(StreamLayout const &x, F &&body) {
 // Prefix blocks each thread must have for the prefix split to balance.
 constexpr int64_t kBlocksPerThread = 4;
 
+// How many times smaller than S a small operand must be for a re-laid copy of it to cost nothing
+// beside the stream.
+constexpr int64_t kRelayoutRatio = 8;
+
+/// Re-lay each small operand whose axes run in another order than S's as a dense copy in S's
+/// storage order. A W(l,s) against an S(s,l,...) is read with stride 89 along S's unit-stride axis
+/// otherwise: the walk cannot merge s and l, and the tile kernel has no vector form for a strided W,
+/// so the Coulomb build m,n <- s,l,n,m ; l,s ran at 10 GB/s. The copy is in S's order, so every axis
+/// of S that W carries steps W with the stride S's own order gives it, and S's contiguous runs are
+/// W's. Only an operand at most an eighth of S is copied, and only when each of its axes is one
+/// axis of S; @p copies owns the copies.
+template <typename T>
+void relayout_small_operands(StreamLayout const &sl, std::vector<StreamTerm<T>> &tv, std::vector<std::vector<T>> &copies) {
+    size_t const     rank = sl.dims.size();
+    std::vector<int> order(rank);
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::stable_sort(order, [&](int x, int y) { return sl.strides[static_cast<size_t>(x)] < sl.strides[static_cast<size_t>(y)]; });
+    int64_t const s_elems = elems_of(sl);
+
+    copies.reserve(tv.size());
+    for (auto &t : tv) {
+        size_t const  w_rank  = t.w_layout.dims.size();
+        int64_t const w_elems = elems_of(t.w_layout);
+        if (w_rank < 2 || w_elems == 0 || w_elems * kRelayoutRatio > s_elems) {
+            continue;
+        }
+        // W's axes, in the order S stores the axes that carry them.
+        std::vector<int> w_order;
+        std::vector<int> seen(w_rank, 0);
+        for (int const d : order) {
+            if (int const wa = t.w_axis[static_cast<size_t>(d)]; wa >= 0) {
+                w_order.push_back(wa);
+                seen[static_cast<size_t>(wa)]++;
+            }
+        }
+        if (w_order.size() != w_rank || std::ranges::any_of(seen, [](int x) { return x != 1; })) {
+            continue;
+        }
+        bool    dense  = true;
+        int64_t expect = 1;
+        for (int const wa : w_order) {
+            auto const a = static_cast<size_t>(wa);
+            dense        = dense && (t.w_layout.dims[a] == 1 || t.w_layout.strides[a] == expect);
+            expect *= t.w_layout.dims[a];
+        }
+        if (dense) {
+            continue;
+        }
+
+        StreamLayout         nl;
+        std::vector<int64_t> src_strides;
+        for (int const wa : w_order) {
+            nl.dims.push_back(t.w_layout.dims[static_cast<size_t>(wa)]);
+            src_strides.push_back(t.w_layout.strides[static_cast<size_t>(wa)]);
+        }
+        nl.strides = dense_strides(nl);
+
+        // Visit W in the new order, reading each element through its own strides.
+        auto                &buf = copies.emplace_back(static_cast<size_t>(w_elems));
+        std::vector<int64_t> cc(w_rank, 0);
+        int64_t              src = 0;
+        for (int64_t e = 0; e < w_elems; e++) {
+            buf[static_cast<size_t>(e)] = t.w[src];
+            for (size_t p = 0; p < w_rank; p++) {
+                cc[p]++;
+                src += src_strides[p];
+                if (cc[p] < nl.dims[p]) {
+                    break;
+                }
+                src -= cc[p] * src_strides[p];
+                cc[p] = 0;
+            }
+        }
+
+        std::vector<int> new_axis(w_rank);
+        for (size_t p = 0; p < w_rank; p++) {
+            new_axis[static_cast<size_t>(w_order[p])] = static_cast<int>(p);
+        }
+        for (auto &x : t.w_axis) {
+            if (x >= 0) {
+                x = new_axis[static_cast<size_t>(x)];
+            }
+        }
+        t.w        = buf.data();
+        t.w_layout = std::move(nl);
+    }
+}
+
 } // namespace
 
 namespace {
@@ -504,12 +592,14 @@ void stream_contract(T const *s, StreamLayout const &s_layout, std::vector<Strea
         return;
     }
 
-    // Work on copies with contiguous axes merged: a longer innermost run and a
-    // tile the kernels can block. A shared output is left alone, since two terms
+    // Work on copies, each small operand in S's own axis order and contiguous axes
+    // merged: a longer innermost run and a tile the kernels can block. A shared output is left alone, since two terms
     // could map the same axes of S onto different axes of it.
-    StreamLayout               sl  = s_layout;
-    std::vector<StreamTerm<T>> tv  = terms;
-    std::vector<int>           pax = partition_axes;
+    StreamLayout                sl  = s_layout;
+    std::vector<StreamTerm<T>>  tv  = terms;
+    std::vector<int>            pax = partition_axes;
+    std::vector<std::vector<T>> w_copies;
+    relayout_small_operands(sl, tv, w_copies);
     if (outs.size() == terms.size()) {
         merge_contiguous_axes(sl, tv, pax);
     }

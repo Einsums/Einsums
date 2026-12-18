@@ -65,6 +65,10 @@ struct StreamTerm {
  * privatized instead. Every term whose output does not carry the chosen axis is privatized too, so
  * the caller must keep those outputs small enough for a copy per thread to stay in cache.
  *
+ * A small operand whose axes run in another order than the axes of @f$S@f$ that carry them is read
+ * through a dense copy in @f$S@f$'s storage order, so the walk reads it with the strides of @f$S@f$'s
+ * own runs; the caller's operand is not modified.
+ *
  * Each output's @c c_pf is applied once, before any accumulation, even when @f$S@f$ is empty. The work
  * is split over the threads the parallel region actually receives, so a call from inside another
  * parallel region, where the region does not fork, runs correctly on one thread.
