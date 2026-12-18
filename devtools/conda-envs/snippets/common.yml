@@ -73,9 +73,9 @@ dependencies:
   # Without the hint FindPython will not accept a t-build for
   # `COMPONENTS Interpreter Development`, which is where the fallback comes from.
   - python 3.14.* *_cp314
-  # The binding library _core is built with by default; 3.0 is the floor apiary
-  # enforces.
-  - pybind11 >=3
+  # The binding library _core is built with by default; 3.1 is the floor apiary
+  # enforces (its generated modules call mod_gil_used, new in 3.1).
+  - pybind11 >=3.1
   # The other binding library, for -DAPIARY_BACKEND=nanobind; 3.0 is the floor
   # apiary enforces.
   - nanobind >=3
