@@ -232,8 +232,8 @@ void NodeRunner::price_choices() {
         return;
     }
 
-    detail::ContractionPriceMemo host_memo;
-    detail::ContractionPriceMemo device_memo;
+    detail::PriceMemo host_memo;
+    detail::PriceMemo device_memo;
     for (std::size_t const i : members) {
         // The host price is at the width the plan gave the node; an unplanned node is priced on
         // one thread, which is what it gets under the executor that honors widths.

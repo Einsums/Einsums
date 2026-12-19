@@ -360,8 +360,8 @@ ThreadPlanning::SubPlan ThreadPlanning::plan_graph(Graph &graph, unsigned p) {
 
     // One profile and one graph for the whole sweep, so a contraction layout repeated across nodes
     // is described to the packed engine and priced once.
-    detail::ContractionPriceMemo memo;
-    std::vector<NodeCost>        cost(n);
+    detail::PriceMemo     memo;
+    std::vector<NodeCost> cost(n);
     for (std::size_t i = 0; i < n; i++) {
         Node const                &node  = nodes[i];
         NodeCost                  &c     = cost[i];

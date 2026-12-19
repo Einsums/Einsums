@@ -284,7 +284,23 @@ struct GemmShape {
 /// Returns 0 when the node carries no descriptor the model can read, which
 /// leaves it below the fork floor and so at width 1 - the same "do not guess"
 /// behaviour the default branch has.
-double batched_gemm_us(Node const &node, DeviceProfile const &profile) {
+/// @p what of an @p m x @p n x @p k GEMM on @p profile, from @p memo when it has it (and recorded
+/// there when it does not), or read from the profile when there is no memo.
+double gemm_estimate(DeviceProfile const &profile, PriceMemo *memo, PriceMemo::Gemm what, std::size_t m, std::size_t n, std::size_t k) {
+    auto const read = [&] {
+        return what == PriceMemo::Gemm::Gflops ? profile.estimate_gemm_gflops(m, n, k) : profile.estimate_gemm_time_us(m, n, k, 1);
+    };
+    if (memo == nullptr) {
+        return read();
+    }
+    auto [it, added] = memo->gemm.try_emplace(PriceMemo::GemmKey{static_cast<std::size_t>(what), m, n, k}, 0.0);
+    if (added) {
+        it->second = read();
+    }
+    return it->second;
+}
+
+double batched_gemm_us(Node const &node, DeviceProfile const &profile, PriceMemo *memo) {
     if (auto const *gr = node.op_data.get_if<GroupedGatherRotateDescriptor>(); gr != nullptr) {
         // The only member of this family that is not arithmetic alone. Per
         // member the rotation is 2 nq nu^2 nt for the first contraction and
@@ -304,9 +320,9 @@ double batched_gemm_us(Node const &node, DeviceProfile const &profile) {
             if (nq <= 0.0 || nu <= 0.0 || nt <= 0.0) {
                 continue;
             }
-            double const flops = 2.0 * nq * nu * nt * (nu + nt);
-            double const gflops =
-                profile.estimate_gemm_gflops(static_cast<std::size_t>(nt), static_cast<std::size_t>(nu), static_cast<std::size_t>(nu));
+            double const flops  = 2.0 * nq * nu * nt * (nu + nt);
+            double const gflops = gemm_estimate(profile, memo, PriceMemo::Gemm::Gflops, static_cast<std::size_t>(nt),
+                                                static_cast<std::size_t>(nu), static_cast<std::size_t>(nu));
             work += flops / (gflops * 1e3);
             work += profile.estimate_memory_time_us(static_cast<std::size_t>(nq * nu * nu * static_cast<double>(gr->elem_bytes)), 1);
         }
@@ -318,22 +334,22 @@ double batched_gemm_us(Node const &node, DeviceProfile const &profile) {
         // sibling kinds are.
         double work = 0.0;
         for (int i = 0; i < sw->total; i++) {
-            auto const   nq    = static_cast<double>(sw->nq[static_cast<std::size_t>(i)]);
-            auto const   nk    = static_cast<double>(sw->nk[static_cast<std::size_t>(i)]);
-            auto const   na    = static_cast<double>(sw->na[static_cast<std::size_t>(i)]);
-            double const flops = nq * na * na * (2.0 * nk + 4.0 * na);
-            double const gflops =
-                profile.estimate_gemm_gflops(static_cast<std::size_t>(na), static_cast<std::size_t>(na), static_cast<std::size_t>(na));
+            auto const   nq     = static_cast<double>(sw->nq[static_cast<std::size_t>(i)]);
+            auto const   nk     = static_cast<double>(sw->nk[static_cast<std::size_t>(i)]);
+            auto const   na     = static_cast<double>(sw->na[static_cast<std::size_t>(i)]);
+            double const flops  = nq * na * na * (2.0 * nk + 4.0 * na);
+            double const gflops = gemm_estimate(profile, memo, PriceMemo::Gemm::Gflops, static_cast<std::size_t>(na),
+                                                static_cast<std::size_t>(na), static_cast<std::size_t>(na));
             work += flops / (gflops * 1e3);
         }
         return work > 0.0 ? work + profile.kernel_launch_overhead_us : 0.0;
     }
 
-    auto member_us = [&profile](std::size_t m, std::size_t n, std::size_t k, double count) {
+    auto member_us = [&profile, memo](std::size_t m, std::size_t n, std::size_t k, double count) {
         if (m == 0 || n == 0 || k == 0 || count <= 0.0) {
             return 0.0;
         }
-        double const each = profile.estimate_gemm_time_us(m, n, k, 1);
+        double const each = gemm_estimate(profile, memo, PriceMemo::Gemm::SerialUs, m, n, k);
         return count * std::max(0.0, each - profile.kernel_launch_overhead_us);
     };
 
@@ -380,7 +396,7 @@ GemmShape gemm_shape_of(Graph const &graph, Node const &node) {
 /// An einsum priced as the packed engine would run it on its operands' own layouts (see
 /// DeviceProfile::estimate_contraction_time_us), or empty when it is not a two-operand einsum, a
 /// handle does not describe its layout, or the engine has no plan for it.
-std::optional<double> contraction_us(Graph const &graph, Node const &node, DeviceProfile const &profile, ContractionPriceMemo *memo) {
+std::optional<double> contraction_us(Graph const &graph, Node const &node, DeviceProfile const &profile, PriceMemo *memo) {
     auto const *ein      = node.op_data.get_if<EinsumDescriptor>();
     auto const  operands = operand_inputs(node);
     if (ein == nullptr || operands.size() != 2 || node.outputs.size() != 1) {
@@ -450,7 +466,8 @@ KernelFamily gemm_family(double flops) {
 }
 
 /// A registered descriptor's own estimate, priced on @p profile, or empty when it gives none.
-std::optional<ModelledCost> hooked_cost(Graph const &graph, Node const &node, DeviceProfile const &profile, std::size_t bytes) {
+std::optional<ModelledCost> hooked_cost(Graph const &graph, Node const &node, DeviceProfile const &profile, std::size_t bytes,
+                                        PriceMemo *memo) {
     DescriptorHooks const *hooks = descriptor_hooks(node);
     if (hooks == nullptr || !hooks->cost) {
         return std::nullopt;
@@ -477,7 +494,7 @@ std::optional<ModelledCost> hooked_cost(Graph const &graph, Node const &node, De
     double compute_us = 0.0;
     if (estimate->flops > 0.0) {
         auto const side = static_cast<std::size_t>(std::max(1.0, std::round(std::cbrt(estimate->flops / 2.0))));
-        compute_us      = profile.estimate_gemm_time_us(side, side, side, 1);
+        compute_us      = gemm_estimate(profile, memo, PriceMemo::Gemm::SerialUs, side, side, side);
     }
     double const memory_us = cost.bytes > 0 ? profile.estimate_memory_time_us(cost.bytes, 1) : 0.0;
     cost.t1_us             = std::max(compute_us, memory_us);
@@ -486,9 +503,9 @@ std::optional<ModelledCost> hooked_cost(Graph const &graph, Node const &node, De
 
 } // namespace
 
-ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile const &profile, ContractionPriceMemo *memo) {
+ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile const &profile, PriceMemo *memo) {
     std::size_t const bytes = working_set_bytes(graph, node);
-    if (auto hooked = hooked_cost(graph, node, profile, bytes)) {
+    if (auto hooked = hooked_cost(graph, node, profile, bytes, memo)) {
         hooked->members       = member_count(node);
         hooked->member_extent = member_extent_of(node);
         return std::move(*hooked);
@@ -510,7 +527,7 @@ ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile cons
         if (auto const contraction = contraction_us(graph, node, profile, memo)) {
             cost.t1_us = *contraction;
         } else {
-            cost.t1_us = shape.valid() ? profile.estimate_gemm_time_us(shape.m, shape.n, shape.k, 1)
+            cost.t1_us = shape.valid() ? gemm_estimate(profile, memo, PriceMemo::Gemm::SerialUs, shape.m, shape.n, shape.k)
                                        : (bytes > 0 ? profile.estimate_memory_time_us(bytes, 1) : 0.0);
         }
         break;
@@ -523,7 +540,7 @@ ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile cons
         // arithmetic, so the per-member estimate has its launch term
         // removed and a single one is added back at the end. That is
         // the whole reason the batch exists.
-        cost.t1_us = batched_gemm_us(node, profile);
+        cost.t1_us = batched_gemm_us(node, profile, memo);
         break;
     case KindClass::Permute: {
         auto const &map  = graph.tensors_map();

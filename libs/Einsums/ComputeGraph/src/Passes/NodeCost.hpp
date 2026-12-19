@@ -18,6 +18,7 @@
 #include <Einsums/Config/Namespace.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -50,23 +51,45 @@ struct ModelledCost {
 };
 
 /**
- * @brief Contraction prices already computed in one pricing sweep, keyed by everything the price
- *        depends on: the index lists, each operand's dims and strides, and the output's dtype.
+ * @brief Prices already computed in one pricing sweep, so a repeated one is looked up.
  *
- * A graph built per chunk of a sweep repeats a handful of contraction layouts across thousands of
- * nodes (the DLPNO (T0) triples price 88 distinct layouts across 1320 einsums), and describing a
- * layout to the packed engine was the larger part of pricing one. Valid for one profile only: the
- * owner keeps it for one sweep over one graph and prices with one profile throughout.
+ * - Contraction prices, keyed by everything the price depends on: the index lists, each operand's
+ *   dims and strides, and the output's dtype. A graph built per chunk of a sweep repeats a handful
+ *   of contraction layouts across thousands of nodes (the DLPNO (T0) triples price 88 distinct
+ *   layouts across 1320 einsums), and describing a layout to the packed engine was the larger part
+ *   of pricing one.
+ * - GEMM rates and serial GEMM times, keyed by shape. Grouped and batched nodes price each member
+ *   as a GEMM, and every read of a profile's rate checks its whole table of points for edits: a
+ *   decane LCCSD capture reads 221,733 rates of 3,212 shapes.
+ *
+ * Valid for one profile only: the owner keeps it for one sweep over one graph and prices with one
+ * profile throughout, unedited.
  */
-struct ContractionPriceMemo {
+struct PriceMemo {
     std::unordered_map<std::string, std::optional<double>> prices;
+
+    /// What a GEMM entry holds: @ref DeviceProfile::estimate_gemm_gflops, or
+    /// @ref DeviceProfile::estimate_gemm_time_us on one thread.
+    enum class Gemm : std::size_t { Gflops, SerialUs };
+
+    /// A GEMM entry's key: what it holds, then M, N and K.
+    using GemmKey = std::array<std::size_t, 4>;
+    struct GemmKeyHash {
+        std::size_t operator()(GemmKey const &key) const noexcept {
+            std::size_t h = 0;
+            for (std::size_t const v : key) {
+                h ^= std::hash<std::size_t>{}(v) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+            }
+            return h;
+        }
+    };
+    std::unordered_map<GemmKey, double, GemmKeyHash> gemm;
 };
 
 /// @brief The model price of @p node in @p graph on @p profile, from its registered @c cost hook
-///        when it has one that answers, otherwise from its kind and shape. A contraction's price
-///        is looked up in @p memo first and recorded there, when one is given.
-[[nodiscard]] ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile const &profile,
-                                      ContractionPriceMemo *memo = nullptr);
+///        when it has one that answers, otherwise from its kind and shape. Contraction prices and
+///        GEMM rates are looked up in @p memo first and recorded there, when one is given.
+[[nodiscard]] ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile const &profile, PriceMemo *memo = nullptr);
 
 /// @brief How many times faster than serial @p c runs at @p width. A grouped node's members are
 ///        its parallelism, so past that many threads it gains nothing: it runs as it does at its
