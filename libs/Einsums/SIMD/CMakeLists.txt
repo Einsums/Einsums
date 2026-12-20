@@ -18,4 +18,5 @@ einsums_add_module(
   HEADERS ${SIMDHeaders}
   DEPENDENCIES Stripes::stripes
   MODULE_DEPENDENCIES Einsums_Config Einsums_Logging Einsums_Options
+  CMAKE_SUBDIRS tests
 )

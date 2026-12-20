@@ -875,11 +875,14 @@
     to Stripes, the SIMD library: its ``STRIPES_ARCH`` environment variable if set, and otherwise
     the highest rung the CPU and operating system support. Accepted rungs are ``baseline``, ``v2``, ``v3``,
     ``v4`` and ``sme``, and the aliases ``sse2``, ``sse4.2``, ``avx2``, ``avx512`` and ``sme2``.
+    On x86-64 the ladder is ``baseline`` (SSE2), ``v2``, ``v3`` and ``v4``; on aarch64 it is
+    ``baseline`` (NEON) and ``sme``.
 
-    This can only lower the rung. A rung the machine cannot run is replaced, with a warning shown at
-    :option:`--einsums:log:level` 3 or lower, by the
-    next one below it that it can, and a rung of another architecture is ignored. It is how a test
-    runs every rung of a dispatch ladder on one machine.
+    This can only lower the rung. A rung the machine cannot run is replaced by the next one below it
+    that it can, and a rung of another architecture or an unknown name is ignored. Each is logged as
+    an error, which the default :option:`--einsums:log:level` shows, since the run then measures or
+    tests a different rung than the one asked for; so is a value set after the rung was chosen. It
+    is how a test runs every rung of a dispatch ladder on one machine.
 
 "einsums:hptt:selection-method":
   added: "2.0.0"

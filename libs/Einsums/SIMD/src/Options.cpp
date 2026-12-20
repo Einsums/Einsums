@@ -20,9 +20,13 @@ int register_Einsums_SIMD_options() {
 }
 
 namespace {
+// Stripes warns only about a rung override it cannot honor as asked: an unknown name, a rung of
+// another architecture, or one this CPU cannot run. Each is a setting the user made on purpose that
+// is now being ignored or changed, so it logs at error, which a release build's default level
+// shows; a timing run under the wrong rung is otherwise indistinguishable from the intended one.
 void log_stripes_message(stripes::MessageLevel level, std::string_view message) {
     if (level == stripes::MessageLevel::Warning) {
-        EINSUMS_LOG_WARN("{}", message);
+        EINSUMS_LOG_ERROR("{}", message);
     } else {
         EINSUMS_LOG_DEBUG("SIMD {}", message);
     }
@@ -36,8 +40,8 @@ void apply_SIMD_options() {
         return; // Stripes' own STRIPES_ARCH, or the best rung, decides
     }
     if (!stripes::set_arch_override(requested)) {
-        EINSUMS_LOG_WARN("--einsums:simd:arch=\"{}\" came after the SIMD dispatch rung was chosen ({}), so it has no effect.", requested,
-                         stripes::to_string(stripes::selected_arch()));
+        EINSUMS_LOG_ERROR("--einsums:simd:arch=\"{}\" came after the SIMD dispatch rung was chosen ({}), so it has no effect.", requested,
+                          stripes::to_string(stripes::selected_arch()));
     }
 }
 
