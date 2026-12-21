@@ -396,7 +396,7 @@ GemmShape gemm_shape_of(Graph const &graph, Node const &node) {
 /// An einsum priced as the packed engine would run it on its operands' own layouts (see
 /// DeviceProfile::estimate_contraction_time_us), or empty when it is not a two-operand einsum, a
 /// handle does not describe its layout, or the engine has no plan for it.
-std::optional<double> contraction_us(Graph const &graph, Node const &node, DeviceProfile const &profile, PriceMemo *memo) {
+std::optional<ContractionPrice> contraction_us(Graph const &graph, Node const &node, DeviceProfile const &profile, PriceMemo *memo) {
     auto const *ein      = node.op_data.get_if<EinsumDescriptor>();
     auto const  operands = operand_inputs(node);
     if (ein == nullptr || operands.size() != 2 || node.outputs.size() != 1) {
@@ -449,11 +449,13 @@ std::optional<double> contraction_us(Graph const &graph, Node const &node, Devic
         }
         return layout;
     };
-    auto const                  shape = packed_gemm::describe_packed_contraction(layout(*operand[0].first, *operand[0].second),
-                                                                                 layout(*operand[1].first, *operand[1].second),
-                                                                                 layout(*operand[2].first, *operand[2].second), out->dtype);
-    std::optional<double> const price =
-        shape.valid ? std::optional<double>{profile.estimate_contraction_time_us(shape, 1, out->element_size)} : std::nullopt;
+    auto const shape = packed_gemm::describe_packed_contraction(layout(*operand[0].first, *operand[0].second),
+                                                                layout(*operand[1].first, *operand[1].second),
+                                                                layout(*operand[2].first, *operand[2].second), out->dtype);
+    std::optional<ContractionPrice> const price =
+        shape.valid ? std::optional<ContractionPrice>{{.t1_us  = profile.estimate_contraction_time_us(shape, 1, out->element_size),
+                                                       .skinny = shape.skinny}}
+                    : std::nullopt;
     if (memo != nullptr) {
         memo->prices.emplace(std::move(key), price);
     }
@@ -525,7 +527,12 @@ ModelledCost model_cost(Graph const &graph, Node const &node, DeviceProfile cons
         break;
     case KindClass::Gemm:
         if (auto const contraction = contraction_us(graph, node, profile, memo)) {
-            cost.t1_us = *contraction;
+            cost.t1_us = contraction->t1_us;
+            // The skinny kernel streams its large operand, so it scales as that stream does and
+            // not as a GEMM's arithmetic.
+            if (contraction->skinny) {
+                cost.family = KernelFamily::Skinny;
+            }
         } else {
             cost.t1_us = shape.valid() ? gemm_estimate(profile, memo, PriceMemo::Gemm::SerialUs, shape.m, shape.n, shape.k)
                                        : (bytes > 0 ? profile.estimate_memory_time_us(bytes, 1) : 0.0);

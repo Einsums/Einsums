@@ -404,6 +404,43 @@ TEST_CASE("DeviceProfile - a contraction's time adds the parts the engine runs",
     SECTION("a contraction with no plan costs one call") {
         CHECK(p.estimate_contraction_time_us(einsums::packed_gemm::PackedContractionShape{}) == Catch::Approx(1.0));
     }
+
+    SECTION("the skinny kernel pays its stream or its arithmetic, and nothing the packed engine adds") {
+        // 2^20 rows by 64 summed by 4 columns at 10 GB/s: one stream of the large operand outlasts
+        // the arithmetic at 40 GFLOP/s. The pack, scatter and split fields describe a plan the
+        // kernel does not run, so poisoning them must not move the price.
+        p.mem_bandwidth_gbps = 10.0;
+        p.skinny_gflops      = {80.0, 40.0, 20.0, 10.0};
+        einsums::packed_gemm::PackedContractionShape skinny{.valid       = true,
+                                                            .M           = 1 << 20,
+                                                            .N           = 4,
+                                                            .K           = 64,
+                                                            .c_scattered = true,
+                                                            .c_run       = 1,
+                                                            .a_run       = 1,
+                                                            .b_run       = 1,
+                                                            .k_shares    = 8,
+                                                            .skinny      = true};
+        double const                                 flops = 2.0 * (1 << 20) * 4 * 64;
+        double const traffic = p.estimate_memory_time_us(((1 << 20) * 64 + 64 * 4 + (1 << 20) * 4) * sizeof(double));
+        REQUIRE(traffic > flops / (40.0 * 1e3));
+        CHECK(p.estimate_contraction_time_us(skinny) == Catch::Approx(1.0 + traffic));
+
+        // At 64 columns the arithmetic is longer, and it is priced at the element type's own rate.
+        skinny.N                = 64;
+        double const wide_flops = 2.0 * (1 << 20) * 64 * 64;
+        CHECK(p.estimate_contraction_time_us(skinny) == Catch::Approx(1.0 + wide_flops / (40.0 * 1e3)));
+        skinny.type = einsums::packed_gemm::ScalarType::Complex128;
+        CHECK(p.estimate_contraction_time_us(skinny, 1, 16) == Catch::Approx(1.0 + wide_flops / (10.0 * 1e3)));
+
+        // Wider, it scales along the skinny curve rather than a GEMM's.
+        skinny.type   = einsums::packed_gemm::ScalarType::Float64;
+        p.max_threads = 4;
+        p.thread_efficiency.push_back(
+            {.family = cg::KernelFamily::Skinny, .size_class = cg::SizeClass::Streaming, .widths = {1, 2, 4}, .speedup = {1.0, 1.5, 2.5}});
+        p.caches = {{.size_bytes = 65536}, {.size_bytes = 4 << 20}};
+        CHECK(p.estimate_contraction_time_us(skinny, 4) == Catch::Approx(1.0 + wide_flops / (40.0 * 1e3) / 2.5));
+    }
 }
 
 TEST_CASE("DeviceProfile - every built-in CPU table prices the scatter and the packers", "[ComputeGraph][CostModel]") {
@@ -618,6 +655,7 @@ TEST_CASE("CostModel - save and load JSON", "[ComputeGraph][CostModel]") {
     original.cpu.scatter_cost          = {{.run = 1, .ns_per_element = 3.5}, {.run = 64, .ns_per_element = 0.2}};
     original.cpu.pack_cost             = {{.run = 2, .ns_per_element = 0.75}};
     original.cpu.permute_efficiency    = {{.bytes = 4096, .rank = 2, .gbps = 21.5}, {.bytes = 65536, .rank = 4, .gbps = 12.5}};
+    original.cpu.skinny_gflops         = {70.0, 35.0, 0.0, 9.0};
     original.cpu.caches                = {{.size_bytes = 65536, .bandwidth_gbps = 118.0, .latency_ns = 0.95},
                                           {.size_bytes = 8388608, .bandwidth_gbps = 96.0, .latency_ns = 7.0}};
     original.gpu.name                  = "Test GPU";
@@ -645,6 +683,11 @@ TEST_CASE("CostModel - save and load JSON", "[ComputeGraph][CostModel]") {
     CHECK(loaded.cpu.scatter_cost[1].run == 64);
     REQUIRE(loaded.cpu.pack_cost.size() == 1);
     CHECK(loaded.cpu.pack_cost[0].ns_per_element == Catch::Approx(0.75));
+    // A type saved with no rate reloads with the built-in one rather than a rate of zero.
+    CHECK(loaded.cpu.skinny_gflops[0] == Catch::Approx(70.0));
+    CHECK(loaded.cpu.skinny_gflops[1] == Catch::Approx(35.0));
+    CHECK(loaded.cpu.skinny_gflops[2] == Catch::Approx(cg::DeviceProfile::kDefaultSkinnyGflops[2]));
+    CHECK(loaded.cpu.skinny_gflops[3] == Catch::Approx(9.0));
     CHECK(loaded.gpu.name == "Test GPU");
     CHECK(loaded.gpu.peak_gflops_fp64 == Catch::Approx(1000.0));
 
@@ -820,6 +863,15 @@ TEST_CASE("CostModel - flop_count prices a GEMM by its flops alone", "[ComputeGr
         double const want = 2.0 * static_cast<double>(M * N * K) / 1e3;
         CHECK(model.estimate_total_gemm_time_us(M, N, K, 8, cg::Target::CPU) == Catch::Approx(want).epsilon(1e-12));
         CHECK(model.estimate_total_gemm_time_us(M, N, K, 16, cg::Target::GPU) == Catch::Approx(want).epsilon(1e-12));
+    }
+
+    // A contraction on the skinny kernel counts its flops at the same rate, for every element type:
+    // a cheaper rate there would let a tiling choose blocks for the kernel rather than the count.
+    for (auto const type : {einsums::packed_gemm::ScalarType::Float32, einsums::packed_gemm::ScalarType::Float64,
+                            einsums::packed_gemm::ScalarType::Complex64, einsums::packed_gemm::ScalarType::Complex128}) {
+        einsums::packed_gemm::PackedContractionShape const skinny{
+            .valid = true, .M = 4096, .N = 8, .K = 64, .flat = true, .skinny = true, .type = type};
+        CHECK(model.cpu.estimate_contraction_time_us(skinny) == Catch::Approx(2.0 * 4096 * 8 * 64 / 1e3).epsilon(1e-12));
     }
 
     // Every figure is finite, so the model saves and reloads like a calibrated one.

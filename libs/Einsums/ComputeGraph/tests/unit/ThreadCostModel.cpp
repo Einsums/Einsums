@@ -209,6 +209,27 @@ TEST_CASE("Thread axis - a calibrated cell beats the default", "[ComputeGraph][C
     CHECK(p.parallel_speedup(cg::KernelFamily::GemmLarge, kStreamingBytes, 8) > 1.25);
 }
 
+TEST_CASE("Thread axis - a profile swept before the skinny cell scales it as element-wise traffic", "[ComputeGraph][CostModel]") {
+    // The skinny kernel's time is one stream of its large operand, so until a sweep times it, the
+    // element-wise loop's curve is the nearest kernel measured; the Amdahl default would read the
+    // ceiling of a family never timed.
+    auto p        = pinned_profile();
+    p.max_threads = 8;
+    p.thread_efficiency.push_back({.family     = cg::KernelFamily::Elementwise,
+                                   .size_class = cg::SizeClass::Streaming,
+                                   .widths     = {1, 2, 4, 8},
+                                   .speedup    = {1.0, 1.6, 2.2, 2.4}});
+    CHECK(p.parallel_speedup(cg::KernelFamily::Skinny, kStreamingBytes, 8) == Catch::Approx(2.4));
+
+    // Its own curve wins once the sweep has one.
+    p.thread_efficiency.push_back({.family     = cg::KernelFamily::Skinny,
+                                   .size_class = cg::SizeClass::Streaming,
+                                   .widths     = {1, 2, 4, 8},
+                                   .speedup    = {1.0, 1.8, 3.0, 3.5}});
+    CHECK(p.parallel_speedup(cg::KernelFamily::Skinny, kStreamingBytes, 8) == Catch::Approx(3.5));
+    CHECK(cg::to_string(cg::KernelFamily::Skinny) == "skinny");
+}
+
 TEST_CASE("Thread axis - malformed curves never divide by zero", "[ComputeGraph][CostModel]") {
     cg::EfficiencyCurve const empty;
     CHECK_FALSE(empty.valid());

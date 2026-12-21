@@ -439,11 +439,21 @@ double DeviceProfile::estimate_contraction_time_us(packed_gemm::PackedContractio
     auto const   kd           = static_cast<double>(K);
     double const gemm_speedup = gemm_parallel_speedup(M, N, K, threads);
 
-    double const     flops  = 2.0 * md * nd * kd * batch;
+    double const flops   = 2.0 * md * nd * kd * batch;
+    double const traffic = batch * (md * kd + kd * nd + md * nd) * static_cast<double>(element_size);
+
+    // The skinny kernel packs nothing, scatters nothing and cuts nothing: it streams its large
+    // operand once while every column of C sits in registers, so it is that stream or its arithmetic,
+    // whichever is longer, and both scale along its own thread curve.
+    if (shape.skinny) {
+        double const serial =
+            std::max(flops / (skinny_rate_gflops(shape.type) * 1e3), estimate_memory_time_us(static_cast<size_t>(traffic), 1));
+        return kernel_launch_overhead_us + serial / parallel_speedup(KernelFamily::Skinny, static_cast<size_t>(traffic), threads);
+    }
+
     GemmEngine const engine = shape.flat ? GemmEngine::Routed : GemmEngine::Packed;
     // At the rate the GEMM curve gives for this shape, but never faster than its operands and its
     // output can stream: a low-intensity GEMM is bandwidth-bound whatever the curve says.
-    double const traffic    = batch * (md * kd + kd * nd + md * nd) * static_cast<double>(element_size);
     double const arithmetic = std::max(flops / (estimate_gemm_gflops(M, N, K, engine) * 1e3 * gemm_speedup),
                                        estimate_memory_time_us(static_cast<size_t>(traffic), threads));
 
@@ -678,6 +688,8 @@ CostModel CostModel::flop_count() {
     // One efficiency point, so the nearest-neighbour lookup answers 1 GFLOP/s for
     // every shape.
     model.cpu.gemm_efficiency = {{.M = 1, .N = 1, .K = 1, .gflops = 1.0}};
+    // The skinny kernel's flops count the same, whatever kernel runs them.
+    model.cpu.skinny_gflops = {1.0, 1.0, 1.0, 1.0};
     // Memory traffic priced at nothing. Finite, because a JSON document cannot
     // hold an infinity and this model should survive save_json like any other;
     // at this rate the largest GEMM's traffic stays far below its smallest flop
@@ -783,6 +795,12 @@ json::Object write_profile(DeviceProfile const &p) {
     };
     write_runs("scatter", p.scatter_cost);
     write_runs("pack", p.pack_cost);
+
+    json::Object skinny;
+    for (std::size_t idx = 0; idx < p.skinny_gflops.size(); ++idx) {
+        skinny.set(std::string(kSkinnyTypeNames[idx]), p.skinny_gflops[idx]);
+    }
+    obj.set("skinny_gflops", std::move(skinny));
 
     json::Array permute;
     for (auto const &pt : p.permute_efficiency) {
@@ -892,6 +910,16 @@ DeviceProfile read_profile(json::Object const &obj) {
     };
     read_runs("scatter", p.scatter_cost);
     read_runs("pack", p.pack_cost);
+
+    // A profile from before the skinny kernel was measured keeps the built-in rates, as does a type
+    // it gives no positive rate for.
+    if (auto const *skinny = obj.peek("skinny_gflops"); skinny != nullptr && skinny->is_object()) {
+        for (std::size_t idx = 0; idx < p.skinny_gflops.size(); ++idx) {
+            if (double const rate = number_or(skinny->as_object(), kSkinnyTypeNames[idx], 0.0); rate > 0.0) {
+                p.skinny_gflops[idx] = rate;
+            }
+        }
+    }
 
     for_each_object(obj, "permute_efficiency", [&](json::Object const &entry) {
         PermuteEfficiencyPoint pt;

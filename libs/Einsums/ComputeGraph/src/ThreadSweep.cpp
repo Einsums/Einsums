@@ -131,6 +131,8 @@ std::vector<Cell> sweep_cells(ThreadSweepOptions const &options) {
         {.family = KernelFamily::GroupedRotate, .size_class = SizeClass::L2Resident},
         {.family = KernelFamily::GroupedRotate, .size_class = SizeClass::LLCResident},
         {.family = KernelFamily::GroupedRotate, .size_class = SizeClass::Streaming},
+        {.family = KernelFamily::Skinny, .size_class = SizeClass::LLCResident},
+        {.family = KernelFamily::Skinny, .size_class = SizeClass::Streaming},
     };
     for (std::uint32_t const extent : options.batched_gemm_extents) {
         for (SizeClass const size_class : {SizeClass::L2Resident, SizeClass::LLCResident, SizeClass::Streaming}) {
@@ -357,6 +359,26 @@ std::vector<EfficiencyCurve> measure_thread_efficiency(DeviceProfile const &prof
             run = [&rot_src, &rot_cp, &rot_xp, &rot_q, &rot_u] { grouped_gather_rotate(rot_cp, *rot_src, rot_q, rot_u, rot_xp); };
             break;
         }
+        case KernelFamily::Skinny: {
+            // A GEMM with a few columns over a large column-major operand, through the string
+            // einsum under the packed pin, as a widened node runs it. Eight columns keep the kernel
+            // on its operand's stream on every rung; the summed extent is fixed and the rows fill
+            // the class.
+            constexpr size_t kCols = 8;
+            constexpr size_t kSum  = 64;
+            size_t const     rows  = std::max<size_t>(64, bytes / (kSum * sizeof(double)));
+            RA.emplace("sweep_sa", std::vector<size_t>{rows, kSum});
+            RB.emplace("sweep_sb", std::vector<size_t>{kSum, kCols});
+            RC.emplace("sweep_sc", std::vector<size_t>{rows, kCols});
+            fill(RA->data(), rows * kSum);
+            fill(RB->data(), kSum * kCols);
+            RC->zero();
+            VA.emplace(RA->impl());
+            VB.emplace(RB->impl());
+            VC.emplace(RC->impl());
+            run = [&] { dispatch::string_einsum(gemm_spec, 0.0, &*VC, 1.0, *VA, *VB, false, false, nullptr, &site); };
+            break;
+        }
         case KernelFamily::Elementwise: {
             // A widened element-wise node is a grouped one: an OpenMP loop over
             // its members, each member's kernel serial inside it. That loop is
@@ -401,6 +423,14 @@ std::vector<EfficiencyCurve> measure_thread_efficiency(DeviceProfile const &prof
             dispatch::last_dispatch_route() = "";
             run();
             if (std::strcmp(dispatch::last_dispatch_route(), "packed_gemm") != 0) {
+                continue;
+            }
+        }
+        // The same for the skinny cell, whose operand may fall below the kernel's size floor.
+        if (cell.family == KernelFamily::Skinny) {
+            packed_gemm::last_packed_decision() = "";
+            run();
+            if (std::strcmp(packed_gemm::last_packed_decision(), "skinny_gemm") != 0) {
                 continue;
             }
         }

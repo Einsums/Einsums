@@ -46,6 +46,15 @@ struct PackedContractionShape {
     int64_t b_run{0};
     /// Shares the contracted extent is cut into (see @c choose_k_split); one when it is not cut.
     int k_shares{1};
+    /// True when the contraction runs @ref skinny_gemm under the ``KernelRoute::Adaptive`` route,
+    /// the one an unpinned call takes: it reads the large operand once, unpacked, with every
+    /// column of C in registers. The packing, scatter and split fields above then describe a plan
+    /// the engine does not run.
+    bool skinny{false};
+    /// True when the skinny route's large operand is contiguous along the summed index.
+    bool skinny_k_contiguous{false};
+    /// The element type the contraction was described for.
+    ScalarType type{ScalarType::Float64};
 };
 
 /// @brief What the packed engine would do with the contraction @p key describes.

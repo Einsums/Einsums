@@ -60,6 +60,31 @@ int64_t scatter_run(PackingPlan const &plan) {
     return inner.tensor_stride == 1 ? inner.size : 1;
 }
 
+/// One operand of @p key as @ref plan_skinny_gemm reads it: a target's extent from the target
+/// extents, a link's from the link extents, as try_packed_gemm reads them.
+OperandLayout key_layout(ContractionKey const &key, std::vector<std::string> const &indices, TensorDescriptor const &desc) {
+    OperandLayout layout{.indices = indices, .dims = {}, .strides = desc.strides};
+    auto const    extent = [&key](std::string const &index) -> int64_t {
+        auto const &spec = key.spec;
+        if (auto const at = std::ranges::find(spec.target_indices, index); at != spec.target_indices.end()) {
+            auto const pos = static_cast<size_t>(at - spec.target_indices.begin());
+            return pos < key.target_dims.size() ? key.target_dims[pos] : 0;
+        }
+        if (auto const at = std::ranges::find(spec.link_indices, index); at != spec.link_indices.end()) {
+            auto const pos = static_cast<size_t>(at - spec.link_indices.begin());
+            return pos < key.link_dims.size() ? key.link_dims[pos] : 0;
+        }
+        return 0;
+    };
+    for (auto const &index : indices) {
+        layout.dims.push_back(extent(index));
+    }
+    if (layout.strides.size() != layout.dims.size()) {
+        layout.strides.assign(layout.dims.size(), 0);
+    }
+    return layout;
+}
+
 } // namespace
 
 PackingPlan prepare_packing_plan(ContractionKey const &key) {
@@ -121,6 +146,16 @@ PackedContractionShape describe_packed_contraction(ContractionKey const &key_in)
         MicroKernelShape const shape = micro_kernel_shape<T>();
         auto const blk = compute_blocking(static_cast<int64_t>(sizeof(T)), shape.mr, shape.nr, plan.M_total, plan.N_total, plan.K_total);
         out.k_shares   = std::max(1, choose_k_split<T>(plan, k_split_width(), shape.mr, shape.nr, blk.NC, blk.KC).shares);
+        out.type       = spec.scalar_type;
+        // The route an unpinned call takes, asked of the same function the engine asks. A node
+        // ThreadPlanning widens runs under a Packed pin, whose skinny floor is lower, so a widened
+        // node can run skinny where it was priced as packed; the price never claims a kernel the
+        // call skips.
+        if (auto const skinny = skinny_route(key_layout(key, spec.c_indices, key.c_desc), key_layout(key, spec.a_indices, key.a_desc),
+                                             key_layout(key, spec.b_indices, key.b_desc), nullptr)) {
+            out.skinny              = true;
+            out.skinny_k_contiguous = skinny->k_contiguous;
+        }
         return out;
     });
 }

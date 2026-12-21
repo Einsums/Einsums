@@ -51,11 +51,12 @@ enum class KernelFamily : std::uint8_t {
     Permute,        ///< Tensor transpose (HPTT)
     Elementwise,    ///< Element-wise kernels, threaded across a group's members
     GroupedPermute, ///< Many independent permutes, threaded across a group's members
-    GroupedRotate   ///< Gather-and-rotate members, each staging a tile and running its GEMMs
+    GroupedRotate,  ///< Gather-and-rotate members, each staging a tile and running its GEMMs
+    Skinny          ///< A GEMM with a few columns on the skinny kernel, reading its large operand once
 };
 
 /// Number of entries in @ref KernelFamily.
-inline constexpr std::size_t kKernelFamilyCount = 7;
+inline constexpr std::size_t kKernelFamilyCount = 8;
 
 /**
  * @brief Working-set size classes, cut at the measured cache levels.
@@ -83,8 +84,13 @@ inline constexpr EnumNames kKernelFamilyNames{std::array<std::pair<KernelFamily,
                                                   {KernelFamily::Elementwise, "elementwise"},
                                                   {KernelFamily::GroupedPermute, "grouped_permute"},
                                                   {KernelFamily::GroupedRotate, "grouped_rotate"},
+                                                  {KernelFamily::Skinny, "skinny"},
                                               }},
                                               "gemm_large"};
+
+/// The element-type keys of @ref DeviceProfile::skinny_gflops in a profile, in
+/// ``packed_gemm::ScalarType`` order.
+inline constexpr std::array<std::string_view, 4> kSkinnyTypeNames{"float32", "float64", "complex64", "complex128"};
 
 /// The one @ref SizeClass name table; both directions read it.
 inline constexpr EnumNames kSizeClassNames{std::array<std::pair<SizeClass, std::string_view>, kSizeClassCount>{{
@@ -447,6 +453,26 @@ struct DeviceProfile {
     /// operand's contiguous runs. Empty prices every operand as flat.
     std::vector<RunCostPoint> pack_cost;
 
+    /// The skinny kernel's arithmetic rate on one thread, per element type, indexed by
+    /// ``packed_gemm::ScalarType`` (float32, float64, complex64, complex128). In GFLOP/s, counting
+    /// a multiply-add of the element type as two flops, as @ref estimate_contraction_time_us counts
+    /// a contraction's flops. The defaults are one Apple M4 P-core on the NEON kernel (about 40 for
+    /// double); einsums-tune measures them.
+    std::array<double, 4> skinny_gflops{kDefaultSkinnyGflops};
+
+    /// See @ref skinny_gflops.
+    static constexpr std::array<double, 4> kDefaultSkinnyGflops{80.0, 40.0, 20.0, 10.0};
+
+    /// The skinny kernel's rate for @p type on one thread, from @ref skinny_gflops; an unknown type
+    /// or an unmeasured rate reads the double one.
+    [[nodiscard]] double skinny_rate_gflops(packed_gemm::ScalarType type) const {
+        auto const idx = static_cast<std::size_t>(type);
+        if (idx < skinny_gflops.size() && skinny_gflops[idx] > 0.0) {
+            return skinny_gflops[idx];
+        }
+        return skinny_gflops[1] > 0.0 ? skinny_gflops[1] : kDefaultSkinnyGflops[1];
+    }
+
     /// The `P` the efficiency curves were measured at. Zero means the profile
     /// was never swept, and then no width is clamped against it.
     unsigned max_threads{0};
@@ -522,6 +548,10 @@ struct DeviceProfile {
      * - the packers' extra cost per element of each operand at its run length, scaled with the
      *   arithmetic;
      * - for a cut extent, each share's buffer written and read back into C, at memory bandwidth.
+     *
+     * A contraction on the skinny kernel (@c shape.skinny) runs none of those parts: it costs one
+     * call, then the longer of its arithmetic at @ref skinny_rate_gflops and one stream of its
+     * operands and output, both scaled by the @ref KernelFamily::Skinny thread curve.
      *
      * @p shape must be valid; an invalid one has no plan to price and costs one call overhead.
      */
@@ -709,6 +739,7 @@ struct DeviceProfile {
             break;
         case KernelFamily::Elementwise:
         case KernelFamily::GroupedPermute: // memory-bound members side by side, the element-wise shape
+        case KernelFamily::Skinny:         // one read of the large operand, bandwidth-bound like element-wise
             base = 0.70;
             break;
         }
@@ -880,8 +911,9 @@ struct DeviceProfile {
         // A profile swept before grouped permutes had a cell of their own prices them from the
         // element-wise curve: the same OpenMP loop over members, each member memory-bound. The
         // single-permute curve it was priced from before is HPTT dividing ONE tensor, which dips
-        // where a loop over independent members keeps rising.
-        if (family == KernelFamily::GroupedPermute || family == KernelFamily::GroupedRotate) {
+        // where a loop over independent members keeps rising. A profile swept before the skinny
+        // kernel had a cell prices it from the same curve: its time is one stream of its operand.
+        if (family == KernelFamily::GroupedPermute || family == KernelFamily::GroupedRotate || family == KernelFamily::Skinny) {
             if (auto const *curve = find_curve(KernelFamily::Elementwise, size_class, route); curve != nullptr) {
                 return curve->speedup_at(w);
             }

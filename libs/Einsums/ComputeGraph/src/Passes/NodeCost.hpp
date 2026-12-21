@@ -50,6 +50,13 @@ struct ModelledCost {
     std::function<double(unsigned)> speedup;
 };
 
+/// A two-operand einsum's price as the packed engine would run it, and whether it runs on the skinny
+/// kernel, whose thread curve is @ref KernelFamily::Skinny rather than a GEMM's.
+struct ContractionPrice {
+    double t1_us{0.0};
+    bool   skinny{false};
+};
+
 /**
  * @brief Prices already computed in one pricing sweep, so a repeated one is looked up.
  *
@@ -66,7 +73,7 @@ struct ModelledCost {
  * profile throughout, unedited.
  */
 struct PriceMemo {
-    std::unordered_map<std::string, std::optional<double>> prices;
+    std::unordered_map<std::string, std::optional<ContractionPrice>> prices;
 
     /// What a GEMM entry holds: @ref DeviceProfile::estimate_gemm_gflops, or
     /// @ref DeviceProfile::estimate_gemm_time_us on one thread.

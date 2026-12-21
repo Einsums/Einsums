@@ -449,13 +449,57 @@ OperandLayout skinny_operand_layout(std::vector<std::string> const &indices, Ten
     return out;
 }
 
+/// @brief Whether a skinny GEMM whose larger operand has @p large elements is big enough for the
+/// skinny kernel, given the route @p site is pinned to.
+///
+/// Against the packed engine, a floor that does not move with the width
+/// (@c einsums:packed-gemm:stream-min-elems); against the vendor, the stream's two-thread size.
+/// Pinned to the vendor, never.
+inline bool skinny_size_admits(int64_t large, ContractionSite const *site) {
+    KernelRoute const pin = site != nullptr ? site->route : KernelRoute::Adaptive;
+    if (pin == KernelRoute::Vendor || config::get(option::PackedGemmSkinnyMaxN) < 2) {
+        return false;
+    }
+    bool const packed_alternative = pin == KernelRoute::Packed || einsums::blas::vendor_call_is_fenced();
+    return packed_alternative ? large >= config::get(option::PackedGemmStreamMinElems) : stream_gemv_preferred(large);
+}
+
+/// @brief The @ref skinny_gemm plan for C = A B on operands laid out as @p C, @p A and @p B, when the
+/// skinny kernel is the route for it under @p site.
+///
+/// The one statement of the route: @ref describe_packed_contraction asks it with no site, as an
+/// unpinned call runs, and the tensor overload asks it for a call, so a cost model prices the kernel
+/// the engine runs. Says nothing about conjugation or the element type, which the
+/// tensor overload checks first.
+inline std::optional<SkinnyPlan> skinny_route(OperandLayout const &C, OperandLayout const &A, OperandLayout const &B,
+                                              ContractionSite const *site) {
+    if (C.indices.empty()) {
+        return std::nullopt;
+    }
+    auto const elems = [](OperandLayout const &layout) {
+        int64_t e = 1;
+        for (int64_t const d : layout.dims) {
+            e *= d;
+        }
+        return e;
+    };
+    if (!skinny_size_admits(std::max(elems(A), elems(B)), site)) {
+        return std::nullopt;
+    }
+    auto plan = plan_skinny_gemm(C, A, B);
+    if (!plan || !skinny_gemm_preferred(plan->layout.n, plan->large_elems, plan->k_contiguous, site)) {
+        return std::nullopt;
+    }
+    return plan;
+}
+
 /// @brief The @ref skinny_gemm plan for C = A B, when the skinny kernel is the route for it.
 ///
 /// Both einsum engines ask this before handing a GEMM to the vendor, and @ref try_packed_gemm asks it
 /// before anything else, so a contraction takes the same route from either engine. A contraction
 /// with a conjugated operand, an element type the kernel lacks, or a large operand below the size
-/// floor (@c einsums:packed-gemm:stream-min-elems against the packed engine, the stream's two-thread
-/// size against the vendor) has no plan; the size test runs first, so a small GEMM pays only that.
+/// floor (@ref skinny_size_admits) has no plan; the size test runs before the layouts are built, so a
+/// small GEMM pays only that.
 template <typename CType, typename AType, typename BType>
 std::optional<SkinnyPlan> skinny_route(std::vector<std::string> const &c_idx, CType const &C, std::vector<std::string> const &a_idx,
                                        AType const &A, std::vector<std::string> const &b_idx, BType const &B, bool conj_a, bool conj_b,
@@ -464,11 +508,7 @@ std::optional<SkinnyPlan> skinny_route(std::vector<std::string> const &c_idx, CT
     if constexpr (!std::is_same_v<T, typename BType::ValueType> || !std::is_same_v<T, einsums::ValueTypeT<CType>> || !skinny_type<T>) {
         return std::nullopt;
     } else {
-        if (conj_a || conj_b || config::get(option::PackedGemmSkinnyMaxN) < 2 || c_idx.empty()) {
-            return std::nullopt;
-        }
-        KernelRoute const pin = site != nullptr ? site->route : KernelRoute::Adaptive;
-        if (pin == KernelRoute::Vendor) {
+        if (conj_a || conj_b || c_idx.empty()) {
             return std::nullopt;
         }
         auto const elems = [](std::vector<std::string> const &idx, auto const &t) {
@@ -478,18 +518,10 @@ std::optional<SkinnyPlan> skinny_route(std::vector<std::string> const &c_idx, CT
             }
             return e;
         };
-        int64_t const large = std::max(elems(a_idx, A), elems(b_idx, B));
-        // Against the packed engine, a floor that does not move with the width; against the
-        // vendor, the stream's two-thread size.
-        bool const packed_alternative = pin == KernelRoute::Packed || einsums::blas::vendor_call_is_fenced();
-        if (packed_alternative ? large < config::get(option::PackedGemmStreamMinElems) : !stream_gemv_preferred(large)) {
+        if (!skinny_size_admits(std::max(elems(a_idx, A), elems(b_idx, B)), site)) {
             return std::nullopt;
         }
-        auto plan = plan_skinny_gemm(skinny_operand_layout(c_idx, C), skinny_operand_layout(a_idx, A), skinny_operand_layout(b_idx, B));
-        if (!plan || !skinny_gemm_preferred(plan->layout.n, plan->large_elems, plan->k_contiguous, site)) {
-            return std::nullopt;
-        }
-        return plan;
+        return skinny_route(skinny_operand_layout(c_idx, C), skinny_operand_layout(a_idx, A), skinny_operand_layout(b_idx, B), site);
     }
 }
 

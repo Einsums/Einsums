@@ -32,6 +32,8 @@ TUNED = {
     "einsums:packed-gemm:outer-gemm-max",
     "einsums:packed-gemm:stream-min-elems",
     "einsums:packed-gemm:stream-elems-per-thread",
+    "einsums:packed-gemm:skinny-max-n",
+    "einsums:packed-gemm:skinny-k-cols-per-thread",
     "einsums:hardware:omp-break-even-flops-per-ns",
 }
 
@@ -90,6 +92,9 @@ def test_a_measured_profile_is_found_by_the_next_process(tmp_path):
     assert {point["engine"] for point in cpu["gemm_efficiency"]} == {"routed", "packed"}
     assert cpu["scatter"] and all(point["run"] > 0 and point["ns_per_element"] >= 0 for point in cpu["scatter"])
     assert cpu["pack"] and all(point["run"] > 0 and point["ns_per_element"] >= 0 for point in cpu["pack"])
+    # The skinny kernel's rate for every element type, which prices a planned skinny contraction.
+    assert set(cpu["skinny_gflops"]) == {"float32", "float64", "complex64", "complex128"}
+    assert all(rate > 0 for rate in cpu["skinny_gflops"].values())
 
     # Every probe separates its two routes here, at two threads, so every option is written; a probe
     # that could not would say so rather than write a number.

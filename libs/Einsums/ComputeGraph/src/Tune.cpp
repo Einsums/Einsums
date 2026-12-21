@@ -41,6 +41,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <complex>
 #include <cstddef>
 #include <cstring>
 #include <functional>
@@ -304,6 +305,32 @@ double measure_gemm_grid(Config const &cfg, std::vector<size_t> const &sizes, cg
     }
     einsums::println("  {} shapes on a grid of {} extents per axis (cubes shown)", measured, sizes.size());
     return peak;
+}
+
+/// The skinny kernel's rate on one thread for element type @p T, in GFLOP/s counting a multiply-add
+/// as two flops, or zero when the kernel did not take the shape. Timed through the packed engine
+/// under the pin a planned node carries, at 32 columns over a column-major operand: as many columns
+/// as the kernel takes by default, so the arithmetic, not the operand's stream, sets the time.
+template <typename T>
+double measure_skinny_gflops(Config const &cfg) {
+    constexpr size_t kRows = 8192;
+    constexpr size_t kSum  = 64;
+    constexpr size_t kCols = 32;
+    Tensor<T, 2>     A("A", kRows, kSum);
+    Tensor<T, 2>     B("B", kSum, kCols);
+    Tensor<T, 2>     C("C", kRows, kCols);
+    for (size_t i = 0; i < A.size(); ++i) {
+        A.data()[i] = T(static_cast<double>(i % 17) * 0.125 - 1.0);
+    }
+    for (size_t i = 0; i < B.size(); ++i) {
+        B.data()[i] = T(static_cast<double>(i % 13) * 0.125 - 0.75);
+    }
+    packed_gemm::last_packed_decision() = "";
+    double const seconds                = packed_seconds<T>(cfg, {"m", "n"}, {"m", "k"}, {"k", "n"}, C, A, B);
+    if (!std::isfinite(seconds) || seconds <= 0.0 || std::string_view{packed_gemm::last_packed_decision()} != "skinny_gemm") {
+        return 0.0;
+    }
+    return 2.0 * static_cast<double>(kRows * kSum * kCols) / (seconds * 1e9);
 }
 
 /// The scatter's extra cost per element of C by run length: the CCSD ladder's tile a,b,e,f <-
@@ -806,6 +833,56 @@ std::function<void()> exchange(size_t n) {
     return [A, B, C] { einsum("ij <- ikjl ; kl", 0.0, C.get(), 1.0, *A, *B); };
 }
 
+/// A GEMM with @p n columns over a large operand, stored with the summed index contiguous when
+/// @p k_contiguous and with the free one contiguous otherwise. Large enough that the vendor would
+/// be given threads, which is where the skinny options choose between it and the kernel.
+std::function<void()> skinny_gemm_call(size_t n, bool k_contiguous) {
+    constexpr size_t kRows = 65536;
+    constexpr size_t kSum  = 64;
+    auto             B     = std::make_shared<Tensor<double, 2>>(random_tensor<double>("B", kSum, n));
+    auto             C     = std::make_shared<Tensor<double, 2>>("C", kRows, n);
+    if (k_contiguous) {
+        auto A = std::make_shared<Tensor<double, 2>>(random_tensor<double>("A", kSum, kRows));
+        return [A, B, C] { cg::einsum("m,n <- k,m ; k,n", 0.0, C.get(), 1.0, *A, *B); };
+    }
+    auto A = std::make_shared<Tensor<double, 2>>(random_tensor<double>("A", kRows, kSum));
+    return [A, B, C] { cg::einsum("m,n <- m,k ; k,n", 0.0, C.get(), 1.0, *A, *B); };
+}
+
+/// The skinny-GEMM column counts both skinny probes sweep.
+std::vector<double> skinny_columns() {
+    return {2.0, 4.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0};
+}
+
+/// Columns up to which a GEMM over a large operand with its free index contiguous runs the skinny
+/// kernel rather than the vendor's GEMM.
+void probe_skinny_max_n(json::Object &options, size_t repeats) {
+    OptionPin<std::int64_t> const hold(option::PackedGemmSkinnyMaxN, config::get(option::PackedGemmSkinnyMaxN));
+    ProbeSides const              sides{
+        .small = [] { config::set(option::PackedGemmSkinnyMaxN, std::int64_t{4096}); },
+        .large = [] { config::set(option::PackedGemmSkinnyMaxN, std::int64_t{0}); },
+        .reset = [] {},
+    };
+    auto const make = [](double n) { return skinny_gemm_call(static_cast<size_t>(n), /*k_contiguous=*/false); };
+    record(options, "einsums:packed-gemm:skinny-max-n", "skinny kernel, columns", sweep(skinny_columns(), make, sides, repeats));
+}
+
+/// Columns per thread up to which a GEMM over a large operand with its summed index contiguous runs
+/// the skinny kernel rather than the vendor's GEMM: the crossover in columns, over the thread count.
+void probe_skinny_k_cols_per_thread(json::Object &options, size_t repeats) {
+    OptionPin<std::int64_t> const max_n(option::PackedGemmSkinnyMaxN, std::int64_t{4096});
+    OptionPin<std::int64_t> const hold(option::PackedGemmSkinnyKColsPerThread, config::get(option::PackedGemmSkinnyKColsPerThread));
+    ProbeSides const              sides{
+        .small = [] { config::set(option::PackedGemmSkinnyKColsPerThread, std::int64_t{4096}); },
+        .large = [] { config::set(option::PackedGemmSkinnyKColsPerThread, std::int64_t{0}); },
+        .reset = [] {},
+    };
+    auto const   make    = [](double n) { return skinny_gemm_call(static_cast<size_t>(n), /*k_contiguous=*/true); };
+    double const threads = std::max(1, einsums::hardware::get_max_threads());
+    record(options, "einsums:packed-gemm:skinny-k-cols-per-thread", "skinny kernel, summed-contiguous columns per thread",
+           sweep(skinny_columns(), make, sides, repeats), 1.0 / threads);
+}
+
 /// Supplying-operand elements from which an interleaved GEMV-shaped contraction is streamed.
 void probe_stream_min_elems(json::Object &options, size_t repeats) {
     OptionPin<std::int64_t> const hold(option::PackedGemmStreamMinElems, config::get(option::PackedGemmStreamMinElems));
@@ -970,6 +1047,21 @@ int measure(Config cfg) {
         einsums::println("\n--- Operand Packing ---\n");
         cost_model.cpu.pack_cost = cfg.dtype == "float" ? measure_pack_cost<float>(cfg) : measure_pack_cost<double>(cfg);
 
+        // The skinny kernel's rate for every element type, whatever the run's GEMM type: a graph's
+        // skinny contractions are priced from it whatever their type.
+        einsums::println("\n--- Skinny Kernel ---\n");
+        std::array<double, 4> const skinny{measure_skinny_gflops<float>(cfg), measure_skinny_gflops<double>(cfg),
+                                           measure_skinny_gflops<std::complex<float>>(cfg),
+                                           measure_skinny_gflops<std::complex<double>>(cfg)};
+        for (std::size_t idx = 0; idx < skinny.size(); ++idx) {
+            if (skinny[idx] > 0.0) {
+                cost_model.cpu.skinny_gflops[idx] = skinny[idx];
+                einsums::println("  {:<10} {:>7.1f} GFLOPS", cg::kSkinnyTypeNames[idx], skinny[idx]);
+            } else {
+                einsums::println("  {:<10} not measured: the skinny kernel did not take the shape", cg::kSkinnyTypeNames[idx]);
+            }
+        }
+
         // Measure memory bandwidth
         einsums::println("\n--- Memory Bandwidth ---\n");
         double const bw                   = measure_bandwidth_gbps();
@@ -1092,6 +1184,8 @@ int measure(Config cfg) {
         probe_outer_gemm_max(options, cfg.probe_repeats);
         probe_stream_min_elems(options, cfg.probe_repeats);
         probe_stream_elems_per_thread(options, cfg.probe_repeats);
+        probe_skinny_max_n(options, cfg.probe_repeats);
+        probe_skinny_k_cols_per_thread(options, cfg.probe_repeats);
         probe_parallel_break_even(options, cfg.probe_repeats);
         if (!options.empty()) {
             profile.set("options", std::move(options));

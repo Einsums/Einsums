@@ -297,6 +297,7 @@
     Accelerate at every width from 2 to 32 columns when the large operand is contiguous along its
     free index. The kernel is used only where the vendor's BLAS cannot be given threads, as for
     ``stream-elems-per-thread``, or where the packed engine is the route. Zero turns it off.
+    ``einsums tune`` measures it as the column count where the vendor's GEMM starts to win.
 
 "einsums:packed-gemm:skinny-k-cols-per-thread":
   added: "2.0.0"
@@ -306,7 +307,8 @@
     fewer columns, and a vendor GEMM with a matrix unit then wins until enough cores share the
     arithmetic: on an Apple M4 the kernel won at up to 8 columns on 4 threads and lost at 16, and won
     at 32 on 10 threads. The default is 3. It does not apply where the packed engine is the route,
-    since the skinny kernel beats the packed one at any width.
+    since the skinny kernel beats the packed one at any width. ``einsums tune`` measures the column
+    count where the vendor's GEMM starts to win and divides it by the thread count.
 
 "einsums:packed-gemm:dump-plan":
   added: "2.0.0"

@@ -21,6 +21,10 @@
 
 #include <Einsums/Testing.hpp>
 
+#ifdef _OPENMP
+#    include <omp.h>
+#endif
+
 using namespace einsums;
 using namespace einsums::tensor_algebra;
 using namespace einsums::index;
@@ -706,6 +710,53 @@ TEST_CASE("describe_packed_contraction reports the plan the engine runs", "[pack
         REQUIRE(tensor_algebra::detail::try_packed_gemm_indices<false, false>(0.0, Indices{i, j, a, b}, &R, 1.0, Indices{i, j, e, f}, tau,
                                                                               Indices{a, b, e, f}, W));
         CHECK(shape.k_shares == last_k_split());
+    }
+
+    SECTION("the skinny route is named exactly where an unpinned call takes it") {
+        // The cost model prices the route from this flag, so it must agree with the engine call by
+        // call, on the route an unpinned call takes. There the skinny kernel needs the operand to
+        // stream on two threads' worth of elements, and a K-contiguous one to hold its columns to
+        // a few per thread. The Packed pin's lower floor once leaked into the price: the AxisTiling
+        // water tile of 4788 elements was priced as skinny and ran single_mn.
+        auto const k_contiguous = GENERATE(false, true);
+        auto const rows         = GENERATE(as<size_t>{}, 20, 600, 4000);
+        auto const cols         = GENERATE(as<size_t>{}, 2, 8, 32, 33);
+        CAPTURE(k_contiguous, rows, cols);
+        constexpr size_t  sum = 40;
+        Tensor<double, 2> A   = k_contiguous ? Tensor<double, 2>{"A", sum, rows} : Tensor<double, 2>{"A", rows, sum};
+        Tensor<double, 2> B{"B", sum, cols};
+        Tensor<double, 2> C{"C", rows, cols};
+        fill_seq(A, 0.0);
+        fill_seq(B, 1.0);
+        std::vector<std::string> const a_idx = k_contiguous ? std::vector<std::string>{"k", "m"} : std::vector<std::string>{"m", "k"};
+
+        auto const shape = describe_packed_contraction(key_for({"m", "n"}, a_idx, {"k", "n"}, C, A, B));
+        REQUIRE(shape.valid);
+        auto const large  = static_cast<int64_t>(rows * sum);
+        auto const n      = static_cast<int64_t>(cols);
+        bool const fenced = einsums::blas::vendor_call_is_fenced();
+#ifdef _OPENMP
+        int64_t const threads = omp_get_max_threads();
+        bool const    streams = threads > 1 && !einsums::blas::threads_with_openmp() && !einsums::blas::has_per_thread_control() &&
+                                large >= 2 * config::get(option::PackedGemmStreamElemsPerThread) &&
+                                (!k_contiguous || n <= config::get(option::PackedGemmSkinnyKColsPerThread) * threads);
+#else
+        bool const streams = false;
+#endif
+        bool const expected =
+            n <= config::get(option::PackedGemmSkinnyMaxN) && large >= config::get(option::PackedGemmStreamMinElems) && (fenced || streams);
+        CHECK(shape.skinny == expected);
+        CHECK(shape.skinny_k_contiguous == (expected && k_contiguous));
+        CHECK(shape.type == ScalarType::Float64);
+
+        ContractionSpec spec;
+        spec.c_indices         = {"m", "n"};
+        spec.a_indices         = a_idx;
+        spec.b_indices         = {"k", "n"};
+        last_packed_decision() = "";
+        // Unpinned, the engine may leave a small call to the vendor, which is not skinny either.
+        bool const ran = try_packed_gemm(spec, 0.0, &C, 1.0, A, B, true, nullptr);
+        CHECK((ran && std::string_view{last_packed_decision()} == "skinny_gemm") == shape.skinny);
     }
 
     SECTION("a contraction the engine has no plan for is described as invalid") {
