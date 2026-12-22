@@ -32,6 +32,15 @@ if(WIN32)
   set(BUILD_SHARED_LIBS OFF)
 endif()
 
+# Build it without its C++20 module.
+#
+# cpptrace adds a module interface unit whenever the standard is C++20 and the compiler is
+# GCC 15+, Clang 16+ or MSVC 19.34+, without asking whether the generator can build modules.
+# The Makefile generators cannot, so configuring with them failed outright (Einsums#332).
+# Einsums includes cpptrace's headers and never imports the module, so nothing is lost.
+# Upstream has agreed to make this the default (jeremy-rifkin/cpptrace#327).
+set(CPPTRACE_DISABLE_CXX_20_MODULES ON)
+
 fetchcontent_makeavailable(cpptrace)
 
 if(WIN32)
