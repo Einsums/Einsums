@@ -37,6 +37,13 @@ TUNED = {
     "einsums:hardware:omp-break-even-flops-per-ns",
 }
 
+#: The options the skinny probes measure, and the probe lines that report them unmeasured. They
+#: choose between the skinny kernel and a vendor GEMM that cannot be given threads; with a vendor
+#: that can (OpenBLAS built for OpenMP, MKL), an unpinned call never takes the kernel and both
+#: probes say so instead of writing a number.
+SKINNY = {"einsums:packed-gemm:skinny-max-n", "einsums:packed-gemm:skinny-k-cols-per-thread"}
+SKINNY_UNREACHABLE = "not measured: the vendor GEMM runs threaded here, so an unpinned call never takes the skinny kernel"
+
 
 def _env(tmp_path: Path) -> dict[str, str]:
     for name in ("cache", "site"):
@@ -97,9 +104,13 @@ def test_a_measured_profile_is_found_by_the_next_process(tmp_path):
     assert all(rate > 0 for rate in cpu["skinny_gflops"].values())
 
     # Every probe separates its two routes here, at two threads, so every option is written; a probe
-    # that could not would say so rather than write a number.
-    assert set(document["options"]) == TUNED, measured.stdout
-    assert "not measured" not in measured.stdout
+    # that could not would say so rather than write a number. The skinny probes are the exception
+    # where the vendor runs threaded: both report it, and neither option is written.
+    lines = measured.stdout.splitlines()
+    unreachable = [line for line in lines if SKINNY_UNREACHABLE in line]
+    assert len(unreachable) in (0, 2), measured.stdout
+    assert set(document["options"]) == (TUNED - SKINNY if unreachable else TUNED), measured.stdout
+    assert not [line for line in lines if "not measured" in line and SKINNY_UNREACHABLE not in line], measured.stdout
 
     checked = _tune(tmp_path, "--check")
     assert checked.returncode == 0 and checked.stdout.strip() == str(_cached(tmp_path))

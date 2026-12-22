@@ -836,9 +836,12 @@ std::function<void()> exchange(size_t n) {
 /// A GEMM with @p n columns over a large operand, stored with the summed index contiguous when
 /// @p k_contiguous and with the free one contiguous otherwise. Large enough that the vendor would
 /// be given threads, which is where the skinny options choose between it and the kernel.
+constexpr size_t kSkinnyProbeRows = 65536;
+constexpr size_t kSkinnyProbeSum  = 64;
+
 std::function<void()> skinny_gemm_call(size_t n, bool k_contiguous) {
-    constexpr size_t kRows = 65536;
-    constexpr size_t kSum  = 64;
+    constexpr size_t kRows = kSkinnyProbeRows;
+    constexpr size_t kSum  = kSkinnyProbeSum;
     auto             B     = std::make_shared<Tensor<double, 2>>(random_tensor<double>("B", kSum, n));
     auto             C     = std::make_shared<Tensor<double, 2>>("C", kRows, n);
     if (k_contiguous) {
@@ -849,6 +852,24 @@ std::function<void()> skinny_gemm_call(size_t n, bool k_contiguous) {
     return [A, B, C] { cg::einsum("m,n <- m,k ; k,n", 0.0, C.get(), 1.0, *A, *B); };
 }
 
+/// Why an unpinned call never takes the skinny kernel on this machine, or nothing when it can.
+///
+/// Both skinny options choose between the kernel and the vendor's GEMM where the vendor cannot be
+/// given threads (@ref packed_gemm::stream_gemv_preferred). Where it can, as with OpenBLAS built
+/// for OpenMP or MKL, the probe's two sides run the same vendor call, so there is no crossover to
+/// measure and the options decide nothing for an unpinned call.
+std::optional<std::string_view> skinny_unreachable() {
+    if (packed_gemm::stream_gemv_preferred(static_cast<int64_t>(kSkinnyProbeRows * kSkinnyProbeSum))) {
+        return std::nullopt;
+    }
+#ifdef _OPENMP
+    if (omp_get_max_threads() <= 1) {
+        return "one thread, so an unpinned call never takes the skinny kernel";
+    }
+#endif
+    return "the vendor GEMM runs threaded here, so an unpinned call never takes the skinny kernel";
+}
+
 /// The skinny-GEMM column counts both skinny probes sweep.
 std::vector<double> skinny_columns() {
     return {2.0, 4.0, 8.0, 12.0, 16.0, 24.0, 32.0, 48.0, 64.0};
@@ -857,6 +878,10 @@ std::vector<double> skinny_columns() {
 /// Columns up to which a GEMM over a large operand with its free index contiguous runs the skinny
 /// kernel rather than the vendor's GEMM.
 void probe_skinny_max_n(json::Object &options, size_t repeats) {
+    if (auto const reason = skinny_unreachable()) {
+        einsums::println("  {:<44} not measured: {}", "skinny kernel, columns", *reason);
+        return;
+    }
     OptionPin<std::int64_t> const hold(option::PackedGemmSkinnyMaxN, config::get(option::PackedGemmSkinnyMaxN));
     ProbeSides const              sides{
         .small = [] { config::set(option::PackedGemmSkinnyMaxN, std::int64_t{4096}); },
@@ -870,6 +895,10 @@ void probe_skinny_max_n(json::Object &options, size_t repeats) {
 /// Columns per thread up to which a GEMM over a large operand with its summed index contiguous runs
 /// the skinny kernel rather than the vendor's GEMM: the crossover in columns, over the thread count.
 void probe_skinny_k_cols_per_thread(json::Object &options, size_t repeats) {
+    if (auto const reason = skinny_unreachable()) {
+        einsums::println("  {:<44} not measured: {}", "skinny kernel, summed-contiguous columns per thread", *reason);
+        return;
+    }
     OptionPin<std::int64_t> const max_n(option::PackedGemmSkinnyMaxN, std::int64_t{4096});
     OptionPin<std::int64_t> const hold(option::PackedGemmSkinnyKColsPerThread, config::get(option::PackedGemmSkinnyKColsPerThread));
     ProbeSides const              sides{
