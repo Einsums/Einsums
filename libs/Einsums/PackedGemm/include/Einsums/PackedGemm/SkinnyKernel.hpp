@@ -7,6 +7,7 @@
 
 #include <Einsums/Config.hpp>
 
+#include <cstddef>
 #include <cstdint>
 
 EINSUMS_NAMESPACE_BEGIN(packed_gemm)
@@ -31,6 +32,14 @@ EINSUMS_NAMESPACE_BEGIN(packed_gemm)
 template <typename T>
 using SkinnyBlockFn = void (*)(T *c, int64_t c_rs, int64_t c_cs, T const *a, int64_t lda, T const *bp, int64_t m, int64_t n, int64_t k,
                                T beta);
+
+/// A buffer of at least @p bytes for the calling thread, kept and reused by its later calls.
+///
+/// The block kernels stage rows of A here. It is defined outside the per-rung files on purpose: a
+/// container grown inside one would emit its member functions in every rung's object under one
+/// weak name, and the linker would keep one rung's copy, built for that rung's instructions, for
+/// every caller.
+void *skinny_stage(std::size_t bytes);
 
 /// The M-contiguous block kernel for the running CPU's rung.
 template <typename T>

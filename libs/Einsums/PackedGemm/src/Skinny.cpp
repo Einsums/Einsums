@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <complex>
+#include <cstddef>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,14 @@
 #endif
 
 EINSUMS_NAMESPACE_BEGIN(packed_gemm)
+
+void *skinny_stage(std::size_t bytes) {
+    thread_local std::vector<std::byte> stage;
+    if (stage.size() < bytes) {
+        stage.resize(bytes);
+    }
+    return stage.data();
+}
 
 namespace {
 

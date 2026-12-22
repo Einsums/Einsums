@@ -23,7 +23,6 @@
 #include <cstring>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 EINSUMS_NAMESPACE_BEGIN(packed_gemm)
 namespace EINSUMS_SKINNY_KERNEL_NS {
@@ -440,12 +439,11 @@ void k_block_scalar(T *c, int64_t c_rs, int64_t c_cs, T const *a, int64_t lda, T
 /// the cluster's one SME unit, against about 100 for the NEON kernel reading A in place.
 inline void sme_block(double *c, int64_t c_rs, int64_t c_cs, double const *a, int64_t lda, double const *bp, int64_t m, int64_t n,
                       int64_t k, double beta) {
-    int64_t const                    group = skinny_sme::group_rows(k);
-    thread_local std::vector<double> stage;
-    stage.resize(static_cast<size_t>(group * k));
+    int64_t const group = skinny_sme::group_rows(k);
+    auto *const   stage = static_cast<double *>(skinny_stage(static_cast<size_t>(group * k) * sizeof(double)));
     for (int64_t i0 = 0; i0 < m; i0 += group) {
         int64_t const mi = m - i0 < group ? m - i0 : group;
-        skinny_sme::group(c + i0 * c_rs, c_rs, c_cs, a + i0, lda, bp, mi, n, k, beta, stage.data());
+        skinny_sme::group(c + i0 * c_rs, c_rs, c_cs, a + i0, lda, bp, mi, n, k, beta, stage);
     }
 }
 #endif
@@ -469,21 +467,20 @@ void skinny_m_block(T *c, int64_t c_rs, int64_t c_cs, T const *a, int64_t lda, T
     if constexpr (vectorized<T> || complex_vectorized<T>) {
         // Group height: a multiple of 24, which every NEON and AVX2 tile height divides, holding the
         // buffer near 64 KB (72 rows at K = 89, 24 at K = 234), at most 96.
-        constexpr int64_t           budget = 65536 / static_cast<int64_t>(sizeof(T));
-        int64_t const               group  = std::clamp<int64_t>(budget / k / 24 * 24, 24, 96);
-        thread_local std::vector<T> stage;
-        stage.resize(static_cast<size_t>(group * k));
+        constexpr int64_t budget = 65536 / static_cast<int64_t>(sizeof(T));
+        int64_t const     group  = std::clamp<int64_t>(budget / k / 24 * 24, 24, 96);
+        auto *const       stage  = static_cast<T *>(skinny_stage(static_cast<size_t>(group * k) * sizeof(T)));
         for (int64_t i0 = 0; i0 < m; i0 += group) {
             int64_t const mi = m - i0 < group ? m - i0 : group;
             for (int64_t kk = 0; kk < k; ++kk) {
-                std::memcpy(stage.data() + kk * group, a + i0 + kk * lda, static_cast<size_t>(mi) * sizeof(T));
+                std::memcpy(stage + kk * group, a + i0 + kk * lda, static_cast<size_t>(mi) * sizeof(T));
             }
             for (int64_t j0 = 0; j0 < n; j0 += kMaxNr) {
                 int const nr = static_cast<int>(n - j0 < kMaxNr ? n - j0 : kMaxNr);
                 if constexpr (vectorized<T>) {
-                    m_columns_dispatch<T, kMaxNr>(nr, c + i0 * c_rs + j0 * c_cs, c_rs, c_cs, stage.data(), group, bp + j0, n, mi, k, beta);
+                    m_columns_dispatch<T, kMaxNr>(nr, c + i0 * c_rs + j0 * c_cs, c_rs, c_cs, stage, group, bp + j0, n, mi, k, beta);
                 } else {
-                    cm_columns_dispatch<T, kMaxNr>(nr, c + i0 * c_rs + j0 * c_cs, c_rs, c_cs, stage.data(), group, bp + j0, n, mi, k, beta);
+                    cm_columns_dispatch<T, kMaxNr>(nr, c + i0 * c_rs + j0 * c_cs, c_rs, c_cs, stage, group, bp + j0, n, mi, k, beta);
                 }
             }
         }
