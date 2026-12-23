@@ -58,15 +58,27 @@ def test_hyp_davidson_diff(seed, n, dt, coupling, data, diagonal, optimize):
     space = data.draw(st.sampled_from([0, min(n, 2 * roots), min(n, 3 * roots + 2)]), label="space")
     a = _hermitian(np.random.default_rng(seed), n, coupling, dt)
     tolerance = 1e-8 if dt in ("float64", "complex128") else 1e-3
-    solve, w, x = _solve(a, roots, block, diagonal, optimize, tolerance=tolerance, max_space=space, max_iterations=2000)
-    assert solve.converged
+    solve, w, x = _solve(a, roots, block, diagonal, optimize, tolerance=tolerance, max_space=space, max_iterations=2000,
+                         allow_unconverged=True)
+    # How fast a restricted space converges depends on the gap above the wanted roots, which the draw
+    # does not bound: two vectors and no diagonal is steepest descent, and a gap of 0.0015 in a spread
+    # of 22 takes it tens of thousands of iterations. Such a solve may stop early, but must say so.
+    assert solve.converged or space != 0
     wide = a.astype(np.complex128 if is_complex(dt) else np.float64)
     slack = 100 * np.finfo(dt).eps * max(1.0, np.abs(wide).sum(axis=0).max()) * np.sqrt(n)
     x = x.astype(wide.dtype)
-    # Each pair satisfies the eigenvalue equation, and the pairs are the lowest ones.
-    assert np.linalg.norm(wide @ x - x * w, axis=0).max() <= tolerance + slack
+    exact = np.linalg.eigvalsh(wide)[:roots]
+    residuals = np.linalg.norm(wide @ x - x * w, axis=0)
     np.testing.assert_allclose(x.conj().T @ x, np.eye(roots), atol=slack)
-    np.testing.assert_allclose(w, np.linalg.eigvalsh(wide)[:roots], atol=tolerance + slack)
+    if not solve.converged:
+        # The residuals it reports are the true ones, and the values bound the lowest ones from above.
+        assert max(solve.residuals) > tolerance
+        np.testing.assert_allclose(solve.residuals, residuals, atol=slack)
+        assert (w >= exact - slack).all()
+        return
+    # Each pair satisfies the eigenvalue equation, and the pairs are the lowest ones.
+    assert residuals.max() <= tolerance + slack
+    np.testing.assert_allclose(w, exact, atol=tolerance + slack)
 
 
 def test_a_solve_that_does_not_converge_raises_unless_told_not_to():
