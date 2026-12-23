@@ -125,7 +125,7 @@ GESVD(float, s, S);
         FC_GLOBAL(lcletter##gesvd, UCLETTER##GESVD)                                                                                        \
         (&jobu, &jobvt, &m, &n, a, &lda, s, u, &ldu, vt, &ldvt, work.data(), &lwork, rwork.data(), &info);                                 \
                                                                                                                                            \
-        if (info < 0) {                                                                                                                    \
+        if (info != 0) {                                                                                                                   \
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
