@@ -594,7 +594,7 @@ def _fit(metric, ribfs, raw):
                for qs in ribfs]
 
     # The full-inverse copies, one solve per pair against a fresh copy of the
-    # metric (gesv overwrites its left-hand side).
+    # metric (posv overwrites its left-hand side).
     for p, r in enumerate(raw):
         A = metrics[p]
         rhs = ten.zeros("full-inverse rhs",
@@ -606,7 +606,7 @@ def _fit(metric, ribfs, raw):
         view[:, 2 * nk:2 * nk + na] = ten.view(r["q_iv"])
         view[:, 2 * nk + na:] = ten.view(r["q_jv"])
         Acopy = ten.from_numpy("(P|Q) copy", ten.view(A))
-        la.gesv(Acopy, rhs)
+        la.posv(Acopy, rhs)
         view = ten.view(rhs)
         r["q_io_inv"] = ten.from_numpy("J^-1 (Q|i m)", view[:, :nk])
         r["q_jo_inv"] = ten.from_numpy("J^-1 (Q|j m)", view[:, nk:2 * nk])
@@ -614,7 +614,7 @@ def _fit(metric, ribfs, raw):
         r["q_jv_inv"] = ten.from_numpy("J^-1 (Q|j a)", view[:, 2 * nk + na:])
 
     # Then the symmetric fit. One solve per pair over every primary block at
-    # once: they share the metric, and gesv factorizes once for all columns.
+    # once: they share the metric, and posv factorizes once for all columns.
     for p, r in enumerate(raw):
         A_half = la.pow(metrics[p], 0.5)
         nk, na = r["nk"], r["na"]
@@ -627,7 +627,7 @@ def _fit(metric, ribfs, raw):
         for name, w in widths:
             view[:, at:at + w] = ten.view(r[name]).reshape(r["nq"], w)
             at += w
-        la.gesv(A_half, rhs)
+        la.posv(A_half, rhs)
         view = ten.view(rhs)
         at = 0
         for name, w in widths:

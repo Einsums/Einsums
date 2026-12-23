@@ -990,11 +990,10 @@ class DLPNOBase:
         so the same BLAS is safe underneath it. See
         docs/sphinx/building/blas_threading.rst.
 
-        One check is given up: ``gesv``'s ``info``, which the eager path
-        inspects per solve. The domain metric is a Coulomb metric and positive
-        definite, so a singular factorization would mean the auxiliary basis
-        itself is broken; :meth:`_fit_coefficients` still checks on the lazy
-        path that remains for anything this pass has not covered.
+        The domain metric is a Coulomb metric and positive definite, so the
+        solve is ``posv``. A metric that is not means the auxiliary basis itself
+        is broken, and the graph raises when it runs, as the lazy path in
+        :meth:`_fit_coefficients` does.
         """
         if self.q_ia is None:
             raise RuntimeError("precompute_fits() needs compute_qia() first")
@@ -1039,7 +1038,7 @@ class DLPNOBase:
                 # row_major=True: this flattening replaces numpy's, whose
                 # default order is C.
                 la.reshape(rhs, block, True)
-                la.gesv(A, rhs)
+                la.posv(A, rhs)
                 la.reshape(fit, rhs, True)
         self._run(g)
 
@@ -1070,10 +1069,9 @@ class DLPNOBase:
         key = (self._domain_key(ij), i)
         hit = self._fit_cache.get(key)
         if hit is None:
-            # Lazy fallback for anything precompute_fits() did not cover. It
-            # also keeps gesv's info check, which the captured path cannot see.
+            # Lazy fallback for anything precompute_fits() did not cover.
             A_solve, rhs = self._fit_operands(ij, [i])
-            hit = (self._reshape_fit(ij, ten.solve(A_solve, rhs), 1), 0)
+            hit = (self._reshape_fit(ij, ten.solve_spd(A_solve, rhs), 1), 0)
             self._fit_cache[key] = hit
         fit, pos = hit
         return fit[:, pos, :]
@@ -1310,10 +1308,9 @@ class DLPNOBase:
 
         The planning half of the PNO transform, and the half that stays
         Python. The memo warm has to come first and stay host-side: both
-        caches end in something that cannot be captured - ``gesv``'s info
-        check on the fits, and ``eigh``'s descending reorder on the PAO
-        domains. What follows flattens per-upper-pair arrays and deduplicates
-        everything domain-shaped exactly as the memos share it, so pairs on
+        caches are read back in Python, and the PAO domains end in ``eigh``'s
+        descending reorder, which cannot be captured. What follows flattens
+        per-upper-pair arrays and deduplicates everything domain-shaped exactly as the memos share it, so pairs on
         one domain hand the numerics one tensor, not one copy each.
 
         Splitting this out is what makes the numerics' contract narrow enough

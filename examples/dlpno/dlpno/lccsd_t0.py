@@ -724,7 +724,7 @@ class LCCSDT0:
 
         Nothing is computed here. These are pool carves that :meth:`_emit_fit`
         fills, and the factorizations are what the per-triplet solves read:
-        ``getrs`` leaves its left-hand side alone, so one ``getrf`` serves every
+        ``potrs`` leaves its left-hand side alone, so one ``potrf`` serves every
         triplet over the domain and no triplet needs a copy of its own. That is
         the whole reason the pair replaced ``gesv``, which consumes the matrix
         it solves against and so charged two fresh copies per triplet.
@@ -741,8 +741,6 @@ class LCCSDT0:
                 "evecs": ten.pool_empty(pool, "(P|Q) eigenvectors", [nq, nq]),
                 "scaled": ten.pool_empty(pool, "(P|Q) scaled evecs", [nq, nq]),
                 "evals": ten.pool_empty(pool, "(P|Q) eigenvalues", [nq]),
-                "piv_full": la.LuPivots(),
-                "piv_half": la.LuPivots(),
             }
             state["metric"][id(domain)] = hit
         return hit
@@ -833,7 +831,7 @@ class LCCSDT0:
         The metric decompositions are emitted FIRST, into this same graph, so
         every factorization node precedes the solves that read it. That is an
         ordering the hazard scan derives rather than one this order asserts -
-        ``getrf`` writes the factorization tensor and ``getrs`` reads it - but
+        ``potrf`` writes the factorization tensor and ``potrs`` reads it - but
         emitting them in any other order would put a solve ahead of its
         factorization in the node list for no reason.
         """
@@ -843,8 +841,8 @@ class LCCSDT0:
         for per in state["per"]:
             la.axpby(1.0, per["rhs_virtual"], 0.0, per["rhs_full"])
             metric = per["metric"]
-            la.getrs(metric["full"], metric["piv_full"], per["rhs_full"])
-            la.getrs(metric["half"], metric["piv_half"], per["rhs_half"])
+            la.potrs(metric["full"], per["rhs_full"])
+            la.potrs(metric["half"], per["rhs_half"])
 
     def _emit_metric(self, metric):
         """``J`` and ``J^1/2`` for one auxiliary domain, both left factorized.
@@ -852,7 +850,9 @@ class LCCSDT0:
         Everything the metric powers need, as captured nodes: the domain block
         gathered out of the full metric, the eigendecomposition of a copy of it,
         the square root of the eigenvalues, the sandwich that rebuilds
-        ``J^1/2``, and a ``getrf`` on each of the two.
+        ``J^1/2``, and a ``potrf`` on each of the two. Both are positive definite,
+        and one that is not, a numerically dependent auxiliary domain, raises
+        when the graph runs.
 
         This reproduces ``linalg.pow(J, 0.5)`` term for term rather than
         approximating it: the same ``syev``, the same clamp of a non-finite root
@@ -866,7 +866,7 @@ class LCCSDT0:
         ``syev`` overwrites its input with the eigenvectors, so it is handed a
         COPY: ``J`` itself is wanted intact, both for the sandwich's sibling and
         for its own factorization. The hazard scan is what keeps that copy ahead
-        of the ``getrf`` that overwrites ``J``, on the write-after-read edge
+        of the ``potrf`` that overwrites ``J``, on the write-after-read edge
         between them.
         """
         la.gather(metric["full"], self.cc.metric, [metric["qs"], metric["qs"]])
@@ -877,8 +877,8 @@ class LCCSDT0:
                        metric["evals"])
         la.gemm(1.0, metric["scaled"], metric["evecs"], 0.0, metric["half"],
                 trans_b=True)
-        la.getrf(metric["full"], metric["piv_full"])
-        la.getrf(metric["half"], metric["piv_half"])
+        la.potrf(metric["full"])
+        la.potrf(metric["half"])
 
     def _emit_integrals(self, chunk, state, overlaps):
         """The three integral families the triples contract, in ONE batch.

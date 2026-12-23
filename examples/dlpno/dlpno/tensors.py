@@ -36,7 +36,7 @@ __all__ = [
     "doublet",
     "triplet",
     "eigh",
-    "solve",
+    "solve_spd",
     "diagonal",
     "reshape",
     "vector_dot",
@@ -191,13 +191,16 @@ def reshape(A, new_shape, name="reshape", row_major=True):
     return out
 
 
-def solve(A, B, name="solve"):
-    """``A^-1 B`` as a fresh tensor, leaving ``A`` and ``B`` untouched."""
+def solve_spd(A, B, name="solve"):
+    """``A^-1 B`` for a positive-definite ``A``, as a fresh tensor, leaving both untouched.
+
+    Every solve here is against a fitting metric, which is positive definite
+    unless the auxiliary basis is numerically dependent; ``posv`` raises then,
+    where an LU solve would return a fit nobody should trust.
+    """
     Acopy = from_numpy("solve lhs", view(A))
     X = from_numpy(name, view(B))
-    info = la.gesv(Acopy, X)
-    if info != 0:
-        raise RuntimeError(f"gesv failed with info={info}")
+    la.posv(Acopy, X)
     return X
 
 

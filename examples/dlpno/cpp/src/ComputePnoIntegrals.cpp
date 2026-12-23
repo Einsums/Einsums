@@ -426,8 +426,8 @@ compute_pno_integrals(einsums::RuntimeTensor<double> const &q_ij, einsums::Runti
             copy_columns(at + nq * nk, r.q_jo.data(), nq, nk);
             copy_columns(at + nq * 2 * nk, r.q_iv.data(), nq, na);
             copy_columns(at + nq * (2 * nk + na), r.q_jv.data(), nq, na);
-            auto Acopy  = A; // gesv overwrites its left-hand side
-            std::ignore = cg::gesv(&Acopy, &rhs);
+            auto Acopy  = A; // posv overwrites its left-hand side
+            std::ignore = cg::posv(&Acopy, &rhs);
 
             double const *got = rhs.data();
             r.q_io_inv        = zeros("J^-1 (Q|i m)", {nq, nk});
@@ -442,7 +442,7 @@ compute_pno_integrals(einsums::RuntimeTensor<double> const &q_ij, einsums::Runti
 
         // Then the symmetric fit, which leaves every primary block a DF factor:
         // one solve per pair over all of them at once, since they share the
-        // metric and gesv factorizes once for all columns.
+        // metric and posv factorizes once for all columns.
         {
             std::pair<double *, std::size_t> const widths[] = {
                 {r.q_pair.data(), 1}, {r.q_io.data(), nk},       {r.q_jo.data(), nk},       {r.q_iv.data(), na},
@@ -462,7 +462,7 @@ compute_pno_integrals(einsums::RuntimeTensor<double> const &q_ij, einsums::Runti
             // the cutoff is its eigenvalue floor and matters only for a
             // near-singular auxiliary basis.
             auto A_half = cg::pow(A, 0.5);
-            std::ignore = cg::gesv(&A_half, &rhs);
+            std::ignore = cg::posv(&A_half, &rhs);
             at          = 0;
             for (auto const &[data, w] : widths) {
                 copy_columns(data, rhs.data() + nq * at, nq, w);
