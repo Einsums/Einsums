@@ -4,7 +4,7 @@
 """Hypothesis differential: graph-captured element-wise family vs numpy.
 
 Covers scale / axpy / axpby / direct_product / direct_division, the
-named elementary ops (exp, log, log1p, expm1, sign), and the real-only
+named element ops (elementary functions, power and the clip bounds), and the real-only
 maximum / minimum / max_axes / min_axes / compare / where, and the scans, with
 non-contiguous view operands, degenerate (size-1) dims, all four dtypes,
 prefactors (incl. accumulation), and the optional default pass manager.
@@ -20,6 +20,7 @@ pin the reducers that were once miscompiled:
 from __future__ import annotations
 
 import itertools
+import math
 
 import numpy as np
 from hypothesis import HealthCheck, example, given, settings
@@ -67,8 +68,12 @@ def _shape(draw):
     return tuple(draw(st.integers(1, 4)) for _ in range(r))
 
 
-_ELEMENTARY = {"exp": np.exp, "log": np.log, "log1p": np.log1p, "expm1": np.expm1, "sign": np.sign}
-_REAL_ONLY_ELEMENTARY = ("log1p", "expm1", "sign")
+_ELEMENTARY = {"exp": np.exp, "log": np.log, "log1p": np.log1p, "expm1": np.expm1, "sign": np.sign,
+               "sin": np.sin, "cos": np.cos, "tanh": np.tanh, "erf": np.vectorize(math.erf, otypes=[float]),
+               "erfc": np.vectorize(math.erfc, otypes=[float])}
+# The ops that take a number, each with the values the test draws from.
+_WITH_NUMBER = {"power": (np.power, (2.0, 3.0, 0.5, -1.0)), "clip_min": (np.maximum, (-0.5, 0.25)), "clip_max": (np.minimum, (-0.5, 0.25))}
+_REAL_ONLY_ELEMENTARY = ("log1p", "expm1", "sign", "erf", "erfc", "clip_min", "clip_max")
 
 
 _MAX_MIN_OPS = ("maximum", "minimum", "max_axes", "min_axes", "compare", "compare_scalar", "where")
@@ -97,7 +102,7 @@ _COMPARISONS = {"gt": np.greater, "ge": np.greater_equal, "lt": np.less, "le": n
 
 
 @given(op=st.sampled_from(["scale", "axpy", "axpby", "direct_product", "direct_division", "element_op", *_MAX_MIN_OPS]),
-       element_op=st.sampled_from(sorted(_ELEMENTARY)),
+       element_op=st.sampled_from(sorted([*_ELEMENTARY, *_WITH_NUMBER])),
        shape=_shape(), alpha=st.sampled_from([1.0, -2.0, 0.5]), beta=st.sampled_from([0.0, 1.0, -1.5]),
        dt=DTYPES,
        va=st.booleans(), vb=st.booleans(), vc=st.booleans(), passes=st.booleans(),
@@ -171,16 +176,22 @@ def test_hyp_elementwise_diff(op, element_op, shape, alpha, beta, dt, va, vb, vc
         if is_complex(dt) and element_op in _REAL_ONLY_ELEMENTARY:
             element_op = "log"
         A0 = _rnd(shape, dt, rng)
-        if element_op in ("log", "log1p"):
+        if element_op in ("log", "log1p", "power"):
             # Stay inside the domain: |x| + 0.25 has a positive real part and keeps log1p finite.
             A0 = rounded(np.abs(A0.real) + 0.25 + (1j * A0.imag if is_complex(dt) else 0), dt)
-        oracle = _ELEMENTARY[element_op](A0)
+        number = ()
+        if element_op in _WITH_NUMBER:
+            fn, choices = _WITH_NUMBER[element_op]
+            number = (choices[int(rng.integers(len(choices)))],)
+            oracle = fn(A0, *number)
+        else:
+            oracle = _ELEMENTARY[element_op](A0)
         # Each map is applied to one rounded element, so its error is relative to the result,
         # plus |x| for a log landing near zero, where the input's own rounding dominates.
         scale = np.abs(oracle) + np.abs(A0)
         At = _mkv(A0, va, dt, rng)
         with cg.capture(g):
-            einsums.linalg.element_transform(At, element_op)
+            einsums.linalg.element_transform(At, element_op, *number)
         out = At
     elif op == "scale":
         A0 = _rnd(shape, dt, rng)

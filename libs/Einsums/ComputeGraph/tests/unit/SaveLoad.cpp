@@ -1509,9 +1509,9 @@ TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[Co
 TEMPLATE_LIST_TEST_CASE("SaveLoad - each elementary element op round-trips by name", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
 
-    std::vector<std::string> names{"exp", "log"};
+    std::vector<std::string> names{"exp", "log", "sin", "cos", "tanh"};
     if constexpr (!IsComplexV<T>) {
-        names.insert(names.end(), {"log1p", "expm1", "sign"});
+        names.insert(names.end(), {"log1p", "expm1", "sign", "erf", "erfc"});
     }
 
     for (auto const &name : names) {
@@ -2196,6 +2196,30 @@ TEST_CASE("SaveLoad - an element transform's parameter travels with the node", "
     loaded.bind("values", values);
     loaded.execute();
     REQUIRE(bytes_of(values) == expected);
+}
+
+TEST_CASE("SaveLoad - an element op that needs its parameter carries it, and is refused without", "[ComputeGraph][SaveLoad][ElementOps]") {
+    RuntimeTensor<double> A(create_random_tensor<double>("A", 3, 2)), B("B", std::vector<size_t>{3, 2});
+    B                = A;
+    auto const input = A;
+
+    cg::Graph graph("required_param");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::element_transform(&A, "power", 3.0);
+        cg::clip(&A, -0.25, 0.125);
+    }
+    std::string const text   = must_save(graph);
+    cg::Graph         loaded = must_load(text);
+    loaded.bind("A", B);
+    loaded.execute();
+    for (size_t i = 0; i < input.size(); ++i) {
+        double const x = input.data()[i];
+        CHECK(std::abs(B.data()[i] - std::min(std::max(x * x * x, -0.25), 0.125)) <= 1.0e-14);
+    }
+
+    CHECK_THAT(load_refusal(patched(text, R"("param":3)", R"("other":3)")),
+               Catch::Matchers::ContainsSubstring("'power' needs a parameter"));
 }
 
 TEST_CASE("SaveLoad - an element transform with no parameter writes no key and runs the op's default",

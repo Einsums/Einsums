@@ -148,7 +148,7 @@ def test_element_transform_rank1():
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# Named elementary ops: exp, log, log1p, expm1, sign against numpy
+# Named elementary ops against numpy, and against math for the error functions
 # ──────────────────────────────────────────────────────────────────────────
 
 _ELEMENTARY = {
@@ -157,8 +157,14 @@ _ELEMENTARY = {
     "log1p": np.log1p,
     "expm1": np.expm1,
     "sign": np.sign,
+    "sin": np.sin,
+    "cos": np.cos,
+    "tanh": np.tanh,
+    # numpy has no error function, and math works one double at a time.
+    "erf": lambda x: np.vectorize(math.erf)(x).astype(x.dtype),
+    "erfc": lambda x: np.vectorize(math.erfc)(x).astype(x.dtype),
 }
-_REAL_ONLY = {"log1p", "expm1", "sign"}
+_REAL_ONLY = {"log1p", "expm1", "sign", "erf", "erfc"}
 
 
 def _elementary_cases():
@@ -232,3 +238,55 @@ def test_named_real_only_elementary_op_refuses_complex(name, dtype):
     A = einsums.create_random_tensor("A", [2, 2], dtype=dtype)
     with pytest.raises(ValueError, match=name):
         einsums.linalg.element_transform(A, name)
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Named ops that take a number: power, clip_min, clip_max, inv_sqrt_or_zero
+# ──────────────────────────────────────────────────────────────────────────
+
+
+def _run(captured, body):
+    if not captured:
+        body()
+        return
+    g = cg.Graph("parameterized")
+    with cg.capture(g):
+        body()
+    g.execute()
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("exponent", [3.0, 0.5, -1.5, 0.0])
+@pytest.mark.parametrize("captured", [False, True])
+def test_named_power_matches_numpy(dtype, exponent, captured):
+    x = _elementary_input("power", (3, 4), dtype)
+    A = einsums.asarray(x, dtype=dtype)
+    _run(captured, lambda: einsums.linalg.element_transform(A, "power", exponent))
+    assert_close(A, np.power(x, exponent))
+
+
+@pytest.mark.parametrize("dtype", REAL_DTYPES)
+@pytest.mark.parametrize("low,high", [(-0.5, 0.75), (None, 0.75), (-0.5, None), (0.5, -0.5)])
+@pytest.mark.parametrize("captured", [False, True])
+def test_clip_matches_numpy(dtype, low, high, captured):
+    x = _elementary_input("sign", (4, 3), dtype)
+    x[0, 0] = np.nan
+    view = einsums.asarray(np.ascontiguousarray(x.T), dtype=dtype).permute_view([1, 0])
+    _run(captured, lambda: einsums.linalg.clip(view, low=low, high=high))
+    np.testing.assert_array_equal(np.asarray(view), np.clip(x, low, high))
+
+
+def test_a_threshold_reaches_inv_sqrt_or_zero():
+    A = einsums.asarray(np.array([4.0, 1e-12, -1.0]))
+    einsums.linalg.element_transform(A, "inv_sqrt_or_zero", 1e-10)
+    np.testing.assert_array_equal(np.asarray(A), [0.5, 0.0, 0.0])
+
+
+def test_a_missing_or_unwanted_number_is_refused():
+    A = einsums.create_random_tensor("A", [2, 2])
+    with pytest.raises(ValueError, match="'power' needs a parameter"):
+        einsums.linalg.element_transform(A, "power")
+    with pytest.raises(ValueError, match="'exp' takes no parameter"):
+        einsums.linalg.element_transform(A, "exp", 2.0)
+    with pytest.raises(ValueError, match="lower bound"):
+        einsums.linalg.clip(A)

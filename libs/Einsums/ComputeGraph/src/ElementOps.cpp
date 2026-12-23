@@ -103,6 +103,76 @@ void register_builtin_element_ops(ElementOpRegistry &registry) {
             return x == T{0} ? T{0} : x;
         },
         ElementOpSignature{.arity = 1, .domain = ElementOpDomain::RealOnly, .description = "-1, 0 or +1 by the sign of x; NaN stays NaN"});
+
+    registry.register_op(
+        "sin", []<typename T>(T x) { return std::sin(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::AllDtypes, .description = "sin(x)"});
+
+    registry.register_op(
+        "cos", []<typename T>(T x) { return std::cos(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::AllDtypes, .description = "cos(x)"});
+
+    registry.register_op(
+        "tanh", []<typename T>(T x) { return std::tanh(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::AllDtypes, .description = "tanh(x)"});
+
+    // The standard library has no complex error function.
+    registry.register_op(
+        "erf", []<std::floating_point T>(T x) { return std::erf(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::RealOnly, .description = "error function of x"});
+
+    registry.register_op(
+        "erfc", []<std::floating_point T>(T x) { return std::erfc(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::RealOnly, .description = "1 - erf(x), accurate for large x"});
+
+    // A real exponent for every dtype. A negative real to a power that is not an integer is NaN, as
+    // std::pow and NumPy have it. A complex power goes through the logarithm, which has no value at
+    // zero, so the two cases with an answer there are taken first.
+    registry.register_op(
+        "power",
+        []<typename T>(T x, double exponent) {
+            if constexpr (std::floating_point<T>) {
+                return std::pow(x, static_cast<T>(exponent));
+            } else {
+                if (exponent == 0.0) {
+                    return T{1};
+                }
+                if (x == T{0} && exponent > 0.0) {
+                    return T{0};
+                }
+                return std::pow(x, static_cast<typename T::value_type>(exponent));
+            }
+        },
+        ElementOpSignature{.arity          = 1,
+                           .domain         = ElementOpDomain::AllDtypes,
+                           .parameterized  = true,
+                           .param_required = true,
+                           .description    = "x to a real power"});
+
+    // The two halves of NumPy's clip. A NaN element stays NaN, and so does everything under a NaN bound.
+    registry.register_op(
+        "clip_min",
+        []<std::floating_point T>(T x, double bound) {
+            T const low = static_cast<T>(bound);
+            return x >= low || std::isnan(x) ? x : low;
+        },
+        ElementOpSignature{.arity          = 1,
+                           .domain         = ElementOpDomain::RealOnly,
+                           .parameterized  = true,
+                           .param_required = true,
+                           .description    = "x, or the bound where x is below it"});
+
+    registry.register_op(
+        "clip_max",
+        []<std::floating_point T>(T x, double bound) {
+            T const high = static_cast<T>(bound);
+            return x <= high || std::isnan(x) ? x : high;
+        },
+        ElementOpSignature{.arity          = 1,
+                           .domain         = ElementOpDomain::RealOnly,
+                           .parameterized  = true,
+                           .param_required = true,
+                           .description    = "x, or the bound where x is above it"});
 }
 
 ElementOpRegistry &global_element_op_registry() {

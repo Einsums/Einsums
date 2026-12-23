@@ -1373,15 +1373,17 @@ void element_transform(CType *C, UnaryOperator unary_op) {
 /// A PARAMETERIZED op takes its policy number here, and the node carries it, so
 /// a drop threshold is part of what a saved graph says it computes rather than
 /// something the process that replays it has to remember. Passing nothing runs
-/// the op at the default its registration documents; passing a number to an op
-/// that takes none is an error rather than an ignored argument.
+/// the op at the default its registration documents, or is an error for an op
+/// that has none, such as ``power``; so is passing a number to an op that takes
+/// none.
 ///
 /// @param[in,out] C       The tensor to transform in place.
 /// @param[in]     op_name Name of the kernel in the process's element-op registry.
 /// @param[in]     param   The policy number for a parameterized op.
 /// @throws std::invalid_argument When no op of that name is registered, when it
-///         is not defined for @p C 's element type, or when @p param is supplied
-///         for an op that takes none.
+///         is not defined for @p C 's element type, when @p param is supplied
+///         for an op that takes none, or when it is missing for one that
+///         requires it.
 template <CoreBasicTensorConcept CType>
 void element_transform(CType *C, std::string_view op_name, std::optional<double> param = std::nullopt) {
     using T   = typename CType::ValueType;
@@ -1403,18 +1405,20 @@ void element_transform(CType *C, std::string_view op_name, std::optional<double>
 /// `LaplaceTransform` is one, so a caller who wants their denominator
 /// recognized needs this spelling rather than a lambda.
 ///
-/// The library registers ``recip``, ``square``, ``negate``, ``exp`` and ``log``
-/// for every dtype, and ``sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1`` and
-/// ``sign`` for real dtypes only. ``log`` is unguarded (a negative real gives NaN,
-/// zero gives ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN
-/// stays NaN.
+/// The library registers ``recip``, ``square``, ``negate``, ``exp``, ``log``,
+/// ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and
+/// ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1``,
+/// ``sign``, ``erf``, ``erfc``, ``clip_min`` and ``clip_max`` for real dtypes
+/// only. ``log`` is unguarded (a negative real gives NaN, zero gives ``-inf``),
+/// and ``sign`` follows NumPy: both zeros give +0 and NaN stays NaN.
 ///
-/// Parameterized ops are not reachable here yet; nothing in the Python surface
-/// needs one, and adding the policy number is a second overload rather than a
-/// default argument.
+/// ``power``, ``clip_min`` and ``clip_max`` need ``param``: the real exponent or
+/// the bound. ``inv_sqrt_or_zero`` takes the threshold at or below which it gives
+/// zero, 0 unless given. The others take none.
 ///
 /// @param[in,out] C       The tensor to transform in place.
 /// @param[in]     op_name Name of the kernel in the process's element-op registry.
+/// @param[in]     param   The number a parameterized op is applied with.
 template <CoreBasicTensorConcept TensorType>
 // clang-format off
 APIARY_EXPOSE
@@ -1428,8 +1432,41 @@ APIARY_INSTANTIATE_AS("element_transform", einsums::RuntimeTensorView<double>)
 APIARY_INSTANTIATE_AS("element_transform", einsums::RuntimeTensorView<std::complex<float>>)
 APIARY_INSTANTIATE_AS("element_transform", einsums::RuntimeTensorView<std::complex<double>>)
 // clang-format on
-void element_transform_named_python(TensorType *C, std::string const &op_name) {
-    element_transform(C, op_name);
+void element_transform_named_python(TensorType *C, std::string const &op_name, std::optional<double> param = std::nullopt) {
+    element_transform(C, op_name, param);
+}
+
+/// Limit every element of ``C`` to the range from ``low`` to ``high``, in place.
+///
+/// Either bound may be left out, but not both. As in NumPy's ``clip``, NaN stays
+/// NaN, and ``high`` wins where the bounds cross. Real dtypes only.
+///
+/// A capture records one ``clip_min`` and one ``clip_max`` element transform, or
+/// the one that was asked for.
+///
+/// @param[in,out] C    The tensor to limit.
+/// @param[in]     low  The smallest value to keep.
+/// @param[in]     high The largest value to keep.
+/// @throws std::invalid_argument When neither bound is given or the element type is complex.
+template <CoreBasicTensorConcept TensorType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("clip", einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("clip", einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("clip", einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("clip", einsums::RuntimeTensorView<double>)
+// clang-format on
+void clip(TensorType *C, std::optional<double> low = std::nullopt, std::optional<double> high = std::nullopt) {
+    if (!low.has_value() && !high.has_value()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::clip: give a lower bound, an upper bound or both");
+    }
+    if (low.has_value()) {
+        element_transform(C, "clip_min", low);
+    }
+    if (high.has_value()) {
+        element_transform(C, "clip_max", high);
+    }
 }
 
 /// Python-friendly element_transform wrapper.

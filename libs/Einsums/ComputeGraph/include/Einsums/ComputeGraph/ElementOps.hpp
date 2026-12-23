@@ -139,6 +139,12 @@ struct ElementOpSignature {
     /// when @ref parameterized is false.
     double default_param{0};
 
+    /// Whether a node must name its parameter, because no value is a sensible default.
+    ///
+    /// An exponent or a bound is what the caller asked for rather than a policy, and one that was
+    /// forgotten would otherwise run as an op that does nothing. @ref default_param is then unused.
+    bool param_required{false};
+
     /// One-line human description, shown in a listing. Not part of identity.
     std::string description;
 
@@ -153,7 +159,7 @@ struct ElementOpSignature {
     /// different things for the same node.
     [[nodiscard]] friend bool operator==(ElementOpSignature const &lhs, ElementOpSignature const &rhs) noexcept {
         return lhs.arity == rhs.arity && lhs.domain == rhs.domain && lhs.parameterized == rhs.parameterized &&
-               lhs.default_param == rhs.default_param;
+               lhs.default_param == rhs.default_param && lhs.param_required == rhs.param_required;
     }
 };
 
@@ -384,8 +390,9 @@ class ElementOpRegistry {
      * @return A copy of the kernel as a unary map, so the caller may hold it
      *         after the registry's lock is released.
      * @throws std::invalid_argument When no op of that name is registered, when
-     *         the op is not defined for @p T, or when @p param is supplied for
-     *         an op that takes none. Every message names the op.
+     *         the op is not defined for @p T, when @p param is supplied for
+     *         an op that takes none, or when it is missing for an op that
+     *         requires one. Every message names the op.
      *
      * The parameter is bound HERE, once, and what comes back is a plain
      * ``T(T)``: a replay applies the same unary map per element that an
@@ -413,6 +420,9 @@ class ElementOpRegistry {
             return arms.unary;
         }
 
+        if (entry.sig.param_required && !param.has_value()) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' needs a parameter, and none was supplied", name);
+        }
         double const value = param.value_or(entry.sig.default_param);
         return std::function<T(T)>{[kernel = arms.param, value](T x) { return kernel(x, value); }};
     }
@@ -527,8 +537,10 @@ class ElementOpRegistry {
  * Deliberately a tiny set, and deliberately obvious: it exists to prove the
  * mechanism and to serve the shapes that recur in the tree (a reciprocal for
  * MP2-style denominators, a guarded square root for a metric power, a square,
- * a negation) plus the elementary functions a time series needs: ``exp`` and
- * ``log`` for every dtype, and the real-only ``log1p``, ``expm1`` and ``sign``.
+ * a negation) plus the elementary functions of mathematics: ``exp``, ``log``,
+ * ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and the real-only
+ * ``log1p``, ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and
+ * ``clip_max``. ``power`` and the two bounds require their parameter.
  * ``log`` is unguarded: a negative real gives NaN and zero gives ``-inf``, as
  * ``std::log`` does. ``sign`` follows NumPy: both zeros give +0 and NaN stays
  * NaN. Hosts register their own; that is what the registry is for, and

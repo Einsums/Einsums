@@ -1072,6 +1072,9 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         // this build omits it whenever the capture site named no number.
         if (auto const param = fields.number("param", /*optional=*/true)) {
             desc.param = *param;
+        } else if (auto const &registry = element_ops::global_element_op_registry();
+                   registry.contains(desc.op_name) && registry.signature(desc.op_name).param_required) {
+            fields.note("param", fields.position(), fmt::format("element op '{}' needs a parameter, and the node has none", desc.op_name));
         }
         node.descriptor = std::move(desc);
         return;

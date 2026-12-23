@@ -52,6 +52,41 @@ element_transform
 .. code-block:: cpp
 
    cg::element_transform(&C, [](double x) { return x * x; });
+   cg::element_transform(&C, "exp");          // A named kernel
+   cg::element_transform(&C, "power", 1.5);   // A named kernel that takes a number
+
+A graph that holds a lambda replays but cannot be saved; one that holds a name
+can. The names the library registers:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Every element type
+     - Real element types only
+   * - ``recip``, ``square``, ``negate``
+     - ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``
+   * - ``exp``, ``log``
+     - ``log1p``, ``expm1``, ``sign``
+   * - ``sin``, ``cos``, ``tanh``
+     - ``erf``, ``erfc``
+   * - ``power`` (exponent)
+     - ``clip_min`` (bound), ``clip_max`` (bound)
+
+``power``, ``clip_min`` and ``clip_max`` throw without their number.
+``inv_sqrt_or_zero`` takes an optional threshold, and gives zero for an element at
+or below it. Register your own kernel with ``cg::element_ops::register_op``.
+
+clip
+----
+
+.. code-block:: cpp
+
+   cg::clip(&C, -1.0, 1.0);            // Limit to [-1, 1]
+   cg::clip(&C, 0.0);                  // Lower bound only
+   cg::clip(&C, std::nullopt, 1.0);    // Upper bound only
+
+NaN stays NaN, and the upper bound wins where the two cross, as in NumPy.
 
 LinearAlgebra - BLAS Level
 ==========================

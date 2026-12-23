@@ -253,8 +253,8 @@ TEMPLATE_TEST_CASE("ElementOps - inv_sqrt_or_zero drops at the threshold it is h
 
 TEST_CASE("ElementOps - the process registry ships the starter ops", "[ComputeGraph][ElementOps]") {
     auto const &registry = ops::global_element_op_registry();
-    for (auto const *name :
-         {"recip", "square", "negate", "sqrt_or_zero", "inv_sqrt_or_zero", "is_zero", "exp", "log", "log1p", "expm1", "sign"}) {
+    for (auto const *name : {"recip", "square", "negate", "sqrt_or_zero", "inv_sqrt_or_zero", "is_zero", "exp", "log", "log1p", "expm1",
+                             "sign", "sin", "cos", "tanh", "erf", "erfc", "power", "clip_min", "clip_max"}) {
         INFO("op: " << name);
         REQUIRE(registry.contains(name));
     }
@@ -263,9 +263,17 @@ TEST_CASE("ElementOps - the process registry ships the starter ops", "[ComputeGr
     REQUIRE(registry.signature("recip").arity == 1);
     REQUIRE(registry.signature("exp").domain == ops::ElementOpDomain::AllDtypes);
     REQUIRE(registry.signature("log").domain == ops::ElementOpDomain::AllDtypes);
-    for (auto const *name : {"log1p", "expm1", "sign"}) {
+    for (auto const *name : {"sin", "cos", "tanh", "power"}) {
+        INFO("op: " << name);
+        REQUIRE(registry.signature(name).domain == ops::ElementOpDomain::AllDtypes);
+    }
+    for (auto const *name : {"log1p", "expm1", "sign", "erf", "erfc", "clip_min", "clip_max"}) {
         INFO("op: " << name);
         REQUIRE(registry.signature(name).domain == ops::ElementOpDomain::RealOnly);
+    }
+    for (auto const *name : {"power", "clip_min", "clip_max"}) {
+        INFO("op: " << name);
+        REQUIRE(registry.signature(name).param_required);
     }
 }
 
@@ -281,7 +289,22 @@ T elementary_reference(std::string_view name, T x) {
     if (name == "log") {
         return std::log(x);
     }
+    if (name == "sin") {
+        return std::sin(x);
+    }
+    if (name == "cos") {
+        return std::cos(x);
+    }
+    if (name == "tanh") {
+        return std::tanh(x);
+    }
     if constexpr (!IsComplexV<T>) {
+        if (name == "erf") {
+            return std::erf(x);
+        }
+        if (name == "erfc") {
+            return std::erfc(x);
+        }
         if (name == "log1p") {
             return std::log1p(x);
         }
@@ -300,9 +323,9 @@ T elementary_reference(std::string_view name, T x) {
 template <typename T>
 std::vector<std::string> elementary_ops_for() {
     if constexpr (IsComplexV<T>) {
-        return {"exp", "log"};
+        return {"exp", "log", "sin", "cos", "tanh"};
     } else {
-        return {"exp", "log", "log1p", "expm1", "sign"};
+        return {"exp", "log", "log1p", "expm1", "sign", "sin", "cos", "tanh", "erf", "erfc"};
     }
 }
 
@@ -417,7 +440,7 @@ TEMPLATE_TEST_CASE("ElementOps - log and sign keep the non-finite values the sta
 }
 
 TEST_CASE("ElementOps - the real-only elementary ops refuse a complex destination by name", "[ComputeGraph][ElementOps]") {
-    for (auto const *name : {"log1p", "expm1", "sign"}) {
+    for (auto const *name : {"log1p", "expm1", "sign", "erf", "erfc"}) {
         INFO("op: " << name);
         auto A = create_random_tensor<std::complex<float>>("A", 2, 2);
         REQUIRE_THROWS_AS(cg::element_transform(&A, name), std::invalid_argument);
@@ -431,6 +454,127 @@ TEST_CASE("ElementOps - the real-only elementary ops refuse a complex destinatio
         }
         REQUIRE(graph.num_nodes() == 0);
     }
+}
+
+TEMPLATE_LIST_TEST_CASE("ElementOps - power multiplies out, eagerly and captured", "[ComputeGraph][ElementOps]", testing::AllScalarTypes) {
+    using T = TestType;
+
+    bool const       captured = GENERATE(false, true);
+    RuntimeTensor<T> cube("cube", std::vector<size_t>{3, 4});
+    fill_elementary_inputs(cube.data(), cube.size(), true);
+    RuntimeTensor<T> const x       = cube;
+    RuntimeTensor<T>       root    = x;
+    RuntimeTensor<T>       inverse = x;
+    // A real root needs a positive argument; the complex one takes any.
+    if constexpr (!IsComplexV<T>) {
+        cg::element_transform(&root, "square");
+    }
+    RuntimeTensor<T> const radicand = root;
+
+    auto const body = [&] {
+        cg::element_transform(&cube, "power", 3.0);
+        cg::element_transform(&root, "power", 0.5);
+        cg::element_transform(&inverse, "power", -1.0);
+    };
+    if (captured) {
+        cg::Graph graph("power");
+        {
+            cg::CaptureGuard const guard(graph);
+            body();
+        }
+        graph.execute();
+    } else {
+        body();
+    }
+    for (size_t i = 0; i < x.size(); ++i) {
+        INFO("item " << i);
+        T const v = x.data()[i];
+        CHECK(std::abs(cube.data()[i] - v * v * v) <= 4 * tol_for<T>() * (1 + std::abs(v * v * v)));
+        CHECK(std::abs(root.data()[i] * root.data()[i] - radicand.data()[i]) <= 4 * tol_for<T>() * (1 + std::abs(radicand.data()[i])));
+        CHECK(std::abs(inverse.data()[i] * v - T{1}) <= 4 * tol_for<T>());
+    }
+
+    // Zero, where a complex power taken through the logarithm has no value.
+    auto const &registry = ops::global_element_op_registry();
+    CHECK(registry.kernel<T>("power", 0.0)(T{0}) == T{1});
+    CHECK(registry.kernel<T>("power", 0.5)(T{0}) == T{0});
+    CHECK(registry.kernel<T>("power", 2.0)(T{0}) == T{0});
+    if constexpr (!IsComplexV<T>) {
+        CHECK(std::isnan(registry.kernel<T>("power", 0.5)(T{-1})));
+        CHECK(std::isinf(registry.kernel<T>("power", -1.0)(T{0})));
+    }
+}
+
+TEMPLATE_TEST_CASE("ElementOps - clip limits a view from either side and leaves its parent alone", "[ComputeGraph][ElementOps]", float,
+                   double) {
+    using T = TestType;
+
+    T const    nan      = std::numeric_limits<T>::quiet_NaN();
+    bool const captured = GENERATE(false, true);
+    auto       parent   = create_zero_tensor<T>("parent", 2, 4);
+    for (size_t j = 0; j < 4; ++j) {
+        parent(0, j) = T{9};
+    }
+    parent(1, 0) = T{-3}, parent(1, 1) = T{0.5}, parent(1, 2) = T{7}, parent(1, 3) = nan;
+    auto row = parent(1, All);
+
+    auto const run = [&](size_t nodes, auto const &body) {
+        if (!captured) {
+            body();
+            return;
+        }
+        cg::Graph graph("clip");
+        {
+            cg::CaptureGuard const guard(graph);
+            body();
+        }
+        CHECK(graph.num_nodes() == nodes);
+        graph.execute();
+    };
+    SECTION("both sides") {
+        run(2, [&] { cg::clip(&row, -1.0, 2.0); });
+        CHECK((parent(1, 0) == T{-1} && parent(1, 1) == T{0.5} && parent(1, 2) == T{2}));
+    }
+    SECTION("only below") {
+        run(1, [&] { cg::clip(&row, -1.0); });
+        CHECK((parent(1, 0) == T{-1} && parent(1, 1) == T{0.5} && parent(1, 2) == T{7}));
+    }
+    SECTION("only above") {
+        run(1, [&] { cg::clip(&row, std::nullopt, 2.0); });
+        CHECK((parent(1, 0) == T{-3} && parent(1, 1) == T{0.5} && parent(1, 2) == T{2}));
+    }
+    SECTION("crossed bounds give the upper one") {
+        run(2, [&] { cg::clip(&row, 3.0, 1.0); });
+        CHECK((parent(1, 0) == T{1} && parent(1, 1) == T{1} && parent(1, 2) == T{1}));
+    }
+    CHECK(std::isnan(parent(1, 3)));
+    for (size_t j = 0; j < 4; ++j) {
+        CHECK(parent(0, j) == T{9});
+    }
+}
+
+TEST_CASE("ElementOps - an op that needs its parameter is refused without one", "[ComputeGraph][ElementOps]") {
+    auto A = create_random_tensor<double>("A", 2, 2);
+    CHECK_THROWS_AS(cg::clip(&A), std::invalid_argument);
+
+    cg::Graph graph("no_parameter");
+    for (auto const *name : {"power", "clip_min", "clip_max"}) {
+        INFO("op: " << name);
+        auto const message = "'" + std::string(name) + "' needs a parameter";
+        CHECK_THROWS_WITH(cg::element_transform(&A, name), Catch::Matchers::ContainsSubstring(message));
+        cg::CaptureGuard const guard(graph);
+        CHECK_THROWS_WITH(cg::element_transform(&A, name), Catch::Matchers::ContainsSubstring(message));
+    }
+    CHECK(graph.num_nodes() == 0);
+
+    // The requirement is part of an op's identity, as its default is.
+    ops::ElementOpRegistry registry;
+    auto const             kernel = []<std::floating_point T>(T x, double p) { return x + static_cast<T>(p); };
+    registry.register_op("add", kernel, ops::ElementOpSignature{.domain = ops::ElementOpDomain::RealOnly, .parameterized = true});
+    CHECK_THROWS_WITH(registry.register_op(
+                          "add", kernel,
+                          ops::ElementOpSignature{.domain = ops::ElementOpDomain::RealOnly, .parameterized = true, .param_required = true}),
+                      Catch::Matchers::ContainsSubstring("different content"));
 }
 
 TEMPLATE_LIST_TEST_CASE("ElementOps - an elementary op replays to the same answer under passes and in a loop body",
