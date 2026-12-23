@@ -90,8 +90,15 @@ class BlockAccess {
     void gather(T const *data, std::size_t begin, std::size_t count, T *block) const {
         std::size_t const step = _strides[0];
         runs(begin, count, [&](std::size_t offset, std::size_t position, std::size_t length) {
-            for (std::size_t i = 0; i < length; ++i) {
-                block[position + i] = data[offset + i * step];
+            // A repeated value and adjacent ones each get a loop the compiler can vectorize.
+            if (step == 0) {
+                std::fill_n(block + position, length, data[offset]);
+            } else if (step == 1) {
+                std::copy_n(data + offset, length, block + position);
+            } else {
+                for (std::size_t i = 0; i < length; ++i) {
+                    block[position + i] = data[offset + i * step];
+                }
             }
         });
     }
