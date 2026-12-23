@@ -14,7 +14,7 @@ that a four-line numpy expression computes independently of everything the port
 does. Under truncated domains that identity is the approximation being made, so
 the same comparison would be measuring the method rather than the code.
 
-Ten families are checked, including both metric powers and both flattened
+Ten families are checked, including both fits and both flattened
 layouts, which are the two things in that phase most likely to be wrong in a way
 no norm or symmetry check would catch.
 
@@ -154,10 +154,10 @@ def test_the_three_external_block_is_rank_three_and_correctly_oriented(exact, or
 
 
 def test_the_density_fitted_factors_reconstruct_their_integrals(exact, oracle):
-    """The symmetric fit's whole contract: ``B^T B`` is the integral.
+    """The half fit's whole contract: ``B^T B`` is the integral.
 
-    Checked rather than assumed because it is what distinguishes the symmetric
-    power from the full inverse, and the two are one line apart in the source.
+    Checked rather than assumed because it is what distinguishes the half fit
+    from the full inverse, and the two are one line apart in the source.
     """
     cc = exact
     B = cc.integral_blocks
@@ -183,9 +183,8 @@ def test_the_non_projected_families_carry_the_neighbours_virtuals(exact, oracle)
     The two blocks whose second virtual index belongs to a NEIGHBOUR pair, so
     they go through the extended PAO domain. Two things this catches and nothing
     else does: the fitted side must carry the FULL inverse (the other side is
-    unfitted, so a symmetric power would apply the metric one and a half times),
-    and the two families flatten their merged axis in opposite orders, so
-    reading either with the other's stride transposes every slab.
+    unfitted, so a half fit there would leave out half of the metric), and the two
+    families flatten their merged axis in opposite orders, so reading either with the other's stride transposes every slab.
     """
     cc = exact
     B = cc.integral_blocks

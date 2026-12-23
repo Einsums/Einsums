@@ -80,7 +80,6 @@ buffer is correctly SERIALIZED, and serializing the chains is the one thing a
 captured wide-and-shallow phase exists to avoid.
 """
 
-import math
 import time
 
 import numpy as np
@@ -108,17 +107,6 @@ _PERMUTATIONS = [((0, 1, 2), "abc"), ((0, 2, 1), "acb"), ((1, 0, 2), "bac"),
 #: actually does to the virtual indices is done once, here.
 _ENERGY_TERMS = [(8.0, "abc"), (-4.0, "cba"), (-4.0, "acb"),
                  (-4.0, "bac"), (2.0, "cab"), (2.0, "bca")]
-
-
-def _root_or_zero(x):
-    """``std::pow(x, 0.5)``, with a non-finite root discarded, as ``pow`` has it.
-
-    The metric is positive definite in exact arithmetic and very nearly singular
-    in practice, so an eigenvalue can come back a small negative number whose
-    root is a NaN. ``linalg.pow`` writes zero there; matching it exactly is what
-    keeps the captured square root on the same bits as the eager one.
-    """
-    return math.sqrt(x) if x > 0.0 else 0.0
 
 
 class LCCSDT0:
@@ -278,8 +266,7 @@ class LCCSDT0:
 
         The metric term is charged per TRIPLET and spent per DOMAIN, so it is an
         over-estimate whenever two triplets share an auxiliary domain - which is
-        most of them. Four ``nq`` by ``nq`` blocks and an eigenvalue vector: the
-        metric, its square root, the eigenvectors and their scaled copy. Bounding
+        most of them. It is one ``nq`` by ``nq`` block, the Cholesky factor. Bounding
         it this way keeps the budget a function of one triplet, which is what
         :meth:`_chunks` needs to refuse a triplet that cannot fit alone.
         """
@@ -292,7 +279,7 @@ class LCCSDT0:
                     + 2 * nq * (3 * nt + 3 * nl)   # the two fitted right-hand sides
                     + 3 * nq * (nl + nu)           # the gathered three-index blocks
                     + 6 * nl * nt + 3 * nt * nt    # (x l | y c) and (x a | y b)
-                    + 4 * nq * nq + nq)            # the metric artifacts, per domain
+                    + nq * nq)                     # the metric's factor, per domain
 
     def _overlap_halves_bytes(self):
         """Bytes the cached pair-side overlap halves will hold for this phase.
@@ -572,12 +559,11 @@ class LCCSDT0:
     # -- allocation ----------------------------------------------------------
 
     def _allocate(self, chunk):
-        """Every tensor one chunk writes, plus the metric artifacts.
+        """Every tensor one chunk writes, plus the metric factors.
 
         The metric blocks are carved here and WRITTEN by the fit graph: the
-        gather, the eigendecomposition, the square root and both factorizations
-        are all captured operations now, so ``pool_empty`` is right for every
-        one of them and nothing here touches a floating-point value.
+        gather and the factorization are captured operations, so ``pool_empty``
+        is right for them and nothing here touches a floating-point value.
 
         Views are collected into ``keep`` for the reason ``lccsd.py`` gives: a
         view handed to a captured operation is held by the graph as a slot
@@ -620,10 +606,10 @@ class LCCSDT0:
             per["raw_v_flat"] = [self._keep(state, b.reshape_view([nq, nu]))
                                  for b in per["raw_v"]]
 
-            # One right-hand side per metric power, laid out so every block a
+            # One right-hand side per fit, laid out so every block a
             # consumer wants is a contiguous column slice. See _emit_fit for
             # why there are two.
-            per["rhs_half"] = ten.pool_empty(pool, "J^-1/2 rhs", [nq, 3 * nt + 3 * nl])
+            per["rhs_half"] = ten.pool_empty(pool, "L^-1 rhs", [nq, 3 * nt + 3 * nl])
             per["rhs_full"] = ten.pool_empty(pool, "J^-1 rhs", [nq, 3 * nt])
             per["rhs_virtual"] = self._keep(state, per["rhs_half"][:, :3 * nt])
             per["q_xv"] = [self._keep(state, per["rhs_half"][:, x * nt:(x + 1) * nt])
@@ -632,7 +618,7 @@ class LCCSDT0:
                 :, 3 * nt + x * nl:3 * nt + (x + 1) * nl]) for x in range(3)]
             per["q_xv_inv"] = [self._keep(state, per["rhs_full"][:, x * nt:(x + 1) * nt])
                                for x in range(3)]
-            per["metric"] = self._metric_artifacts(state, r["ijk"])
+            per["metric"] = self._metric_factor(state, r["ijk"])
 
             # (x a | b d) for x in i, j, k. Allocated FLAT, with the rank-3
             # naming as the view, because that is the orientation the batched
@@ -709,38 +695,28 @@ class LCCSDT0:
         state["keep"].append(view)
         return view
 
-    def _metric_artifacts(self, state, ijk):
-        """One triplet domain's two metric factorizations, shared by DOMAIN.
+    def _metric_factor(self, state, ijk):
+        """One triplet domain's metric Cholesky factor, shared by DOMAIN.
 
-        The eigendecomposition behind ``J^1/2`` is the expensive half and every
-        triplet over one auxiliary domain wants the same one, so the artifacts
-        are memoized on the domain - keyed by identity, which is what
+        Every triplet over one auxiliary domain wants the same factor, so it is
+        memoized on the domain - keyed by identity, which is what
         ``lmotriplet_to_ribfs`` shares between triplets that share a domain. The
         memo is per CHUNK rather than per phase, because these are pool carves
         and the pool's carves die with the chunk that made them; a domain read
-        by two chunks is decomposed once in each. That costs a repeat only where
+        by two chunks is factorized once in each. That costs a repeat only where
         chunking already repeats everything else, and it keeps the phase's
         footprint a function of one chunk.
 
-        Nothing is computed here. These are pool carves that :meth:`_emit_fit`
-        fills, and the factorizations are what the per-triplet solves read:
-        ``potrs`` leaves its left-hand side alone, so one ``potrf`` serves every
-        triplet over the domain and no triplet needs a copy of its own. That is
-        the whole reason the pair replaced ``gesv``, which consumes the matrix
-        it solves against and so charged two fresh copies per triplet.
+        Nothing is computed here: :meth:`_emit_fit` fills the carve, and the
+        per-triplet solves only read it, so no triplet needs a copy of its own.
         """
         domain = self.cc.lmotriplet_to_ribfs[ijk]
         hit = state["metric"].get(id(domain))
         if hit is None:
             nq = len(domain)
-            pool = self._pool
             hit = {
                 "qs": [int(q) for q in domain],
-                "full": ten.pool_empty(pool, "(P|Q) domain", [nq, nq]),
-                "half": ten.pool_empty(pool, "(P|Q)^1/2", [nq, nq]),
-                "evecs": ten.pool_empty(pool, "(P|Q) eigenvectors", [nq, nq]),
-                "scaled": ten.pool_empty(pool, "(P|Q) scaled evecs", [nq, nq]),
-                "evals": ten.pool_empty(pool, "(P|Q) eigenvalues", [nq]),
+                "L": ten.pool_empty(self._pool, "(P|Q) Cholesky factor", [nq, nq]),
             }
             state["metric"][id(domain)] = hit
         return hit
@@ -812,79 +788,37 @@ class LCCSDT0:
         cg.grouped_batched_gemm(1.0, a, b, 0.0, c)
 
     def _emit_fit(self, chunk, state, overlaps):
-        """Apply both metric powers to the right-hand sides.
+        """Fit the right-hand sides against each domain's metric.
 
-        **Two metric powers, and the same trap :mod:`dlpno.cc_integrals`
-        documents.** Most blocks are fitted symmetrically, ``J^-1/2 (Q|pq)``, so
-        a product of two of them reconstructs an integral. The three-external
+        **Two fits, and the same trap :mod:`dlpno.cc_integrals` documents.**
+        With ``J = L L^T``, most blocks are half fitted, ``L^-1 (Q|pq)``, so a
+        product of two of them reconstructs an integral. The three-external
         family is the exception: ``(i a | b d)`` contracts a fitted ``(Q|i a)``
         against a completely UNFITTED ``(Q|b d)``, so its left factor carries
-        the full inverse instead. Applying one power throughout would apply the
-        metric one and a half times, and ``(Q | a b)`` is never fitted at all.
+        the full inverse instead, which is one more solve, against ``L^T``, on a
+        copy of the half-fitted block. ``(Q | a b)`` is never fitted at all.
 
-        The full-inverse copies are taken BEFORE the symmetric fit overwrites
-        the blocks they come from, which is psi4's order. Both steps stay in one
-        graph, because what enforces that order is the write-after-read edge the
-        hazard scan draws between overlapping slices of ``rhs_half``, not the
-        graph boundary.
-
-        The metric decompositions are emitted FIRST, into this same graph, so
-        every factorization node precedes the solves that read it. That is an
-        ordering the hazard scan derives rather than one this order asserts -
-        ``potrf`` writes the factorization tensor and ``potrs`` reads it - but
-        emitting them in any other order would put a solve ahead of its
-        factorization in the node list for no reason.
+        Everything stays in one graph and the hazard scan derives the order:
+        ``potrf`` writes the factor the solves read, and the copy reads the
+        columns the first solve wrote. A metric that is not positive definite,
+        from a numerically dependent auxiliary domain, raises when the graph
+        runs.
         """
         for metric in state["metric"].values():
-            self._emit_metric(metric)
+            la.gather(metric["L"], self.cc.metric, [metric["qs"], metric["qs"]])
+            la.potrf(metric["L"])
 
         for per in state["per"]:
+            L = per["metric"]["L"]
+            la.trtrs(L, per["rhs_half"])
             la.axpby(1.0, per["rhs_virtual"], 0.0, per["rhs_full"])
-            metric = per["metric"]
-            la.potrs(metric["full"], per["rhs_full"])
-            la.potrs(metric["half"], per["rhs_half"])
-
-    def _emit_metric(self, metric):
-        """``J`` and ``J^1/2`` for one auxiliary domain, both left factorized.
-
-        Everything the metric powers need, as captured nodes: the domain block
-        gathered out of the full metric, the eigendecomposition of a copy of it,
-        the square root of the eigenvalues, the sandwich that rebuilds
-        ``J^1/2``, and a ``potrf`` on each of the two. Both are positive definite,
-        and one that is not, a numerically dependent auxiliary domain, raises
-        when the graph runs.
-
-        This reproduces ``linalg.pow(J, 0.5)`` term for term rather than
-        approximating it: the same ``syev``, the same clamp of a non-finite root
-        to zero, the same column scaling and the same transposed sandwich - which
-        is why the square root comes out on the bits the eager call produced. The
-        clamp is spelled as a guard on the eigenvalue rather than on its root
-        because ``pow`` takes ``std::pow(e, 0.5)`` and discards whatever is not
-        finite, and a negative eigenvalue is the only finite input that gets
-        there.
-
-        ``syev`` overwrites its input with the eigenvectors, so it is handed a
-        COPY: ``J`` itself is wanted intact, both for the sandwich's sibling and
-        for its own factorization. The hazard scan is what keeps that copy ahead
-        of the ``potrf`` that overwrites ``J``, on the write-after-read edge
-        between them.
-        """
-        la.gather(metric["full"], self.cc.metric, [metric["qs"], metric["qs"]])
-        la.axpby(1.0, metric["full"], 0.0, metric["evecs"])
-        la.syev(metric["evecs"], metric["evals"], compute_eigenvectors=True)
-        la.element_transform(metric["evals"], _root_or_zero)
-        einsums.einsum("Pq <- Pq ; q", metric["scaled"], metric["evecs"],
-                       metric["evals"])
-        la.gemm(1.0, metric["scaled"], metric["evecs"], 0.0, metric["half"],
-                trans_b=True)
-        la.potrf(metric["full"])
-        la.potrf(metric["half"])
+            la.trtrs(L, per["rhs_full"], trans=la.Transpose.T)
 
     def _emit_integrals(self, chunk, state, overlaps):
         """The three integral families the triples contract, in ONE batch.
 
         ``(x a | b d)`` from the full-inverse factor against the unfitted
-        ``(Q|a b)``; ``(y l | z c)`` and ``(x a | y b)`` from two symmetric
+        ``(Q|a b)``; ``(y l | z c)`` and ``(x a | y b)`` from two half-fitted
         factors each.
 
         All three are ``alpha op(A)^T op(B)`` with no accumulation, every

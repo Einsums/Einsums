@@ -411,62 +411,57 @@ compute_pno_integrals(einsums::RuntimeTensor<double> const &q_ij, einsums::Runti
             // already written for every pair before this loop starts.
         }
 
-        // ── The fit, at the two metric powers psi4 uses ────────────────────
-        auto const A = submatrix(metric, ribfs[p]);
-
-        // The full-inverse copies, kept: they are the fitted side of the two
-        // non-projected families, whose other side is unfitted. Applying the
-        // symmetric power to both would double-count the metric. Only a strong
-        // pair HAS non-projected families to read these, so only a strong pair
-        // pays the solve; no output moves, because the copies are not output.
-        if (strong[p]) {
-            auto    rhs = zeros("full-inverse rhs", {nq, 2 * nk + 2 * na});
-            double *at  = rhs.data();
-            copy_columns(at, r.q_io.data(), nq, nk);
-            copy_columns(at + nq * nk, r.q_jo.data(), nq, nk);
-            copy_columns(at + nq * 2 * nk, r.q_iv.data(), nq, na);
-            copy_columns(at + nq * (2 * nk + na), r.q_jv.data(), nq, na);
-            auto Acopy  = A; // posv overwrites its left-hand side
-            std::ignore = cg::posv(&Acopy, &rhs);
-
-            double const *got = rhs.data();
-            r.q_io_inv        = zeros("J^-1 (Q|i m)", {nq, nk});
-            r.q_jo_inv        = zeros("J^-1 (Q|j m)", {nq, nk});
-            r.q_iv_inv        = zeros("J^-1 (Q|i a)", {nq, na});
-            r.q_jv_inv        = zeros("J^-1 (Q|j a)", {nq, na});
-            copy_columns(r.q_io_inv.data(), got, nq, nk);
-            copy_columns(r.q_jo_inv.data(), got + nq * nk, nq, nk);
-            copy_columns(r.q_iv_inv.data(), got + nq * 2 * nk, nq, na);
-            copy_columns(r.q_jv_inv.data(), got + nq * (2 * nk + na), nq, na);
-        }
-
-        // Then the symmetric fit, which leaves every primary block a DF factor:
-        // one solve per pair over all of them at once, since they share the
-        // metric and posv factorizes once for all columns.
+        // ── The fit ────────────────────────────────────────────────────────
+        //
+        // With J = L L^T, one triangular solve over all the primary blocks
+        // leaves each a DF factor L^-1 B, and any two of those contract to
+        // B^T J^-1 B. psi4 uses J^-1/2 here; the two differ by a rotation of
+        // the auxiliary index, which every consumer sums over.
         {
+            auto L      = submatrix(metric, ribfs[p]);
+            std::ignore = cg::potrf(&L);
+
+            // The blocks that also want the full inverse come first, so that
+            // its solve runs in place on the leading columns.
             std::pair<double *, std::size_t> const widths[] = {
-                {r.q_pair.data(), 1}, {r.q_io.data(), nk},       {r.q_jo.data(), nk},       {r.q_iv.data(), na},
-                {r.q_jv.data(), na},  {r.q_ov->data(), nk * na}, {r.q_vv->data(), na * na},
+                {r.q_io.data(), nk},  {r.q_jo.data(), nk},       {r.q_iv.data(), na},       {r.q_jv.data(), na},
+                {r.q_pair.data(), 1}, {r.q_ov->data(), nk * na}, {r.q_vv->data(), na * na},
             };
             std::size_t total = 0;
             for (auto const &[data, w] : widths) {
                 total += w;
             }
-            auto        rhs = zeros("symmetric fit rhs", {nq, total});
+            auto        rhs = zeros("fit rhs", {nq, total});
             std::size_t at  = 0;
             for (auto const &[data, w] : widths) {
                 copy_columns(rhs.data() + nq * at, data, nq, w);
                 at += w;
             }
-            // power(0.5) is a matrix square root through an eigendecomposition;
-            // the cutoff is its eigenvalue floor and matters only for a
-            // near-singular auxiliary basis.
-            auto A_half = cg::pow(A, 0.5);
-            std::ignore = cg::posv(&A_half, &rhs);
+            std::ignore = cg::trtrs(L, &rhs);
             at          = 0;
             for (auto const &[data, w] : widths) {
                 copy_columns(data, rhs.data() + nq * at, nq, w);
                 at += w;
+            }
+
+            // The full inverse, for the two non-projected families, whose other
+            // side is unfitted: a half fit there would leave out half of the
+            // metric. Only a strong pair HAS those families, so only a strong
+            // pair pays the solve; no output moves, because the copies are not
+            // output.
+            if (strong[p]) {
+                auto lead   = einsums::RuntimeTensorView<double>(rhs, einsums::Dim{nq, 2 * (nk + na)});
+                std::ignore = cg::trtrs(L, &lead, true, Transpose::T);
+
+                double const *got = rhs.data();
+                r.q_io_inv        = zeros("J^-1 (Q|i m)", {nq, nk});
+                r.q_jo_inv        = zeros("J^-1 (Q|j m)", {nq, nk});
+                r.q_iv_inv        = zeros("J^-1 (Q|i a)", {nq, na});
+                r.q_jv_inv        = zeros("J^-1 (Q|j a)", {nq, na});
+                copy_columns(r.q_io_inv.data(), got, nq, nk);
+                copy_columns(r.q_jo_inv.data(), got + nq * nk, nq, nk);
+                copy_columns(r.q_iv_inv.data(), got + nq * 2 * nk, nq, na);
+                copy_columns(r.q_jv_inv.data(), got + nq * (2 * nk + na), nq, na);
             }
         }
 

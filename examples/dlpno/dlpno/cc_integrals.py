@@ -20,12 +20,16 @@ so ``K_mibj`` is ``(m i | b j)`` and ``J_ijmb`` is ``(i j | m b)`` - the letters
 say which indices are adjacent in the charge-density notation, not which are
 occupied.
 
-**Two metric powers, which is the part that is easy to get wrong.** Most blocks
-are fitted symmetrically, ``B^Q_{pq} = sum_P (P|Q)^{-1/2} (P|pq)``, so any
-``B^T B`` reconstructs an integral and each factor is reusable. The two
+**Two fits, which is the part that is easy to get wrong.** Most blocks are half
+fitted, ``B = L^{-1} (P|pq)`` with ``L`` the Cholesky factor of the metric, so
+any ``B^T B`` reconstructs an integral and each factor is reusable. The two
 non-projected families are the exception: they contract a fitted factor against
-an UNFITTED one, so their fitted side carries the full inverse instead. Applying
-the same power to both sides of those would double-count the metric.
+an UNFITTED one, so their fitted side carries the full inverse instead. Half
+fitting both sides of those would leave out half of the metric.
+
+psi4 half fits with ``(P|Q)^{-1/2}``. Its blocks differ from these by a rotation
+of the auxiliary index, which every consumer sums over, so the integrals are the
+same and the metric needs no eigendecomposition.
 """
 
 import numpy as np
@@ -246,7 +250,7 @@ def pno_integral_blocks(q_ij, q_ia, q_ab, metric, X_pno, i_lmo, j_lmo, n_pno,
     """
     raw = _raw_blocks(q_ij, q_ia, q_ab, X_pno, i_lmo, j_lmo, n_pno, ribfs,
                       paos, lmos)
-    _fit(metric, ribfs, raw)
+    _fit(metric, ribfs, raw, strong)
     blocks = _contract(raw, i_lmo, j_lmo, strong)
     _non_projected(q_ia, q_ab, X_pno, raw, i_lmo, j_lmo, strong, ribfs, paos,
                    lmos, extended, rot_X, rot_paos, nb_ij, nb_ji, blocks)
@@ -362,9 +366,7 @@ def _pair_bytes(cc, ij):
             + 2 * nq * na           # (Q|i a), (Q|j a)
             + nq * nk * na          # (Q|m a)
             + nq * na * na          # (Q|a b)
-            + 2 * nq * (nk + na)    # the four full-inverse copies from _fit
-            + nq * nq)              # _fit's domain metric, which it builds for
-                                    # every pair in the chunk before solving any
+            + 2 * nq * (nk + na))   # the four full-inverse copies from _fit
     # The (Q|u v) gather and its half transform used to dominate this and are
     # absent because they are absent from the phase: both backends stream that
     # block through cache rather than allocating it.
@@ -378,7 +380,7 @@ def _pair_bytes(cc, ij):
 def _pair_transient_bytes(cc, ij):
     """What building ONE pair needs on top, and does not keep.
 
-    ``_fit`` stacks every block into one right-hand side and copies the metric;
+    ``_fit`` stacks every block into one right-hand side and factorizes the metric;
     ``_non_projected`` gathers over the EXTENDED PAO domain, which is the wider
     of the two and so usually the one that sets this. Both are alive for one
     pair at a time, so a chunk pays the largest of them once rather than the
@@ -388,8 +390,7 @@ def _pair_transient_bytes(cc, ij):
     nq, nu, nk, na = len(ribfs), len(paos), len(lmos), cc.n_pno[ij]
     ne = len(extended)
     fit = (nq * (1 + 2 * nk + 2 * na + nk * na + na * na)  # the stacked rhs
-           + 2 * nq * nq)                    # the metric copy and its root,
-                                             # both per pair and both dropped
+           + nq * nq)                        # the metric's Cholesky factor
     ext = (nq * nu * ne         # (Q|u v_ext) raw
            + nq * na * ne       # (Q|a v_ext)
            + nq * nk * ne       # (Q|m u_ext) raw
@@ -577,62 +578,46 @@ def _raw_blocks(q_ij, q_ia, q_ab, X_pno, i_lmo, j_lmo, n_pno, ribfs, paos, lmos)
     return raw
 
 
-def _fit(metric, ribfs, raw):
-    """Apply the metric, at the two different powers psi4 uses.
+def _fit(metric, ribfs, raw, strong):
+    """Fit every primary block, and keep full-inverse copies for a strong pair.
 
-    The full-inverse copies come first and are kept: they are the fitted side of
-    the two non-projected families, whose other side is unfitted. Then the
-    metric is replaced by its square root and every primary block is solved
-    against it, which leaves them as symmetric DF factors.
+    With ``J = L L^T``, one triangular solve leaves each primary block a
+    density-fitting factor ``L^{-1} B``: any two contract to
+    ``B^T J^{-1} B``. A second solve, against ``L^T``, completes the full
+    inverse for the blocks whose other side is unfitted; only a strong pair has
+    the families that read those.
 
-    ``power(0.5)`` is a matrix square root through an eigendecomposition, which
-    is what ``einsums.linalg.pow`` does; the ``1e-14`` psi4 passes is its
-    eigenvalue floor and matters only for a near-singular auxiliary basis.
+    A metric that is not numerically positive definite, from a linearly
+    dependent auxiliary domain, raises.
     """
-    metrics = [sparse.submatrix_rows_and_cols(metric, qs, qs,
-                                              name="(P|Q) domain")
-               for qs in ribfs]
-
-    # The full-inverse copies, one solve per pair against a fresh copy of the
-    # metric (posv overwrites its left-hand side).
     for p, r in enumerate(raw):
-        A = metrics[p]
-        rhs = ten.zeros("full-inverse rhs",
-                        [r["nq"], 2 * r["nk"] + 2 * r["na"]])
-        view = ten.view(rhs)
+        L = sparse.submatrix_rows_and_cols(metric, ribfs[p], ribfs[p],
+                                           name="(P|Q) domain")
+        la.potrf(L)
         nk, na = r["nk"], r["na"]
-        view[:, :nk] = ten.view(r["q_io"])
-        view[:, nk:2 * nk] = ten.view(r["q_jo"])
-        view[:, 2 * nk:2 * nk + na] = ten.view(r["q_iv"])
-        view[:, 2 * nk + na:] = ten.view(r["q_jv"])
-        Acopy = ten.from_numpy("(P|Q) copy", ten.view(A))
-        la.posv(Acopy, rhs)
-        view = ten.view(rhs)
-        r["q_io_inv"] = ten.from_numpy("J^-1 (Q|i m)", view[:, :nk])
-        r["q_jo_inv"] = ten.from_numpy("J^-1 (Q|j m)", view[:, nk:2 * nk])
-        r["q_iv_inv"] = ten.from_numpy("J^-1 (Q|i a)", view[:, 2 * nk:2 * nk + na])
-        r["q_jv_inv"] = ten.from_numpy("J^-1 (Q|j a)", view[:, 2 * nk + na:])
-
-    # Then the symmetric fit. One solve per pair over every primary block at
-    # once: they share the metric, and posv factorizes once for all columns.
-    for p, r in enumerate(raw):
-        A_half = la.pow(metrics[p], 0.5)
-        nk, na = r["nk"], r["na"]
-        widths = [("q_pair", 1), ("q_io", nk), ("q_jo", nk), ("q_iv", na),
-                  ("q_jv", na), ("q_ov", nk * na), ("q_vv", na * na)]
+        # The blocks that also want the full inverse come first, so that its
+        # solve runs in place on the leading columns.
+        widths = [("q_io", nk), ("q_jo", nk), ("q_iv", na), ("q_jv", na),
+                  ("q_pair", 1), ("q_ov", nk * na), ("q_vv", na * na)]
         total = sum(w for _, w in widths)
-        rhs = ten.zeros("symmetric fit rhs", [r["nq"], total])
+        rhs = ten.zeros("fit rhs", [r["nq"], total])
         view = ten.view(rhs)
         at = 0
         for name, w in widths:
             view[:, at:at + w] = ten.view(r[name]).reshape(r["nq"], w)
             at += w
-        la.posv(A_half, rhs)
-        view = ten.view(rhs)
+        la.trtrs(L, rhs)
         at = 0
         for name, w in widths:
             ten.view(r[name])[...] = view[:, at:at + w].reshape(ten.shape(r[name]))
             at += w
+
+        if strong[p]:
+            la.trtrs(L, rhs[:, :2 * (nk + na)], trans=la.Transpose.T)
+            at = 0
+            for name, w in widths[:4]:
+                r[name + "_inv"] = ten.from_numpy("J^-1 " + name, view[:, at:at + w])
+                at += w
 
 
 def _contract(raw, i_lmo, j_lmo, strong):
@@ -721,9 +706,9 @@ def _non_projected(q_ia, q_ab, X_pno, raw, i_lmo, j_lmo, strong, ribfs, paos,
     they cannot be expressed in ``ij``'s own PNO basis and go through the
     extended PAO domain instead. Strong pairs only.
 
-    This is where the two metric powers matter. Each of these contracts a
+    This is where the two fits matter. Each of these contracts a
     fully-inverse-fitted factor against an unfitted one, which reconstructs the
-    integral exactly once; using the symmetric factors on both sides would
+    integral exactly once; using half-fitted factors on both sides would
     apply the metric one and a half times.
 
     One pair at a time, deliberately. The extended-domain gathers are the widest
