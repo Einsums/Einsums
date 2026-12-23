@@ -300,6 +300,23 @@ EINSUMS_EXPORT int eager_trtrs(bool lower, char trans, bool unit, einsums::detai
 template <typename T>
 EINSUMS_EXPORT void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotRef a, SlotRef b);
 
+/// ``A V = B V diag(W)`` for a positive-definite B, eagerly; @p b_name names B in an error.
+template <typename T>
+EINSUMS_EXPORT void eager_sygv(bool vectors, einsums::detail::TensorImpl<T> &A, einsums::detail::TensorImpl<T> &B,
+                               einsums::detail::TensorImpl<RemoveComplexT<T>> &W, std::string_view b_name);
+
+/// Record the generalized eigenproblem.
+template <typename T>
+EINSUMS_EXPORT void capture_sygv(CaptureContext &ctx, bool vectors, SlotRef a, SlotRef b, SlotRef w);
+
+/// The least-squares or minimum-norm solution of ``A X = B``, eagerly; @p a_name names A in an error.
+template <typename T>
+EINSUMS_EXPORT void eager_gels(einsums::detail::TensorImpl<T> &A, einsums::detail::TensorImpl<T> &B, std::string_view a_name);
+
+/// Record the least-squares solve.
+template <typename T>
+EINSUMS_EXPORT void capture_gels(CaptureContext &ctx, SlotRef a, SlotRef b);
+
 /// ``C = A^alpha`` for a symmetric or Hermitian A, eagerly. C may be A.
 template <typename T>
 EINSUMS_EXPORT void eager_pow(einsums::detail::TensorImpl<T> &C, einsums::detail::TensorImpl<T> const &A, double alpha, double cutoff);

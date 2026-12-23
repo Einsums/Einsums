@@ -262,6 +262,36 @@ void capture_det(CaptureContext &ctx, TensorId r_id, SlotRef a, std::size_t rank
                      std::span<TensorId const>{&r_id, 1}, {a.first}, {r_id});
 }
 
+// ── sygv / gels ──────────────────────────────────────────────────────────────
+
+template <typename T>
+void eager_sygv(bool vectors, Impl<T> &A, Impl<T> &B, Impl<RemoveComplexT<T>> &W, std::string_view b_name) {
+    WAGGLE_ZONE("sygv eager");
+    linear_algebra::detail::sygv(vectors, &A, &B, &W, b_name);
+}
+
+template <typename T>
+void capture_sygv(CaptureContext &ctx, bool vectors, SlotRef a, SlotRef b, SlotRef w) {
+    WAGGLE_ZONE("sygv capture");
+    std::vector<TensorId> const inputs{a.first, b.first};
+    std::vector<TensorId> const outputs{a.first, b.first, w.first};
+    ctx.record_built(OpKind::Sygv, IsComplexV<T> ? "hegv" : "sygv", packed_gemm::get_scalar_type<T>(), 2,
+                     SygvDescriptor{.compute_eigenvectors = vectors}, inputs, outputs, inputs, outputs);
+}
+
+template <typename T>
+void eager_gels(Impl<T> &A, Impl<T> &B, std::string_view a_name) {
+    WAGGLE_ZONE("gels eager");
+    linear_algebra::detail::gels(&A, &B, a_name);
+}
+
+template <typename T>
+void capture_gels(CaptureContext &ctx, SlotRef a, SlotRef b) {
+    WAGGLE_ZONE("gels capture");
+    std::vector<TensorId> const ids{a.first, b.first};
+    ctx.record_built(OpKind::Gels, "gels", packed_gemm::get_scalar_type<T>(), 2, GelsDescriptor{}, ids, ids, ids, ids);
+}
+
 #define EINSUMS_LAPACK_OPERATIONS(T)                                                                                                       \
     template EINSUMS_EXPORT void eager_syev<T>(bool, Impl<T> &, Impl<RemoveComplexT<T>> &);                                                \
     template EINSUMS_EXPORT void capture_syev<T>(CaptureContext &, bool, SlotRef, SlotRef);                                                \
@@ -281,6 +311,10 @@ void capture_det(CaptureContext &ctx, TensorId r_id, SlotRef a, std::size_t rank
     template EINSUMS_EXPORT void capture_potrs<T>(CaptureContext &, SlotRef, SlotRef);                                                     \
     template EINSUMS_EXPORT int  eager_trtrs<T>(bool, char, bool, Impl<T> const &, Impl<T> &);                                             \
     template EINSUMS_EXPORT void capture_trtrs<T>(CaptureContext &, bool, char, bool, SlotRef, SlotRef);                                   \
+    template EINSUMS_EXPORT void eager_sygv<T>(bool, Impl<T> &, Impl<T> &, Impl<RemoveComplexT<T>> &, std::string_view);                   \
+    template EINSUMS_EXPORT void capture_sygv<T>(CaptureContext &, bool, SlotRef, SlotRef, SlotRef);                                       \
+    template EINSUMS_EXPORT void eager_gels<T>(Impl<T> &, Impl<T> &, std::string_view);                                                    \
+    template EINSUMS_EXPORT void capture_gels<T>(CaptureContext &, SlotRef, SlotRef);                                                      \
     template EINSUMS_EXPORT void eager_pow<T>(Impl<T> &, Impl<T> const &, double, double);                                                 \
     template EINSUMS_EXPORT void capture_pow<T>(CaptureContext &, SlotRef, SlotRef, double, double);                                       \
     template EINSUMS_EXPORT void eager_qr<T>(Impl<T> &, Impl<T> &, Impl<T> const &);                                                       \

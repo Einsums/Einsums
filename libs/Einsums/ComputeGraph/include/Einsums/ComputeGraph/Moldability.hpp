@@ -137,6 +137,8 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
     case OpKind::Potrf:
     case OpKind::Potrs:
     case OpKind::Trtrs:
+    case OpKind::Sygv:
+    case OpKind::Gels:
     case OpKind::Pow:
     case OpKind::Qr:
     case OpKind::Svd:

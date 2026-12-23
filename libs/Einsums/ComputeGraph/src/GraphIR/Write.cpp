@@ -435,8 +435,12 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
     case OpKind::Qr:
     case OpKind::Svd:
     case OpKind::Det:
+    case OpKind::Gels:
         // Empty: a solve, an inversion and a factorization are fully described by their kind,
         // dtype, rank and operands, the pivots among them, as a trace is.
+        return Value{std::move(out)};
+    case OpKind::Sygv:
+        out.set("compute_eigenvectors", Value{node.op_data.get<SygvDescriptor>().compute_eigenvectors});
         return Value{std::move(out)};
     case OpKind::Pow: {
         auto const &desc = node.op_data.get<PowDescriptor>();

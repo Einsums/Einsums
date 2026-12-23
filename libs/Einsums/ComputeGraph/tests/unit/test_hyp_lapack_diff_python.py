@@ -3,7 +3,7 @@
 
 """Hypothesis differential: LAPACK family vs numpy.linalg.
 
-Covers gesv (solve), posv, potrf, trtrs, invert, det, trace, pow, eig (syev real / heev complex), svd and
+Covers gesv (solve), posv, potrf, trtrs, sygv/hegv, gels, invert, det, trace, pow, eig (syev real / heev complex), svd and
 qr across real/complex dtypes, square and (for svd/qr) rectangular shapes, and
 the degenerate N=1 boundary. Matrix DATA is varied via a drawn seed.
 
@@ -50,7 +50,7 @@ def _dom(n, dt, rng):
     return rounded(m, dt)
 
 
-@given(op=st.sampled_from(["gesv", "posv", "potrf", "trtrs", "invert", "det", "trace", "pow", "eig", "svd", "qr"]),
+@given(op=st.sampled_from(["gesv", "posv", "potrf", "trtrs", "sygv", "gels", "invert", "det", "trace", "pow", "eig", "svd", "qr"]),
        n=st.integers(1, 5), m=st.integers(1, 5), nrhs=st.integers(1, 3),
        dt=DTYPES, seed=st.integers(0, 2**31 - 1))
 @settings(max_examples=sanitizer_examples(300), deadline=None,
@@ -101,6 +101,31 @@ def test_hyp_lapack_diff(op, n, m, nrhs, dt, seed):
                              trans=getattr(einsums.linalg.Transpose, trans), unit=unit)
         assert_rounding_close(Bt, X, dt, np.abs(X).max(), factor=np.linalg.cond(op_tri),
                               err_msg=f"trtrs n={n} nrhs={nrhs} lower={lower} trans={trans} unit={unit} {dt} s={seed}")
+    elif op == "sygv":
+        mat = _rnd((n, n), dt, rng)
+        A0, S0 = rounded((mat + mat.conj().T) / 2.0, dt), _spd(n, dt, rng)
+        Linv = np.linalg.inv(np.linalg.cholesky(S0))
+        reduced = Linv @ A0 @ Linv.conj().T
+        w = np.linalg.eigvalsh((reduced + reduced.conj().T) / 2.0)
+        At, Wt = einsums.asarray(A0, dtype=dt), einsums.asarray(np.zeros(n), dtype=real_of(dt))
+        (einsums.linalg.hegv if cplx else einsums.linalg.sygv)(At, einsums.asarray(S0, dtype=dt), Wt)
+        scale = np.linalg.norm(A0, 2) * np.linalg.norm(Linv, 2)**2
+        got, V = np.asarray(Wt).astype(np.float64), np.asarray(At).astype(wide(dt))
+        assert_rounding_close(got, w, dt, scale, factor=n * np.linalg.cond(S0), err_msg=f"sygv n={n} {dt} s={seed}")
+        assert_rounding_close(V.conj().T @ S0 @ V, np.eye(n), dt, 1.0, factor=n * np.linalg.cond(S0),
+                              err_msg=f"sygv metric n={n} {dt} s={seed}")
+    elif op == "gels":
+        # Singular values between one and two, so the problem is well conditioned at any shape.
+        k = min(m, n)
+        U, _ = np.linalg.qr(_rnd((m, k), dt, rng))
+        V, _ = np.linalg.qr(_rnd((n, k), dt, rng))
+        A0 = rounded((U * rng.uniform(1.0, 2.0, k)) @ V.conj().T, dt)
+        B0 = _rnd((m, nrhs), dt, rng)
+        X = np.linalg.pinv(A0) @ B0
+        Bt = einsums.asarray(np.vstack([B0, np.zeros((max(m, n) - m, nrhs))]), dtype=dt)
+        einsums.linalg.gels(einsums.asarray(A0, dtype=dt), Bt)
+        assert_rounding_close(np.asarray(Bt)[:n], X, dt, np.linalg.norm(B0), factor=4 * max(m, n),
+                              err_msg=f"gels m={m} n={n} nrhs={nrhs} {dt} s={seed}")
     elif op == "invert":
         A0 = _dom(n, dt, rng)
         At = einsums.asarray(A0, dtype=dt)

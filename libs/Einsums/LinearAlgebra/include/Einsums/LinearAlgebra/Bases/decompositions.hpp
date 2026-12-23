@@ -5,7 +5,8 @@
 
 #pragma once
 
-// Decompositions that write their results into tensors the caller already has. Base.hpp includes this
+// Decompositions that write their results into tensors the caller already has, the generalized
+// eigenproblem and the least-squares solve. Base.hpp includes this
 // at its end, after the kernels they are built on, so including either header gives both.
 
 #include <Einsums/BLAS.hpp>
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string_view>
 
 EINSUMS_NAMESPACE_BEGIN(linear_algebra::detail)
 
@@ -223,6 +225,126 @@ template <typename T>
         }
     }
     return value;
+}
+
+/**
+ * @brief The generalized eigenproblem @f$A V = B V diag(W)@f$ for a symmetric or Hermitian @p A and a
+ *        positive-definite @p B, both read from their lower triangles.
+ *
+ * @param[in]     vectors Whether to compute the eigenvectors.
+ * @param[in,out] A       The matrix; on return its columns are the eigenvectors, normalized so that
+ *                        @f$V^H B V = 1@f$, or unspecified without them.
+ * @param[in,out] B       The metric; on return its lower Cholesky factor, as ::potrf leaves it.
+ * @param[out]    W       The eigenvalues, in ascending order.
+ * @param[in]     b_name  What to call @p B in an error.
+ * @throws std::runtime_error If @p B is not positive definite or the algorithm does not converge.
+ */
+template <typename T>
+void sygv(bool vectors, einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<T> *B,
+          einsums::detail::TensorImpl<RemoveComplexT<T>> *W, std::string_view b_name) {
+    require_matrices("sygv", *A, *B);
+    std::size_t const n = A->dim(0);
+    if (W->rank() != 1) {
+        EINSUMS_THROW_EXCEPTION(RankError, "sygv: the eigenvalues need a rank-1 tensor; got rank {}.", W->rank());
+    }
+    if (A->dim(1) != n || B->dim(0) != n || B->dim(1) != n || W->dim(0) != n) {
+        EINSUMS_THROW_EXCEPTION(TensorCompatError,
+                                "sygv: two square matrices of one order and as many eigenvalues are needed; got ({}, {}), ({}, {}) and {}.",
+                                A->dim(0), A->dim(1), B->dim(0), B->dim(1), W->dim(0));
+    }
+    if (n == 0) {
+        return;
+    }
+
+    BufferVector<T>                 a_work, b_work;
+    BufferVector<RemoveComplexT<T>> w_work;
+    if (!lapack_addressable(*A)) {
+        lapack_pack(*A, a_work);
+    }
+    if (!lapack_addressable(*B)) {
+        lapack_pack(*B, b_work);
+    }
+    T                *a     = a_work.empty() ? A->data() : a_work.data();
+    T                *b     = b_work.empty() ? B->data() : b_work.data();
+    auto             *w     = lapack_target(*W, w_work);
+    char const        job   = vectors ? 'V' : 'N';
+    auto const        order = static_cast<blas::int_t>(n);
+    blas::int_t const lda = lapack_leading_dimension(*A), ldb = lapack_leading_dimension(*B);
+    blas::int_t       info;
+    if constexpr (IsComplexV<T>) {
+        info = blas::hegv<RemoveComplexT<T>>(1, job, 'L', order, a, lda, b, ldb, w);
+    } else {
+        info = blas::sygv<T>(1, job, 'L', order, a, lda, b, ldb, w);
+    }
+    check_lapack_arguments("sygv", info);
+    if (info > order) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "sygv: '{}' is not positive definite; its leading minor of order {} is not positive",
+                                b_name, info - order);
+    }
+    if (info > 0) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "sygv: the algorithm did not converge; {} off-diagonal elements are not zero.", info);
+    }
+
+    for (std::size_t j = 1; j < n; ++j) {
+        std::fill_n(b + j * static_cast<std::size_t>(ldb), j, T{0});
+    }
+    lapack_finish(*A, a_work);
+    lapack_finish(*B, b_work);
+    lapack_finish(*W, w_work);
+}
+
+/**
+ * @brief Solve @f$A X = B@f$ for an m by n @p A of full rank: in the least-squares sense when m >= n,
+ *        and with the solution of smallest norm when m < n.
+ *
+ * @param[in,out] A      The matrix; its QR or LQ factorization on return.
+ * @param[in,out] B      A matrix of max(m, n) rows, or a vector of that length. The first m rows are the
+ *                       right-hand sides, and on return the first n rows are the solutions. When m > n the
+ *                       squares of the remaining rows sum, column by column, to the squared residual.
+ * @param[in]     a_name What to call @p A in an error.
+ * @throws std::runtime_error If @p A is rank deficient.
+ */
+template <typename T>
+void gels(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<T> *B, std::string_view a_name) {
+    require_matrices("gels", *A);
+    if (B->rank() != 1 && B->rank() != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "gels: the right-hand side needs to be rank-1 or rank-2; got rank {}.", B->rank());
+    }
+    std::size_t const m = A->dim(0), n = A->dim(1), rows = std::max(m, n), nrhs = B->rank() == 1 ? 1 : B->dim(1);
+    if (B->dim(0) != rows) {
+        EINSUMS_THROW_EXCEPTION(TensorCompatError,
+                                "gels: a ({}, {}) matrix needs a right-hand side of {} rows, room for both it and the solution; got {}.", m,
+                                n, rows, B->dim(0));
+    }
+    if (rows == 0 || nrhs == 0) {
+        return;
+    }
+
+    BufferVector<T> a_work, b_work;
+    lapack_pack(*B, b_work);
+    if (m == 0 || n == 0) {
+        // No equations or no unknowns: the smallest solution is zero, and with no unknowns the
+        // right-hand side is the residual already.
+        if (m == 0) {
+            std::fill(b_work.begin(), b_work.end(), T{0});
+            lapack_unpack(b_work, *B);
+        }
+        return;
+    }
+    if (!lapack_addressable(*A)) {
+        lapack_pack(*A, a_work);
+    }
+    // B is solved in a copy, so a rank-deficient matrix leaves it as it was.
+    blas::int_t const info = blas::gels<T>('N', static_cast<blas::int_t>(m), static_cast<blas::int_t>(n), static_cast<blas::int_t>(nrhs),
+                                           a_work.empty() ? A->data() : a_work.data(), lapack_leading_dimension(*A), b_work.data(),
+                                           static_cast<blas::int_t>(rows));
+    check_lapack_arguments("gels", info);
+    if (info > 0) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                "gels: '{}' does not have full rank; diagonal element {} of its triangular factor is zero", a_name, info);
+    }
+    lapack_finish(*A, a_work);
+    lapack_unpack(b_work, *B);
 }
 
 EINSUMS_NAMESPACE_END(linear_algebra::detail)

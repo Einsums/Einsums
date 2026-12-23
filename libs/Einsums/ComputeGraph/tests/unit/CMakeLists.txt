@@ -89,6 +89,7 @@ set(ComputeGraphTests
     CostModel.cpp
     Cholesky.cpp
     Decompositions.cpp
+    GeneralizedSolves.cpp
     LoopOptimizationCorrectness.cpp
     LuFactorization.cpp
     MemoryNodes.cpp
@@ -287,6 +288,7 @@ set(ComputeGraphTests
     test_lu_factorization_python.py
     test_cholesky_python.py
     test_decompositions_python.py
+    test_generalized_solves_python.py
     test_mixed_ops_python.py
     test_mp2_python.py
     test_outer_sum_python.py

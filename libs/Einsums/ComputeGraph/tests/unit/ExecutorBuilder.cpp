@@ -196,6 +196,8 @@ TEST_CASE("ExecutorBuilder - the reconstructible set holds every kind converted 
         cg::OpKind::Qr,
         cg::OpKind::Svd,
         cg::OpKind::Det,
+        cg::OpKind::Sygv,
+        cg::OpKind::Gels,
     };
 
     for (auto kind : converted) {

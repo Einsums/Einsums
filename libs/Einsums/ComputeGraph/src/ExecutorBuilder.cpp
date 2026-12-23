@@ -1223,6 +1223,36 @@ std::function<void()> build_det(packed_gemm::ScalarType dtype, OperandAccessor c
     });
 }
 
+/// ``A V = B V diag(W)`` in place, B named @p name in an error. Rank-erased; the kernel is ``linear_algebra::detail::sygv``.
+std::function<void()> build_sygv(packed_gemm::ScalarType dtype, SygvDescriptor const &desc, OperandAccessor const &a,
+                                 OperandAccessor const &b, OperandAccessor const &w, std::string const &name) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [vectors = desc.compute_eigenvectors, a, b, w, name]() {
+            WAGGLE_ZONE("sygv execute");
+            auto *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(0)));
+            detail::refuse_shared_results("cg::sygv", *matrix, *b.impl<T>(), *w.impl<RemoveComplexT<T>>());
+            linear_algebra::detail::sygv(vectors, matrix, b.impl<T>(), w.impl<RemoveComplexT<T>>(), name);
+        };
+    });
+}
+
+/// The least-squares or minimum-norm solution of ``A X = B`` in place, A named @p name in an error.
+/// Rank-erased; the kernel is ``linear_algebra::detail::gels``.
+std::function<void()> build_gels(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &b,
+                                 std::string const &name) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, b, name]() {
+            WAGGLE_ZONE("gels execute");
+            auto *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("m", static_cast<std::int64_t>(matrix->dim(0)));
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(1)));
+            detail::refuse_shared_results("cg::gels", *matrix, *b.impl<T>());
+            linear_algebra::detail::gels(matrix, b.impl<T>(), name);
+        };
+    });
+}
+
 /// ``A := A^{-1}``, in place. Rank-erased; the kernel is ``linear_algebra::detail::invert``.
 std::function<void()> build_invert(packed_gemm::ScalarType dtype, OperandAccessor const &a) {
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
@@ -2046,6 +2076,14 @@ std::string reconstruction_blocker(Node const &node) {
     case OpKind::Det:
         return node.op_data.holds<DetDescriptor>() ? std::string{}
                                                    : fmt::format("Det: expected a DetDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Sygv:
+        return node.op_data.holds<SygvDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Sygv: expected a SygvDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Gels:
+        return node.op_data.holds<GelsDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Gels: expected a GelsDescriptor, found {}", descriptor_name(node.op_data));
     case OpKind::Invert:
         return node.op_data.holds<InvertDescriptor>()
                    ? std::string{}
@@ -2465,6 +2503,19 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
         (void)expect<DetDescriptor>(kind, desc, "DetDescriptor");
         return build_det(dtype, resolve_operand(graph, inputs[0], kind, "A"),
                          resolve_scalar_operand(graph, outputs[0], scalar_context(kind), "result"));
+    }
+    case OpKind::Sygv: {
+        // A and B are overwritten, so both are read from the output list for the reason the Syev case gives.
+        need(kind, "outputs", outputs, 3);
+        auto const &d = expect<SygvDescriptor>(kind, desc, "SygvDescriptor");
+        return build_sygv(dtype, d, resolve_operand(graph, outputs[0], kind, "A"), resolve_operand(graph, outputs[1], kind, "B"),
+                          resolve_operand(graph, outputs[2], kind, "W"), graph.tensor(outputs[1]).name);
+    }
+    case OpKind::Gels: {
+        need(kind, "outputs", outputs, 2);
+        (void)expect<GelsDescriptor>(kind, desc, "GelsDescriptor");
+        return build_gels(dtype, resolve_operand(graph, outputs[0], kind, "A"), resolve_operand(graph, outputs[1], kind, "B"),
+                          graph.tensor(outputs[0]).name);
     }
     case OpKind::Invert: {
         need(kind, "outputs", outputs, 1);

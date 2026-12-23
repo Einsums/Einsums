@@ -6067,6 +6067,145 @@ void invert(AType *A) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// sygv / hegv / gels: the generalized eigenproblem and the least-squares solve
+// ─────────────────────────────────────────────────────────────────────────────
+
+namespace detail {
+/// The body sygv and hegv share.
+template <typename AType, typename BType, typename WType>
+void generalized_eigen(char const *operation, AType *A, BType *B, WType *W, bool vectors) {
+    if (tensor_rank(*A) != 2 || tensor_rank(*B) != 2 || tensor_rank(*W) != 1) {
+        EINSUMS_THROW_EXCEPTION(RankError, "{} requires A and B rank-2 and W rank-1; got {}, {}, {}.", operation, tensor_rank(*A),
+                                tensor_rank(*B), tensor_rank(*W));
+    }
+    refuse_shared_results(operation, *A, *B, *W);
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (runs_eagerly(ctx, operation, A, B, W)) {
+        eager_sygv<T>(vectors, A->impl(), B->impl(), W->impl(), B->name());
+    } else {
+        auto const a_ref = ctx.get_slot(*A);
+        auto const b_ref = ctx.get_slot(*B);
+        auto const w_ref = ctx.get_slot(*W);
+        capture_sygv<T>(ctx, vectors, a_ref, b_ref, w_ref);
+    }
+    // Neither the eigenvectors nor the factor has the symmetry of the matrix it replaces.
+    forget_symmetry(*A);
+    forget_symmetry(*B);
+}
+} // namespace detail
+
+/// Solve ``A * V = B * V * diag(W)`` for a symmetric ``A`` and a positive-definite ``B``.
+///
+/// The Roothaan-Hall equations ``F C = S C e`` have this form. Only the lower
+/// triangles are read. On return ``A`` holds the eigenvectors as columns,
+/// normalized so that ``V^T * B * V`` is the identity, ``W`` the eigenvalues in
+/// ascending order, and ``B`` its lower Cholesky factor, as ``potrf`` leaves
+/// it. With ``compute_eigenvectors`` false the contents of ``A`` are
+/// unspecified.
+///
+/// A ``B`` that is not numerically positive definite throws, both here and
+/// when a captured graph replays; ``A`` and ``B`` are then unspecified.
+template <MatrixOperand AType, MatrixOperand BType, VectorOperand WType>
+    requires(SameUnderlying<AType, BType> && NotComplex<AType> &&
+             std::is_same_v<typename WType::ValueType, RemoveComplexT<typename AType::ValueType>>)
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("sygv", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("sygv", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+// clang-format on
+void sygv(AType *A, BType *B, WType *W, bool compute_eigenvectors = true) {
+    detail::generalized_eigen("cg::sygv", A, B, W, compute_eigenvectors);
+}
+
+/// Solve ``A * V = B * V * diag(W)`` for a Hermitian ``A`` and a positive-definite ``B``.
+///
+/// The complex counterpart of ``sygv``: ``V^H * B * V`` is the identity and
+/// ``W`` is real. Everything else is as there.
+template <MatrixOperand AType, MatrixOperand BType, VectorOperand WType>
+    requires(SameUnderlying<AType, BType> && Complex<AType> &&
+             std::is_same_v<typename WType::ValueType, RemoveComplexT<typename AType::ValueType>>)
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("hegv", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("hegv", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+// clang-format on
+void hegv(AType *A, BType *B, WType *W, bool compute_eigenvectors = true) {
+    detail::generalized_eigen("cg::hegv", A, B, W, compute_eigenvectors);
+}
+
+/// Solve ``A * X = B`` in the least-squares sense, or with the smallest solution.
+///
+/// ``A`` is ``m`` by ``n`` with full rank. When ``m >= n`` each column of
+/// ``X`` minimizes the norm of ``A * x - b``; when ``m < n`` it is the exact
+/// solution of smallest norm.
+///
+/// As in LAPACK, ``B`` holds both the right-hand sides and the solutions, so it
+/// has ``max(m, n)`` rows: the first ``m`` are the right-hand sides, and on
+/// return the first ``n`` are ``X``. When ``m > n`` the squares of the
+/// remaining rows sum, column by column, to the squared residual. ``B`` may be
+/// rank 1 (a single right-hand side) or rank 2 (one per column). ``A`` is
+/// overwritten with its factorization.
+///
+/// An ``A`` found rank deficient throws and leaves ``B`` untouched, both here
+/// and when a captured graph replays. Only an exactly zero pivot is found.
+template <MatrixOperand AType, MatrixOrVectorOperand BType>
+    requires SameUnderlying<AType, BType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("gels", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("gels", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void gels(AType *A, BType *B) {
+    if (detail::tensor_rank(*A) != 2 || (detail::tensor_rank(*B) != 1 && detail::tensor_rank(*B) != 2)) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::gels requires A rank-2 and B rank-1 or rank-2; got {}, {}.", detail::tensor_rank(*A),
+                                detail::tensor_rank(*B));
+    }
+    detail::refuse_shared_results("cg::gels", *A, *B);
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::gels", A, B)) {
+        detail::eager_gels<T>(A->impl(), B->impl(), A->name());
+    } else {
+        auto const a_ref = ctx.get_slot(*A);
+        auto const b_ref = ctx.get_slot(*B);
+        detail::capture_gels<T>(ctx, a_ref, b_ref);
+    }
+    detail::forget_symmetry(*A);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // pow / qr / svd / det into tensors the caller has, which a capture records
 // ─────────────────────────────────────────────────────────────────────────────
 

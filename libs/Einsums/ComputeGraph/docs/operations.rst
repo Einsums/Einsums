@@ -188,7 +188,8 @@ LinearAlgebra - LAPACK Level
 =============================
 
 The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``getrf``,
-``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``invert``,
+``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``sygv``,
+``hegv``, ``gels``, ``invert``,
 ``svd(&U, &S, &Vt, A)``, ``qr(&Q, &R, A)``, ``pow(&C, A, alpha)``,
 ``det(&d, A)``) are recorded during capture and run at execute time. The solves and factorizations return 0
 while capturing, since nothing has been solved yet; a matrix they cannot handle
@@ -280,6 +281,32 @@ invert
 .. code-block:: cpp
 
    cg::invert(&A);   // In-place matrix inverse
+
+sygv / hegv
+-----------
+
+.. code-block:: cpp
+
+   cg::sygv(&A, &B, &W);          // A V = B V diag(W): A becomes V, B its Cholesky factor
+   cg::sygv(&A, &B, &W, false);   // Eigenvalues only
+   cg::hegv(&A, &B, &W);          // Complex Hermitian A and B, real W
+
+The generalized eigenproblem, which the Roothaan-Hall equations
+:math:`\mathbf{FC} = \mathbf{SC}\boldsymbol\epsilon` are. ``B`` is positive
+definite; one that is not throws and is named. Only the lower triangles are
+read. The eigenvectors satisfy :math:`\mathbf{V}^H\mathbf{BV} = \mathbf{1}`.
+
+gels
+----
+
+.. code-block:: cpp
+
+   cg::gels(&A, &B);   // The X that minimizes ||A X - B||; the first n rows of B become X
+
+``A`` is ``m`` by ``n`` with full rank. For ``m < n`` the result is the exact
+solution of smallest norm. ``B`` has ``max(m, n)`` rows, since it holds the
+right-hand sides on entry (the first ``m`` rows) and the solutions on return
+(the first ``n``). ``A`` becomes its factorization.
 
 svd / svd_dd / truncated_svd
 ------------------------------

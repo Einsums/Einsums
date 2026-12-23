@@ -26,7 +26,7 @@ namespace APIARY_MODULE("graph") compute_graph {
  * - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
  * - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
  * - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
- * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, SymmGemm, Norm
+ * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, Sygv, Gels, SymmGemm, Norm
  * - **Other**: Custom
  *
  * A kind is listed here only once some code records nodes of it. An operation with
@@ -81,6 +81,8 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     Qr,       ///< QR decomposition
     Svd,      ///< Singular value decomposition
     Det,      ///< Determinant
+    Sygv,     ///< Generalized symmetric or Hermitian eigenproblem
+    Gels,     ///< Least-squares or minimum-norm solve
     SymmGemm, ///< Symmetric double multiply: C = B^T * A * B
     Norm,     ///< Tensor norm (returns scalar)
 
@@ -271,6 +273,10 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Svd";
     case OpKind::Det:
         return "Det";
+    case OpKind::Sygv:
+        return "Sygv";
+    case OpKind::Gels:
+        return "Gels";
     case OpKind::SymmGemm:
         return "SymmGemm";
     case OpKind::Norm:

@@ -152,7 +152,8 @@ to know which kernel fires.
 
 The declaration is a promise about the data, and an operation that writes the
 tensor does not check it. ``cg::potrf`` and ``cg::posv`` replace a symmetric
-matrix by a triangular factor, so they drop the declaration themselves. After
+matrix by a triangular factor, so they drop the declaration themselves, as do
+``cg::sygv``, ``cg::hegv`` and ``cg::gels``. After
 any other operation that breaks the symmetry, call ``clear_symmetry()``.
 
 Coverage today: the ``symm`` / ``hemm`` dispatch is CPU vendor BLAS only. The

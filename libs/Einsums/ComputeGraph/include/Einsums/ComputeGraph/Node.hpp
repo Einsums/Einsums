@@ -733,6 +733,35 @@ struct DetDescriptor {
 };
 
 /**
+ * @brief Metadata for @ref OpKind::Sygv nodes: ``A V = B V diag(W)`` for a positive-definite B, in place.
+ *
+ * One kind for the real and the Hermitian problem; the element type of A says which. A and B are
+ * overwritten, so both are inputs and outputs. W, which is real, is the third output.
+ *
+ * @versionadded{2.0.0}
+ */
+struct SygvDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "SygvDescriptor";
+
+    /// Whether A receives the eigenvectors. Without them its contents are unspecified.
+    bool compute_eigenvectors{true};
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Gels nodes: the least-squares or minimum-norm solution of ``A X = B``, in place.
+ *
+ * Empty: the shape of A says which of the two it is. A and B are overwritten, so the node lists both as
+ * inputs and as outputs.
+ *
+ * @versionadded{2.0.0}
+ */
+struct GelsDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "GelsDescriptor";
+};
+
+/**
  * @brief Metadata for @ref OpKind::Gemv nodes: ``y = alpha*op(A)*x + beta*y``.
  *
  * @ref trans is a BLAS transpose character, ``'n'``, ``'t'`` or ``'c'`` in either

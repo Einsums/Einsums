@@ -454,6 +454,8 @@ EINSUMS_EXPORT void refresh_gemm_hint(Graph &graph, Node &node);
     case OpKind::Potrf:
     case OpKind::Potrs:
     case OpKind::Trtrs:
+    case OpKind::Sygv:
+    case OpKind::Gels:
     case OpKind::Pow:
     case OpKind::Qr:
     case OpKind::Svd:

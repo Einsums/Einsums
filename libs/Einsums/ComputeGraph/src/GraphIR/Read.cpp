@@ -991,6 +991,16 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
     case OpKind::Potrs:
         node.descriptor = PotrsDescriptor{};
         return;
+    // These arrived together at 1.27.0, so the Sygv flag is REQUIRED, as Syev's is.
+    case OpKind::Sygv: {
+        SygvDescriptor desc;
+        desc.compute_eigenvectors = fields.flag("compute_eigenvectors");
+        node.descriptor           = desc;
+        return;
+    }
+    case OpKind::Gels:
+        node.descriptor = GelsDescriptor{};
+        return;
     // These arrived together at 1.26.0, so both Pow fields are REQUIRED.
     case OpKind::Pow: {
         PowDescriptor desc;

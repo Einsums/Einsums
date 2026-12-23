@@ -1445,6 +1445,40 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.26.0 write a golden and refuse 
     }
 }
 
+// The generalized eigenproblem and the least-squares solve became saveable at 1.27.0.
+TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse a malformed problem", "[ComputeGraph][SaveLoad]") {
+    using T = std::complex<double>;
+    RuntimeTensor<T>      A("A", std::vector<size_t>{4, 4});
+    RuntimeTensor<T>      S("S", std::vector<size_t>{4, 4});
+    RuntimeTensor<double> W("W", std::vector<size_t>{4});
+    RuntimeTensor<T>      M("M", std::vector<size_t>{5, 3});
+    RuntimeTensor<T>      B("B", std::vector<size_t>{5, 2});
+    for (auto *t : {&A, &S, &M, &B}) {
+        t->zero();
+    }
+    W.zero();
+
+    cg::Graph graph("generalized_golden");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::hegv(&A, &S, &W);
+        cg::gels(&M, &B);
+    }
+    REQUIRE(graph.serializability_report().empty());
+
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream out(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_27_0_generalized_solves.eig.json", std::ios::binary);
+        out << saved;
+    }
+    (void)must_load(saved);
+
+    SECTION("an eigenproblem that does not say whether it wants vectors is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("compute_eigenvectors":)", R"("vectors":)")),
+                   Catch::Matchers::ContainsSubstring("compute_eigenvectors"));
+    }
+}
+
 TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
     auto A  = create_random_tensor<T>("A", 3, 3);

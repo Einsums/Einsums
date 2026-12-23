@@ -182,6 +182,40 @@ Diagonalize a symmetric matrix :math:`\mathbf{AU} = \mathbf{U\Lambda}`, where :m
 
 Note that the input matrix is overwritten with data required to perform the eigendecomposition.
 
+Generalized Eigenproblem: ``sygv`` and ``hegv``
+================================================
+
+Solve :math:`\mathbf{FC} = \mathbf{SC}\boldsymbol\epsilon` with a positive-definite
+:math:`\mathbf{S}`, without forming :math:`\mathbf{S}^{-1/2}`:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            namespace cg = einsums::compute_graph;
+
+            RuntimeTensor<double> F("F", {2, 2}), S("S", {2, 2}), eps("eps", {2});
+            F(0, 0) = 1.0; F(1, 1) = 3.0; F(0, 1) = F(1, 0) = 0.5;
+            S(0, 0) = 1.0; S(1, 1) = 1.0; S(0, 1) = S(1, 0) = 0.2;
+
+            cg::sygv(&F, &S, &eps);  // F becomes C, with C^T S C = 1
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            F = einsums.asarray(np.array([[1.0, 0.5], [0.5, 3.0]]))
+            S = einsums.asarray(np.array([[1.0, 0.2], [0.2, 1.0]]))
+            eps = einsums.create_zero_tensor("eps", [2])
+
+            linalg.sygv(F, S, eps)  # F becomes C, with C^T S C = 1
+
+:math:`\mathbf{S}` is overwritten with its Cholesky factor. Use ``hegv`` for complex matrices.
+
 Singular Value Decomposition: ``svd``
 =====================================
 
@@ -476,6 +510,43 @@ where :math:`\mathbf{Q}` is a unitary matrix and :math:`\mathbf{R}` is an upper-
             A = einsums.create_random_tensor("A", [6, 4])
             Q, R = linalg.qr(A)
             # Q: 6x6 orthogonal, R: 6x4 upper triangular
+
+Least Squares: ``gels``
+=======================
+
+Find the :math:`\mathbf{X}` that minimizes :math:`\lVert\mathbf{AX} - \mathbf{B}\rVert` for a matrix
+of full rank with more rows than columns. With fewer rows it finds the smallest exact solution:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            // Fit a line through (0, 1), (1, 3), (2, 5).
+            RuntimeTensor<double> A("A", {3, 2}), b("b", {3});
+            for (int i = 0; i < 3; ++i) {
+                A(i, 0) = 1.0;
+                A(i, 1) = i;
+                b(i)    = 1.0 + 2.0 * i;
+            }
+
+            cg::gels(&A, &b);  // b(0) = 1, the intercept; b(1) = 2, the slope
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            # Fit a line through (0, 1), (1, 3), (2, 5).
+            A = einsums.asarray(np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]]))
+            b = einsums.asarray(np.array([1.0, 3.0, 5.0]))
+
+            linalg.gels(A, b)  # b[0] = 1, the intercept; b[1] = 2, the slope
+
+:math:`\mathbf{B}` needs as many rows as the larger dimension of :math:`\mathbf{A}`, because the
+solution is returned in its first rows. :math:`\mathbf{A}` is overwritten.
 
 .. _tutorial-linalg-graph:
 
