@@ -157,6 +157,8 @@ _ELEMENTARY = {
     "log1p": np.log1p,
     "expm1": np.expm1,
     "sign": np.sign,
+    "sqrt": np.sqrt,
+    "abs": np.abs,
     "sin": np.sin,
     "cos": np.cos,
     "tanh": np.tanh,
@@ -164,7 +166,7 @@ _ELEMENTARY = {
     "erf": lambda x: np.vectorize(math.erf)(x).astype(x.dtype),
     "erfc": lambda x: np.vectorize(math.erfc)(x).astype(x.dtype),
 }
-_REAL_ONLY = {"log1p", "expm1", "sign", "erf", "erfc"}
+_REAL_ONLY = {"abs", "log1p", "expm1", "sign", "erf", "erfc"}
 
 
 def _elementary_cases():

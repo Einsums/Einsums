@@ -43,6 +43,7 @@ bool reads_destination(Node const &node) {
     case OpKind::ReduceAxes:
     case OpKind::Compare:
     case OpKind::Select:
+    case OpKind::Elementwise:
     case OpKind::Scan:
     case OpKind::Pow:
     case OpKind::Qr:
@@ -130,6 +131,10 @@ std::optional<std::size_t> destination_operand_count(Node const &node) {
     }
     case OpKind::Select:
         return 3; // mask, A, B
+    case OpKind::Elementwise: {
+        auto const *formula = node.op_data.get_if<ElementwiseDescriptor>();
+        return formula == nullptr ? std::nullopt : std::optional{formula->operand_indices.size()};
+    }
     case OpKind::Scan:
     case OpKind::UnaryEinsum:
     case OpKind::Pow:

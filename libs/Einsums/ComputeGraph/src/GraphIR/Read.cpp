@@ -873,6 +873,61 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         node.descriptor = desc;
         return;
     }
+    case OpKind::Elementwise: {
+        // Every key is required but a complex number's "im" and an operation's "param": no file before
+        // 1.28.0 could hold a formula.
+        ElementwiseDescriptor desc;
+        desc.c_indices = fields.strings("c_indices");
+        fields.each("operand_indices", [&](Value const &item, std::string const &path) {
+            auto &indices = desc.operand_indices.emplace_back();
+            if (!item.is_array()) {
+                note(problems, path, item.position, fmt::format("expected an array, found {}", item.type_name()));
+                return;
+            }
+            for (Value const &index : item.as_array()) {
+                if (!index.is_string()) {
+                    note(problems, path, index.position, fmt::format("expected a string, found {}", index.type_name()));
+                } else if (std::ranges::find(desc.c_indices, index.as_string()) == desc.c_indices.end()) {
+                    note(problems, path, index.position, fmt::format("index '{}' is not one of the output's", index.as_string()));
+                } else {
+                    indices.push_back(index.as_string());
+                }
+            }
+        });
+        fields.each_object("steps", [&](Fields const &entry) {
+            ElementExprStep step;
+            if (entry.optional("op") != nullptr) {
+                step.kind  = ElementExprKind::Call;
+                step.op    = entry.str("op");
+                step.args  = entry.counts("args", "an earlier step");
+                step.param = entry.number("param", /*optional=*/true);
+            } else if (entry.optional("operand") != nullptr) {
+                step.kind    = ElementExprKind::Operand;
+                step.operand = entry.count("operand").value_or(0);
+            } else {
+                step.literal = {entry.number("re").value_or(0.0), entry.number("im", /*optional=*/true).value_or(0.0)};
+            }
+            desc.expr.steps.push_back(std::move(step));
+        });
+        if (desc.c_indices.size() != node.rank) {
+            fields.note("c_indices", fields.position(),
+                        fmt::format("{} output indices for a rank-{} node", desc.c_indices.size(), node.rank));
+        }
+        for (auto index = desc.c_indices.begin(); index != desc.c_indices.end(); ++index) {
+            if (std::find(desc.c_indices.begin(), index, *index) != index) {
+                fields.note("c_indices", fields.position(), fmt::format("output index '{}' appears more than once", *index));
+            }
+        }
+        if (node.inputs.size() != desc.operand_indices.size()) {
+            fields.note(fmt::format("the formula has {} operand(s) and the node names {} input(s)", desc.operand_indices.size(),
+                                    node.inputs.size()));
+        }
+        if (std::string const problem = element_expr_problem(desc.expr, desc.operand_indices.size()); !problem.empty()) {
+            fields.note("steps", fields.position(), problem);
+        }
+        node.descriptor = std::move(desc);
+        return;
+    }
     case OpKind::Compare:
     case OpKind::Select: {
         if (node.dtype != packed_gemm::ScalarType::Float32 && node.dtype != packed_gemm::ScalarType::Float64) {

@@ -25,7 +25,7 @@ namespace APIARY_MODULE("graph") compute_graph {
  * Categories:
  * - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
  * - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
- * - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
+ * - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Elementwise, Scan
  * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, Sygv, Gels, SymmGemm, Norm
  * - **Other**: Custom
  *
@@ -64,6 +64,7 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     ReduceAxes,            ///< Maximum or minimum of a tensor over some of its axes
     Compare,               ///< Element-wise comparison into a 1/0 mask
     Select,                ///< Element-wise choice between two tensors by a mask
+    Elementwise,           ///< A formula over several tensors, computed element by element
     Scan,                  ///< Prefix sum, product, maximum or minimum along one axis
 
     // LinearAlgebra - LAPACK level
@@ -243,6 +244,8 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Compare";
     case OpKind::Select:
         return "Select";
+    case OpKind::Elementwise:
+        return "Elementwise";
     case OpKind::Scan:
         return "Scan";
     case OpKind::Syev:

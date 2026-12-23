@@ -30,7 +30,10 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
+#include <span>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -40,6 +43,7 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
 class CaptureContext;
 struct ParsedPermuteSpec;
+struct ParsedElementwise;
 struct ParsedUnaryEinsumSpec;
 struct TensorSlot;
 
@@ -508,6 +512,16 @@ EINSUMS_EXPORT void eager_scan(ScanDescriptor const &desc, einsums::detail::Tens
 /// Record @ref OpKind::Scan, reading A and overwriting out.
 EINSUMS_EXPORT void capture_scan(CaptureContext &ctx, ScanDescriptor desc, TensorId a_id, TensorId out_id, packed_gemm::ScalarType dtype,
                                  std::size_t rank);
+
+// ── element-wise formula ──────────────────────────────────────────────────────
+
+/// Compute a parsed formula into C, or record it as @ref OpKind::Elementwise when @p ctx is not null.
+/// Checks the shapes and the overlap. @p names and @p tensors are the lists the formula was parsed
+/// with; @p c_id and @p tensor_id register the output and one of them, and are called only to record.
+template <typename T>
+EINSUMS_EXPORT void elementwise(CaptureContext *ctx, ParsedElementwise parsed, std::span<std::string const> names,
+                                einsums::detail::TensorImpl<T> &C, std::span<einsums::detail::TensorImpl<T> const *const> tensors,
+                                std::function<TensorId()> const &c_id, std::function<TensorId(std::size_t)> const &tensor_id);
 
 // ── one-operand einsum ────────────────────────────────────────────────────────
 // The caller validates the spec against the shapes and refuses overlap; these take them as validated.

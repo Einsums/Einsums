@@ -12,6 +12,7 @@
 
 #include <fmt/format.h>
 
+#include <algorithm>
 #include <array>
 #include <complex>
 #include <set>
@@ -48,6 +49,9 @@ bool complex_prefactor(Node const &node) {
     if (auto const *d = node.op_data.get_if<PermuteDescriptor>()) {
         return !is_real_valued(d->alpha) || !is_real_valued(d->beta);
     }
+    if (auto const *d = node.op_data.get_if<ElementwiseDescriptor>()) {
+        return std::ranges::any_of(d->expr.steps, [](auto const &step) { return step.literal.imag() != 0.0; });
+    }
     return false;
 }
 
@@ -66,6 +70,9 @@ bool conjugates(Node const &node) {
     }
     if (auto const *d = node.op_data.get_if<TiledUnaryEinsumDescriptor>()) {
         return d->conj_a;
+    }
+    if (auto const *d = node.op_data.get_if<ElementwiseDescriptor>()) {
+        return std::ranges::any_of(d->expr.steps, [](auto const &step) { return step.op == "conj"; });
     }
     return false;
 }

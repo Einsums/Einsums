@@ -1236,6 +1236,7 @@ def _bootstrap():
     _patch_numpy_ergonomics(_core)
     _patch_memory_pool(_core)
     _importlib.import_module("einsums._scipy_names").install(_core.linalg)
+    _importlib.import_module("einsums._elementwise").install(_core.linalg)
     # Graph's conveniences live with the rest of the graph shell, and patch the class itself, so a
     # Graph reached through the compiled module has them too.
     _importlib.import_module("einsums.graph")._core()

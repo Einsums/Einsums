@@ -1479,6 +1479,66 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse 
     }
 }
 
+// Element-wise formulas became saveable at 1.28.0.
+TEST_CASE("SaveLoad - the kind that joined at 1.28.0 writes a golden and refuses a malformed formula", "[ComputeGraph][SaveLoad]") {
+    using T = std::complex<double>;
+    RuntimeTensor<T> G("G", std::vector<size_t>{3, 4}), e("e", std::vector<size_t>{3}), out("out", std::vector<size_t>{3, 4});
+    for (auto *t : {&G, &e, &out}) {
+        for (size_t i = 0; i < t->size(); ++i) {
+            t->data()[i] = T(1.0 + static_cast<double>(i), 0.25);
+        }
+    }
+
+    cg::Graph graph("elementwise_golden");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::elementwise("i,a <- conj(g) / (e[i] + 2) + w * g^1.5", &out, {{"g", G}, {"e", e}}, {{"w", T{0.0, 0.5}}});
+    }
+    REQUIRE(graph.serializability_report().empty());
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_28_0_elementwise.eig.json", std::ios::binary);
+        file << saved;
+    }
+
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    RuntimeTensor<T> again("again", std::vector<size_t>{3, 4});
+    loaded.bind("G", G);
+    loaded.bind("e", e);
+    loaded.bind("out", again);
+    loaded.execute();
+    for (size_t a = 0; a < 4; ++a) {
+        for (size_t i = 0; i < 3; ++i) {
+            T const g        = G.data()[i + 3 * a];
+            T const expected = std::conj(g) / (e.data()[i] + 2.0) + T{0.0, 0.5} * std::pow(g, 1.5);
+            CHECK(std::abs(again.data()[i + 3 * a] - expected) <= 1e-13 * std::abs(expected));
+        }
+    }
+
+    auto const refused = [&](std::string const &from, std::string const &to, std::string const &message) {
+        INFO(from << " -> " << to);
+        CHECK_THAT(load_refusal(patched(saved, from, to)), Catch::Matchers::ContainsSubstring(message));
+    };
+    // The last step is the result even when it reads nothing before it: this once wrote the operation.
+    cg::Graph        bare = must_load(patched(saved, R"({"op":"add","args":[5,8]})", R"({"operand":0})"));
+    RuntimeTensor<T> copy("copy", std::vector<size_t>{3, 4});
+    bare.bind("G", G);
+    bare.bind("e", e);
+    bare.bind("out", copy);
+    bare.execute();
+    for (size_t i = 0; i < copy.size(); ++i) {
+        CHECK(copy.data()[i] == G.data()[i]);
+    }
+
+    refused(R"("steps":)", R"("stages":)", "steps");
+    refused(R"("op":"power")", R"("op":"no_such_op")", "no_such_op");
+    refused(R"("param":1.5)", R"("other":1.5)", "needs one");
+    refused(R"("operand":1)", R"("operand":7)", "operand 7");
+    refused(R"("operand_indices": [["i","a"],["i"]])", R"("operand_indices": [["i","a"],["z"]])", "index 'z'");
+    refused(R"("operand_indices": [["i","a"],["i"]])", R"("operand_indices": [["i","a"]])", "1 operand(s)");
+}
+
 TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
     auto A  = create_random_tensor<T>("A", 3, 3);
@@ -1509,9 +1569,9 @@ TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[Co
 TEMPLATE_LIST_TEST_CASE("SaveLoad - each elementary element op round-trips by name", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
 
-    std::vector<std::string> names{"exp", "log", "sin", "cos", "tanh"};
+    std::vector<std::string> names{"exp", "log", "sqrt", "sin", "cos", "tanh"};
     if constexpr (!IsComplexV<T>) {
-        names.insert(names.end(), {"log1p", "expm1", "sign", "erf", "erfc"});
+        names.insert(names.end(), {"abs", "log1p", "expm1", "sign", "erf", "erfc"});
     }
 
     for (auto const &name : names) {

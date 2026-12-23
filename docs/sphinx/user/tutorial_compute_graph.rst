@@ -90,7 +90,8 @@ Available Operations
 
 All common tensor operations have graph-aware wrappers in the ``cg::`` namespace:
 
-- Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``, ``clip``
+- Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``, ``clip``,
+  ``elementwise``
 - BLAS: ``gemm``, ``gemv``, ``ger``, ``dot``, ``scale``, ``axpy``, ``axpby``, ``direct_product``
 - LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``sygv``, ``gels``,
   ``invert``, ``svd``, ``qr``, ``pow``, ``det``

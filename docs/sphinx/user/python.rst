@@ -119,7 +119,8 @@ so ``np.asarray(t)`` is zero-copy. These are documented on the
    tensor that a captured operation writes cannot be read there: NumPy, a
    ``memoryview`` and iteration all raise until the capture ends. Use the
    Einsums operation, here ``einsums.linalg.element_transform(C, "exp")`` (the
-   other names are listed under ``help(einsums.linalg.element_transform)``), or
+   other names are listed under ``help(einsums.linalg.element_transform)``) or
+   ``einsums.linalg.elementwise`` for a formula over several tensors, or
    read the tensor after ``g.execute()``. Inputs stay readable, and so do
    ``C.shape`` and ``C.dtype``.
 

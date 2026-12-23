@@ -253,8 +253,11 @@ TEMPLATE_TEST_CASE("ElementOps - inv_sqrt_or_zero drops at the threshold it is h
 
 TEST_CASE("ElementOps - the process registry ships the starter ops", "[ComputeGraph][ElementOps]") {
     auto const &registry = ops::global_element_op_registry();
-    for (auto const *name : {"recip", "square", "negate", "sqrt_or_zero", "inv_sqrt_or_zero", "is_zero", "exp", "log", "log1p", "expm1",
-                             "sign", "sin", "cos", "tanh", "erf", "erfc", "power", "clip_min", "clip_max"}) {
+    for (auto const *name : {"recip",   "square", "negate",   "sqrt_or_zero", "inv_sqrt_or_zero",
+                             "is_zero", "exp",    "log",      "log1p",        "expm1",
+                             "sign",    "sin",    "cos",      "tanh",         "erf",
+                             "erfc",    "power",  "clip_min", "clip_max",     "sqrt",
+                             "abs"}) {
         INFO("op: " << name);
         REQUIRE(registry.contains(name));
     }
@@ -263,11 +266,11 @@ TEST_CASE("ElementOps - the process registry ships the starter ops", "[ComputeGr
     REQUIRE(registry.signature("recip").arity == 1);
     REQUIRE(registry.signature("exp").domain == ops::ElementOpDomain::AllDtypes);
     REQUIRE(registry.signature("log").domain == ops::ElementOpDomain::AllDtypes);
-    for (auto const *name : {"sin", "cos", "tanh", "power"}) {
+    for (auto const *name : {"sqrt", "sin", "cos", "tanh", "power"}) {
         INFO("op: " << name);
         REQUIRE(registry.signature(name).domain == ops::ElementOpDomain::AllDtypes);
     }
-    for (auto const *name : {"log1p", "expm1", "sign", "erf", "erfc", "clip_min", "clip_max"}) {
+    for (auto const *name : {"abs", "log1p", "expm1", "sign", "erf", "erfc", "clip_min", "clip_max"}) {
         INFO("op: " << name);
         REQUIRE(registry.signature(name).domain == ops::ElementOpDomain::RealOnly);
     }
@@ -292,6 +295,9 @@ T elementary_reference(std::string_view name, T x) {
     if (name == "sin") {
         return std::sin(x);
     }
+    if (name == "sqrt") {
+        return std::sqrt(x);
+    }
     if (name == "cos") {
         return std::cos(x);
     }
@@ -301,6 +307,9 @@ T elementary_reference(std::string_view name, T x) {
     if constexpr (!IsComplexV<T>) {
         if (name == "erf") {
             return std::erf(x);
+        }
+        if (name == "abs") {
+            return std::abs(x);
         }
         if (name == "erfc") {
             return std::erfc(x);
@@ -323,9 +332,9 @@ T elementary_reference(std::string_view name, T x) {
 template <typename T>
 std::vector<std::string> elementary_ops_for() {
     if constexpr (IsComplexV<T>) {
-        return {"exp", "log", "sin", "cos", "tanh"};
+        return {"exp", "log", "sqrt", "sin", "cos", "tanh"};
     } else {
-        return {"exp", "log", "log1p", "expm1", "sign", "sin", "cos", "tanh", "erf", "erfc"};
+        return {"exp", "log", "log1p", "expm1", "sign", "sqrt", "abs", "sin", "cos", "tanh", "erf", "erfc"};
     }
 }
 
@@ -440,7 +449,7 @@ TEMPLATE_TEST_CASE("ElementOps - log and sign keep the non-finite values the sta
 }
 
 TEST_CASE("ElementOps - the real-only elementary ops refuse a complex destination by name", "[ComputeGraph][ElementOps]") {
-    for (auto const *name : {"log1p", "expm1", "sign", "erf", "erfc"}) {
+    for (auto const *name : {"abs", "log1p", "expm1", "sign", "erf", "erfc"}) {
         INFO("op: " << name);
         auto A = create_random_tensor<std::complex<float>>("A", 2, 2);
         REQUIRE_THROWS_AS(cg::element_transform(&A, name), std::invalid_argument);

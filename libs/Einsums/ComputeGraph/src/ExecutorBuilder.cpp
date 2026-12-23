@@ -52,7 +52,9 @@
 #include "BackingIoExecutors.hpp"
 #include "BodyReplay.hpp"
 #include "LifecycleExecutors.hpp"
+#include "Operations/BlockWalk.hpp"
 #include "Operations/DenominatorEinsumKernels.hpp"
+#include "Operations/ElementExprKernels.hpp"
 #include "Operations/ExtremaKernels.hpp"
 #include "Operations/MaskKernels.hpp"
 #include "Operations/ScanKernels.hpp"
@@ -468,7 +470,7 @@ std::int64_t read_param_source(ParamSourceType type, void const *source) {
 /**
  * @brief ``C = op(C)``, element-wise, with the kernel looked up by NAME.
  *
- * Rank-erased through @ref element_ops::detail::apply_element_op, which walks
+ * Rank-erased through @ref detail::apply_block_kernel, which walks
  * the destination's live @ref einsums::detail::TensorImpl and so covers every
  * rank and every layout with one dtype dispatch.
  *
@@ -489,10 +491,10 @@ std::function<void()> build_element_transform(packed_gemm::ScalarType dtype, Ele
     }
     auto const &registry = element_ops::global_element_op_registry();
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
-        auto kernel = registry.kernel<T>(desc.op_name, desc.param);
+        auto kernel = registry.block_kernel<T>(desc.op_name, desc.param);
         return [kernel = std::move(kernel), c]() {
             WAGGLE_ZONE("element_transform execute");
-            element_ops::detail::apply_element_op<T>(kernel, c.impl<T>());
+            detail::apply_block_kernel<T>(kernel, *c.impl<T>());
         };
     });
 }
@@ -567,6 +569,25 @@ std::function<void()> build_select(packed_gemm::ScalarType dtype, OperandAccesso
                 detail::run_select<T>(*mask.impl<T>(), *a.impl<T>(), *b.impl<T>(), *out.impl<T>());
             };
         }
+    });
+}
+
+/// ``C = `` a formula over the operands, through the kernel the eager call runs. The formula is made
+/// ready once, here, so one this process cannot run is refused when it is captured or loaded.
+std::function<void()> build_elementwise(packed_gemm::ScalarType dtype, ElementwiseDescriptor const &desc,
+                                        std::vector<OperandAccessor> operands, OperandAccessor const &c) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [desc, program = detail::ElementProgram<T>(desc.expr), operands = std::move(operands), c]() {
+            WAGGLE_ZONE("elementwise execute");
+            std::vector<::einsums::detail::TensorImpl<T> const *> impls;
+            impls.reserve(operands.size());
+            for (auto const &operand : operands) {
+                impls.push_back(operand.impl<T>());
+            }
+            // Again here, where every operand has its storage and a view its final extents.
+            detail::check_elementwise<T>(desc, *c.impl<T>(), impls);
+            program.run(desc, *c.impl<T>(), impls);
+        };
     });
 }
 
@@ -1961,6 +1982,10 @@ std::string reconstruction_blocker(Node const &node) {
         return node.op_data.holds<SelectDescriptor>()
                    ? std::string{}
                    : fmt::format("Select: expected a SelectDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Elementwise:
+        return node.op_data.holds<ElementwiseDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Elementwise: expected an ElementwiseDescriptor, found {}", descriptor_name(node.op_data));
     case OpKind::UnaryEinsum:
         return node.op_data.holds<UnaryEinsumDescriptor>()
                    ? std::string{}
@@ -2208,10 +2233,10 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
     // kinds, which have no tensor destination of any rank. Rank is not
     // dispatched on anyway; see the header. The lifecycle kinds name a tensor of any rank,
     // a registered scalar included, and do nothing that depends on it.
-    bool const scalar_destination_ok = kind == OpKind::Einsum || kind == OpKind::UnaryEinsum || kind == OpKind::DenominatorEinsum ||
-                                       kind == OpKind::Dot || kind == OpKind::Trace || kind == OpKind::Norm || kind == OpKind::Det ||
-                                       kind == OpKind::ReduceAxes || kind == OpKind::WriteParam || is_control_flow(kind) ||
-                                       is_lifecycle(kind) || kind == OpKind::DiskRead || kind == OpKind::DiskWrite;
+    bool const scalar_destination_ok =
+        kind == OpKind::Einsum || kind == OpKind::UnaryEinsum || kind == OpKind::DenominatorEinsum || kind == OpKind::Elementwise ||
+        kind == OpKind::Dot || kind == OpKind::Trace || kind == OpKind::Norm || kind == OpKind::Det || kind == OpKind::ReduceAxes ||
+        kind == OpKind::WriteParam || is_control_flow(kind) || is_lifecycle(kind) || kind == OpKind::DiskRead || kind == OpKind::DiskWrite;
     if (rank == 0 && !scalar_destination_ok) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor({}): rank must be at least 1", kind);
     }
@@ -2348,6 +2373,23 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
         (void)expect<SelectDescriptor>(kind, desc, "SelectDescriptor");
         return build_select(dtype, resolve_operand(graph, inputs[0], kind, "mask"), resolve_operand(graph, inputs[1], kind, "A"),
                             resolve_operand(graph, inputs[2], kind, "B"), resolve_operand(graph, outputs[0], kind, "out"));
+    }
+    case OpKind::Elementwise: {
+        need(kind, "outputs", outputs, 1);
+        auto const &d = expect<ElementwiseDescriptor>(kind, desc, "ElementwiseDescriptor");
+        need(kind, "inputs", inputs, d.operand_indices.size());
+        if (d.c_indices.size() != rank) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(Elementwise): {} output indices for a rank-{} node",
+                                    d.c_indices.size(), rank);
+        }
+        if (std::string const problem = element_expr_problem(d.expr, d.operand_indices.size()); !problem.empty()) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(Elementwise): {}", problem);
+        }
+        std::vector<OperandAccessor> operands;
+        for (std::size_t k = 0; k < d.operand_indices.size(); ++k) {
+            operands.push_back(resolve_operand(graph, inputs[k], kind, "operand"));
+        }
+        return build_elementwise(dtype, d, std::move(operands), resolve_operand(graph, outputs[0], kind, "out"));
     }
     case OpKind::UnaryEinsum: {
         need(kind, "inputs", inputs, 1);

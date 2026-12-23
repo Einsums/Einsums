@@ -17,6 +17,7 @@
 #include <Einsums/ComputeGraph/Detail/TiledRuntimeElementwise.hpp>
 #include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
+#include <Einsums/ComputeGraph/ElementExpr.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/LuPivots.hpp>
@@ -1405,12 +1406,12 @@ void element_transform(CType *C, std::string_view op_name, std::optional<double>
 /// `LaplaceTransform` is one, so a caller who wants their denominator
 /// recognized needs this spelling rather than a lambda.
 ///
-/// The library registers ``recip``, ``square``, ``negate``, ``exp``, ``log``,
-/// ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and
-/// ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1``,
-/// ``sign``, ``erf``, ``erfc``, ``clip_min`` and ``clip_max`` for real dtypes
-/// only. ``log`` is unguarded (a negative real gives NaN, zero gives ``-inf``),
-/// and ``sign`` follows NumPy: both zeros give +0 and NaN stays NaN.
+/// The library registers ``recip``, ``square``, ``negate``, ``sqrt``, ``exp``,
+/// ``log``, ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and
+/// ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``, ``abs``, ``log1p``,
+/// ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and ``clip_max`` for real
+/// dtypes only. ``sqrt`` and ``log`` are unguarded (a negative real gives NaN, and
+/// the log of zero is ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN stays NaN.
 ///
 /// ``power``, ``clip_min`` and ``clip_max`` need ``param``: the real exponent or
 /// the bound. ``inv_sqrt_or_zero`` takes the threshold at or below which it gives
@@ -2947,6 +2948,160 @@ void where(ResultType *out, MaskType const &mask, AType const &A, BType const &B
     TensorId const b_id = ctx.get_slot(B).first;
     TensorId const o_id = ctx.get_slot(*out).first;
     detail::capture_select(ctx, m_id, a_id, b_id, o_id, packed_gemm::get_scalar_type<T>(), detail::tensor_rank(*out));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// elementwise: a formula over several tensors
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * @brief A tensor and the name a formula calls it by; see @ref elementwise.
+ *
+ * Refers to the tensor, which must outlive the call.
+ * @tparam T The element type.
+ * @versionadded{2.0.0}
+ */
+template <typename T>
+class ElementwiseOperand {
+  public:
+    /// @param[in] name   A letter or underscore, then letters, digits and underscores.
+    /// @param[in] tensor The tensor it stands for.
+    template <CoreBasicTensorConcept TensorType>
+        requires(std::is_same_v<typename TensorType::ValueType, T> && !TiledTensorConcept<TensorType>)
+    ElementwiseOperand(std::string name, TensorType const &tensor)
+        : _name(std::move(name)), _tensor(&tensor), _impl(&tensor.impl()),
+          _id([](CaptureContext &ctx, void const *t) { return ctx.get_slot(*static_cast<TensorType const *>(t)).first; }),
+          _refuse_scratch([](void const *t, char const *op) { detail::refuse_scratch_operand(*static_cast<TensorType const *>(t), op); }) {}
+
+    /// The name.
+    [[nodiscard]] std::string const &name() const { return _name; }
+    /// The tensor's elements.
+    [[nodiscard]] einsums::detail::TensorImpl<T> const *impl() const { return _impl; }
+    /// The tensor's id in the graph being captured, registering it when it is new.
+    [[nodiscard]] TensorId id(CaptureContext &ctx) const { return _id(ctx, _tensor); }
+    /// Throw when the tensor is a graph's intermediate and that graph is not running.
+    void refuse_scratch(char const *op) const { _refuse_scratch(_tensor, op); }
+
+  private:
+    std::string                           _name;
+    void const                           *_tensor;
+    einsums::detail::TensorImpl<T> const *_impl;
+    TensorId (*_id)(CaptureContext &, void const *);
+    void (*_refuse_scratch)(void const *, char const *);
+};
+
+/**
+ * @brief Graph-aware element-wise formula: compute @p spec for each element of @p C.
+ *
+ * @code
+ * // Regularized amplitudes, with the denominator already formed.
+ * cg::elementwise("i,j,a,b <- -g * expm1(-s * D^2) / D", &T, {{"g", G}, {"D", D}}, {{"s", 0.5}});
+ *
+ * // The same denominator from the energies, never stored.
+ * cg::elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", &T, {{"g", G}, {"e", eps_occ}, {"v", eps_vir}});
+ * @endcode
+ *
+ * The text left of the arrow names the output's indices, and right of it is the formula:
+ *
+ * - A name stands for an operand. Bare, the operand has the output's shape. With brackets it states its
+ *   indices, and is repeated along the output's other axes; ``t[]`` reads a rank-0 tensor. Every index is
+ *   one of the output's, since nothing is summed.
+ * - ``+ - * /``, and ``^`` with a real constant exponent. ``-x^2`` is ``-(x^2)``, and
+ *   ``x^2^3`` is ``x^(2^3)``.
+ * - ``min(a, b)``, ``max(a, b)`` and ``conj(a)``, and any operation in the element-op registry by name,
+ *   with its number second when it takes one: ``exp(x)``, ``clip_min(x, 0)``. See @ref element_transform.
+ * - ``< <= > >= == !=`` give 1 or 0, and ``where(condition, a, b)`` is ``a`` where the condition is not
+ *   zero and ``b`` elsewhere. Both are computed for every element. Multiply conditions to require both.
+ *   Comparisons, ``min``, ``max`` and ``where`` are for real element types only.
+ *
+ * Every value has the element type of @p C. Everything is computed a small block of elements at a time,
+ * so the operands are read once and no intermediate tensor is stored; threads divide the blocks and the
+ * result does not depend on their number.
+ *
+ * The output is overwritten. It may be an operand too when it is read with its own indices; any other
+ * provable overlap is refused. A zero extent makes the call a no-op.
+ *
+ * @param[in]     spec     ``"<output indices> <- <formula>"``.
+ * @param[in,out] C        The output.
+ * @param[in]     operands The tensors, by name. Each has to appear in the formula.
+ * @param[in]     scalars  Numbers, by name. A capture records their values, so changing one later needs a
+ *                         new capture; a number that has to change between replays can be a rank-0 tensor.
+ * @throws std::invalid_argument When the formula is malformed, uses something that is not defined for the
+ *         element type, or when the output overlaps an operand in a way it cannot be computed in place.
+ * @throws RankError When an operand's rank differs from the number of its indices.
+ * @throws DimensionError When an axis and its index disagree on the extent.
+ * @versionadded{2.0.0}
+ */
+template <CoreBasicTensorConcept CType>
+    requires(!TiledTensorConcept<CType>)
+void elementwise(std::string_view spec, CType *C, std::vector<ElementwiseOperand<typename CType::ValueType>> const &operands,
+                 std::vector<ElementwiseScalar> const &scalars = {}) {
+    using T = typename CType::ValueType;
+    std::vector<std::string>                            names;
+    std::vector<einsums::detail::TensorImpl<T> const *> tensors;
+    for (auto const &operand : operands) {
+        names.push_back(operand.name());
+        tensors.push_back(operand.impl());
+    }
+    ParsedElementwise parsed = parse_elementwise(spec, names, scalars);
+
+    auto      &ctx   = CaptureContext::current();
+    bool const eager = detail::runs_eagerly(ctx, "cg::elementwise", C);
+    if (eager) {
+        for (auto const &operand : operands) {
+            operand.refuse_scratch("cg::elementwise");
+        }
+    }
+    detail::elementwise<T>(
+        eager ? nullptr : &ctx, std::move(parsed), names, C->impl(), tensors, [&] { return ctx.get_slot(*C).first; },
+        [&](std::size_t k) { return operands[k].id(ctx); });
+}
+
+/// The compiled half of ``einsums.linalg.elementwise``, which sorts its keyword arguments into these
+/// lists: owning tensors, views, and numbers, each with its names.
+///
+/// @param[in]     spec         The formula, as @ref elementwise takes it.
+/// @param[in,out] C            The output.
+/// @param[in]     tensor_names The names of @p tensors.
+/// @param[in]     tensors      The operands that own their storage.
+/// @param[in]     view_names   The names of @p views.
+/// @param[in]     views        The operands that are views.
+/// @param[in]     scalar_names The names of @p scalars.
+/// @param[in]     scalars      The numbers.
+/// @versionadded{2.0.0}
+template <CoreBasicTensorConcept CType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("_elementwise", einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("_elementwise", einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void elementwise_python(
+    std::string const &spec, CType *C, std::vector<std::string> const &tensor_names,
+    std::vector<GeneralRuntimeTensor<typename CType::ValueType, std::allocator<typename CType::ValueType>> const *> tensors,
+    std::vector<std::string> const &view_names, std::vector<RuntimeTensorView<typename CType::ValueType> const *> views,
+    std::vector<std::string> const &scalar_names, std::vector<std::complex<double>> const &scalars) {
+    if (tensor_names.size() != tensors.size() || view_names.size() != views.size() || scalar_names.size() != scalars.size()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "elementwise: every operand and number needs one name");
+    }
+    std::vector<ElementwiseOperand<typename CType::ValueType>> operands;
+    for (std::size_t k = 0; k < tensors.size(); ++k) {
+        operands.emplace_back(tensor_names[k], *tensors[k]);
+    }
+    for (std::size_t k = 0; k < views.size(); ++k) {
+        operands.emplace_back(view_names[k], *views[k]);
+    }
+    std::vector<ElementwiseScalar> numbers;
+    for (std::size_t k = 0; k < scalars.size(); ++k) {
+        numbers.push_back({.name = scalar_names[k], .value = scalars[k]});
+    }
+    elementwise(spec, C, operands, numbers);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

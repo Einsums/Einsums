@@ -35,6 +35,8 @@ Everything in this table was checked against NumPy on the version of the library
       - ``A @ B``
     * - ``A + B``, ``A * B``
       - ``A + B``, ``A * B``
+    * - ``A * np.exp(-B) + v[:, None]``
+      - ``einsums.linalg.elementwise("i,j <- a * exp(-b) + v[i]", C, a=A, b=B, v=v)``
     * - ``A.T``
       - ``A.T`` (a zero-copy view), or ``einsums.permute("ij->ji", T, A)`` into a dense ``T``
     * - ``np.sum(A * B)``

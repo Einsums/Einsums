@@ -75,6 +75,7 @@ KindClass kind_class(OpKind kind) {
     case OpKind::ReduceAxes:
     case OpKind::Compare:
     case OpKind::Select:
+    case OpKind::Elementwise:
     case OpKind::Scan:
     case OpKind::UnaryEinsum:
     case OpKind::DenominatorEinsum:

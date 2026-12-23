@@ -1,0 +1,85 @@
+{
+  "einsums_graph_ir": "1.28.0",
+  "provenance": {"library_version":"2.0.0a4.dev0","config_fingerprint":"0x2fa3752f1dd24fcf","structural_passes":[]},
+  "name": "elementwise_golden",
+  "manifest": [
+    {
+      "id": 0,
+      "name": "G",
+      "direction": "input",
+      "dtype": "complex128",
+      "rank": 2,
+      "dims": [3,4],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 1,
+      "name": "e",
+      "direction": "input",
+      "dtype": "complex128",
+      "rank": 1,
+      "dims": [3],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 2,
+      "name": "out",
+      "direction": "output",
+      "dtype": "complex128",
+      "rank": 2,
+      "dims": [3,4],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    }
+  ],
+  "spaces": {"names":[],"symbol_ties":[]},
+  "approximations": [],
+  "params": [],
+  "gate_flags": [],
+  "tensors": [],
+  "slot_redirects": [],
+  "nodes": [
+    {
+      "id": 0,
+      "kind": "Elementwise",
+      "label": "elementwise: i,a <- conj(g) / (e[i] + 2) + w * g^1.5",
+      "inputs": [0,1],
+      "outputs": [2],
+      "dtype": "complex128",
+      "rank": 2,
+      "descriptor": {
+        "c_indices": ["i","a"],
+        "operand_indices": [["i","a"],["i"]],
+        "steps": [
+          {"operand":0},
+          {"op":"conj","args":[0]},
+          {"operand":1},
+          {"re":2.0},
+          {"op":"add","args":[2,3]},
+          {"op":"div","args":[1,4]},
+          {"op":"power","args":[0],"param":1.5},
+          {"re":0.0,"im":0.5},
+          {"op":"mul","args":[7,6]},
+          {"op":"add","args":[5,8]}
+        ]
+      }
+    }
+  ]
+}

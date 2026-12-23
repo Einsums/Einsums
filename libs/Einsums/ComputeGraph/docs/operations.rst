@@ -66,6 +66,8 @@ can. The names the library registers:
      - Real element types only
    * - ``recip``, ``square``, ``negate``
      - ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``
+   * - ``sqrt``
+     - ``abs``
    * - ``exp``, ``log``
      - ``log1p``, ``expm1``, ``sign``
    * - ``sin``, ``cos``, ``tanh``
@@ -87,6 +89,71 @@ clip
    cg::clip(&C, std::nullopt, 1.0);    // Upper bound only
 
 NaN stays NaN, and the upper bound wins where the two cross, as in NumPy.
+
+elementwise
+-----------
+
+A formula over several tensors, computed for each element of the output in one
+pass over memory:
+
+.. code-block:: cpp
+
+   // Regularized amplitudes from a stored denominator
+   cg::elementwise("i,j,a,b <- -g * expm1(-s * D^2) / D", &T, {{"g", G}, {"D", D}}, {{"s", 0.5}});
+
+   // The denominator from the energies, never stored
+   cg::elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", &T,
+                   {{"g", G}, {"e", eps_occ}, {"v", eps_vir}});
+
+.. code-block:: python
+
+   einsums.linalg.elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", T, g=G, e=eps_occ, v=eps_vir)
+
+Left of the arrow are the output's indices. Right of it:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Written
+     - Meaning
+   * - ``g``
+     - An operand with the output's shape
+   * - ``e[i]``, ``A[j,i]``, ``k[]``
+     - An operand with its indices stated, repeated along the output's other
+       axes; ``k[]`` is a rank-0 tensor
+   * - ``+ - * /``
+     - Arithmetic
+   * - ``x^1.5``
+     - A power, whose exponent is a real constant; ``-x^2`` is ``-(x^2)`` and
+       ``x^2^3`` is ``x^(2^3)``
+   * - ``min(a, b)``, ``max(a, b)``
+     - The smaller and the larger; NaN if either is
+   * - ``conj(a)``
+     - The complex conjugate
+   * - ``exp(a)``, ``clip_min(a, 0)``
+     - Any name ``element_transform`` takes, with its number second
+   * - ``< <= > >= == !=``
+     - 1 where the comparison holds, else 0
+   * - ``where(c, a, b)``
+     - ``a`` where ``c`` is not zero, else ``b``; both are computed
+
+Comparisons, ``min``, ``max`` and ``where`` need a real element type. To require
+two conditions, multiply them: ``where((x > 0) * (x < 1), x, 0)``.
+
+Nothing is summed, so every index in brackets is one of the output's. All tensors
+share the output's element type, and tiled tensors are not supported. The output
+may appear in its own formula when it is read with its own indices.
+
+A capture records one ``Elementwise`` node, which can be saved. The numbers passed
+by name are fixed in it. For one that changes between replays, pass a rank-0
+tensor and read it as ``k[]``.
+
+.. note::
+
+   The optimization passes do not look inside a formula. ``LaplaceTransform``
+   recognizes a denominator built with ``outer_sum`` and ``recip``, not one written
+   here.
 
 LinearAlgebra - BLAS Level
 ==========================

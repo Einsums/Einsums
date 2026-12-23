@@ -23,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "BlockWalk.hpp"
 #include "Record.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
@@ -150,9 +151,9 @@ void capture_elementwise_binary(CaptureContext &ctx, OpKind kind, PrefactorScala
 
 template <typename T>
 void eager_element_transform(Impl<T> &C, std::string_view op_name, std::optional<double> param) {
-    auto kernel = element_ops::global_element_op_registry().kernel<T>(op_name, param);
+    auto const kernel = element_ops::global_element_op_registry().block_kernel<T>(op_name, param);
     WAGGLE_ZONE("element_transform eager");
-    element_ops::detail::apply_element_op<T>(kernel, &C);
+    apply_block_kernel<T>(kernel, C);
 }
 
 template <typename T>

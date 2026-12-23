@@ -341,6 +341,35 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
     case OpKind::Select:
         (void)node.op_data.get<SelectDescriptor>();
         return Value{std::move(out)};
+    case OpKind::Elementwise: {
+        auto const &desc = node.op_data.get<ElementwiseDescriptor>();
+        out.set("c_indices", to_array(desc.c_indices));
+        out.set("operand_indices", to_array(desc.operand_indices, [](auto const &indices) { return to_array(indices); }));
+        out.set("steps", to_array(desc.expr.steps, [](ElementExprStep const &step) {
+                    // Each step has exactly one of the keys "re", "operand" and "op", which is its kind.
+                    Object entry;
+                    switch (step.kind) {
+                    case ElementExprKind::Literal:
+                        entry.set("re", number_or_tag(step.literal.real()));
+                        if (step.literal.imag() != 0.0) {
+                            entry.set("im", number_or_tag(step.literal.imag()));
+                        }
+                        break;
+                    case ElementExprKind::Operand:
+                        entry.set("operand", Value{step.operand});
+                        break;
+                    case ElementExprKind::Call:
+                        entry.set("op", Value{step.op});
+                        entry.set("args", to_array(step.args));
+                        if (step.param.has_value()) {
+                            entry.set("param", number_or_tag(*step.param));
+                        }
+                        break;
+                    }
+                    return Value{std::move(entry)};
+                }));
+        return Value{std::move(out)};
+    }
     case OpKind::Einsum: {
         auto const &desc = node.op_data.get<EinsumDescriptor>();
         // ``ParsedEinsumSpec::raw`` is not written: it is a display string the

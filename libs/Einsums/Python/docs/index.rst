@@ -75,7 +75,8 @@ it lazily, so the first attribute access is what brings the runtime up and
     :ref:`LinearAlgebra <modules_Einsums_LinearAlgebra>`: ``gemm``, ``gemv``,
     ``syev``/``heev``, ``sygv``/``hegv``, ``svd``, ``qr``, ``pow``, ``det``,
     ``gesv``, ``posv``, ``potrf``/``potrs``, ``gels``, the SciPy-named ``cholesky`` family, ``axpy``/``axpby``, ``direct_product``,
-    ``direct_division``, ``element_transform``, ``clip``, the norms, and the rest.
+    ``direct_division``, ``element_transform``, ``clip``, ``elementwise``,
+    the norms, and the rest.
 ``einsums.graph``
     :ref:`ComputeGraph <modules_Einsums_ComputeGraph>`: ``Graph``, ``Pipeline``,
     ``Workspace``, ``CaptureContext``, the executors, the bound optimization

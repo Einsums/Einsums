@@ -40,6 +40,8 @@
  *                          ElementOpSignature{.domain = ElementOpDomain::RealOnly});
  * @endcode
  *
+ * A kernel must be safe to call at once from several threads, which divide a tensor among them.
+ *
  * Per-dtype behavior inside one op is spelled with ``if constexpr`` in the
  * kernel, which is where it belongs; the registry deliberately has no
  * four-callables-in-a-struct entry point for it.
@@ -79,7 +81,6 @@
 #include <Einsums/Config.hpp>
 
 #include <Einsums/Errors/ThrowException.hpp>
-#include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <complex>
 #include <cstddef>
@@ -163,62 +164,6 @@ struct ElementOpSignature {
     }
 };
 
-namespace detail {
-
-/**
- * @brief Apply @p kernel to every element of @p impl, in place.
- *
- * @param[in]     kernel The unary map.
- * @param[in,out] impl   The tensor to transform. Must not be null.
- * @throws std::invalid_argument When @p impl is null.
- *
- * Rank-erased, so one dtype dispatch covers every rank, and SERIAL, matching
- * ``element_transform_python``: the kernel reaches the loop through a
- * ``std::function``, an indirect call per element that a parallel region would
- * only make contended. Element order does not affect an element-wise map, so
- * the serial walk is a cost question rather than a numerical one.
- *
- * The contiguous case is lifted out because it is the common one; the general
- * case walks the index odometer with the last axis fastest, which visits every
- * element of any strided layout exactly once.
- */
-template <typename T>
-void apply_element_op(std::function<T(T)> const &kernel, ::einsums::detail::TensorImpl<T> *impl) {
-    if (impl == nullptr) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_transform: the destination tensor has no storage");
-    }
-    std::size_t const total = impl->size();
-    T                *data  = impl->data();
-    if (data == nullptr || total == 0) {
-        return;
-    }
-
-    if (std::size_t incx = 0; impl->is_totally_vectorable(&incx)) {
-        for (std::size_t i = 0; i < total; ++i) {
-            data[i * incx] = kernel(data[i * incx]);
-        }
-        return;
-    }
-
-    std::size_t const        rank = impl->rank();
-    std::vector<std::size_t> index(rank, 0);
-    for (std::size_t item = 0; item < total; ++item) {
-        std::size_t offset = 0;
-        for (std::size_t axis = 0; axis < rank; ++axis) {
-            offset += index[axis] * impl->stride(axis);
-        }
-        data[offset] = kernel(data[offset]);
-        for (std::size_t axis = rank; axis-- > 0;) {
-            if (++index[axis] < impl->dim(axis)) {
-                break;
-            }
-            index[axis] = 0;
-        }
-    }
-}
-
-} // namespace detail
-
 /**
  * @brief Element-wise kernels looked up by name.
  *
@@ -299,11 +244,21 @@ class ElementOpRegistry {
             if constexpr (std::is_invocable_r_v<T, Kernel const &, T>) {
                 if (!entry.sig.parameterized) {
                     arms.unary = kernel;
+                    arms.block = [kernel](T *x, std::size_t n, double) {
+                        for (std::size_t i = 0; i < n; ++i) {
+                            x[i] = kernel(x[i]);
+                        }
+                    };
                 }
             }
             if constexpr (std::is_invocable_r_v<T, Kernel const &, T, double>) {
                 if (entry.sig.parameterized) {
                     arms.param = kernel;
+                    arms.block = [kernel](T *x, std::size_t n, double p) {
+                        for (std::size_t i = 0; i < n; ++i) {
+                            x[i] = kernel(x[i], p);
+                        }
+                    };
                 }
             }
         };
@@ -402,29 +357,32 @@ class ElementOpRegistry {
     template <typename T>
     [[nodiscard]] std::function<T(T)> kernel(std::string_view name, std::optional<double> param = std::nullopt) const {
         std::scoped_lock const guard(_mutex);
-        Entry const           &entry = find_locked(name);
-
-        if (!entry.has_arm<T>()) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' is not defined for {}", name, element_type_name<T>());
+        auto const [arms, value] = resolve_locked<T>(name, param);
+        if (arms->unary) {
+            return arms->unary;
         }
+        return std::function<T(T)>{[kernel = arms->param, value](T x) { return kernel(x, value); }};
+    }
 
-        auto const &arms = std::get<Arms<T>>(entry.arms);
-        if (!entry.sig.parameterized) {
-            // A number handed to an op that has nowhere to put it is a caller
-            // error rather than something to ignore: silently dropping it would
-            // run a guard at a threshold nobody chose.
-            if (param.has_value()) {
-                EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' takes no parameter, and one was supplied ({})", name,
-                                        *param);
-            }
-            return arms.unary;
-        }
-
-        if (entry.sig.param_required && !param.has_value()) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' needs a parameter, and none was supplied", name);
-        }
-        double const value = param.value_or(entry.sig.default_param);
-        return std::function<T(T)>{[kernel = arms.param, value](T x) { return kernel(x, value); }};
+    /**
+     * @brief The kernel registered under @p name as a map over ``n`` adjacent elements, in place.
+     *
+     * @tparam T One of the four BLAS element types.
+     * @param[in] name  The op.
+     * @param[in] param As @ref kernel takes it.
+     * @return A copy, called as ``f(x, n)``. The loop is compiled with the kernel inside it, so an
+     *         element does not cost a call through a pointer, as it does with @ref kernel.
+     * @throws std::invalid_argument As @ref kernel throws.
+     *
+     * The callable must be safe to run at once on different elements: threads divide a tensor.
+     * @versionadded{2.0.0}
+     */
+    template <typename T>
+    [[nodiscard]] std::function<void(T *, std::size_t)> block_kernel(std::string_view      name,
+                                                                     std::optional<double> param = std::nullopt) const {
+        std::scoped_lock const guard(_mutex);
+        auto const [arms, value] = resolve_locked<T>(name, param);
+        return [block = arms->block, value](T *x, std::size_t n) { block(x, n, value); };
     }
 
     /**
@@ -453,6 +411,8 @@ class ElementOpRegistry {
     struct Arms {
         std::function<T(T)>         unary;
         std::function<T(T, double)> param;
+        /// Either of them over adjacent elements; the number is ignored by an op that takes none.
+        std::function<void(T *, std::size_t, double)> block;
     };
 
     /// The element type's name, as the diagnostics spell it.
@@ -512,6 +472,26 @@ class ElementOpRegistry {
         return it->second;
     }
 
+    /// The kernels of @p name for @p T, and the number to apply them with. Refuses what @ref kernel
+    /// documents. The caller must hold @ref _mutex.
+    template <typename T>
+    [[nodiscard]] std::pair<Arms<T> const *, double> resolve_locked(std::string_view name, std::optional<double> param) const {
+        Entry const &entry = find_locked(name);
+        if (!entry.has_arm<T>()) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' is not defined for {}", name, element_type_name<T>());
+        }
+        // A number handed to an op that has nowhere to put it is a caller error rather than something
+        // to ignore: silently dropping it would run a guard at a threshold nobody chose.
+        if (!entry.sig.parameterized && param.has_value()) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' takes no parameter, and one was supplied ({})", name,
+                                    *param);
+        }
+        if (entry.sig.param_required && !param.has_value()) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "element_ops: op '{}' needs a parameter, and none was supplied", name);
+        }
+        return {&std::get<Arms<T>>(entry.arms), param.value_or(entry.sig.default_param)};
+    }
+
     mutable std::mutex                        _mutex;
     std::map<std::string, Entry, std::less<>> _entries;
 };
@@ -538,8 +518,8 @@ class ElementOpRegistry {
  * mechanism and to serve the shapes that recur in the tree (a reciprocal for
  * MP2-style denominators, a guarded square root for a metric power, a square,
  * a negation) plus the elementary functions of mathematics: ``exp``, ``log``,
- * ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and the real-only
- * ``log1p``, ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and
+ * ``sqrt``, ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and the
+ * real-only ``abs``, ``log1p``, ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and
  * ``clip_max``. ``power`` and the two bounds require their parameter.
  * ``log`` is unguarded: a negative real gives NaN and zero gives ``-inf``, as
  * ``std::log`` does. ``sign`` follows NumPy: both zeros give +0 and NaN stays

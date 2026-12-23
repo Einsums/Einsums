@@ -26,6 +26,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Options.hpp
     Einsums/ComputeGraph/DeviceShadowMap.hpp
     Einsums/ComputeGraph/Diis.hpp
+    Einsums/ComputeGraph/ElementExpr.hpp
     Einsums/ComputeGraph/ElementOps.hpp
     Einsums/ComputeGraph/Error.hpp
     Einsums/ComputeGraph/ExecutorBuilder.hpp
@@ -149,6 +150,7 @@ set(ComputeGraphSources
     Options.cpp
     EinsumSpec.cpp
     NaryEinsum.cpp
+    ElementExpr.cpp
     ElementOps.cpp
     Executor.cpp
     StringDispatch.cpp
@@ -157,6 +159,7 @@ set(ComputeGraphSources
     ErasedEinsum.cpp
     Operations/Batched.cpp
     Operations/Blas.cpp
+    Operations/ElementExpr.cpp
     Operations/Elementwise.cpp
     Operations/Extrema.cpp
     Operations/Grouped.cpp

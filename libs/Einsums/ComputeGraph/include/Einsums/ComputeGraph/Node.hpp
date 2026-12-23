@@ -7,6 +7,7 @@
 
 #include <Einsums/ComputeGraph/BoundExpr.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
+#include <Einsums/ComputeGraph/ElementExpr.hpp>
 #include <Einsums/ComputeGraph/PredExpr.hpp>
 #include <Einsums/ComputeGraph/TensorHandle.hpp>
 #include <Einsums/ComputeGraph/TensorSlot.hpp>
@@ -358,6 +359,25 @@ struct SelectDescriptor {
     static constexpr std::string_view descriptor_name = "SelectDescriptor";
 
     bool operator==(SelectDescriptor const &) const = default; ///< Field-wise.
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Elementwise: a formula computed for each element of the output.
+ *
+ * The node's inputs are the formula's operands, one per entry of @ref operand_indices and in that
+ * order; a tensor read with two index lists is listed twice. An index the operand lacks repeats it
+ * along that axis of the output, and nothing is summed. The output is overwritten; a formula that reads
+ * it lists it among the operands.
+ * @versionadded{2.0.0}
+ */
+struct ElementwiseDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view     descriptor_name = "ElementwiseDescriptor";
+    std::vector<std::string>              c_indices;       ///< Output index names, each once.
+    std::vector<std::vector<std::string>> operand_indices; ///< Each operand's index names, all from @ref c_indices.
+    ElementExpr                           expr;            ///< The formula.
+
+    bool operator==(ElementwiseDescriptor const &) const = default; ///< Field-wise.
 };
 
 /// @brief An einsum's index lists and operators, gathered.

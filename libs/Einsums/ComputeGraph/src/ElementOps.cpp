@@ -104,6 +104,16 @@ void register_builtin_element_ops(ElementOpRegistry &registry) {
         },
         ElementOpSignature{.arity = 1, .domain = ElementOpDomain::RealOnly, .description = "-1, 0 or +1 by the sign of x; NaN stays NaN"});
 
+    // Unguarded, as log is; sqrt_or_zero is the guarded one. The complex root is the principal one.
+    registry.register_op(
+        "sqrt", []<typename T>(T x) { return std::sqrt(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::AllDtypes, .description = "square root of x"});
+
+    // Real only: the magnitude of a complex number is real, and an op keeps its element type.
+    registry.register_op(
+        "abs", []<std::floating_point T>(T x) { return std::abs(x); },
+        ElementOpSignature{.arity = 1, .domain = ElementOpDomain::RealOnly, .description = "magnitude of x"});
+
     registry.register_op(
         "sin", []<typename T>(T x) { return std::sin(x); },
         ElementOpSignature{.arity = 1, .domain = ElementOpDomain::AllDtypes, .description = "sin(x)"});
