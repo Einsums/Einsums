@@ -147,7 +147,10 @@ def test_hyp_pooled_einsum_matches_owned(prob):
     C0 = data(c_idx) if c_idx else data([])
 
     np_spec = f"{''.join(a_idx)},{''.join(b_idx)}->{''.join(c_idx)}"
-    oracle = c_pf * C0 + ab_pf * np.einsum(np_spec, A0, B0)
+    # In double precision whatever the draw: NumPy's own float32 products have come out NaN on macOS
+    # for finite operands, which fails a run Einsums got right.
+    wide = np.complex128 if np.iscomplexobj(A0) else np.float64
+    oracle = c_pf * C0.astype(wide) + ab_pf * np.einsum(np_spec, A0.astype(wide), B0.astype(wide))
     es_spec = f"{''.join(c_idx)} <- {''.join(a_idx)} ; {''.join(b_idx)}"
 
     args = (es_spec, dtype, c_pf, ab_pf, A0, B0, C0, alias, passes, eager)
