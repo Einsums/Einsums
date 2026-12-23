@@ -713,7 +713,8 @@ template <typename T>
         return 0;
     }
 
-    if (A->is_column_major() && B->is_column_major() && A->is_gemmable() && (B->rank() == 1 || B->is_gemmable())) {
+    // LAPACK takes no increment for a right-hand side, so a strided vector goes to the element-wise solve.
+    if (A->is_column_major() && B->is_column_major() && A->is_gemmable() && (B->rank() == 1 ? B->stride(0) == 1 : B->is_gemmable())) {
         auto n   = A->dim(0);
         auto lda = A->get_lda();
 
@@ -1250,7 +1251,8 @@ template <typename T, typename Pivots>
                                 pivot.size(), n);
     }
 
-    if (A.is_column_major() && A.is_gemmable() && B->is_column_major() && (B->rank() == 1 || B->is_gemmable())) {
+    // LAPACK takes no increment for a right-hand side, so a strided vector goes to the element-wise solve.
+    if (A.is_column_major() && A.is_gemmable() && B->is_column_major() && (B->rank() == 1 ? B->stride(0) == 1 : B->is_gemmable())) {
         size_t const ldb  = (B->rank() == 1) ? n : B->get_ldb();
         int const    info = (int)blas::getrs<T>('N', n, nrhs, A.data(), A.get_lda(), pivot.data(), B->data(), ldb);
 

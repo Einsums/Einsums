@@ -208,6 +208,41 @@ TEMPLATE_LIST_TEST_CASE("Graph - getrs through a view of the right-hand sides", 
     }
 }
 
+TEMPLATE_LIST_TEST_CASE("Graph - a strided vector right-hand side is solved in place", "[ComputeGraph][LU]", testing::AllScalarTypes) {
+    // A row of a column-major matrix is a vector whose elements sit a leading dimension apart. LAPACK takes no increment for
+    // a right-hand side, so handing it the row's pointer solved whatever lay next in memory and overwrote the other rows.
+    using T            = TestType;
+    constexpr size_t n = 4;
+
+    auto       A   = create_random_definite<T>("A", n, n);
+    auto       M   = create_random_tensor<T>("M", n, n);
+    auto const A0  = Tensor<T, 2>(A);
+    auto const M0  = Tensor<T, 2>(M);
+    auto       row = M(1, All);
+
+    SECTION("gesv") {
+        REQUIRE(cg::gesv(&A, &row) == 0);
+    }
+    SECTION("getrs") {
+        cg::LuPivots pivots;
+        REQUIRE(cg::getrf(&A, &pivots) == 0);
+        REQUIRE(cg::getrs(A, pivots, &row) == 0);
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        T product{0};
+        for (size_t k = 0; k < n; ++k) {
+            product += A0(i, k) * M(1, k);
+        }
+        CHECK(solved<T>(product, M0(1, i)));
+        if (i != 1) {
+            for (size_t j = 0; j < n; ++j) {
+                CHECK(M(i, j) == M0(i, j));
+            }
+        }
+    }
+}
+
 TEST_CASE("Graph - zero-extent LU is a quick return", "[ComputeGraph][LU]") {
     // An empty domain is a valid domain. LAPACK quick-returns on it and so must the graph, without touching the pivot buffer
     // and without a workspace formula reaching zero.
