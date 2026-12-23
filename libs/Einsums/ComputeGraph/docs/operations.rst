@@ -465,7 +465,9 @@ Iterative Solvers
 =================
 
 ``add_davidson`` adds a node that finds the lowest eigenpairs of an operator
-given as a captured body. See :doc:`solvers`.
+given as a captured body, ``add_lanczos_exp`` one that applies the operator's
+exponential, and ``add_lanczos`` one that computes its Lanczos coefficients.
+See :doc:`solvers`.
 
 Custom Operations
 =================

@@ -566,8 +566,17 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         if (desc.body == nullptr) {
             refuse(node, "body", "is null; a solve without an operator has nothing to record");
         }
-        out.set("method", Value{std::string{"davidson"}});
+        bool const davidson = desc.method == SolveMethod::Davidson;
+        out.set("method", Value{std::string{davidson                                         ? "davidson"
+                                            : desc.method == SolveMethod::LanczosExponential ? "lanczos_exp"
+                                                                                             : "lanczos"}});
         out.set("parts", Value{desc.parts});
+        if (!davidson) {
+            out.set("several", Value{desc.several});
+            out.set("orthogonalize", Value{desc.orthogonalize});
+            out.set("factor_re", number_or_tag(desc.factor.real()));
+            out.set("factor_im", number_or_tag(desc.factor.imag()));
+        }
         out.set("has_diagonal", Value{desc.has_diagonal});
         out.set("guess", Value{desc.guess});
         out.set("allow_unconverged", Value{desc.allow_unconverged});

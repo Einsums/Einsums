@@ -3,9 +3,9 @@
 # Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 # ----------------------------------------------------------------------------------------------
 
-"""``einsums.graph.add_davidson``: the solve node from Python, against numpy.
+"""The solve node from Python, against numpy: ``add_davidson``, ``add_lanczos_exp`` and ``add_lanczos``.
 
-The Hypothesis case draws the operator's size, coupling and element type, how many roots, how many
+The Davidson case draws the operator's size, coupling and element type, how many roots, how many
 vectors the body takes, whether there is a diagonal, and how small the basis is.
 """
 from __future__ import annotations
@@ -104,3 +104,61 @@ def test_a_correction_body_projects_the_search():
         einsums.linalg.elementwise("i <- r * k", r, r=r, k=keep)
     g.execute()
     np.testing.assert_allclose(np.asarray(w), np.linalg.eigvalsh(a[1::2, 1::2])[:2], atol=1e-8)
+
+
+@given(seed=st.integers(0, 2**31), n=st.integers(1, 50), dt=DTYPES, coupling=st.sampled_from([0.0, 0.05, 0.5]),
+       length=st.sampled_from([0.0, 1e-6, 0.1, 1.0, 10.0]), angle=st.floats(0, 2 * np.pi), vectors=st.integers(0, 3),
+       space=st.sampled_from([6, 12, 40]), in_place=st.booleans(), optimize=st.booleans())
+@settings(max_examples=sanitizer_examples(80), deadline=None, suppress_health_check=[HealthCheck.too_slow])
+def test_hyp_lanczos_exponential_diff(seed, n, dt, coupling, length, angle, vectors, space, in_place, optimize):
+    rng = np.random.default_rng(seed)
+    a = _hermitian(rng, n, coupling, dt)
+    a = a / max(1.0, 0.05 * n)
+    factor = length * np.exp(1j * angle) if is_complex(dt) else length * np.sign(np.cos(angle))
+    shape = [n] if vectors == 0 else [n, vectors]
+    c0 = rng.uniform(-1, 1, size=shape) + (1j * rng.uniform(-1, 1, size=shape) if is_complex(dt) else 0)
+    c0 = np.asfortranarray(c0.astype(dt))
+    c = einsums.asarray(c0)
+    r, s, out = (einsums.create_zero_tensor(name, shape, dtype=dt) for name in ("r", "s", "out"))
+    y = c if in_place else out
+    A = einsums.asarray(a)
+    g = cg.Graph("exponential")
+    # The parts a small basis needs grow steeply as the tolerance falls: six vectors take thousands here for 1e-12.
+    tolerance = 1e-6 if space == 6 else 1e-12
+    step = cg.add_lanczos_exp(g, "step", [r], [s], [c], [y], factor, tolerance=tolerance, max_space=space, several=vectors > 0)
+    with cg.capture(step.body):
+        einsums.einsum("ij;j->i" if vectors == 0 else "ij;jb->ib", s, A, r)
+    if optimize:
+        g.apply(cg.default_pass_manager())
+    g.execute()
+    wide = np.complex128 if is_complex(dt) else np.float64
+    w, u = np.linalg.eigh(a.astype(wide))
+    inner = u.conj().T @ c0.astype(wide)
+    expected = (u * np.exp(factor * w)) @ inner
+    # Round-off is relative to the largest amplification, which the result may not contain.
+    size = np.exp((np.real(factor) * w).max()) * np.linalg.norm(c0, axis=0).max()
+    slack = 200 * np.finfo(dt).eps * (1 + length * np.abs(w).max()) * np.sqrt(n) * max(step.iterations, 1)
+    assert np.linalg.norm(np.asarray(y) - expected, axis=0).max() <= (slack + 10 * tolerance) * size
+
+
+def test_lanczos_coefficients_give_the_spectrum():
+    rng = np.random.default_rng(4)
+    a, c0 = _hermitian(rng, 15, 0.3, "float64"), rng.uniform(-1, 1, size=15)
+    A, c = einsums.asarray(a), einsums.asarray(c0)
+    r, s = einsums.create_zero_tensor("r", [15]), einsums.create_zero_tensor("s", [15])
+    al, be = einsums.create_zero_tensor("al", [20]), einsums.create_zero_tensor("be", [20])
+    g = cg.Graph("spectrum")
+    solve = cg.add_lanczos(g, "spectrum", [r], [s], [c], al, be, orthogonalize=True)
+    with cg.capture(solve.body):
+        einsums.einsum("ij;j->i", s, A, r)
+    g.execute()
+    # Twenty steps in a space of fifteen: the rest is zero and carries no weight.
+    assert solve.products == 15
+    alphas, betas = np.array(al), np.array(be)
+    assert not alphas[15:].any() and not betas[15:].any()
+    energies, vectors = np.linalg.eigh(np.diag(alphas) + np.diag(betas[1:], 1) + np.diag(betas[1:], -1))
+    weights = betas[0] ** 2 * vectors[0] ** 2
+    w, u = np.linalg.eigh(a)
+    keep = weights > 1e-20
+    np.testing.assert_allclose(energies[keep], w, atol=1e-11)
+    np.testing.assert_allclose(weights[keep], (u.T @ c0) ** 2, atol=1e-11)

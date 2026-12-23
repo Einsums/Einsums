@@ -81,7 +81,7 @@ it lazily, so the first attribute access is what brings the runtime up and
     :ref:`ComputeGraph <modules_Einsums_ComputeGraph>`: ``Graph``, ``Pipeline``,
     ``Workspace``, ``CaptureContext``, the executors, the bound optimization
     passes, and the Python-side ``capture`` / ``default_pass_manager`` /
-    ``diis`` / ``add_davidson`` helpers.
+    ``diis`` / ``add_davidson`` / ``add_lanczos_exp`` / ``add_lanczos`` helpers.
 ``einsums.io``
     :ref:`TensorIO <modules_Einsums_TensorIO>`: ``TensorFile``, ``Slab``,
     ``read`` / ``write`` and the slab-granular ``read_slice`` / ``write_slice``.
@@ -154,6 +154,10 @@ exist on the Python side.
     product with a vector is captured into ``solve.body``. The object it returns
     also reports ``iterations``, ``products``, ``residuals`` and ``converged``
     for the last run. The ComputeGraph page on iterative solvers has the details.
+``cg.add_lanczos_exp(graph, label, vectors, images, start, result, factor, ...)``
+    A node that applies ``exp(factor * A)`` to vectors, for time propagation.
+``cg.add_lanczos(graph, label, vectors, images, start, alphas, betas, ...)``
+    A node that computes the Lanczos coefficients of ``A``, for a spectrum.
 
 These optimization passes are bound as Python classes:
 ``ProvenancePropagation``, ``SpacePropagation``, ``CrossSpaceValidation``,

@@ -55,11 +55,11 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) Iterat
         return *_correction;
     }
 
-    /// Iterations the last run took.
+    /// Iterations the last run took. An exponential counts the parts it split its factor into.
     APIARY_EXPOSE APIARY_GETTER("iterations") [[nodiscard]] std::size_t iterations() const { return _state->iterations; }
     /// Vectors the last run applied the operator to.
     APIARY_EXPOSE APIARY_GETTER("products") [[nodiscard]] std::size_t products() const { return _state->products; }
-    /// The norm of each root's residual at the end of the last run.
+    /// The norm of each root's residual at the end of the last run, or each vector's error estimate.
     APIARY_EXPOSE APIARY_GETTER("residuals") [[nodiscard]] std::vector<double> residuals() const { return _state->residuals; }
     /// Whether the last run converged. False before the first.
     APIARY_EXPOSE APIARY_GETTER("converged") [[nodiscard]] bool converged() const { return _state->converged; }
@@ -147,7 +147,88 @@ struct DavidsonTensors {
 EINSUMS_EXPORT IterativeSolve add_davidson(Graph &graph, std::string label, DavidsonTensors const &tensors,
                                            DavidsonOptions const &options = {});
 
+/// The tensors both Lanczos methods work with.
+/// @versionadded{2.0.0}
+struct LanczosTensors {
+    std::vector<SolveTensor> trials; ///< The parts of a vector, which the body reads.
+    std::vector<SolveTensor> images; ///< The operator times it, which the body writes.
+    std::vector<SolveTensor> start;  ///< Where to start, shaped as the trials.
+};
+
+/// How a Lanczos exponential runs.
+/// @versionadded{2.0.0}
+struct LanczosExpOptions {
+    double tolerance{1e-12};         ///< On the error relative to the result. Not taken below round-off.
+    size_t max_space{40};            ///< Basis vectors held for each vector.
+    size_t max_iterations{1000};     ///< Parts the factor may be split into before the solve gives up.
+    bool   several{false};           ///< The last axis of every tensor counts separate vectors.
+    bool   correction{false};        ///< Give the solve a correction body.
+    bool   allow_unconverged{false}; ///< Return the vectors as far as they came instead of throwing.
+};
+
+/// How Lanczos coefficients are computed.
+/// @versionadded{2.0.0}
+struct LanczosOptions {
+    bool orthogonalize{false}; ///< Hold the whole basis and orthogonalize against it.
+    bool several{false};       ///< The last axis of every tensor counts separate vectors.
+    bool correction{false};    ///< Give the solve a correction body.
+};
+
+/**
+ * @brief Add a node that applies the exponential of a Hermitian operator, ``result = exp(factor A) start``.
+ *
+ * A step of time propagation has the factor ``-i dt`` and complex vectors. A real factor works for vectors of
+ * any type. The operator is captured into the solve's body as for @ref add_davidson.
+ *
+ * The basis grows until the estimated error is below the tolerance. When it is full first, the part of the
+ * factor it does support is applied and a new one starts there.
+ *
+ * With @ref LanczosExpOptions::several the last axis of every tensor counts vectors that are propagated side by
+ * side, each on its own, with one replay of the body for all of them.
+ *
+ * A correction body is applied to the start and to every product.
+ *
+ * @param[in,out] graph   Where the node is added, at the end.
+ * @param[in]     label   A name for reports and errors.
+ * @param[in]     tensors The operands, of one element type.
+ * @param[in]     result  Shaped as the start. May be the same tensors, which then advance in place.
+ * @param[in]     factor  What multiplies the operator. Fixed when the node is added.
+ * @param[in]     options See @ref LanczosExpOptions.
+ * @return Where to capture the operator, and how the last run went. Its residuals are error estimates.
+ * @throws std::invalid_argument When shapes, types or options do not fit together.
+ * @versionadded{2.0.0}
+ */
+EINSUMS_EXPORT IterativeSolve add_lanczos_exp(Graph &graph, std::string label, LanczosTensors const &tensors,
+                                              std::vector<SolveTensor> const &result, std::complex<double> factor,
+                                              LanczosExpOptions const &options = {});
+
+/**
+ * @brief Add a node that computes the Lanczos coefficients of a Hermitian operator.
+ *
+ * They are the tridiagonal matrix the operator becomes in the basis grown from the start: @p alphas is its
+ * diagonal and ``betas[1:]`` its off-diagonal. ``betas[0]`` is the norm of the start. When the space is
+ * exhausted early the rest is zero, which leaves the matrix valid. Its eigenvalues, and the squared first
+ * components of its eigenvectors times ``betas[0]^2``, are the spectrum of the start.
+ *
+ * @param[in,out] graph   Where the node is added, at the end.
+ * @param[in]     label   A name for reports and errors.
+ * @param[in]     tensors The operands, of one element type.
+ * @param[in]     alphas  Real, one per step; with several vectors a second axis counts them.
+ * @param[in]     betas   Likewise.
+ * @param[in]     options See @ref LanczosOptions.
+ * @return Where to capture the operator, and how the last run went.
+ * @throws std::invalid_argument When shapes or types do not fit together.
+ * @versionadded{2.0.0}
+ */
+EINSUMS_EXPORT IterativeSolve add_lanczos(Graph &graph, std::string label, LanczosTensors const &tensors, SolveTensor const &alphas,
+                                          SolveTensor const &betas, LanczosOptions const &options = {});
+
 namespace detail {
+/// The two Lanczos nodes over registered tensors; @p outputs are the results, or the two coefficient tensors.
+EINSUMS_EXPORT IterativeSolve add_lanczos(Graph &graph, std::string label, SolveDescriptor descriptor, std::vector<TensorId> const &trials,
+                                          std::vector<TensorId> const &images, std::vector<TensorId> const &start,
+                                          std::vector<TensorId> const &outputs, bool correction);
+
 /// @ref compute_graph::add_davidson over tensors already registered with @p graph.
 EINSUMS_EXPORT IterativeSolve add_davidson(Graph &graph, std::string label, std::vector<TensorId> const &trials,
                                            std::vector<TensorId> const &images, TensorId values, std::vector<TensorId> const &vectors,
@@ -185,5 +266,19 @@ EINSUMS_EXPORT std::shared_ptr<IterativeSolve>
 add_davidson_python(Graph &graph, std::string label, std::vector<std::size_t> const &trials, std::vector<std::size_t> const &images,
                     std::size_t values, std::vector<std::size_t> const &vectors, std::vector<std::size_t> const &diagonal, double tolerance,
                     std::size_t max_space, std::size_t max_iterations, bool guess, bool correction, bool allow_unconverged);
+
+/// The compiled half of ``einsums.graph.add_lanczos_exp`` and ``add_lanczos``; the ids are from
+/// @ref solve_tensor_id. An exponential has @p exponential set.
+/// @versionadded{2.0.0}
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("graph")
+APIARY_RENAME("_add_lanczos")
+// clang-format on
+EINSUMS_EXPORT std::shared_ptr<IterativeSolve>
+add_lanczos_python(Graph &graph, std::string label, bool exponential, std::vector<std::size_t> const &trials,
+                   std::vector<std::size_t> const &images, std::vector<std::size_t> const &start, std::vector<std::size_t> const &outputs,
+                   std::complex<double> factor, double tolerance, std::size_t max_space, std::size_t max_iterations, bool several,
+                   bool orthogonalize, bool correction, bool allow_unconverged);
 
 EINSUMS_NAMESPACE_END(compute_graph)

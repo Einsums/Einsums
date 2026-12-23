@@ -749,6 +749,62 @@ def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=N
                               ids(diagonal or []), tolerance, max_space, max_iterations, guess, correction, allow_unconverged)
 
 
+def add_lanczos_exp(graph, label, vectors, images, start, result, factor, *, tolerance=1e-12, max_space=40, max_iterations=1000,
+                    several=False, correction=False, allow_unconverged=False):
+    """Add a node that applies the exponential of a Hermitian operator: ``result = exp(factor * A) start``.
+
+    ``A`` is whatever ``solve.body`` computes, reading ``vectors`` and overwriting
+    ``images``, as for :func:`add_davidson`. A step ``dt`` of time propagation::
+
+        step = cg.add_lanczos_exp(g, "step", [r], [Hr], [c], [c], -1j * dt)
+        with cg.capture(step.body):
+            einsums.einsum("ij;j->i", Hr, H, r)
+
+    ``result`` may be ``start``, which then advances in place each time the graph
+    runs. A complex ``factor`` needs complex tensors. It is fixed when the node is
+    added.
+
+    With ``several=True`` the last axis of every tensor counts separate vectors,
+    and one run of the body serves all of them.
+
+    ``tolerance`` is on the error relative to the result, and ``solve.residuals``
+    are the estimates. When ``max_space`` basis vectors do not reach over the whole
+    factor, it is applied in parts, ``solve.iterations`` of them. A solve that needs
+    more than ``max_iterations`` raises ``RuntimeError`` unless
+    ``allow_unconverged=True``. ``correction=True`` gives a second body,
+    ``solve.correction``, applied to the start and to every product.
+    """
+    core = _core()
+    ids = [[core._solve_tensor_id(graph, t) for t in group] for group in (vectors, images, start, result)]
+    return core._add_lanczos(graph, label, True, *ids, complex(factor), tolerance, max_space, max_iterations, several, False, correction,
+                             allow_unconverged)
+
+
+def add_lanczos(graph, label, vectors, images, start, alphas, betas, *, orthogonalize=False, several=False, correction=False):
+    """Add a node that computes the Lanczos coefficients of a Hermitian operator, grown from ``start``.
+
+    ``alphas`` and ``betas`` are real vectors whose length is the number of steps.
+    ``alphas`` is the diagonal of a tridiagonal matrix, ``betas[1:]`` its
+    off-diagonal, and ``betas[0]`` the norm of the start. They hold the start's
+    spectrum::
+
+        a, b = np.array(alphas), np.array(betas)
+        energies, s = np.linalg.eigh(np.diag(a) + np.diag(b[1:], 1) + np.diag(b[1:], -1))
+        weights = b[0] ** 2 * s[0] ** 2
+
+    When the space is exhausted early the rest is zero, and adds only zero weights.
+
+    Only two basis vectors are held. Round-off then lets a converged energy appear
+    more than once, sharing its weight. ``orthogonalize=True`` prevents that and
+    holds them all. ``several`` and ``correction`` are as for
+    :func:`add_lanczos_exp`, with a second axis on ``alphas`` and ``betas`` that
+    counts the vectors.
+    """
+    core = _core()
+    ids = [[core._solve_tensor_id(graph, t) for t in group] for group in (vectors, images, start, (alphas, betas))]
+    return core._add_lanczos(graph, label, False, *ids, 0j, 0.0, 0, 1, several, orthogonalize, correction, False)
+
+
 def diis(pairs, k=8):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 

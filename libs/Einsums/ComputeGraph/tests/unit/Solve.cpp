@@ -393,6 +393,249 @@ TEST_CASE("Solve - a vector of two parts, one of them a view", "[ComputeGraph][S
     }
 }
 
+// ── Lanczos ─────────────────────────────────────────────────────────────────
+
+namespace {
+
+template <typename T>
+RuntimeTensor<T> start_vectors(size_t n, size_t count, bool several) {
+    auto                                   out = zeros<T>("c", several ? std::vector<size_t>{n, count} : std::vector<size_t>{n});
+    std::mt19937                           engine(17);
+    std::uniform_real_distribution<double> uniform(-1.0, 1.0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        if constexpr (IsComplexV<T>) {
+            double const re = uniform(engine);
+            out.data()[i]   = T{static_cast<Real<T>>(re), static_cast<Real<T>>(uniform(engine))};
+        } else {
+            out.data()[i] = static_cast<T>(uniform(engine));
+        }
+    }
+    return out;
+}
+
+/// exp(factor A) x by diagonalizing A, one column after another.
+template <typename T>
+std::vector<std::complex<double>> dense_exponential(RuntimeTensor<T> const &a, RuntimeTensor<T> const &x, std::complex<double> factor) {
+    size_t const n = a.dim(0);
+    auto         u = a;
+    auto         w = zeros<Real<T>>("w", {n});
+    linear_algebra::detail::syev<true>(&u.impl(), &w.impl());
+    std::vector<std::complex<double>> out(x.size(), 0.0);
+    for (size_t c = 0; c < x.size() / n; ++c) {
+        for (size_t k = 0; k < n; ++k) {
+            std::complex<double> in = 0.0;
+            for (size_t i = 0; i < n; ++i) {
+                in += std::conj(std::complex<double>(u.data()[i + k * n])) * std::complex<double>(x.data()[i + c * n]);
+            }
+            in *= std::exp(factor * static_cast<double>(w.data()[k]));
+            for (size_t i = 0; i < n; ++i) {
+                out[i + c * n] += std::complex<double>(u.data()[i + k * n]) * in;
+            }
+        }
+    }
+    return out;
+}
+
+template <typename T>
+double distance(RuntimeTensor<T> const &got, std::vector<std::complex<double>> const &expected) {
+    double above = 0.0, below = 0.0;
+    for (size_t i = 0; i < expected.size(); ++i) {
+        above += std::norm(std::complex<double>(got.data()[i]) - expected[i]);
+        below += std::norm(expected[i]);
+    }
+    return std::sqrt(above / below);
+}
+
+template <typename T>
+void capture_dense(cg::Graph &body, RuntimeTensor<T> const &a, RuntimeTensor<T> const &r, RuntimeTensor<T> &s) {
+    cg::CaptureGuard const guard(body);
+    if (r.rank() == 1) {
+        cg::einsum("i <- i,j ; j", &s, a, r);
+    } else {
+        cg::einsum("i,b <- i,j ; j,b", &s, a, r);
+    }
+}
+
+} // namespace
+
+TEMPLATE_LIST_TEST_CASE("Solve - a Lanczos exponential matches the diagonalized one", "[ComputeGraph][Solve]", testing::AllScalarTypes) {
+    using T              = TestType;
+    size_t const n       = 60;
+    bool const   several = GENERATE(false, true);
+    double const length  = GENERATE(0.05, 0.5, 20.0); // The last needs more than one basis.
+    auto const   a       = hermitian<T>(n, 0.05, 31);
+    auto const   c       = start_vectors<T>(n, 3, several);
+    auto         r = zeros<T>("r", c.dims()), s = zeros<T>("s", c.dims()), y = zeros<T>("y", c.dims());
+
+    std::complex<double> const factor = IsComplexV<T> ? std::complex<double>{0.0, -length} : std::complex<double>{-length, 0.0};
+    cg::Graph                  graph("exponential");
+    auto                       step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {s}, .start = {c}}, {y}, factor,
+                                                          {.max_space = 24, .several = several});
+    capture_dense(step.body(), a, r, s);
+    if (GENERATE(false, true)) {
+        graph.optimize();
+    }
+    CHECK(graph.verify().empty());
+    graph.execute();
+    double const goal = std::is_same_v<Real<T>, float> ? 1e-3 : 1e-10;
+    CHECK(step.converged());
+    CHECK(distance(y, dense_exponential(a, c, factor)) < goal);
+    CHECK(step.residuals().size() == (several ? 3 : 1));
+    // A long decay settles into the lowest state and may fit one basis; a long oscillation does not.
+    if (length < 1.0) {
+        CHECK(step.iterations() == 1);
+    } else if (IsComplexV<T>) {
+        CHECK(step.iterations() > 1);
+    }
+}
+
+// One replay is one step of propagation, and a Hermitian operator keeps the norm.
+TEST_CASE("Solve - a Lanczos step advances its vector in place", "[ComputeGraph][Solve]") {
+    using T         = std::complex<double>;
+    size_t const n  = 40;
+    auto const   a  = hermitian<T>(n, 0.2, 3);
+    auto         c  = start_vectors<T>(n, 1, false);
+    auto const   c0 = c;
+    auto         r = zeros<T>("r", {n}), s = zeros<T>("s", {n});
+    cg::Graph    graph("propagate");
+    auto         step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {s}, .start = {c}}, {c}, {0.0, -0.1});
+    capture_dense(step.body(), a, r, s);
+    graph.optimize();
+    for (int i = 0; i < 10; ++i) {
+        graph.execute();
+    }
+    CHECK(distance(c, dense_exponential(a, c0, {0.0, -1.0})) < 1e-10);
+}
+
+// A start inside an invariant subspace ends the basis early, beside a vector that is zero and one that
+// needs the whole basis. None may disturb another.
+TEST_CASE("Solve - vectors that end early propagate beside ones that do not", "[ComputeGraph][Solve]") {
+    using T        = std::complex<double>;
+    size_t const n = 30;
+    auto         a = hermitian<T>(n, 0.3, 8);
+    for (size_t i = 0; i < n; ++i) {
+        for (size_t j = 0; j < n; ++j) {
+            if ((i < 2) != (j < 2)) {
+                a.data()[i + j * n] = 0.0;
+            }
+        }
+    }
+    auto c = start_vectors<T>(n, 3, true);
+    for (size_t i = 0; i < n; ++i) {
+        c.data()[i] = 0.0;
+        if (i >= 2) {
+            c.data()[i + n] = 0.0;
+        }
+    }
+    auto      r = zeros<T>("r", {n, 3}), s = zeros<T>("s", {n, 3}), y = zeros<T>("y", {n, 3});
+    cg::Graph graph("mixed");
+    auto      step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {s}, .start = {c}}, {y}, {0.0, -1.0}, {.several = true});
+    capture_dense(step.body(), a, r, s);
+    graph.execute();
+    CHECK(distance(y, dense_exponential(a, c, {0.0, -1.0})) < 1e-10);
+    for (size_t i = 0; i < n; ++i) {
+        CHECK(y.data()[i] == T{0.0});
+    }
+}
+
+TEST_CASE("Solve - an unfinished exponential throws, and a wrong factor is refused", "[ComputeGraph][Solve]") {
+    using T        = std::complex<double>;
+    size_t const n = 40;
+    auto const   a = hermitian<T>(n, 0.2, 3);
+    auto const   c = start_vectors<T>(n, 1, false);
+    auto         r = zeros<T>("r", {n}), s = zeros<T>("s", {n}), y = zeros<T>("y", {n});
+    bool const   allow = GENERATE(false, true);
+    cg::Graph    graph("unfinished");
+    auto         step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {s}, .start = {c}}, {y}, {0.0, -50.0},
+                                            {.max_space = 6, .max_iterations = 2, .allow_unconverged = allow});
+    capture_dense(step.body(), a, r, s);
+    if (allow) {
+        graph.execute();
+    } else {
+        CHECK_THROWS_WITH(graph.execute(), ContainsSubstring("not finished after 2 step(s) with 6 basis"));
+    }
+    CHECK_FALSE(step.converged());
+
+    auto x = zeros<double>("x", {n}), rx = zeros<double>("rx", {n}), sx = zeros<double>("sx", {n}), small = zeros<double>("small", {5});
+    cg::Graph refused("refused");
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(refused, "e", {.trials = {rx}, .images = {sx}, .start = {x}}, {x}, {0.0, 1.0}),
+                      ContainsSubstring("needs complex vectors"));
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(refused, "e", {.trials = {rx}, .images = {sx}, .start = {small}}, {x}, 1.0),
+                      ContainsSubstring("starting tensor 'small'"));
+    CHECK_THROWS_WITH(cg::add_lanczos(refused, "c", {.trials = {rx}, .images = {sx}, .start = {x}}, small, x),
+                      ContainsSubstring("number of steps"));
+    CHECK(refused.num_nodes() == 0);
+}
+
+TEMPLATE_LIST_TEST_CASE("Solve - Lanczos coefficients hold the spectrum of the start", "[ComputeGraph][Solve]", testing::AllScalarTypes) {
+    using T                 = TestType;
+    size_t const n          = 12;
+    bool const   orthogonal = GENERATE(false, true);
+    bool const   several    = GENERATE(false, true);
+    size_t const count      = several ? 2 : 1;
+    size_t const steps      = 6;
+    auto const   a          = hermitian<T>(n, 0.4, 19);
+    auto const   c          = start_vectors<T>(n, count, several);
+    auto         r = zeros<T>("r", c.dims()), s = zeros<T>("s", c.dims());
+    auto const   shape  = several ? std::vector<size_t>{steps, count} : std::vector<size_t>{steps};
+    auto         alphas = zeros<Real<T>>("alphas", shape), betas = zeros<Real<T>>("betas", shape);
+    cg::Graph    graph("coefficients");
+    auto         solve = cg::add_lanczos(graph, "spectrum", {.trials = {r}, .images = {s}, .start = {c}}, alphas, betas,
+                                         {.orthogonalize = orthogonal, .several = several});
+    capture_dense(solve.body(), a, r, s);
+    graph.optimize();
+    graph.execute();
+    CHECK(solve.products() == steps * count);
+    // The defining property: m steps reproduce the first 2m moments <c|A^p|c>.
+    for (size_t v = 0; v < count; ++v) {
+        std::vector<std::complex<double>> left(n), right(n);
+        for (size_t i = 0; i < n; ++i) {
+            left[i] = right[i] = c.data()[i + v * n];
+        }
+        std::vector<double> e(steps, 0.0);
+        e[0] = 1.0;
+        for (int p = 0; p < 6; ++p) {
+            std::complex<double> moment = 0.0;
+            for (size_t i = 0; i < n; ++i) {
+                moment += std::conj(left[i]) * right[i];
+            }
+            double const got = static_cast<double>(betas.data()[v * steps]) * static_cast<double>(betas.data()[v * steps]) * e[0];
+            CHECK(std::abs(got - moment.real()) < (std::is_same_v<Real<T>, float> ? 2e-4 : 1e-11) * std::pow(5.0, p) * 10);
+            std::vector<std::complex<double>> next(n, 0.0);
+            for (size_t j = 0; j < n; ++j) {
+                for (size_t i = 0; i < n; ++i) {
+                    next[i] += std::complex<double>(a.data()[i + j * n]) * right[j];
+                }
+            }
+            right = next;
+            std::vector<double> te(steps, 0.0);
+            for (size_t j = 0; j < steps; ++j) {
+                te[j] += alphas.data()[j + v * steps] * e[j];
+                if (j + 1 < steps) {
+                    te[j] += betas.data()[j + 1 + v * steps] * e[j + 1];
+                    te[j + 1] += betas.data()[j + 1 + v * steps] * e[j];
+                }
+            }
+            e = te;
+        }
+    }
+}
+
+TEST_CASE("Solve - a Lanczos node counts its storage, and only two vectors without the whole basis", "[ComputeGraph][Solve]") {
+    size_t const n = 50;
+    auto c = zeros<double>("c", {n, 2}), r = zeros<double>("r", {n, 2}), s = zeros<double>("s", {n, 2}), y = zeros<double>("y", {n, 2});
+    auto al = zeros<double>("al", {20, 2}), be = zeros<double>("be", {20, 2});
+    cg::Graph graph("bytes");
+    cg::add_lanczos_exp(graph, "e", {.trials = {r}, .images = {s}, .start = {c}}, {y}, -1.0, {.max_space = 10, .several = true});
+    cg::add_lanczos(graph, "short", {.trials = {r}, .images = {s}, .start = {c}}, al, be, {.several = true});
+    cg::add_lanczos(graph, "full", {.trials = {r}, .images = {s}, .start = {c}}, al, be, {.orthogonalize = true, .several = true});
+    std::vector<size_t> held;
+    for (auto const &node : graph.nodes()) {
+        held.push_back(cg::detail::solve_workspace_bytes(graph, node) / (n * 2 * sizeof(double)));
+    }
+    CHECK(held == std::vector<size_t>{13, 5, 23});
+}
+
 // ── In a graph ───────────────────────────────────────────────────────────────
 
 TEST_CASE("Solve - nodes before and after it are ordered around it", "[ComputeGraph][Solve]") {

@@ -1189,9 +1189,16 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
     }
     case OpKind::IterativeSolve: {
         // Every key is required: no file before 1.29.0 could hold a solve.
-        SolveDescriptor desc;
-        if (std::string const method = fields.str("method"); method != "davidson") {
-            fields.note("method", fields.position(), fmt::format("'{}' is not a method this version knows; it knows 'davidson'", method));
+        SolveDescriptor   desc;
+        std::string const method = fields.str("method");
+        if (method == "lanczos_exp" || method == "lanczos") {
+            desc.method        = method == "lanczos" ? SolveMethod::Lanczos : SolveMethod::LanczosExponential;
+            desc.several       = fields.flag("several");
+            desc.orthogonalize = fields.flag("orthogonalize");
+            desc.factor        = {fields.number("factor_re").value_or(0.0), fields.number("factor_im").value_or(0.0)};
+        } else if (method != "davidson") {
+            fields.note("method", fields.position(),
+                        fmt::format("'{}' is not a method this version knows; it knows 'davidson', 'lanczos_exp' and 'lanczos'", method));
         }
         desc.parts             = fields.count("parts").value_or(0);
         desc.has_diagonal      = fields.flag("has_diagonal");

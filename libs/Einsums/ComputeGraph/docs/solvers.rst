@@ -12,6 +12,9 @@ its body.
 The solver decides which vectors to multiply; everything the product does is ordinary captured work, which
 the optimization passes plan, reorder and stream like any other.
 
+Three solvers share this shape: ``add_davidson`` for the lowest eigenpairs, ``add_lanczos_exp`` for the
+exponential, and ``add_lanczos`` for a spectrum.
+
 Davidson
 ========
 
@@ -117,6 +120,8 @@ Python), and the message gives the residuals.
 ``allow_unconverged`` makes it return instead.
 The best vectors are in the outputs either way.
 
+The smallest basis without a diagonal can take tens of thousands of iterations when two eigenvalues are close.
+
 Memory
 ------
 
@@ -127,8 +132,74 @@ This storage is allocated by the first run and kept for the next one.
 ``Graph::resident_bytes`` and memory planning count it.
 A smaller ``max_space`` saves memory and can cost iterations; it has to be at least twice the number of roots.
 
+The exponential
+===============
+
+``add_lanczos_exp`` computes :math:`e^{zA} x` for a Hermitian operator :math:`A`.
+With :math:`z = -i\,\Delta t` and complex vectors that is one step of time propagation:
+
+.. code-block:: cpp
+
+   auto step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {Hr}, .start = {c}}, {c}, {0.0, -dt});
+   {
+       cg::CaptureGuard guard(step.body());
+       cg::einsum("i <- i,j ; j", &Hr, H, r);
+   }
+   for (int i = 0; i < steps; ++i) {
+       graph.execute();    // c advances by dt
+   }
+
+.. code-block:: python
+
+   step = cg.add_lanczos_exp(g, "step", [r], [Hr], [c], [c], -1j * dt)
+   with cg.capture(step.body):
+       einsums.einsum("ij;j->i", Hr, H, r)
+
+The result may be the starting tensor, as here, or another one.
+A real factor works for vectors of any type; a complex one needs complex vectors.
+The factor is fixed when the node is added.
+
+The basis grows until the estimated error, relative to the result, is below ``tolerance``.
+When ``max_space`` vectors do not reach over the whole factor, the longest part they do reach is applied and
+a new basis starts there, so a long step costs more products and is not less accurate.
+A very small basis is a poor bargain: at a tight tolerance each part becomes tiny, and a handful of vectors can
+need thousands of times the products that a few dozen do.
+``iterations()`` is the number of parts, and ``residuals()`` the error estimates.
+An exponential that needs more than ``max_iterations`` parts throws, unless ``allow_unconverged`` is set.
+
+Set ``several`` when the last axis of every tensor counts separate vectors, orbitals for example.
+They are propagated side by side, each with a basis of its own, and one replay of the body serves them all.
+
+A correction body is applied to the start and to every product.
+
+A spectrum
+==========
+
+``add_lanczos`` computes the coefficients of the Lanczos recurrence, a tridiagonal matrix whose eigenvalues and
+eigenvectors give the spectrum of the starting vector:
+
+.. code-block:: python
+
+   alphas, betas = einsums.zeros([200]), einsums.zeros([200])
+   solve = cg.add_lanczos(g, "spectrum", [r], [Hr], [mu_c], alphas, betas)
+   with cg.capture(solve.body):
+       einsums.einsum("ij;j->i", Hr, H, r)
+   g.execute()
+
+   a, b = np.array(alphas), np.array(betas)
+   energies, s = np.linalg.eigh(np.diag(a) + np.diag(b[1:], 1) + np.diag(b[1:], -1))
+   weights = b[0] ** 2 * s[0] ** 2
+
+The extent of ``alphas`` and ``betas`` is the number of steps.
+``betas[0]`` is the norm of the start.
+When the space is exhausted early the remaining coefficients are zero, and add only zero weights.
+
+Two basis vectors are held, whatever the number of steps.
+Round-off then lets an energy that has converged appear more than once, sharing its weight among the copies.
+``orthogonalize`` prevents that, and holds the whole basis.
+
 What passes do with a solve
----------------------------
+===========================
 
 - Passes run inside the body as they do inside a loop's.
 - ``LoopInvariantHoisting`` moves work that does not depend on the trial vector out in front of the solve.

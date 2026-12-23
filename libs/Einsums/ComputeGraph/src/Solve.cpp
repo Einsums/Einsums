@@ -11,6 +11,7 @@
 #include <Einsums/Errors/ThrowException.hpp>
 
 #include <algorithm>
+#include <complex>
 #include <cstddef>
 #include <memory>
 #include <stdexcept>
@@ -94,6 +95,88 @@ std::shared_ptr<IterativeSolve> add_davidson_python(Graph &graph, std::string la
                                   .allow_unconverged = allow_unconverged};
     return std::make_shared<IterativeSolve>(detail::add_davidson(graph, std::move(label), ids(trials), ids(images),
                                                                  static_cast<TensorId>(values), ids(vectors), ids(diagonal), options));
+}
+
+IterativeSolve detail::add_lanczos(Graph &graph, std::string label, SolveDescriptor desc, std::vector<TensorId> const &trials,
+                                   std::vector<TensorId> const &images, std::vector<TensorId> const &start,
+                                   std::vector<TensorId> const &outputs, bool correction) {
+    bool const exponential = desc.method == SolveMethod::LanczosExponential;
+    if (trials.empty() || images.size() != trials.size() || start.size() != trials.size() ||
+        outputs.size() != (exponential ? trials.size() : 2)) {
+        EINSUMS_THROW_EXCEPTION(
+            std::invalid_argument,
+            "lanczos '{}': {} trial, {} image, {} starting and {} output tensor(s); a vector has as many parts in each, "
+            "and at least one",
+            label, trials.size(), images.size(), start.size(), outputs.size());
+    }
+    desc.parts = trials.size();
+    std::vector<TensorId> in(images);
+    in.insert(in.end(), start.begin(), start.end());
+    std::vector<TensorId> out(exponential ? outputs : trials);
+    auto const           &rest = exponential ? trials : outputs;
+    out.insert(out.end(), rest.begin(), rest.end());
+    return IterativeSolve(graph.add_solve(std::move(label), std::move(desc), std::move(in), std::move(out), correction));
+}
+
+namespace {
+/// Register a Lanczos node's tensors with the graph and add it.
+IterativeSolve register_lanczos(Graph &graph, std::string label, SolveDescriptor desc, LanczosTensors const &tensors,
+                                std::vector<SolveTensor> const &outputs, bool correction) {
+    std::vector<TensorId> trials, images, start, out;
+    {
+        CaptureGuard const guard(graph);
+        auto              &ctx = CaptureContext::current();
+        for (auto const &[from, to] : {std::pair{&tensors.trials, &trials}, std::pair{&tensors.images, &images},
+                                       std::pair{&tensors.start, &start}, std::pair{&outputs, &out}}) {
+            for (auto const &tensor : *from) {
+                to->push_back(tensor.id(ctx));
+            }
+        }
+    }
+    return detail::add_lanczos(graph, std::move(label), std::move(desc), trials, images, start, out, correction);
+}
+} // namespace
+
+IterativeSolve add_lanczos_exp(Graph &graph, std::string label, LanczosTensors const &tensors, std::vector<SolveTensor> const &result,
+                               std::complex<double> factor, LanczosExpOptions const &options) {
+    SolveDescriptor desc;
+    desc.method            = SolveMethod::LanczosExponential;
+    desc.factor            = factor;
+    desc.tolerance         = options.tolerance;
+    desc.max_space         = options.max_space;
+    desc.max_iterations    = options.max_iterations;
+    desc.several           = options.several;
+    desc.allow_unconverged = options.allow_unconverged;
+    return register_lanczos(graph, std::move(label), std::move(desc), tensors, result, options.correction);
+}
+
+IterativeSolve add_lanczos(Graph &graph, std::string label, LanczosTensors const &tensors, SolveTensor const &alphas,
+                           SolveTensor const &betas, LanczosOptions const &options) {
+    SolveDescriptor desc;
+    desc.method        = SolveMethod::Lanczos;
+    desc.orthogonalize = options.orthogonalize;
+    desc.several       = options.several;
+    return register_lanczos(graph, std::move(label), std::move(desc), tensors, {alphas, betas}, options.correction);
+}
+
+std::shared_ptr<IterativeSolve> add_lanczos_python(Graph &graph, std::string label, bool exponential,
+                                                   std::vector<std::size_t> const &trials, std::vector<std::size_t> const &images,
+                                                   std::vector<std::size_t> const &start, std::vector<std::size_t> const &outputs,
+                                                   std::complex<double> factor, double tolerance, std::size_t max_space,
+                                                   std::size_t max_iterations, bool several, bool orthogonalize, bool correction,
+                                                   bool allow_unconverged) {
+    auto const      ids = [](std::vector<std::size_t> const &from) { return std::vector<TensorId>(from.begin(), from.end()); };
+    SolveDescriptor desc;
+    desc.method            = exponential ? SolveMethod::LanczosExponential : SolveMethod::Lanczos;
+    desc.factor            = factor;
+    desc.tolerance         = tolerance;
+    desc.max_space         = max_space;
+    desc.max_iterations    = max_iterations;
+    desc.several           = several;
+    desc.orthogonalize     = orthogonalize;
+    desc.allow_unconverged = allow_unconverged;
+    return std::make_shared<IterativeSolve>(
+        detail::add_lanczos(graph, std::move(label), std::move(desc), ids(trials), ids(images), ids(start), ids(outputs), correction));
 }
 
 EINSUMS_NAMESPACE_END(compute_graph)

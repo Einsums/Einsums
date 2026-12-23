@@ -59,6 +59,7 @@
 #include "Operations/DenominatorEinsumKernels.hpp"
 #include "Operations/ElementExprKernels.hpp"
 #include "Operations/ExtremaKernels.hpp"
+#include "Operations/LanczosKernel.hpp"
 #include "Operations/MaskKernels.hpp"
 #include "Operations/ScanKernels.hpp"
 #include "Operations/UnaryEinsumKernels.hpp"
@@ -799,6 +800,45 @@ class SolveVectors {
     bool                                            _columns;
 };
 
+/// The two things a solver asks of its bodies, over flat columns.
+template <typename T>
+struct SolveBodies {
+    std::function<void(T const *, T *, std::size_t)> product;
+    std::function<void(T *, std::size_t)>            correct; ///< Empty when there is nothing to do.
+};
+
+/// Run the bodies of @p desc on columns of length @p n, @p width at a time, which is how many the tensors
+/// hold. The columns left over are zero. The tensors have to outlive the result.
+template <typename T>
+SolveBodies<T> solve_bodies(SolveDescriptor const &desc, SolveVectors<T> const &trial, SolveVectors<T> const &image, std::size_t n,
+                            std::size_t width) {
+    auto const batches = [&trial, n, width, zero = std::vector<T>(width > 1 ? n : 0, T{0})](T const *from, T *to, std::size_t count,
+                                                                                            Graph &body, SolveVectors<T> const &result) {
+        for (std::size_t begin = 0; begin < count; begin += width) {
+            std::size_t const used = std::min(width, count - begin);
+            for (std::size_t j = 0; j < width; ++j) {
+                trial.scatter(j, j < used ? from + (begin + j) * n : zero.data());
+            }
+            detail::replay_body(body);
+            for (std::size_t j = 0; j < used; ++j) {
+                result.gather(j, to + (begin + j) * n);
+            }
+        }
+    };
+    SolveBodies<T> out;
+    out.product = [batches, &image, body = desc.body](T const *from, T *to, std::size_t count) {
+        WAGGLE_ZONE("operator");
+        batches(from, to, count, *body, image);
+    };
+    if (desc.correction != nullptr && desc.correction->num_nodes() > 0) {
+        out.correct = [batches, &trial, body = desc.correction](T *columns, std::size_t count) {
+            WAGGLE_ZONE("correction");
+            batches(columns, columns, count, *body, trial);
+        };
+    }
+    return out;
+}
+
 /// The shape rules of a Davidson node, from its tensors' recorded shapes. Returns the vectors a trial
 /// tensor holds, or 0 when it holds one with no axis for it.
 std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, packed_gemm::ScalarType dtype, std::span<TensorId const> inputs,
@@ -894,9 +934,6 @@ std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, pack
  */
 std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescriptor const &desc, Graph &graph,
                                      std::span<TensorId const> inputs, std::span<TensorId const> outputs) {
-    if (!desc.body) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(IterativeSolve): the descriptor carries no body");
-    }
     std::size_t const block = check_davidson(graph, desc, dtype, inputs, outputs);
     std::size_t const parts = desc.parts;
     auto const        list  = [&](std::span<TensorId const> ids, char const *role) {
@@ -961,37 +998,12 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
                 }
             }
 
-            // A body works on as many vectors as its tensors hold; the ones left over are zero.
-            std::size_t const    n     = problem.size;
-            std::size_t const    width = std::max<std::size_t>(1, block);
-            std::vector<T> const zero(block > 1 ? n : 0, T{0});
-            auto const           batches = [&](T const *from, T *to, std::size_t count, Graph &body, SolveVectors<T> const &result) {
-                for (std::size_t begin = 0; begin < count; begin += width) {
-                    std::size_t const used = std::min(width, count - begin);
-                    for (std::size_t j = 0; j < width; ++j) {
-                        trial.scatter(j, j < used ? from + (begin + j) * n : zero.data());
-                    }
-                    detail::replay_body(body);
-                    for (std::size_t j = 0; j < used; ++j) {
-                        result.gather(j, to + (begin + j) * n);
-                    }
-                }
-            };
-            typename detail::Davidson<T>::Product const product = [&](T const *from, T *to, std::size_t count) {
-                WAGGLE_ZONE("operator");
-                batches(from, to, count, *desc.body, image);
-            };
-            typename detail::Davidson<T>::Correct correct;
-            if (desc.correction != nullptr && desc.correction->num_nodes() > 0) {
-                correct = [&](T *columns, std::size_t count) {
-                    WAGGLE_ZONE("correction");
-                    batches(columns, columns, count, *desc.correction, trial);
-                };
-            }
+            std::size_t const n      = problem.size;
+            auto const        bodies = solve_bodies<T>(desc, trial, image, n, std::max<std::size_t>(1, block));
 
             std::vector<Real> found(problem.roots);
-            auto outcome = solver->solve(problem, d.empty() ? nullptr : d.data(), start.empty() ? nullptr : start.data(), product, correct,
-                                         found.data());
+            auto outcome = solver->solve(problem, d.empty() ? nullptr : d.data(), start.empty() ? nullptr : start.data(), bodies.product,
+                                         bodies.correct, found.data());
             for (std::size_t j = 0; j < problem.roots; ++j) {
                 w->data()[j * w->stride(0)] = found[j];
                 x.scatter(j, solver->vectors() + j * n);
@@ -1009,6 +1021,196 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
             }
         };
     });
+}
+
+/// The extents both Lanczos methods work with.
+struct LanczosShape {
+    std::size_t size{0};  ///< The length of a vector.
+    std::size_t count{1}; ///< How many are treated at once.
+    std::size_t steps{0}; ///< Coefficients asked for.
+};
+
+/// The shape rules of a Lanczos node, from its tensors' recorded shapes.
+LanczosShape check_lanczos(Graph const &graph, SolveDescriptor const &desc, packed_gemm::ScalarType dtype, std::span<TensorId const> inputs,
+                           std::span<TensorId const> outputs) {
+    bool const        exponential = desc.method == SolveMethod::LanczosExponential;
+    std::size_t const parts       = desc.parts;
+    std::size_t const expected    = exponential ? 2 * parts : parts + 2;
+    if (parts == 0 || inputs.size() < 2 * parts || outputs.size() != expected) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "lanczos: {} input(s) and {} output(s) for vectors of {} part(s); expected {} and {}", inputs.size(),
+                                outputs.size(), parts, 2 * parts, expected);
+    }
+    auto const handle = [&](TensorId id) -> TensorHandle const & {
+        TensorHandle const *found = graph.find_tensor(id);
+        if (found == nullptr) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "lanczos: tensor #{} is not registered", id);
+        }
+        return *found;
+    };
+    LanczosShape out;
+    for (std::size_t p = 0; p < parts; ++p) {
+        TensorId const trial_id = outputs[exponential ? parts + p : p];
+        auto const    &trial    = handle(trial_id);
+        auto const     alike    = [&](TensorId id, char const *role) {
+            auto const &other = handle(id);
+            if (other.dims != trial.dims || other.dtype != dtype) {
+                EINSUMS_THROW_EXCEPTION(DimensionError,
+                                        "lanczos: the {} tensor '{}' has shape [{}] and trial '{}' [{}]; both must have the same shape and "
+                                        "element type",
+                                        role, other.name, fmt::join(other.dims, ","), trial.name, fmt::join(trial.dims, ","));
+            }
+        };
+        alike(trial_id, "trial");
+        alike(inputs[p], "image");
+        alike(inputs[parts + p], "starting");
+        if (exponential) {
+            alike(outputs[p], "result");
+        }
+        if (graph.buffer_of(trial_id) == graph.buffer_of(inputs[p])) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "lanczos: '{}' is both a trial and an image tensor", trial.name);
+        }
+        std::size_t elements = std::accumulate(trial.dims.begin(), trial.dims.end(), std::size_t{1}, std::multiplies<>{});
+        if (desc.several) {
+            if (trial.dims.empty() || trial.dims.back() == 0 || (p > 0 && trial.dims.back() != out.count)) {
+                EINSUMS_THROW_EXCEPTION(DimensionError,
+                                        "lanczos: the last extent of every tensor must be the number of vectors, and '{}' has "
+                                        "shape [{}]",
+                                        trial.name, fmt::join(trial.dims, ","));
+            }
+            out.count = trial.dims.back();
+            elements /= out.count;
+        }
+        out.size += elements;
+    }
+    if (out.size == 0) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "lanczos: the vectors are empty");
+    }
+    bool const real_vectors = detail::dispatch_scalar_type(dtype, []<typename T>(T) { return !IsComplexV<T>; });
+    if (exponential) {
+        if (real_vectors && desc.factor.imag() != 0.0) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "lanczos: a factor of {}{:+}i needs complex vectors", desc.factor.real(),
+                                    desc.factor.imag());
+        }
+        if (!std::isfinite(desc.factor.real()) || !std::isfinite(desc.factor.imag())) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "lanczos: the factor is not finite");
+        }
+        if (desc.max_space == 1 || desc.max_iterations == 0 || !(desc.tolerance >= 0.0)) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                    "lanczos: needs a space of at least two vectors, one step, and a tolerance that is not negative");
+        }
+        return out;
+    }
+    auto const &alphas = handle(outputs[parts]);
+    auto const &betas  = handle(outputs[parts + 1]);
+    bool const  real   = detail::dispatch_scalar_type(dtype, [&]<typename T>(T) {
+        auto const type = packed_gemm::get_scalar_type<RemoveComplexT<T>>();
+        return alphas.dtype == type && betas.dtype == type;
+    });
+    bool const  fits   = alphas.dims.size() == (desc.several ? 2U : 1U) && alphas.dims.front() > 0 &&
+                         (!desc.several || alphas.dims.back() == out.count) && alphas.dims == betas.dims;
+    if (!real || !fits) {
+        EINSUMS_THROW_EXCEPTION(
+            DimensionError,
+            "lanczos: '{}' [{}] and '{}' [{}] must be real and have one extent, the number of steps, then the number of "
+            "vectors when there are several",
+            alphas.name, fmt::join(alphas.dims, ","), betas.name, fmt::join(betas.dims, ","));
+    }
+    out.steps = alphas.dims.front();
+    return out;
+}
+
+/// Basis vectors a Lanczos node holds for each vector.
+std::size_t lanczos_held(SolveDescriptor const &desc, LanczosShape const &shape) {
+    if (desc.method == SolveMethod::LanczosExponential) {
+        return std::min(shape.size, desc.max_space != 0 ? desc.max_space : std::size_t{40});
+    }
+    return std::min(shape.steps, desc.orthogonalize ? shape.size : std::size_t{2});
+}
+
+/// Both Lanczos methods around the bodies of @p desc. The storage is kept between replays.
+std::function<void()> build_lanczos(packed_gemm::ScalarType dtype, SolveDescriptor const &desc, Graph &graph,
+                                    std::span<TensorId const> inputs, std::span<TensorId const> outputs) {
+    LanczosShape const shape       = check_lanczos(graph, desc, dtype, inputs, outputs);
+    bool const         exponential = desc.method == SolveMethod::LanczosExponential;
+    std::size_t const  parts       = desc.parts;
+    auto const         list        = [&](std::span<TensorId const> ids, char const *role) {
+        std::vector<OperandAccessor> out;
+        for (TensorId const id : ids) {
+            out.push_back(resolve_operand(graph, id, OpKind::IterativeSolve, role));
+        }
+        return out;
+    };
+    auto const images  = list(inputs.subspan(0, parts), "image");
+    auto const starts  = list(inputs.subspan(parts, parts), "start");
+    auto const trials  = list(outputs.subspan(exponential ? parts : 0, parts), "trial");
+    auto const results = list(exponential ? outputs.subspan(0, parts) : outputs.subspan(parts, 2), "result");
+    auto       state   = desc.state != nullptr ? desc.state : std::make_shared<SolveState>();
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        using Real = RemoveComplexT<T>;
+        return [=, desc = desc, solver = std::make_shared<detail::Lanczos<T>>()]() {
+            WAGGLE_ZONE("lanczos execute");
+            *state = {};
+            if (desc.body->num_nodes() == 0) {
+                EINSUMS_THROW_EXCEPTION(std::logic_error, "lanczos: nothing was captured into the solve's body");
+            }
+            auto const vectors = [&](std::vector<OperandAccessor> const &from) {
+                std::vector<::einsums::detail::TensorImpl<T> *> out;
+                for (auto const &accessor : from) {
+                    out.push_back(accessor.impl<T>());
+                }
+                return SolveVectors<T>(std::move(out), desc.several);
+            };
+            SolveVectors<T> const trial = vectors(trials), image = vectors(images);
+            auto const            bodies = solve_bodies<T>(desc, trial, image, shape.size, shape.count);
+
+            T *const x = solver->start(shape.size, shape.count);
+            {
+                SolveVectors<T> const start = vectors(starts);
+                for (std::size_t c = 0; c < shape.count; ++c) {
+                    start.gather(c, x + c * shape.size);
+                }
+            }
+            detail::LanczosOutcome outcome;
+            if (exponential) {
+                outcome = solver->exponential(desc.factor, desc.tolerance, lanczos_held(desc, shape), desc.max_iterations, bodies.product,
+                                              bodies.correct);
+                SolveVectors<T> const result = vectors(results);
+                for (std::size_t c = 0; c < shape.count; ++c) {
+                    result.scatter(c, solver->vectors() + c * shape.size);
+                }
+            } else {
+                std::vector<Real> alphas(shape.steps * shape.count), betas(shape.steps * shape.count);
+                outcome =
+                    solver->coefficients(shape.steps, desc.orthogonalize, bodies.product, bodies.correct, alphas.data(), betas.data());
+                for (std::size_t c = 0; c < shape.count; ++c) {
+                    SolveVectors<Real>({results[0].impl<Real>()}, desc.several).scatter(c, alphas.data() + c * shape.steps);
+                    SolveVectors<Real>({results[1].impl<Real>()}, desc.several).scatter(c, betas.data() + c * shape.steps);
+                }
+            }
+            *state = {.iterations = outcome.steps,
+                      .products   = outcome.products,
+                      .residuals  = std::move(outcome.errors),
+                      .converged  = outcome.converged};
+            if (!state->converged && !desc.allow_unconverged) {
+                EINSUMS_THROW_EXCEPTION(
+                    std::runtime_error,
+                    "lanczos: the exponential was not finished after {} step(s) with {} basis vector(s); the outputs hold "
+                    "the vectors as far as it came",
+                    state->iterations, lanczos_held(desc, shape));
+            }
+        };
+    });
+}
+
+/// The solver @p desc names.
+std::function<void()> build_solve(packed_gemm::ScalarType dtype, SolveDescriptor const &desc, Graph &graph,
+                                  std::span<TensorId const> inputs, std::span<TensorId const> outputs) {
+    if (!desc.body) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(IterativeSolve): the descriptor carries no body");
+    }
+    return desc.method == SolveMethod::Davidson ? build_davidson(dtype, desc, graph, inputs, outputs)
+                                                : build_lanczos(dtype, desc, graph, inputs, outputs);
 }
 
 /**
@@ -2489,6 +2691,14 @@ std::size_t detail::solve_workspace_bytes(Graph const &graph, Node const &node) 
     if (desc == nullptr || node.outputs.size() < desc->parts) {
         return 0;
     }
+    if (desc->method != SolveMethod::Davidson) {
+        TensorHandle const *first = graph.find_tensor(node.outputs.front());
+        if (first == nullptr) {
+            return 0;
+        }
+        LanczosShape const shape = check_lanczos(graph, *desc, first->dtype, node.inputs, node.outputs);
+        return first->element_size * detail::lanczos_workspace(shape.size, lanczos_held(*desc, shape), shape.count);
+    }
     std::size_t bytes = 0, size = 0, roots = 0;
     for (std::size_t p = 0; p < desc->parts; ++p) {
         TensorHandle const *x = graph.find_tensor(node.outputs[p]);
@@ -2882,7 +3092,7 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
     case OpKind::Setup:
         return build_setup(expect<SetupDescriptor>(kind, desc, "SetupDescriptor"));
     case OpKind::IterativeSolve:
-        return build_davidson(dtype, expect<SolveDescriptor>(kind, desc, "SolveDescriptor"), graph, inputs, outputs);
+        return build_solve(dtype, expect<SolveDescriptor>(kind, desc, "SolveDescriptor"), graph, inputs, outputs);
     case OpKind::LaplaceQuadrature:
         return build_laplace_quadrature(dtype, expect<LaplaceQuadratureDescriptor>(kind, desc, "LaplaceQuadratureDescriptor"), graph,
                                         inputs, outputs);

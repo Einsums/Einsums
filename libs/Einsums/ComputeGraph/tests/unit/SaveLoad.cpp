@@ -1479,6 +1479,57 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse 
     }
 }
 
+// The Lanczos methods joined the iterative solve at 1.30.0.
+TEST_CASE("SaveLoad - the solve methods that joined at 1.30.0 write a golden and load", "[ComputeGraph][SaveLoad]") {
+    using T                 = std::complex<double>;
+    size_t const          n = 8;
+    RuntimeTensor<T>      A("A", std::vector<size_t>{n, n}), c("c", std::vector<size_t>{n}), y("y", std::vector<size_t>{n});
+    RuntimeTensor<T>      r("r", std::vector<size_t>{n}), s("s", std::vector<size_t>{n});
+    RuntimeTensor<double> alphas("alphas", std::vector<size_t>{4}), betas("betas", std::vector<size_t>{4});
+    for (size_t j = 0; j < n; ++j) {
+        c.data()[j] = T{1.0, 0.5 * static_cast<double>(j)};
+        for (size_t i = 0; i < n; ++i) {
+            A.data()[i + j * n] = i == j ? static_cast<double>(j) : 0.1;
+        }
+    }
+    cg::Graph graph("lanczos_golden");
+    auto      step = cg::add_lanczos_exp(graph, "step", {.trials = {r}, .images = {s}, .start = {c}}, {y}, {-0.25, -0.5});
+    auto      spectrum =
+        cg::add_lanczos(graph, "spectrum", {.trials = {r}, .images = {s}, .start = {c}}, alphas, betas, {.orthogonalize = true});
+    for (cg::IterativeSolve *solve : {&step, &spectrum}) {
+        cg::CaptureGuard const guard(solve->body());
+        cg::einsum("i <- i,j ; j", &s, A, r);
+    }
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_30_0_lanczos.eig.json", std::ios::binary);
+        file << saved;
+    }
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    graph.execute();
+    std::vector<T> const      result(y.data(), y.data() + n);
+    std::vector<double> const diagonal(alphas.data(), alphas.data() + 4);
+    std::fill_n(y.data(), n, T{0.0});
+    std::fill_n(alphas.data(), 4, 0.0);
+    loaded.bind("A", A);
+    loaded.bind("c", c);
+    loaded.bind("y", y);
+    loaded.bind("r", r);
+    loaded.bind("s", s);
+    loaded.bind("alphas", alphas);
+    loaded.bind("betas", betas);
+    loaded.execute();
+    for (size_t i = 0; i < n; ++i) {
+        CHECK(std::abs(y.data()[i] - result[i]) < 1e-13);
+    }
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(std::abs(alphas.data()[i] - diagonal[i]) < 1e-13);
+    }
+    CHECK_THAT(load_refusal(patched(saved, R"("orthogonalize": true)", R"("orthogonal": true)")),
+               Catch::Matchers::ContainsSubstring("orthogonalize"));
+}
+
 // Iterative solves became saveable at 1.29.0.
 TEST_CASE("SaveLoad - the kind that joined at 1.29.0 writes a golden and refuses a malformed solve", "[ComputeGraph][SaveLoad]") {
     size_t const          n = 12;

@@ -43,6 +43,8 @@ Everything in this table was checked against NumPy on the version of the library
       - ``einsums.linalg.dot(A, B)``
     * - ``scipy.sparse.linalg.eigsh(op, k, which="SA")``
       - ``einsums.graph.add_davidson(g, "roots", [r], [Ar], w, [X])``, with the product captured into the body
+    * - ``scipy.sparse.linalg.expm_multiply(-1j * dt * H, c)``
+      - ``einsums.graph.add_lanczos_exp(g, "step", [r], [Hr], [c], [c], -1j * dt)``, for a Hermitian ``H``
     * - ``np.zeros((m, n))``
       - ``einsums.zeros([m, n])``
     * - ``np.ones((m, n))``
