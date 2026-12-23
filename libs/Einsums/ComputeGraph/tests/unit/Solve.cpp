@@ -952,6 +952,27 @@ TEST_CASE("Solve - the left side looks for the root the right side found", "[Com
     CHECK(extra < 300);
 }
 
+// The left side normally starts from converged right vectors, and then its projection holds the wanted roots
+// exactly. Started from unconverged ones it can have a complex pair in the last wanted place, of which only
+// one half is wanted; working on that half alone wrote past the residuals. The address sanitizer sees it.
+TEST_CASE("Solve - the left side of an unconverged solve can meet a complex pair", "[ComputeGraph][Solve]") {
+    size_t const n     = 30;
+    size_t const roots = GENERATE(1, 2);
+    for (unsigned seed = 0; seed < 40; ++seed) {
+        INFO("seed " << seed);
+        auto         a     = lopsided<double>(n, seed);
+        double const width = 0.2 + 0.05 * static_cast<double>(seed);
+        // The second and third roots are 1.3 or so, plus and minus i times the width.
+        a.data()[1 + 1 * n] = a.data()[2 + 2 * n] = 1.3;
+        a.data()[1 + 2 * n]                       = width;
+        a.data()[2 + 1 * n]                       = -width;
+        TwoSided p(a, roots, true, 0, {.max_iterations = 1 + seed % 4, .allow_unconverged = true});
+        p.graph.execute();
+        CHECK_FALSE(p.solve.converged());
+        CHECK(std::ranges::all_of(p.solve.residuals(), [](double x) { return std::isfinite(x); }));
+    }
+}
+
 TEST_CASE("Solve - roots that nearly coincide are still paired", "[ComputeGraph][Solve]") {
     double const        gap = GENERATE(1e-2, 1e-4);
     std::vector<double> values(15), upper(15, 0.0);
