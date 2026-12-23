@@ -16,3 +16,5 @@ Bug Fixes
 
 - `DiskTensor` view creation can now handle ranges of size 1.
 - `TiledTensor` copy assignment has been fixed.
+- Assigning a `TiledTensor` to itself no longer empties it.
+- Configuring with a Makefile generator no longer fails when cpptrace is built from source with GCC 15, Clang 16, or newer.
