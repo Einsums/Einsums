@@ -22,16 +22,10 @@ bool moves_storage(OpKind kind) {
     return kind == OpKind::DiskRead || kind == OpKind::DiskWrite;
 }
 
-bool has_body(Node const &node) {
-    bool out = false;
-    for_each_child_graph(node, [&](Graph const &) { out = true; });
-    return out;
-}
-
 /// Whether @p node itself, not a body below it, writes @p object in memory. A control-flow node's
 /// own outputs restate what its body writes, which the walk into the body finds.
 bool writes_in_memory(Graph const &graph, Node const &node, void const *object) {
-    if (has_body(node) || is_lifecycle(node.kind) || node.kind == OpKind::View || moves_storage(node.kind)) {
+    if (lists_restate_body(node.kind) || is_lifecycle(node.kind) || node.kind == OpKind::View || moves_storage(node.kind)) {
         return false;
     }
     return std::ranges::any_of(node.outputs, [&](TensorId out) {

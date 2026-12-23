@@ -210,9 +210,10 @@ AxisTiling::Footprint AxisTiling::footprint(Graph &graph) const {
         // body set apart above is not brought back by the lists its node restates.
         std::set<TensorId> named;
         for (auto const &node : g.nodes()) {
-            bool has_body = false;
-            for_each_child_graph(node, [&](Graph const &) { has_body = true; });
-            if (has_body) {
+            std::size_t const basis = compute_graph::detail::solve_workspace_bytes(g, node);
+            out.total += basis;
+            out.fixed += basis;
+            if (lists_restate_body(node.kind)) {
                 continue;
             }
             for (auto const *ids : {&node.inputs, &node.outputs}) {

@@ -433,6 +433,16 @@ std::vector<LoadedTensor> build_frame(Graph &root, Graph &graph, std::vector<IrT
             loop->body  = build_fragment(root, *spec.body, loaded, gates, registry);
             loop->state = std::make_shared<LoopState>();
         }
+        if (auto *solve = node.op_data.get_if<SolveDescriptor>()) {
+            if (spec.body == nullptr) {
+                throw BuildFailure(fmt::format("solve node '{}' has no body", spec.label));
+            }
+            solve->body = build_fragment(root, *spec.body, loaded, gates, registry);
+            if (spec.else_branch != nullptr) {
+                solve->correction = build_fragment(root, *spec.else_branch, loaded, gates, registry);
+            }
+            solve->state = std::make_shared<SolveState>();
+        }
         if (auto *setup = node.op_data.get_if<SetupDescriptor>()) {
             if (spec.body == nullptr) {
                 throw BuildFailure(fmt::format("setup node '{}' has no body", spec.label));

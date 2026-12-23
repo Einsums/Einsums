@@ -1479,6 +1479,62 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse 
     }
 }
 
+// Iterative solves became saveable at 1.29.0.
+TEST_CASE("SaveLoad - the kind that joined at 1.29.0 writes a golden and refuses a malformed solve", "[ComputeGraph][SaveLoad]") {
+    size_t const          n = 12;
+    RuntimeTensor<double> A("A", std::vector<size_t>{n, n}), d("d", std::vector<size_t>{n}), keep("keep", std::vector<size_t>{n});
+    RuntimeTensor<double> r("r", std::vector<size_t>{n, 2}), s("s", std::vector<size_t>{n, 2});
+    RuntimeTensor<double> w("w", std::vector<size_t>{2}), x("x", std::vector<size_t>{n, 2});
+    for (size_t j = 0; j < n; ++j) {
+        d.data()[j]    = static_cast<double>(j);
+        keep.data()[j] = 1.0;
+        for (size_t i = 0; i < n; ++i) {
+            A.data()[i + j * n] = i == j ? d.data()[j] : 0.1;
+        }
+    }
+    cg::Graph graph("solve_golden");
+    auto      solve = cg::add_davidson(graph, "roots", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .diagonal = {d}},
+                                       {.tolerance = 1e-9, .correction = true});
+    {
+        cg::CaptureGuard const guard(solve.body());
+        cg::einsum("i,b <- i,j ; j,b", &s, A, r);
+    }
+    {
+        cg::CaptureGuard const guard(solve.correction());
+        cg::elementwise("i,b <- r * k[i]", &r, {{"r", r}, {"k", keep}});
+    }
+    REQUIRE(graph.serializability_report().empty());
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_29_0_iterative_solve.eig.json", std::ios::binary);
+        file << saved;
+    }
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    graph.execute();
+    std::vector<double> const values(w.data(), w.data() + 2);
+    w.data()[0] = w.data()[1] = 0.0;
+    loaded.bind("A", A);
+    loaded.bind("d", d);
+    loaded.bind("keep", keep);
+    loaded.bind("r", r);
+    loaded.bind("s", s);
+    loaded.bind("w", w);
+    loaded.bind("x", x);
+    loaded.execute();
+    CHECK(std::abs(w.data()[0] - values[0]) < 1e-10);
+    CHECK(std::abs(w.data()[1] - values[1]) < 1e-10);
+
+    auto const refused = [&](std::string const &from, std::string const &to, std::string const &message) {
+        INFO(from << " -> " << to);
+        CHECK_THAT(load_refusal(patched(saved, from, to)), Catch::Matchers::ContainsSubstring(message));
+    };
+    refused(R"("method": "davidson")", R"("method": "arnoldi")", "arnoldi");
+    refused(R"("max_iterations": 100)", R"("max_iterations": 0)", "at least one iteration");
+    refused(R"("parts": 1)", R"("parts": 2)", "2 part(s)");
+    refused(R"("max_space": 0)", R"("max_spice": 0)", "max_space");
+}
+
 // Element-wise formulas became saveable at 1.28.0.
 TEST_CASE("SaveLoad - the kind that joined at 1.28.0 writes a golden and refuses a malformed formula", "[ComputeGraph][SaveLoad]") {
     using T = std::complex<double>;

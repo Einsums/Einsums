@@ -88,9 +88,10 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     Norm,     ///< Tensor norm (returns scalar)
 
     // Control flow
-    Conditional, ///< If-then-else branch with subgraphs
-    Loop,        ///< While/for loop with body subgraph
-    Setup,       ///< Body computed once per bound problem, skipped by later replays
+    Conditional,    ///< If-then-else branch with subgraphs
+    Loop,           ///< While/for loop with body subgraph
+    IterativeSolve, ///< A solver whose operator is a captured body
+    Setup,          ///< Body computed once per bound problem, skipped by later replays
 
     // Quadrature
     LaplaceQuadrature, ///< Laplace-transform points, weights and per-axis exponentials, refit per bind
@@ -290,6 +291,8 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Loop";
     case OpKind::Setup:
         return "Setup";
+    case OpKind::IterativeSolve:
+        return "IterativeSolve";
     case OpKind::LaplaceQuadrature:
         return "LaplaceQuadrature";
     case OpKind::Alloc:
@@ -456,11 +459,20 @@ inline std::string_view op_kind_name(OpKind kind) {
     return kind == OpKind::Alloc || kind == OpKind::Free || kind == OpKind::Materialize || kind == OpKind::Initialize;
 }
 
-/// @brief Control-flow kinds carrying subgraphs (Conditional, Loop, Setup).
+/// @brief Control-flow kinds carrying subgraphs (Conditional, Loop, Setup, IterativeSolve).
 ///
 /// About structure (owning a sub-graph), not how often a body runs.
 [[nodiscard]] inline bool is_control_flow(OpKind kind) {
-    return kind == OpKind::Conditional || kind == OpKind::Loop || kind == OpKind::Setup;
+    return kind == OpKind::Conditional || kind == OpKind::Loop || kind == OpKind::Setup || kind == OpKind::IterativeSolve;
+}
+
+/// @brief Control-flow kinds whose own operand lists say nothing their bodies do not.
+///
+/// A solve is the exception: the solver itself writes the trial tensors and the results and reads the
+/// images, outside any body. A walk that skips a node's lists because it will visit the body has to
+/// ask this and not @ref is_control_flow.
+[[nodiscard]] inline bool lists_restate_body(OpKind kind) {
+    return is_control_flow(kind) && kind != OpKind::IterativeSolve;
 }
 
 /// @brief Host<->device transfer kinds (HostToDevice, DeviceToHost).

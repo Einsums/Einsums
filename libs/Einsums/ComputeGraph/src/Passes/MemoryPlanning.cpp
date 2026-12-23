@@ -44,6 +44,12 @@ struct MemStats {
     size_t device_peak{0};
 };
 
+/// Whether one run of the node replays its body more than once, so that a value can cross from one
+/// replay of the body to the next.
+bool runs_body_repeatedly(OpKind kind) {
+    return kind == OpKind::Loop || kind == OpKind::IterativeSolve;
+}
+
 /// @p held_elsewhere: buffers the sweep leaves out, because they are held somewhere that is not
 /// freed after their last use (a placed arena).
 MemStats analyze_one(Graph &graph, std::unordered_set<TensorId> const &held_elsewhere = {}) {
@@ -134,6 +140,13 @@ MemStats analyze_one(Graph &graph, std::unordered_set<TensorId> const &held_else
         stats.device_peak = std::max(stats.device_peak, static_cast<size_t>(device_live));
     }
 
+    // A solver's basis is no tensor of the graph, and it is held from the first replay on.
+    for (auto const &node : nodes) {
+        std::size_t const basis = compute_graph::detail::solve_workspace_bytes(graph, node);
+        stats.total += basis;
+        stats.peak += basis;
+    }
+
     return stats;
 }
 
@@ -208,7 +221,7 @@ ArenaPlan plan_arena(Graph &graph, NoteSkip const &note) {
             return plan;
         }
         has_setup        = has_setup || node.kind == OpKind::Setup;
-        has_control_flow = has_control_flow || node.kind == OpKind::Loop || node.kind == OpKind::Conditional;
+        has_control_flow = has_control_flow || (is_control_flow(node.kind) && node.kind != OpKind::Setup);
     }
 
     // Built only when a Setup is present, since it walks the whole sub-graph
@@ -489,7 +502,7 @@ void plan_tree(Graph &graph, NoteSkip const &note, bool apply, bool repeats, siz
                                 "a budget of {}",
                                 graph.name(), with, plan.arena_bytes, without, resident, budget));
                 for (std::size_t i = 0; i < graph.num_nodes(); ++i) {
-                    bool const loop = graph.nodes()[i].kind == OpKind::Loop;
+                    bool const loop = runs_body_repeatedly(graph.nodes()[i].kind);
                     graph.for_each_child(i, [&](Graph &sub) {
                         plan_tree(sub, note, apply, repeats || loop, resident, arena_bytes, num_planned, tensor_bytes, peak_with_arena);
                     });
@@ -508,7 +521,7 @@ void plan_tree(Graph &graph, NoteSkip const &note, bool apply, bool repeats, siz
         }
     }
     for (std::size_t i = 0; i < graph.num_nodes(); ++i) {
-        bool const loop = graph.nodes()[i].kind == OpKind::Loop;
+        bool const loop = runs_body_repeatedly(graph.nodes()[i].kind);
         graph.for_each_child(i, [&](Graph &sub) {
             plan_tree(sub, note, apply, repeats || loop, resident, arena_bytes, num_planned, tensor_bytes, peak_with_arena);
         });

@@ -120,6 +120,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Passes/TransferInsertion.hpp
     Einsums/ComputeGraph/Pipeline.hpp
     Einsums/ComputeGraph/PredExpr.hpp
+    Einsums/ComputeGraph/Solve.hpp
     Einsums/ComputeGraph/SpaceRegistryAccess.hpp
     Einsums/ComputeGraph/SymbolicCost.hpp
     Einsums/ComputeGraph/EinsumSpec.hpp
@@ -209,6 +210,7 @@ set(ComputeGraphSources
     BackedWrites.cpp
     Observer.cpp
     TensorBacking.cpp
+    Solve.cpp
     SymbolicExtents.cpp
     GroupedBatchedGemm.cpp
     UsageAnalysis.cpp

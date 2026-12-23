@@ -41,6 +41,8 @@ Everything in this table was checked against NumPy on the version of the library
       - ``A.T`` (a zero-copy view), or ``einsums.permute("ij->ji", T, A)`` into a dense ``T``
     * - ``np.sum(A * B)``
       - ``einsums.linalg.dot(A, B)``
+    * - ``scipy.sparse.linalg.eigsh(op, k, which="SA")``
+      - ``einsums.graph.add_davidson(g, "roots", [r], [Ar], w, [X])``, with the product captured into the body
     * - ``np.zeros((m, n))``
       - ``einsums.zeros([m, n])``
     * - ``np.ones((m, n))``

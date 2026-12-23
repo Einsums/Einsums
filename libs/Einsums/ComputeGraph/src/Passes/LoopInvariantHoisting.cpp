@@ -23,6 +23,56 @@
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::passes)
 
+namespace {
+/// The sub-graph a node replays again and again within one of its own runs: a loop's body or a solve's
+/// operator. A solve's correction body is left alone. Null for any other node.
+Graph *repeated_body(Node const &node) {
+    if (auto const *loop = node.op_data.get_if<LoopDescriptor>(); loop != nullptr) {
+        return loop->body.get();
+    }
+    if (auto const *solve = node.op_data.get_if<SolveDescriptor>(); solve != nullptr) {
+        return solve->body.get();
+    }
+    return nullptr;
+}
+
+/// The tensors a solver writes outside its operator's body: its own outputs, and what its correction
+/// body writes. Empty for a loop, whose body is all that runs between two replays of it.
+std::vector<TensorHandle> written_between_replays(Graph const &graph, Node const &node) {
+    std::vector<TensorHandle> out;
+    auto const                add = [&out](Graph const &owner, TensorId tid) {
+        if (TensorHandle const *handle = owner.find_tensor(tid); handle != nullptr) {
+            out.push_back(*handle);
+        }
+    };
+    auto const *solve = node.op_data.get_if<SolveDescriptor>();
+    if (solve == nullptr) {
+        return out;
+    }
+    for (TensorId const tid : node.outputs) {
+        add(graph, tid);
+    }
+    if (solve->correction != nullptr) {
+        for (Node const &step : solve->correction->nodes()) {
+            for (TensorId const tid : buffer_io(*solve->correction, step).writes) {
+                add(*solve->correction, tid);
+            }
+        }
+    }
+    return out;
+}
+
+/// Whether two handles, of any two graphs, can name the same memory. A view made outside a capture has
+/// nothing but its address to say whose it is.
+bool share_storage(TensorHandle const &a, TensorHandle const &b) {
+    char const *a_lo = nullptr, *a_hi = nullptr, *b_lo = nullptr, *b_hi = nullptr;
+    return a.tensor_ptr == b.tensor_ptr ||
+           (::einsums::compute_graph::detail::strided_byte_span(a.data_ptr, a.dims, a.strides, a.element_size, a_lo, a_hi) &&
+            ::einsums::compute_graph::detail::strided_byte_span(b.data_ptr, b.dims, b.strides, b.element_size, b_lo, b_hi) && a_lo < b_hi &&
+            b_lo < a_hi);
+}
+} // namespace
+
 bool LoopInvariantHoisting::transform(Graph &graph) {
     PassCounter const hoisted_count{_stats.num_hoisted};
     run_recursive(graph);
@@ -46,9 +96,8 @@ void LoopInvariantHoisting::run_recursive(Graph &graph) {
     // conditional subtree, so nothing crosses a branch boundary in either
     // direction.
     for (auto &node : graph.nodes()) {
-        auto *loop_desc = node.op_data.get_if<LoopDescriptor>();
-        if (loop_desc != nullptr && loop_desc->body) {
-            run_recursive(*loop_desc->body);
+        if (Graph *body = repeated_body(node); body != nullptr) {
+            run_recursive(*body);
         }
     }
 
@@ -66,11 +115,11 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
 
     // Find all Loop nodes
     for (size_t loop_idx = 0; loop_idx < nodes.size(); loop_idx++) {
-        auto *loop_desc = nodes[loop_idx].op_data.get_if<LoopDescriptor>();
-        if (!loop_desc || !loop_desc->body)
+        Graph *const repeated = repeated_body(nodes[loop_idx]);
+        if (repeated == nullptr)
             continue;
 
-        auto &body_nodes = loop_desc->body->nodes();
+        auto &body_nodes = repeated->nodes();
         if (body_nodes.empty())
             continue;
 
@@ -81,6 +130,16 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
                 body_writes.insert(tid);
             }
         }
+        // What is written between two replays of the body, which no body node shows.
+        std::vector<TensorHandle> const between       = written_between_replays(graph, nodes[loop_idx]);
+        auto const                      between_calls = [&](TensorId tid) {
+            if (between.empty()) {
+                return false;
+            }
+            TensorHandle const *handle = repeated->find_tensor(tid);
+            return handle == nullptr ||
+                   std::ranges::any_of(between, [&](TensorHandle const &other) { return share_storage(*handle, other); });
+        };
 
         // Real value-writer count per underlying buffer across the loop subtree.
         // Used to refuse hoisting a producer whose output is also written by
@@ -88,7 +147,7 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
         // Shared with SymmetryPropagation and the region framework: three
         // derivations of one relation disagreeing in the corner nobody tested is
         // this module's signature bug, so there is only ever one.
-        auto const escapes = EscapeAnalysis::over(*loop_desc->body);
+        auto const escapes = EscapeAnalysis::over(*repeated);
 
         // Body nodes by the named resources (parameters, disk datasets) they read and write. A
         // control-flow node reports its child graphs' keys too, so a nested access counts.
@@ -172,6 +231,12 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
             if (reads_destination(bnode) || std::ranges::find_first_of(bnode.outputs, bnode.inputs) != bnode.outputs.end())
                 continue;
 
+            // Written once before the solve, its output would be overwritten by the solver.
+            if (std::ranges::any_of(bnode.outputs, between_calls)) {
+                note_skip("the solver writes the node's output between two replays", fmt::format("body node '{}'", bnode.label));
+                continue;
+            }
+
             bool all_inputs_invariant = true;
             for (auto tid : bnode.inputs) {
                 // A tensor counts as written-in-body if a *direct* body node
@@ -182,7 +247,7 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
                 // lists. Without it, an input mutated only inside a conditional
                 // would look invariant and the consumer would be wrongly
                 // hoisted out of the loop.
-                bool const written_in_body = body_writes.contains(tid) || escapes.subtree_writer_count(tid) > 0;
+                bool const written_in_body = body_writes.contains(tid) || escapes.subtree_writer_count(tid) > 0 || between_calls(tid);
                 bool const from_hoisted    = hoisted_outputs.contains(tid);
                 if (written_in_body && !from_hoisted) {
                     all_inputs_invariant = false;
@@ -222,9 +287,9 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
             // conditional) that reads the output inside its subtree lists nothing of it itself.
             bool output_read_earlier = false;
             for (size_t bj = 0; bj < bi && !output_read_earlier; bj++) {
-                BufferIo const earlier = buffer_io(*loop_desc->body, body_nodes[bj]);
+                BufferIo const earlier = buffer_io(*repeated, body_nodes[bj]);
                 output_read_earlier    = std::ranges::any_of(
-                    bnode.outputs, [&](TensorId out_tid) { return earlier.reads.contains(loop_desc->body->buffer_of(out_tid)); });
+                    bnode.outputs, [&](TensorId out_tid) { return earlier.reads.contains(repeated->buffer_of(out_tid)); });
             }
             if (output_read_earlier) {
                 // Loop-carried through this producer: an earlier reader sees the
@@ -268,9 +333,9 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
         // fresh one would hide them, and a later pass like Reorder could swap the two writes), and
         // hands a body-declared deferred intermediate's declaration out with its writer.
         //
-        // Held as a reference to the body itself: loop_desc points into this graph's node list,
+        // Held as a reference to the body itself: the descriptor is in this graph's node list,
         // which the hoist may reallocate.
-        Graph              &body = *loop_desc->body;
+        Graph              &body = *repeated;
         std::vector<size_t> picks;
         for (size_t bi = 0; bi < body_nodes.size(); bi++) {
             if (!invariant[bi]) {

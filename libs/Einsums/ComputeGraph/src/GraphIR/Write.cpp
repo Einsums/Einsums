@@ -561,6 +561,25 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         out.set("signs", to_array(desc.signs, [](std::int8_t sign) { return Value{static_cast<std::int64_t>(sign)}; }));
         return Value{std::move(out)};
     }
+    case OpKind::IterativeSolve: {
+        auto const &desc = node.op_data.get<SolveDescriptor>();
+        if (desc.body == nullptr) {
+            refuse(node, "body", "is null; a solve without an operator has nothing to record");
+        }
+        out.set("method", Value{std::string{"davidson"}});
+        out.set("parts", Value{desc.parts});
+        out.set("has_diagonal", Value{desc.has_diagonal});
+        out.set("guess", Value{desc.guess});
+        out.set("allow_unconverged", Value{desc.allow_unconverged});
+        out.set("tolerance", number_or_tag(desc.tolerance));
+        out.set("max_space", Value{desc.max_space});
+        out.set("max_iterations", Value{desc.max_iterations});
+        out.set("body", write_fragment(*desc.body, root, &frame, fmt::format("solve({})", node.label)));
+        out.set("correction", desc.correction != nullptr
+                                  ? write_fragment(*desc.correction, root, &frame, fmt::format("correction({})", node.label))
+                                  : Value{nullptr});
+        return Value{std::move(out)};
+    }
     case OpKind::Setup: {
         auto const &desc = node.op_data.get<SetupDescriptor>();
         if (desc.body == nullptr) {
@@ -811,7 +830,7 @@ Value write_node(Node const &node, std::size_t dense_id, Graph const &graph, Gra
     // depend on which tensor a set happened to order first.
     packed_gemm::ScalarType dtype = packed_gemm::ScalarType::Unknown;
     std::size_t             rank  = 0;
-    if (is_control_flow(node.kind)) {
+    if (lists_restate_body(node.kind)) {
         // Nothing to derive.
     } else if (!node.outputs.empty()) {
         if (TensorHandle const *handle = graph.find_tensor(node.outputs[0]); handle != nullptr) {

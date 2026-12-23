@@ -84,6 +84,7 @@ set(ComputeGraphTests
     Scan.cpp
     UnaryEinsum.cpp
     ElementExpr.cpp
+    Solve.cpp
     DenominatorFusion.cpp
     DirectSumSpaces.cpp
     SetupSubgraph.cpp
@@ -316,6 +317,7 @@ set(ComputeGraphTests
     test_hyp_unary_einsum_diff_python.py
     test_elementwise_expression_python.py
     test_hyp_elementwise_expression_python.py
+    test_hyp_davidson_python.py
     test_pass_denominator_fusion_python.py
     test_direct_sum_spaces_python.py
     test_hyp_slab_pairing_python.py

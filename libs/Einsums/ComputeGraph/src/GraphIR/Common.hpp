@@ -173,7 +173,7 @@ struct IrNode {
     std::vector<std::size_t> hint_ids;
 
     std::shared_ptr<IrFragment> then_branch;
-    std::shared_ptr<IrFragment> else_branch;
+    std::shared_ptr<IrFragment> else_branch; ///< Also a solve's correction body.
     std::shared_ptr<IrFragment> body;
 };
 

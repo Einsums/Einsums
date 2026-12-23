@@ -152,6 +152,7 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
     case OpKind::Conditional:
     case OpKind::Loop:
     case OpKind::Setup:
+    case OpKind::IterativeSolve:
         return false;
 
     default:

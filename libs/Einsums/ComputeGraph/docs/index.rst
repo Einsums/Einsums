@@ -20,6 +20,7 @@ computing.
    operations
    pipeline
    control_flow
+   solvers
    executor
    workspace
    distributed

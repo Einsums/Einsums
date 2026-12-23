@@ -2764,6 +2764,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      *   - ``OpKind::Conditional``  → ``ConditionalDescriptor::then_branch`` and
      *                                ``else_branch`` (when non-null)
      *   - ``OpKind::Setup``        → ``SetupDescriptor::body``
+     *   - ``OpKind::IterativeSolve`` → ``SolveDescriptor::body``, then ``correction`` (when non-null)
      *
      * Does not recurse into nested control flow, visitor must do its own
      * descent if it wants the whole sub-tree. The order of visits is the node
@@ -3596,6 +3597,21 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      * @versionadded{2.0.0}
      */
     APIARY_EXPOSE APIARY_RVP(reference_internal) Graph &add_setup(std::string label);
+
+    /**
+     * @brief Append an iterative solve with empty bodies. The caller's spelling is @ref add_davidson.
+     *
+     * @param[in] label      Human-readable label.
+     * @param[in] descriptor The method and its numbers. The bodies and the state are made here.
+     * @param[in] inputs     In the order @ref SolveDescriptor gives.
+     * @param[in] outputs    Likewise.
+     * @param[in] correction Whether to make a correction body.
+     * @return The node's descriptor, whose bodies and state are shared.
+     * @throws std::invalid_argument When shapes, types or numbers do not fit together.
+     * @versionadded{2.0.0}
+     */
+    SolveDescriptor add_solve(std::string label, SolveDescriptor descriptor, std::vector<TensorId> inputs, std::vector<TensorId> outputs,
+                              bool correction);
 
     /**
      * @brief Add a setup node at a chosen position rather than at the end.

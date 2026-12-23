@@ -1300,6 +1300,50 @@ struct SetupDescriptor {
     [[nodiscard]] bool computed() const noexcept { return state != nullptr && state->computed; }
 };
 
+/// The method an @ref OpKind::IterativeSolve node runs.
+enum class SolveMethod : std::uint8_t {
+    Davidson, ///< The lowest eigenpairs of a Hermitian operator.
+};
+
+/// How the last run of a solve went. Shared by the descriptor and the executor, as @ref LoopState is.
+/// @versionadded{2.0.0}
+struct SolveState {
+    std::size_t         iterations{0};
+    std::size_t         products{0}; ///< Vectors the operator was applied to.
+    std::vector<double> residuals;   ///< One per root.
+    bool                converged{false};
+};
+
+/**
+ * @brief Metadata for @ref OpKind::IterativeSolve: an iterative solver whose operator is a sub-graph.
+ *
+ * The solver writes a vector into the trial tensors, replays @ref body, and reads the operator's product
+ * from the image tensors. A vector is @ref parts tensors.
+ *
+ * The node's inputs are the images, the diagonal when there is one, and the eigenvectors when they hold
+ * the guess; a pass may append more, which order the node and are not read by the solver. Its outputs are
+ * the eigenvectors, the trials and the eigenvalues. What the bodies read and write besides is found
+ * through them, as for every node with a body.
+ *
+ * @see add_davidson
+ * @versionadded{2.0.0}
+ */
+struct SolveDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "SolveDescriptor";
+    SolveMethod                       method{SolveMethod::Davidson};
+    std::size_t                       parts{1};                 ///< Tensors a vector consists of.
+    bool                              has_diagonal{false};      ///< Whether the inputs hold the operator's diagonal.
+    bool                              guess{false};             ///< Whether the eigenvector tensors hold the start.
+    bool                              allow_unconverged{false}; ///< Return rather than throw.
+    double                            tolerance{1e-8};          ///< On each residual's norm.
+    std::size_t                       max_space{0};             ///< Basis vectors held; 0 for the default.
+    std::size_t                       max_iterations{100};      ///< Before giving up.
+    std::shared_ptr<Graph>            body;                     ///< The operator.
+    std::shared_ptr<Graph>            correction;               ///< Edits a new direction in place; may be null.
+    std::shared_ptr<SolveState>       state;                    ///< How the last run went.
+};
+
 /**
  * @brief Metadata for @ref OpKind::LaplaceQuadrature nodes.
  *
@@ -2280,6 +2324,9 @@ void for_each_child_graph(NodeT &node, F &&visit, bool include_setup = true) {
     } else if (auto *cond = node.op_data.template get_if<ConditionalDescriptor>(); cond != nullptr) {
         step(cond->then_branch);
         step(cond->else_branch);
+    } else if (auto *solve = node.op_data.template get_if<SolveDescriptor>(); solve != nullptr) {
+        step(solve->body);
+        step(solve->correction);
     } else if (include_setup) {
         if (auto *setup = node.op_data.template get_if<SetupDescriptor>(); setup != nullptr) {
             step(setup->body);

@@ -461,6 +461,12 @@ det
    cg::det(&d, A);         // Into a scalar or a one-element tensor; recorded in a capture
    auto e = cg::det(A);    // Returning form, eager only
 
+Iterative Solvers
+=================
+
+``add_davidson`` adds a node that finds the lowest eigenpairs of an operator
+given as a captured body. See :doc:`solvers`.
+
 Custom Operations
 =================
 

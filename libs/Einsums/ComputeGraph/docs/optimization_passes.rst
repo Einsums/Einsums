@@ -689,7 +689,7 @@ Reports ``num_groups()`` and ``num_eliminated()``.
 LoopInvariantHoisting
 ---------------------
 
-For each Loop node, identifies operations inside the body whose inputs are
+For each Loop node, and each iterative solve, identifies operations inside the body whose inputs are
 never modified by any other operation in the body. These loop-invariant
 operations are moved before the loop to execute only once.
 

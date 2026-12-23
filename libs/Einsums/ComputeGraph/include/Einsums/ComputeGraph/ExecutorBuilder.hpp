@@ -439,6 +439,7 @@ EINSUMS_EXPORT void refresh_gemm_hint(Graph &graph, Node &node);
     case OpKind::Conditional:
     case OpKind::Loop:
     case OpKind::Setup:
+    case OpKind::IterativeSolve:
     case OpKind::Syev:
     case OpKind::LaplaceQuadrature:
     case OpKind::Alloc:
@@ -587,5 +588,12 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") SerializabilityBlocker {
  * @versionadded{2.0.0}
  */
 [[nodiscard]] EINSUMS_EXPORT bool may_build(OpKind kind) noexcept;
+
+namespace detail {
+/// The storage an @ref OpKind::IterativeSolve node keeps between replays, which no tensor of the graph
+/// stands for; 0 for any other node.
+/// @versionadded{2.0.0}
+[[nodiscard]] EINSUMS_EXPORT std::size_t solve_workspace_bytes(Graph const &graph, Node const &node);
+} // namespace detail
 
 EINSUMS_NAMESPACE_END(compute_graph)

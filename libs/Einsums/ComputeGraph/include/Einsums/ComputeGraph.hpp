@@ -144,6 +144,7 @@
 #include <Einsums/ComputeGraph/Pipeline.hpp>
 #include <Einsums/ComputeGraph/PlacementPolicy.hpp>
 #include <Einsums/ComputeGraph/PredExpr.hpp>
+#include <Einsums/ComputeGraph/Solve.hpp>
 #include <Einsums/ComputeGraph/SpaceRegistryAccess.hpp>
 #include <Einsums/ComputeGraph/SymbolicCost.hpp>
 #include <Einsums/ComputeGraph/SymmetryRules.hpp>

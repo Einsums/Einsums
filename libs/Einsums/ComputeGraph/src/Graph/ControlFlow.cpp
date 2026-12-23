@@ -157,6 +157,34 @@ void Graph::add_loop(std::string label, size_t max_iterations, std::function<boo
     body_fn();
 }
 
+SolveDescriptor Graph::add_solve(std::string label, SolveDescriptor desc, std::vector<TensorId> inputs, std::vector<TensorId> outputs,
+                                 bool correction) {
+    auto const child = [&](char const *name) {
+        auto body = std::make_shared<Graph>(label + name);
+        // One parameter table with the parent, for the reason add_loop_at gives.
+        body->set_params_ptr(_param_store.table());
+        share_run_context(*body);
+        return body;
+    };
+    desc.body       = child("/body");
+    desc.correction = correction ? child("/correction") : nullptr;
+    desc.state      = std::make_shared<SolveState>();
+
+    TensorHandle const *first = outputs.empty() ? nullptr : find_tensor(outputs.front());
+    if (first == nullptr) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "solve '{}': no eigenvector tensor", label);
+    }
+    Node node;
+    node.kind    = OpKind::IterativeSolve;
+    node.label   = std::move(label);
+    node.op_data = OpData(desc);
+    node.inputs  = std::move(inputs);
+    node.outputs = std::move(outputs);
+    node.execute = build_executor(node.kind, first->dtype, first->rank, node.op_data, *this, node.inputs, node.outputs);
+    add_node(std::move(node));
+    return desc;
+}
+
 // ── Setup subgraphs ─────────────────────────────────────────────────────────
 
 Graph &Graph::add_setup(std::string label) {

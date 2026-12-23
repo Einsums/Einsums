@@ -67,6 +67,7 @@ KindClass kind_class(OpKind kind) {
         return KindClass::TileMove;
 
     case OpKind::Loop:
+    case OpKind::IterativeSolve:
     case OpKind::Conditional:
         return KindClass::ControlFlow;
 

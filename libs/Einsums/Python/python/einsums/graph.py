@@ -708,6 +708,47 @@ class DIISAccelerator:
         self._acc.step()
 
 
+def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, *, tolerance=1e-8, max_space=0,
+                 max_iterations=100, guess=False, correction=False, allow_unconverged=False):
+    """Add a node that finds the lowest eigenpairs of a Hermitian operator by Davidson's method.
+
+    The operator is whatever ``solve.body`` computes: it reads the trial tensors
+    ``vectors`` and overwrites ``images`` with the operator times them::
+
+        solve = cg.add_davidson(g, "roots", [r1, r2], [s1, s2], w, [x1, x2], [d1, d2])
+        with cg.capture(solve.body):
+            ...
+        g.execute()
+        print(solve.iterations, solve.residuals)
+
+    A vector may be several tensors, singles and doubles say. ``eigenvectors`` has
+    each one's shape and a last axis whose extent is the number of roots, and
+    ``values`` is a real vector of that length. When the trial and image tensors
+    have one axis more than a vector, the last one holds several vectors, and the
+    body is written for all of them at once.
+
+    ``diagonal`` is the operator's diagonal, which preconditions the solve and
+    chooses where it starts. ``guess=True`` starts from what ``eigenvectors``
+    hold. ``correction=True`` gives the solve a second body, ``solve.correction``,
+    that edits each new direction in ``vectors`` in place: a projection onto a
+    symmetry, or a better preconditioner.
+
+    ``max_space`` is how many basis vectors are held at once, the larger of 24
+    and 8 per root when it is 0. ``tolerance`` is on each residual's norm.
+
+    ``g.execute()`` raises ``RuntimeError`` when the solve does not converge,
+    unless ``allow_unconverged=True``. The best vectors are in the outputs either
+    way. The operator has to be Hermitian; that is not checked.
+    """
+    core = _core()
+
+    def ids(tensors):
+        return [core._solve_tensor_id(graph, t) for t in tensors]
+
+    return core._add_davidson(graph, label, ids(vectors), ids(images), core._solve_tensor_id(graph, values), ids(eigenvectors),
+                              ids(diagonal or []), tolerance, max_space, max_iterations, guess, correction, allow_unconverged)
+
+
 def diis(pairs, k=8):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 

@@ -104,15 +104,11 @@ bool same_box(std::vector<ViewAxis> const &lhs, std::vector<ViewAxis> const &rhs
 std::size_t first_writer(Graph const &graph, void const *object) {
     auto const &nodes = graph.nodes();
     for (std::size_t i = 0; i < nodes.size(); ++i) {
-        Node const &node     = nodes[i];
-        bool        has_body = false;
-        bool        writes   = false;
-        for_each_child_graph(node, [&](Graph const &child) {
-            has_body = true;
-            writes   = writes || compute_graph::detail::written_in_memory(child, object);
-        });
-        if (!has_body && !is_lifecycle(node.kind) && node.kind != OpKind::View && node.kind != OpKind::DiskRead &&
-            node.kind != OpKind::DiskWrite) {
+        Node const &node   = nodes[i];
+        bool        writes = false;
+        for_each_child_graph(node, [&](Graph const &child) { writes = writes || compute_graph::detail::written_in_memory(child, object); });
+        if (!writes && !lists_restate_body(node.kind) && !is_lifecycle(node.kind) && node.kind != OpKind::View &&
+            node.kind != OpKind::DiskRead && node.kind != OpKind::DiskWrite) {
             writes = std::ranges::any_of(node.outputs, [&](TensorId out) {
                 TensorHandle const *handle = graph.find_tensor(graph.buffer_of(out));
                 return handle != nullptr && handle->tensor_ptr == object;

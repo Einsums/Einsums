@@ -50,9 +50,9 @@ struct NodeCost {
 using detail::region_fee_at;
 using detail::speedup_at;
 
-/// Loop and Conditional, which this pass prices by the bodies it plans rather than by the model.
+/// Loop, Conditional and IterativeSolve, which this pass prices by the bodies it plans rather than by the model.
 bool is_control_flow_priced_by_body(Node const &node) {
-    return node.kind == OpKind::Loop || node.kind == OpKind::Conditional;
+    return node.kind == OpKind::Loop || node.kind == OpKind::Conditional || node.kind == OpKind::IterativeSolve;
 }
 
 /// Median of a node's recorded samples, in microseconds. A node that ran more

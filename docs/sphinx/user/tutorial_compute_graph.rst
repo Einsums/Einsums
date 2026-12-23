@@ -95,6 +95,7 @@ All common tensor operations have graph-aware wrappers in the ``cg::`` namespace
 - BLAS: ``gemm``, ``gemv``, ``ger``, ``dot``, ``scale``, ``axpy``, ``axpby``, ``direct_product``
 - LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``sygv``, ``gels``,
   ``invert``, ``svd``, ``qr``, ``pow``, ``det``
+- Iterative: ``add_davidson``, the lowest eigenpairs of an operator captured as a body
 
 The returning forms of ``dot``, ``norm``, ``trace``, ``syev``, ``svd``, ``qr``,
 ``pow`` and ``det`` throw ``std::logic_error`` during capture, because they return

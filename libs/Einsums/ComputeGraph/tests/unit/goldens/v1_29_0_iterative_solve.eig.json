@@ -1,0 +1,262 @@
+{
+  "einsums_graph_ir": "1.29.0",
+  "provenance": {"library_version":"2.0.0a4.dev0","config_fingerprint":"0x2fa3752f1dd24fcf","structural_passes":[]},
+  "name": "solve_golden",
+  "manifest": [
+    {
+      "id": 0,
+      "name": "A",
+      "direction": "input",
+      "dtype": "float64",
+      "rank": 2,
+      "dims": [12,12],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 1,
+      "name": "d",
+      "direction": "input",
+      "dtype": "float64",
+      "rank": 1,
+      "dims": [12],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 2,
+      "name": "keep",
+      "direction": "input",
+      "dtype": "float64",
+      "rank": 1,
+      "dims": [12],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 3,
+      "name": "r",
+      "direction": "inout",
+      "dtype": "float64",
+      "rank": 2,
+      "dims": [12,2],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 4,
+      "name": "s",
+      "direction": "inout",
+      "dtype": "float64",
+      "rank": 2,
+      "dims": [12,2],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 5,
+      "name": "w",
+      "direction": "output",
+      "dtype": "float64",
+      "rank": 1,
+      "dims": [2],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    },
+    {
+      "id": 6,
+      "name": "x",
+      "direction": "output",
+      "dtype": "float64",
+      "rank": 2,
+      "dims": [12,2],
+      "dim_symbols": [],
+      "spaces": [],
+      "spaces_inferred": false,
+      "scope": "graph",
+      "init": "none",
+      "alloc": "materialized",
+      "aliases_input": null
+    }
+  ],
+  "spaces": {"names":[],"symbol_ties":[]},
+  "approximations": [],
+  "params": [],
+  "gate_flags": [],
+  "tensors": [],
+  "slot_redirects": [],
+  "nodes": [
+    {
+      "id": 0,
+      "kind": "IterativeSolve",
+      "label": "roots",
+      "inputs": [4,1],
+      "outputs": [6,3,5],
+      "dtype": "float64",
+      "rank": 2,
+      "descriptor": {
+        "method": "davidson",
+        "parts": 1,
+        "has_diagonal": true,
+        "guess": false,
+        "allow_unconverged": false,
+        "tolerance": 1e-09,
+        "max_space": 0,
+        "max_iterations": 100,
+        "body": {
+          "name": "solve(roots)",
+          "tensors": [
+            {
+              "id": 0,
+              "name": "A",
+              "dtype": "float64",
+              "rank": 2,
+              "dims": [12,12],
+              "dim_symbols": [],
+              "spaces": [],
+              "spaces_inferred": false,
+              "intermediate": false,
+              "scope": "graph",
+              "init": "none",
+              "alloc": "materialized",
+              "outer": 0
+            },
+            {
+              "id": 1,
+              "name": "r",
+              "dtype": "float64",
+              "rank": 2,
+              "dims": [12,2],
+              "dim_symbols": [],
+              "spaces": [],
+              "spaces_inferred": false,
+              "intermediate": false,
+              "scope": "graph",
+              "init": "none",
+              "alloc": "materialized",
+              "outer": 3
+            },
+            {
+              "id": 2,
+              "name": "s",
+              "dtype": "float64",
+              "rank": 2,
+              "dims": [12,2],
+              "dim_symbols": [],
+              "spaces": [],
+              "spaces_inferred": false,
+              "intermediate": false,
+              "scope": "graph",
+              "init": "none",
+              "alloc": "materialized",
+              "outer": 4
+            }
+          ],
+          "nodes": [
+            {
+              "id": 0,
+              "kind": "Einsum",
+              "label": "einsum: C[i,b] = A[i,j] * B[j,b]",
+              "inputs": [0,1],
+              "outputs": [2],
+              "dtype": "float64",
+              "rank": 2,
+              "descriptor": {
+                "c_indices": ["i","b"],
+                "a_indices": ["i","j"],
+                "b_indices": ["j","b"],
+                "link_indices": ["j"],
+                "target_indices": ["i","b"],
+                "all_indices": ["i","b","j"],
+                "scalar_output": false,
+                "conj_a": false,
+                "conj_b": false,
+                "c_prefactor": {"dtype":"float64","re":0.0},
+                "ab_prefactor": {"dtype":"float64","re":1.0},
+                "letter_spaces": [],
+                "gemm_hint": {"m":12,"n":2,"k":12,"trans_a":"N","trans_b":"N","a":{"id":0,"leading_dim":12},"b":{"id":1,"leading_dim":12},"c":{"id":2,"leading_dim":12}}
+              }
+            }
+          ]
+        },
+        "correction": {
+          "name": "correction(roots)",
+          "tensors": [
+            {
+              "id": 0,
+              "name": "r",
+              "dtype": "float64",
+              "rank": 2,
+              "dims": [12,2],
+              "dim_symbols": [],
+              "spaces": [],
+              "spaces_inferred": false,
+              "intermediate": false,
+              "scope": "graph",
+              "init": "none",
+              "alloc": "materialized",
+              "outer": 3
+            },
+            {
+              "id": 1,
+              "name": "keep",
+              "dtype": "float64",
+              "rank": 1,
+              "dims": [12],
+              "dim_symbols": [],
+              "spaces": [],
+              "spaces_inferred": false,
+              "intermediate": false,
+              "scope": "graph",
+              "init": "none",
+              "alloc": "materialized",
+              "outer": 2
+            }
+          ],
+          "nodes": [
+            {
+              "id": 0,
+              "kind": "Elementwise",
+              "label": "elementwise: i,b <- r * k[i]",
+              "inputs": [0,1],
+              "outputs": [0],
+              "dtype": "float64",
+              "rank": 2,
+              "descriptor": {"c_indices":["i","b"],"operand_indices":[["i","b"],["i"]],"steps":[{"operand":0},{"operand":1},{"op":"mul","args":[0,1]}]}
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

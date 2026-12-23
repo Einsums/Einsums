@@ -8,6 +8,7 @@
 ///        tree holds, the timings and their labelled report.
 
 #include <Einsums/BufferAllocator/Options.hpp>
+#include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
 #include <Einsums/ComputeGraph/Options.hpp>
 #include <Einsums/Config/Namespace.hpp>
@@ -197,9 +198,8 @@ std::uint64_t ReplayState::resident_bytes(Graph const &graph, std::uint64_t tree
     std::function<void(Graph const &)> count = [&](Graph const &g) {
         std::unordered_set<TensorId> named;
         for (auto const &node : g.nodes()) {
-            bool has_body = false;
-            for_each_child_graph(node, [&](Graph const &) { has_body = true; });
-            if (has_body || node.kind == OpKind::Materialize || node.kind == OpKind::Free) {
+            total += detail::solve_workspace_bytes(g, node);
+            if (lists_restate_body(node.kind) || node.kind == OpKind::Materialize || node.kind == OpKind::Free) {
                 continue;
             }
             for (auto const *ids : {&node.inputs, &node.outputs}) {

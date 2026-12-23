@@ -1187,6 +1187,28 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         node.descriptor = std::move(desc);
         return;
     }
+    case OpKind::IterativeSolve: {
+        // Every key is required: no file before 1.29.0 could hold a solve.
+        SolveDescriptor desc;
+        if (std::string const method = fields.str("method"); method != "davidson") {
+            fields.note("method", fields.position(), fmt::format("'{}' is not a method this version knows; it knows 'davidson'", method));
+        }
+        desc.parts             = fields.count("parts").value_or(0);
+        desc.has_diagonal      = fields.flag("has_diagonal");
+        desc.guess             = fields.flag("guess");
+        desc.allow_unconverged = fields.flag("allow_unconverged");
+        desc.tolerance         = fields.number("tolerance").value_or(0.0);
+        desc.max_space         = fields.count("max_space").value_or(0);
+        desc.max_iterations    = fields.count("max_iterations").value_or(0);
+        if (Value const *body = fields.required("body"); body != nullptr) {
+            node.body = read_child_fragment(*body, fields.child("body"), problems, gates, registry);
+        }
+        if (Value const *correction = fields.required("correction"); correction != nullptr && !correction->is_null()) {
+            node.else_branch = read_child_fragment(*correction, fields.child("correction"), problems, gates, registry);
+        }
+        node.descriptor = std::move(desc);
+        return;
+    }
     case OpKind::Setup: {
         SetupDescriptor desc;
         if (Value const *body = fields.required("body"); body != nullptr) {
