@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1715,6 +1715,37 @@ threads’ worth. <code class="docutils literal notranslate"><span class="pre">e
 </dd></dl>
 
 <dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-einsums-packed-gemm-skinny-max-n">
+<span class="sig-name descname"><span class="pre">--einsums:packed-gemm:skinny-max-n</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;COLUMNS&gt;</span></span><a class="headerlink" href="#cmdoption-einsums-packed-gemm-skinny-max-n" title="Link to this definition">#</a></dt>
+<dd><p>Columns up to which a contraction shaped like a GEMM with one small free extent (a quarter
+transform onto a few orbitals, <code class="docutils literal notranslate"><span class="pre">C(p,q,r,i)</span> <span class="pre">=</span> <span class="pre">A(p,q,r,s)</span> <span class="pre">B(s,i)</span></code>) runs the skinny kernel,
+which reads the large operand once with every column of the output held in registers, rather
+than a vendor or packed GEMM. The default, 32, was measured on an Apple M4, where the kernel beat
+Accelerate at every width from 2 to 32 columns when the large operand is contiguous along its
+free index. The kernel is used only where the vendor’s BLAS cannot be given threads, as for
+<code class="docutils literal notranslate"><span class="pre">stream-elems-per-thread</span></code>, or where the packed engine is the route. Zero turns it off.
+<code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> measures it as the column count where the vendor’s GEMM starts to win.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-einsums-packed-gemm-skinny-k-cols-per-thread">
+<span class="sig-name descname"><span class="pre">--einsums:packed-gemm:skinny-k-cols-per-thread</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;COLUMNS&gt;</span></span><a class="headerlink" href="#cmdoption-einsums-packed-gemm-skinny-k-cols-per-thread" title="Link to this definition">#</a></dt>
+<dd><p>Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed
+index runs the skinny kernel rather than the vendor’s GEMM. That layout turns compute-bound at
+fewer columns, and a vendor GEMM with a matrix unit then wins until enough cores share the
+arithmetic: on an Apple M4 the kernel won at up to 8 columns on 4 threads and lost at 16, and won
+at 32 on 10 threads. The default is 3. It does not apply where the packed engine is the route,
+since the skinny kernel beats the packed one at any width. <code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> measures the column
+count where the vendor’s GEMM starts to win and divides it by the thread count.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-einsums-packed-gemm-dump-plan">
 <span class="sig-name descname"><span class="pre">--einsums:packed-gemm:dump-plan</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-einsums-packed-gemm-dump-plan" title="Link to this definition">#</a></dt>
 <dd><p>Print the resolved plan and blocking of every packed contraction to standard error: the
@@ -1734,11 +1765,14 @@ is written back. Off by default, and meant for diagnosis.</p>
 <dd><p>Cap the SIMD rung that runtime-dispatched kernels run at. Empty, the default, leaves the choice
 to Stripes, the SIMD library: its <code class="docutils literal notranslate"><span class="pre">STRIPES_ARCH</span></code> environment variable if set, and otherwise
 the highest rung the CPU and operating system support. Accepted rungs are <code class="docutils literal notranslate"><span class="pre">baseline</span></code>, <code class="docutils literal notranslate"><span class="pre">v2</span></code>, <code class="docutils literal notranslate"><span class="pre">v3</span></code>,
-<code class="docutils literal notranslate"><span class="pre">v4</span></code> and <code class="docutils literal notranslate"><span class="pre">sme</span></code>, and the aliases <code class="docutils literal notranslate"><span class="pre">sse2</span></code>, <code class="docutils literal notranslate"><span class="pre">sse4.2</span></code>, <code class="docutils literal notranslate"><span class="pre">avx2</span></code>, <code class="docutils literal notranslate"><span class="pre">avx512</span></code> and <code class="docutils literal notranslate"><span class="pre">sme2</span></code>.</p>
-<p>This can only lower the rung. A rung the machine cannot run is replaced, with a warning shown at
-<a class="reference internal" href="#cmdoption-einsums-log-level"><code class="xref std std-option docutils literal notranslate"><span class="pre">--einsums:log:level</span></code></a> 3 or lower, by the
-next one below it that it can, and a rung of another architecture is ignored. It is how a test
-runs every rung of a dispatch ladder on one machine.</p>
+<code class="docutils literal notranslate"><span class="pre">v4</span></code> and <code class="docutils literal notranslate"><span class="pre">sme</span></code>, and the aliases <code class="docutils literal notranslate"><span class="pre">sse2</span></code>, <code class="docutils literal notranslate"><span class="pre">sse4.2</span></code>, <code class="docutils literal notranslate"><span class="pre">avx2</span></code>, <code class="docutils literal notranslate"><span class="pre">avx512</span></code> and <code class="docutils literal notranslate"><span class="pre">sme2</span></code>.
+On x86-64 the ladder is <code class="docutils literal notranslate"><span class="pre">baseline</span></code> (SSE2), <code class="docutils literal notranslate"><span class="pre">v2</span></code>, <code class="docutils literal notranslate"><span class="pre">v3</span></code> and <code class="docutils literal notranslate"><span class="pre">v4</span></code>; on aarch64 it is
+<code class="docutils literal notranslate"><span class="pre">baseline</span></code> (NEON) and <code class="docutils literal notranslate"><span class="pre">sme</span></code>.</p>
+<p>This can only lower the rung. A rung the machine cannot run is replaced by the next one below it
+that it can, and a rung of another architecture or an unknown name is ignored. Each is logged as
+an error, which the default <a class="reference internal" href="#cmdoption-einsums-log-level"><code class="xref std std-option docutils literal notranslate"><span class="pre">--einsums:log:level</span></code></a> shows, since the run then measures or
+tests a different rung than the one asked for; so is a value set after the rung was chosen. It
+is how a test runs every rung of a dispatch ladder on one machine.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.0.0.</span></p>
 </div>

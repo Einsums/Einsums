@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1805,11 +1805,22 @@
 <li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2301,6 +2312,27 @@ innermost: one when neither group has a unit stride.</p>
 <dd><p>Shares the contracted extent is cut into (see <code class="docutils literal notranslate"><span class="pre">choose_k_split</span></code>); one when it is not cut.</p>
 </dd></dl>
 
+<dl class="cpp member">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums11packed_gemm22PackedContractionShape6skinnyE">
+<span id="_CPPv3N7einsums11packed_gemm22PackedContractionShape6skinnyE"></span><span id="_CPPv2N7einsums11packed_gemm22PackedContractionShape6skinnyE"></span><span id="einsums::packed_gemm::PackedContractionShape::skinny__b"></span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">skinny</span></span></span><a class="headerlink" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape6skinnyE" title="Link to this definition">#</a><br /></dt>
+<dd><p>True when the contraction runs <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code> under the <code class="docutils literal notranslate"><span class="pre">KernelRoute::Adaptive</span></code> route,
+the one an unpinned call takes: it reads the large operand once, unpacked, with every
+column of C in registers. The packing, scatter and split fields above then describe a plan
+the engine does not run.</p>
+</dd></dl>
+
+<dl class="cpp member">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE">
+<span id="_CPPv3N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE"></span><span id="_CPPv2N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE"></span><span id="einsums::packed_gemm::PackedContractionShape::skinny_k_contiguous__b"></span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">skinny_k_contiguous</span></span></span><a class="headerlink" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE" title="Link to this definition">#</a><br /></dt>
+<dd><p>True when the skinny route’s large operand is contiguous along the summed index.</p>
+</dd></dl>
+
+<dl class="cpp member">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums11packed_gemm22PackedContractionShape4typeE">
+<span id="_CPPv3N7einsums11packed_gemm22PackedContractionShape4typeE"></span><span id="_CPPv2N7einsums11packed_gemm22PackedContractionShape4typeE"></span><span id="einsums::packed_gemm::PackedContractionShape::type__ScalarType"></span><a class="reference internal" href="enums.html#_CPPv4N7einsums11packed_gemm10ScalarTypeE" title="einsums::packed_gemm::ScalarType"><span class="n"><span class="pre">ScalarType</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">type</span></span></span><a class="headerlink" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape4typeE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The element type the contraction was described for.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -2364,6 +2396,9 @@ innermost: one when neither group has a unit stride.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape5a_runE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::a_run</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape5b_runE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::b_run</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape8k_sharesE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::k_shares</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape6skinnyE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::skinny</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::skinny_k_contiguous</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm22PackedContractionShape4typeE"><code class="docutils literal notranslate"><span class="pre">PackedContractionShape::type</span></code></a></li>
 </ul>
 </li>
 </ul>

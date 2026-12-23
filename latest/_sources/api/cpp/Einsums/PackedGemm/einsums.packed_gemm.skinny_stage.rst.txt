@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.skinny_stage:
+
+==================================
+einsums::packed_gemm::skinny_stage
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/SkinnyKernel.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: void * skinny_stage(std::size_t bytes)
+
+   A buffer of at least ``bytes`` for the calling thread, kept and reused by its later calls.
+
+   The block kernels stage rows of A here. It is defined outside the per-rung files on purpose: a
+   container grown inside one would emit its member functions in every rung's object under one
+   weak name, and the linker would keep one rung's copy, built for that rung's instructions, for
+   every caller.

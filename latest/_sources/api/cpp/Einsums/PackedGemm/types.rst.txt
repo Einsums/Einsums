@@ -14,7 +14,7 @@ Types
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in headers ``Einsums/PackedGemm/MicroKernel.hpp``, ``Einsums/PackedGemm/Packing.hpp``, ``Einsums/PackedGemm/StreamKernel.hpp``.
+Defined in headers ``Einsums/PackedGemm/MicroKernel.hpp``, ``Einsums/PackedGemm/Packing.hpp``, ``Einsums/PackedGemm/SkinnyKernel.hpp``, ``Einsums/PackedGemm/StreamKernel.hpp``.
 
 .. cpp:namespace:: einsums::packed_gemm
 
@@ -35,6 +35,25 @@ Defined in headers ``Einsums/PackedGemm/MicroKernel.hpp``, ``Einsums/PackedGemm/
    This is pack_A's K-contiguous case, where every panel row is a K-contiguous
    run of A. A scalar copy makes one store per element; the per-rung kernels
    transpose a lanes x lanes tile in registers and store whole vectors.
+
+
+.. cpp:type:: template <typename T> SkinnyBlockFn = void (*)(T *, int64_t, int64_t, const T *, int64_t, const T *, int64_t, int64_t, int64_t, T)
+
+   One block of rows of a skinny GEMM, :math:`C \leftarrow \beta C + A B`, on the selected SIMD rung.
+
+   The block is ``m`` rows of :math:`C` (element :math:`(i, j)` at ``c[i * c_rs + j * c_cs]``) by all ``n``
+   columns, summed over ``k``. ``bp`` is the small operand, already scaled by the contraction's
+   :math:`\alpha` and packed densely in the order the kernel reads it. For ``skinny_m_block_entry``,
+   :math:`A` is M-contiguous (``a[i + kk * lda]``) and ``bp`` is :math:`K \times N` row-major
+   (``bp[kk * n + j]``). For ``skinny_k_block_entry``, :math:`A` is K-contiguous (``a[kk + i * lda]``)
+   and ``bp`` is :math:`N \times K` row-major (``bp[j * k + kk]``). For a complex type that panel is followed by a
+   second, ``bp[n * k + j * k + kk]``, holding the same elements with their real and imaginary parts
+   exchanged.
+
+   A ``beta`` of zero stores without reading :math:`C`. Each element's summation order depends only on
+   ``m``, ``n``, ``k`` and the rung, never on which thread runs the block.
+
+   .. versionadded:: 2.0.0
 
 
 .. cpp:type:: template <typename T> StreamInnerFn = void (*)(T *, const T *, const T *, T, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t)

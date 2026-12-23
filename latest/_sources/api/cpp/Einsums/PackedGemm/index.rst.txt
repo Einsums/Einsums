@@ -34,6 +34,8 @@ Classes
 - :cpp:any:`~einsums::packed_gemm::PackedContractionShape` - What the packed engine would do with a contraction, read from the plan it would run.
 - :cpp:any:`~einsums::packed_gemm::PackingPlan` - Describes how a contraction can be packed as a flat BLIS-style GEMM.
 - :cpp:any:`~einsums::packed_gemm::PackingPlanCache` - Thread-safe cache of filled PackingPlans, keyed by ContractionKey.
+- :cpp:any:`~einsums::packed_gemm::SkinnyLayout` - Geometry of a skinny GEMM: :math:`M \times K` times :math:`K \times N` with :math:`N` small.
+- :cpp:any:`~einsums::packed_gemm::SkinnyPlan` - How a contraction maps onto ``skinny_gemm``: the geometry, and which operand is the large one.
 - :cpp:any:`~einsums::packed_gemm::StreamLayout` - Extents and element strides of one strided operand, one entry per axis.
 - :cpp:any:`~einsums::packed_gemm::StreamTerm` - One contraction fed by a stream over a large tensor :math:`S`.
 - :cpp:any:`~einsums::packed_gemm::StridedOperand` - An operand as ``blis_contraction_body`` reads it: an element pointer, extents and strides. A share of a split contraction reads its block of A and B, and writes its partial result, through these.
@@ -77,7 +79,7 @@ Functions
 - :cpp:any:`~einsums::packed_gemm::last_k_split` - Shares the most recent packed contraction on this thread divided its contracted extent into: 1 when its threads divided only the output, more when each summed a share of K into a buffer of its own and the shares were added into C (see ``choose_k_split``). Test introspection only, like ``last_team_size``.
 - :cpp:any:`~einsums::packed_gemm::last_output_threads` - Threads the most recent packed contraction on this thread asked for when its threads divided the output, after the performance-core cap (see ``output_division_threads``); 1 when it ran on one. Test introspection only, like ``last_team_size``.
 - :cpp:any:`~einsums::packed_gemm::last_packed_blocking` - The blocks of the most recent "packed" contraction on this thread. Written only when the route is "packed". Test introspection only, like ``last_packed_engine``.
-- :cpp:any:`~einsums::packed_gemm::last_packed_decision` - Which path the most recent ``try_packed_gemm`` call on this thread chose, or why it declined: "direct_outer_gemm", "direct_ger", "direct_gemv", "stream", "scatter", "single_mn", or a reason for declining such as "defer_small_outer_to_generic". One level above ``last_contraction_route``, which names the kernel route within the scatter and single_mn paths. Empty when the call ended before any decision.
+- :cpp:any:`~einsums::packed_gemm::last_packed_decision` - Which path the most recent ``try_packed_gemm`` call on this thread chose, or why it declined: "direct_outer_gemm", "direct_ger", "direct_gemv", "stream", "skinny_gemm", "scatter", "single_mn", or a reason for declining such as "defer_small_outer_to_generic". One level above ``last_contraction_route``, which names the kernel route within the scatter and single_mn paths. Empty when the call ended before any decision.
 - :cpp:any:`~einsums::packed_gemm::last_packed_engine` - Which engine the most recent "packed" contraction on this thread ran: "tile", "block_gemm" (one vendor GEMM per cache block, then a scatter), "3m" (the block strategy on three real GEMMs), or "1m" (complex on the real tile kernel). Written only when the route is "packed". Test introspection only.
 - :cpp:any:`~einsums::packed_gemm::last_packing_transpose_threads` - Threads the most recent flatten-route contraction on this thread gave its operand transposes, the most either operand used: 1 when every transpose was too small to be worth a thread team (see the packing step's gate). Test introspection only, like ``last_k_split``.
 - :cpp:any:`~einsums::packed_gemm::last_route_pin` - The route pin the most recent route decision on this thread read. Adaptive means the thread regime decided (``einsums::blas::vendor_call_is_fenced``). Test introspection only.
@@ -96,11 +98,20 @@ Functions
 - :cpp:any:`~einsums::packed_gemm::pack_B_flat` - Pack B[kc:kc+kc_len, nc:nc+nc_len] into a plain k-major kc_len x nc_len matrix (element (k, j) at dst[k*nc_len + j]) - i.e. the column-major nc_len x kc_len matrix a vendor GEMM consumes with transB='T'.
 - :cpp:any:`~einsums::packed_gemm::pack_panels_by_k_runs` - Pack panels of ``R`` rows whose rows are K-contiguous within each run.
 - :cpp:any:`~einsums::packed_gemm::pack_transpose_entry` - Resolve the panel transpose for element type T, or nullptr where no per-rung kernel exists (the complex types), for the caller's scalar loop.
+- :cpp:any:`~einsums::packed_gemm::plan_skinny_gemm` - The ``skinny_gemm`` geometry of C = A B on operands laid out as ``C``, ``A`` and ``B``, if it has one.
 - :cpp:any:`~einsums::packed_gemm::precompute_offsets` - Precompute offsets for a range of flat indices into a multi-dim group.
 - :cpp:any:`~einsums::packed_gemm::prefer_packed_route` - Whether this contraction is to be packed rather than handed to one vendor GEMM.
 - :cpp:any:`~einsums::packed_gemm::prepare_packing_plan` - The plan the packed engine runs the contraction ``key`` describes with: its topology, the strides ``key`` records, the K dims ordered for packing, contiguous dims merged, and the roles of A and B exchanged when the micro-kernel for ``key.spec.scalar_type`` wants them so.
 - :cpp:any:`~einsums::packed_gemm::set_min_parallel_flops_for_tuning` - Replace ``min_parallel_flops`` while measuring the break-even it is derived from.
 - :cpp:any:`~einsums::packed_gemm::site_key_matches` - Whether a memoized ``key`` still describes this contraction.
+- :cpp:any:`~einsums::packed_gemm::skinny_gemm` - :math:`C \leftarrow c_{pf} C + \alpha A B` for a GEMM with one small free extent, reading :math:`A` once.
+- :cpp:any:`~einsums::packed_gemm::skinny_gemm_preferred` - Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements should run ``skinny_gemm``, given the route ``site`` is pinned to.
+- :cpp:any:`~einsums::packed_gemm::skinny_k_block_entry` - The K-contiguous block kernel for the running CPU's rung.
+- :cpp:any:`~einsums::packed_gemm::skinny_m_block_entry` - The M-contiguous block kernel for the running CPU's rung.
+- :cpp:any:`~einsums::packed_gemm::skinny_operand_layout` - The layout of one operand as ``plan_skinny_gemm`` reads it.
+- :cpp:any:`~einsums::packed_gemm::skinny_route` - The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``.
+- :cpp:any:`~einsums::packed_gemm::skinny_size_admits` - Whether a skinny GEMM whose larger operand has ``large`` elements is big enough for the skinny kernel, given the route ``site`` is pinned to.
+- :cpp:any:`~einsums::packed_gemm::skinny_stage` - A buffer of at least ``bytes`` for the calling thread, kept and reused by its later calls.
 - :cpp:any:`~einsums::packed_gemm::sort_k_dims_for_packing` - Reorder k_dims_in_a and k_dims_in_b (same permutation) for cache-friendly packing.
 - :cpp:any:`~einsums::packed_gemm::spec_matches_indices` - Whether ``spec`` already describes this contraction's topology.
 - :cpp:any:`~einsums::packed_gemm::split_k_runs` - Split a K block's element offsets into maximal unit-stride runs.
@@ -127,6 +138,7 @@ Types
 
 - :cpp:any:`~einsums::packed_gemm::MicroKernelFn` - Signature of a resolved micro-kernel tile function.
 - :cpp:any:`~einsums::packed_gemm::PackTransposeFn` - Signature of a resolved panel transpose: writes `panel[r + k * ld] = rows[r][k]` for `r < nrows`, `k < kc`.
+- :cpp:any:`~einsums::packed_gemm::SkinnyBlockFn` - One block of rows of a skinny GEMM, :math:`C \leftarrow \beta C + A B`, on the selected SIMD rung.
 - :cpp:any:`~einsums::packed_gemm::StreamInnerFn` - Function-pointer type for one term's innermost stream loop.
 - :cpp:any:`~einsums::packed_gemm::StreamTileFn` - Function-pointer type for one term's two innermost stream loops: m rows of the StreamInnerFn loop, row r offset by (r*dc2, r*ds2, r*dw2).
 
@@ -140,6 +152,8 @@ Variables
 - :cpp:any:`~einsums::option::PackedGemmFlattenBudget` - Cap, in MiB, on the temporary buffers the multi-K flatten route allocates.
 - :cpp:any:`~einsums::option::PackedGemmOuterGemmMax` - Output elements from which a contiguous outer product with a prefactor takes ger and a separate scaling pass rather than a k=1 GEMM.
 - :cpp:any:`~einsums::option::PackedGemmOuterProductFloor` - Output elements below which an outer product is left to the generic loop.
+- :cpp:any:`~einsums::option::PackedGemmSkinnyKColsPerThread` - Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed index runs the skinny kernel rather than the vendor's GEMM.
+- :cpp:any:`~einsums::option::PackedGemmSkinnyMaxN` - Columns up to which a GEMM with one small free extent runs the skinny kernel rather than a vendor or packed GEMM.
 - :cpp:any:`~einsums::option::PackedGemmStreamElemsPerThread` - Elements of the streamed operand each thread must have before the stream forks another.
 - :cpp:any:`~einsums::option::PackedGemmStreamMinElems` - Elements of the supplying operand below which a GEMV-shaped contraction whose axes do not form a matrix is not streamed: where the stream starts to beat the compiled generic loop.
 - :cpp:any:`~einsums::packed_gemm::BLIS_KC_SPILL_GROWTH` - How far ``compute_blocking`` may grow KC past its machine-derived value when C spills the last-level cache.
@@ -150,6 +164,7 @@ Variables
 - :cpp:any:`~einsums::packed_gemm::kOuterMinElems` - Outer-product destination size below which no BLAS call is worth making: the call's fixed cost dominates, so the direct paths leave these to the small-outer deferral.
 - :cpp:any:`~einsums::packed_gemm::kStreamRunBytes` - Bytes a C run must cover before the write-back streams it: two cache lines, the peak of a sweep over 1 to 16.
 - :cpp:any:`~einsums::packed_gemm::kSyntheticDimPos` - tensor_pos of a synthesized unit dimension (see compute_packing_topology).
+- :cpp:any:`~einsums::packed_gemm::skinny_type` - Whether ``skinny_gemm`` is built for ``T``.
 - :cpp:any:`~einsums::packed_gemm::streams_c_v` - Element types whose C runs stream: those with a streaming store.
 
 Macros
@@ -226,11 +241,22 @@ Macros
    einsums.packed_gemm.PackedContractionShape
    einsums.packed_gemm.PackingPlan
    einsums.packed_gemm.PackingPlanCache
+   einsums.packed_gemm.plan_skinny_gemm
    einsums.packed_gemm.precompute_offsets
    einsums.packed_gemm.prefer_packed_route
    einsums.packed_gemm.prepare_packing_plan
    einsums.packed_gemm.set_min_parallel_flops_for_tuning
    einsums.packed_gemm.site_key_matches
+   einsums.packed_gemm.skinny_gemm
+   einsums.packed_gemm.skinny_gemm_preferred
+   einsums.packed_gemm.skinny_k_block_entry
+   einsums.packed_gemm.skinny_m_block_entry
+   einsums.packed_gemm.skinny_operand_layout
+   einsums.packed_gemm.skinny_route
+   einsums.packed_gemm.skinny_size_admits
+   einsums.packed_gemm.skinny_stage
+   einsums.packed_gemm.SkinnyLayout
+   einsums.packed_gemm.SkinnyPlan
    einsums.packed_gemm.sort_k_dims_for_packing
    einsums.packed_gemm.spec_matches_indices
    einsums.packed_gemm.split_k_runs

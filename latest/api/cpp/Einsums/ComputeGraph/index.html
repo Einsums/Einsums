@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1806,11 +1806,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackedContractionShape.html">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2892,6 +2903,7 @@
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph18kKernelFamilyNamesE" title="einsums::compute_graph::kKernelFamilyNames"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">kKernelFamilyNames</span></code></a> - The one <code class="docutils literal notranslate"><span class="pre">KernelFamily</span></code> name table; both directions read it.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph15kSizeClassCountE" title="einsums::compute_graph::kSizeClassCount"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">kSizeClassCount</span></code></a> - Number of entries in <code class="docutils literal notranslate"><span class="pre">SizeClass</span></code>.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph15kSizeClassNamesE" title="einsums::compute_graph::kSizeClassNames"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">kSizeClassNames</span></code></a> - The one <code class="docutils literal notranslate"><span class="pre">SizeClass</span></code> name table; both directions read it.</p></li>
+<li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph16kSkinnyTypeNamesE" title="einsums::compute_graph::kSkinnyTypeNames"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">kSkinnyTypeNames</span></code></a> - The element-type keys of <code class="docutils literal notranslate"><span class="pre">DeviceProfile::skinny_gflops</span></code> in a profile, in <code class="docutils literal notranslate"><span class="pre">packed_gemm::ScalarType</span></code> order.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph20kThreadSweepRevisionE" title="einsums::compute_graph::kThreadSweepRevision"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">kThreadSweepRevision</span></code></a> - Revision of the cells <code class="docutils literal notranslate"><span class="pre">measure_thread_efficiency</span></code> times, stored with a profile’s curves.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph12lu_pivot_opsE" title="einsums::compute_graph::lu_pivot_ops"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">lu_pivot_ops</span></code></a> - The operations table of an LU pivot array. Every entry is null: the array has no <code class="docutils literal notranslate"><span class="pre">TensorImpl</span></code>, the graph neither allocates nor frees it (its buffer is shared with the <code class="docutils literal notranslate"><span class="pre">LuPivots</span></code> that named it, or owned by a loaded graph), and it is never reduced across ranks. A distinct table rather than the empty default so that a pivot handle is told from a handle nothing was ever registered for. &#64;see make_pivot_handle</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums13compute_graph14opaque_effectsE" title="einsums::compute_graph::opaque_effects"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">opaque_effects</span></code></a> - Nothing is known about the node beyond its tensor lists: neither hoisted, merged nor removed, and ordered against every access to a named resource (it reads and writes <code class="docutils literal notranslate"><span class="pre">any_named_key</span></code>).</p></li>

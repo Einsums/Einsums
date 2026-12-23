@@ -21,7 +21,7 @@ Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
 .. cpp:function:: const char *& last_packed_decision()
 
    Which path the most recent ``try_packed_gemm`` call on this thread chose, or why it declined:
-   "direct_outer_gemm", "direct_ger", "direct_gemv", "stream", "scatter", "single_mn", or a reason
+   "direct_outer_gemm", "direct_ger", "direct_gemv", "stream", "skinny_gemm", "scatter", "single_mn", or a reason
    for declining such as "defer_small_outer_to_generic". One level above ``last_contraction_route``, which names the kernel route
    within the scatter and single_mn paths. Empty when the call ended before any decision.
 

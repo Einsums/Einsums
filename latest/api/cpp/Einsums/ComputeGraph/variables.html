@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1805,11 +1805,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackedContractionShape.html">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2294,7 +2305,7 @@ repurposed; a semantic change is a new field name and a minor bump.</p>
 
 <dl class="cpp var">
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph18kKernelFamilyNamesE">
-<span id="_CPPv3N7einsums13compute_graph18kKernelFamilyNamesE"></span><span id="_CPPv2N7einsums13compute_graph18kKernelFamilyNamesE"></span><span id="einsums::compute_graph::kKernelFamilyNames__EnumNames:KernelFamily.7UL:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.EnumNames.html#_CPPv4I0_NSt6size_tEEN7einsums13compute_graph9EnumNamesE" title="einsums::compute_graph::EnumNames"><span class="n"><span class="pre">EnumNames</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph12KernelFamilyE" title="einsums::compute_graph::KernelFamily"><span class="n"><span class="pre">KernelFamily</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">7UL</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kKernelFamilyNames</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph18kKernelFamilyNamesE" title="Link to this definition">#</a><br /></dt>
+<span id="_CPPv3N7einsums13compute_graph18kKernelFamilyNamesE"></span><span id="_CPPv2N7einsums13compute_graph18kKernelFamilyNamesE"></span><span id="einsums::compute_graph::kKernelFamilyNames__EnumNames:KernelFamily.8UL:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.EnumNames.html#_CPPv4I0_NSt6size_tEEN7einsums13compute_graph9EnumNamesE" title="einsums::compute_graph::EnumNames"><span class="n"><span class="pre">EnumNames</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph12KernelFamilyE" title="einsums::compute_graph::KernelFamily"><span class="n"><span class="pre">KernelFamily</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">8UL</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kKernelFamilyNames</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph18kKernelFamilyNamesE" title="Link to this definition">#</a><br /></dt>
 <dd><p>The one <code class="docutils literal notranslate"><span class="pre">KernelFamily</span></code> name table; both directions read it.</p>
 </dd></dl>
 
@@ -2308,6 +2319,13 @@ repurposed; a semantic change is a new field name and a minor bump.</p>
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15kSizeClassNamesE">
 <span id="_CPPv3N7einsums13compute_graph15kSizeClassNamesE"></span><span id="_CPPv2N7einsums13compute_graph15kSizeClassNamesE"></span><span id="einsums::compute_graph::kSizeClassNames__EnumNames:SizeClass.4UL:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><a class="reference internal" href="../ComputeGraphTypes/einsums.compute_graph.EnumNames.html#_CPPv4I0_NSt6size_tEEN7einsums13compute_graph9EnumNamesE" title="einsums::compute_graph::EnumNames"><span class="n"><span class="pre">EnumNames</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph9SizeClassE" title="einsums::compute_graph::SizeClass"><span class="n"><span class="pre">SizeClass</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">4UL</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kSizeClassNames</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15kSizeClassNamesE" title="Link to this definition">#</a><br /></dt>
 <dd><p>The one <code class="docutils literal notranslate"><span class="pre">SizeClass</span></code> name table; both directions read it.</p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph16kSkinnyTypeNamesE">
+<span id="_CPPv3N7einsums13compute_graph16kSkinnyTypeNamesE"></span><span id="_CPPv2N7einsums13compute_graph16kSkinnyTypeNamesE"></span><span id="einsums::compute_graph::kSkinnyTypeNames__std::array:std::string_view.4:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">array</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string_view</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">4</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kSkinnyTypeNames</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph16kSkinnyTypeNamesE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The element-type keys of <code class="docutils literal notranslate"><span class="pre">DeviceProfile::skinny_gflops</span></code> in a profile, in
+<code class="docutils literal notranslate"><span class="pre">packed_gemm::ScalarType</span></code> order.</p>
 </dd></dl>
 
 <dl class="cpp var">
@@ -2707,6 +2725,7 @@ runs <code class="docutils literal notranslate"><span class="pre">Graph::verify<
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph18kKernelFamilyNamesE"><code class="docutils literal notranslate"><span class="pre">kKernelFamilyNames</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15kSizeClassCountE"><code class="docutils literal notranslate"><span class="pre">kSizeClassCount</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15kSizeClassNamesE"><code class="docutils literal notranslate"><span class="pre">kSizeClassNames</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph16kSkinnyTypeNamesE"><code class="docutils literal notranslate"><span class="pre">kSkinnyTypeNames</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph20kThreadSweepRevisionE"><code class="docutils literal notranslate"><span class="pre">kThreadSweepRevision</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph12lu_pivot_opsE"><code class="docutils literal notranslate"><span class="pre">lu_pivot_ops</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph14opaque_effectsE"><code class="docutils literal notranslate"><span class="pre">opaque_effects</span></code></a></li>

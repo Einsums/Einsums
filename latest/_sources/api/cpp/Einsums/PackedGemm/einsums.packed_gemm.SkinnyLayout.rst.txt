@@ -1,0 +1,91 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.SkinnyLayout:
+
+==================================
+einsums::packed_gemm::SkinnyLayout
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/Skinny.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:class:: SkinnyLayout
+
+   Geometry of a skinny GEMM: :math:`M \times K` times :math:`K \times N` with :math:`N` small.
+
+   Element :math:`(i, k)` of :math:`A` is at ``a[i * a_rs + k * a_cs]``, :math:`(k, j)` of :math:`B` at
+   ``b[k * b_rs + j * b_cs]``, and :math:`(i, j)` of :math:`C` at ``c[i * c_rs + j * c_cs]``. One of
+   ``a_rs`` and ``a_cs`` must be 1. The outer axes repeat the product over further labels that :math:`A`
+   and :math:`C` carry and :math:`B` does not: for each index, :math:`A` and :math:`C` move by that axis'
+   stride in ``outer_a`` and ``outer_c``, and :math:`B` stays put.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: int64_t m
+
+      Rows of :math:`C` (the large free extent).
+
+
+   .. cpp:member:: int64_t n
+
+      Columns of :math:`C` (the small free extent).
+
+
+   .. cpp:member:: int64_t k
+
+      Summed extent.
+
+
+   .. cpp:member:: int64_t a_rs
+
+      Stride of :math:`A` along :math:`i`.
+
+
+   .. cpp:member:: int64_t a_cs
+
+      Stride of :math:`A` along :math:`k`.
+
+
+   .. cpp:member:: int64_t b_rs
+
+      Stride of :math:`B` along :math:`k`.
+
+
+   .. cpp:member:: int64_t b_cs
+
+      Stride of :math:`B` along :math:`j`.
+
+
+   .. cpp:member:: int64_t c_rs
+
+      Stride of :math:`C` along :math:`i`.
+
+
+   .. cpp:member:: int64_t c_cs
+
+      Stride of :math:`C` along :math:`j`.
+
+
+   .. cpp:member:: std::vector<int64_t> outer_dims
+
+      Extents of the outer axes.
+
+
+   .. cpp:member:: std::vector<int64_t> outer_a
+
+      Stride of :math:`A` along each outer axis.
+
+
+   .. cpp:member:: std::vector<int64_t> outer_c
+
+      Stride of :math:`C` along each outer axis.

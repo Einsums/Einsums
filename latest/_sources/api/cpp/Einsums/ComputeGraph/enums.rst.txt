@@ -303,6 +303,8 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
 
    .. cpp:enumerator:: GroupedRotate
 
+   .. cpp:enumerator:: Skinny
+
 
 .. cpp:enum-class:: ManifestDirection
 

@@ -73,3 +73,21 @@ Defined in header ``Einsums/PackedGemm/Describe.hpp``.
    .. cpp:member:: int k_shares
 
       Shares the contracted extent is cut into (see ``choose_k_split``); one when it is not cut.
+
+
+   .. cpp:member:: bool skinny
+
+      True when the contraction runs ``skinny_gemm`` under the ``KernelRoute::Adaptive`` route,
+      the one an unpinned call takes: it reads the large operand once, unpacked, with every
+      column of C in registers. The packing, scatter and split fields above then describe a plan
+      the engine does not run.
+
+
+   .. cpp:member:: bool skinny_k_contiguous
+
+      True when the skinny route's large operand is contiguous along the summed index.
+
+
+   .. cpp:member:: ScalarType type
+
+      The element type the contraction was described for.

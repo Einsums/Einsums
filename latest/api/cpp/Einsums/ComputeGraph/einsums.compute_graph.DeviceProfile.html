@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1805,11 +1805,22 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackedContractionShape.html">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2232,6 +2243,13 @@
 <p>Contains measured or estimated performance characteristics used by
 the ContractionPlanning pass to estimate execution time.</p>
 <dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE">
+<span id="_CPPv3NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE"></span><span id="_CPPv2NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE"></span><span id="einsums::compute_graph::DeviceProfile::skinny_rate_gflops__packed_gemm::ScalarTypeC"></span><span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">skinny_rate_gflops</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">packed_gemm</span></span><span class="p"><span class="pre">::</span></span><a class="reference internal" href="../PackedGemm/enums.html#_CPPv4N7einsums11packed_gemm10ScalarTypeE" title="einsums::packed_gemm::ScalarType"><span class="n"><span class="pre">ScalarType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">type</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The skinny kernel’s rate for <code class="docutils literal notranslate"><span class="pre">type</span></code> on one thread, from <code class="docutils literal notranslate"><span class="pre">skinny_gflops</span></code>; an unknown type
+or an unmeasured rate reads the double one.</p>
+</dd></dl>
+
+<dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t">
 <span id="_CPPv3NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t"></span><span id="_CPPv2NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t"></span><span id="einsums::compute_graph::DeviceProfile::estimate_gemm_gflops__s.s.sC"></span><span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">estimate_gemm_gflops</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">M</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">N</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">K</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t" title="Link to this definition">#</a><br /></dt>
 <dd><p>GEMM throughput of the routed engine; see the overload taking a <code class="docutils literal notranslate"><span class="pre">GemmEngine</span></code>.</p>
@@ -2288,6 +2306,9 @@ is the family whose kernels are pure traffic.</p>
 <li><p>the packers’ extra cost per element of each operand at its run length, scaled with the arithmetic;</p></li>
 <li><p>for a cut extent, each share’s buffer written and read back into C, at memory bandwidth.</p></li>
 </ul>
+<p>A contraction on the skinny kernel (<code class="docutils literal notranslate"><span class="pre">shape.skinny</span></code>) runs none of those parts: it costs one
+call, then the longer of its arithmetic at <code class="docutils literal notranslate"><span class="pre">skinny_rate_gflops</span></code> and one stream of its
+operands and output, both scaled by the <code class="docutils literal notranslate"><span class="pre">KernelFamily::Skinny</span></code> thread curve.</p>
 <p><code class="docutils literal notranslate"><span class="pre">shape</span></code> must be valid; an invalid one has no plan to price and costs one call overhead.</p>
 </dd></dl>
 
@@ -2580,6 +2601,22 @@ operand’s contiguous runs. Empty prices every operand as flat.</p>
 </dd></dl>
 
 <dl class="cpp member">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph13DeviceProfile13skinny_gflopsE">
+<span id="_CPPv3N7einsums13compute_graph13DeviceProfile13skinny_gflopsE"></span><span id="_CPPv2N7einsums13compute_graph13DeviceProfile13skinny_gflopsE"></span><span id="einsums::compute_graph::DeviceProfile::skinny_gflops__std::array:double.4:"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">array</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">double</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">4</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">skinny_gflops</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph13DeviceProfile13skinny_gflopsE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The skinny kernel’s arithmetic rate on one thread, per element type, indexed by
+<code class="docutils literal notranslate"><span class="pre">packed_gemm::ScalarType</span></code> (float32, float64, complex64, complex128). In GFLOP/s, counting
+a multiply-add of the element type as two flops, as <code class="docutils literal notranslate"><span class="pre">estimate_contraction_time_us</span></code> counts
+a contraction’s flops. The defaults are one Apple M4 P-core on the NEON kernel (about 40 for
+double); einsums-tune measures them.</p>
+</dd></dl>
+
+<dl class="cpp member">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE">
+<span id="_CPPv3N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE"></span><span id="_CPPv2N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE"></span><span id="einsums::compute_graph::DeviceProfile::kDefaultSkinnyGflops__std::array:double.4:"></span><span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">array</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">double</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="m"><span class="pre">4</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kDefaultSkinnyGflops</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE" title="Link to this definition">#</a><br /></dt>
+<dd><p>See <code class="docutils literal notranslate"><span class="pre">skinny_gflops</span></code>.</p>
+</dd></dl>
+
+<dl class="cpp member">
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph13DeviceProfile11max_threadsE">
 <span id="_CPPv3N7einsums13compute_graph13DeviceProfile11max_threadsE"></span><span id="_CPPv2N7einsums13compute_graph13DeviceProfile11max_threadsE"></span><span id="einsums::compute_graph::DeviceProfile::max_threads__unsigned-i"></span><span class="kt"><span class="pre">unsigned</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">max_threads</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph13DeviceProfile11max_threadsE" title="Link to this definition">#</a><br /></dt>
 <dd><p>The <cite>P</cite> the efficiency curves were measured at. Zero means the profile
@@ -2668,6 +2705,7 @@ derived from <code class="docutils literal notranslate"><span class="pre">gemm_e
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfileE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::skinny_rate_gflops</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::estimate_gemm_gflops</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph13DeviceProfile20estimate_gemm_gflopsE6size_t6size_t6size_t10GemmEngine"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::estimate_gemm_gflops</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile11run_cost_nsERKNSt6vectorI12RunCostPointEE6size_t"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::run_cost_ns</span></code></a></li>
@@ -2714,6 +2752,8 @@ derived from <code class="docutils literal notranslate"><span class="pre">gemm_e
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile18permute_efficiencyE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::permute_efficiency</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile12scatter_costE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::scatter_cost</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile9pack_costE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::pack_cost</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile13skinny_gflopsE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::skinny_gflops</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::kDefaultSkinnyGflops</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile11max_threadsE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::max_threads</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile17thread_efficiencyE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::thread_efficiency</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph13DeviceProfile10region_feeE"><code class="docutils literal notranslate"><span class="pre">DeviceProfile::region_fee</span></code></a></li>

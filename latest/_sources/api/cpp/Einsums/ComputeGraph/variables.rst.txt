@@ -75,7 +75,7 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
    Number of entries in ``KernelFamily``.
 
 
-.. cpp:var:: inline constexpr EnumNames<KernelFamily, 7UL> kKernelFamilyNames
+.. cpp:var:: inline constexpr EnumNames<KernelFamily, 8UL> kKernelFamilyNames
 
    The one ``KernelFamily`` name table; both directions read it.
 
@@ -88,6 +88,12 @@ Defined in headers ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGrap
 .. cpp:var:: inline constexpr EnumNames<SizeClass, 4UL> kSizeClassNames
 
    The one ``SizeClass`` name table; both directions read it.
+
+
+.. cpp:var:: inline constexpr std::array<std::string_view, 4> kSkinnyTypeNames
+
+   The element-type keys of ``DeviceProfile::skinny_gflops`` in a profile, in
+   ``packed_gemm::ScalarType`` order.
 
 
 .. cpp:var:: inline constexpr int kThreadSweepRevision

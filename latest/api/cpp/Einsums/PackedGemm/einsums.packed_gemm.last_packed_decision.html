@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1805,11 +1805,22 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackedContractionShape.html">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2229,7 +2240,7 @@
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums11packed_gemm20last_packed_decisionEv">
 <span id="_CPPv3N7einsums11packed_gemm20last_packed_decisionEv"></span><span id="_CPPv2N7einsums11packed_gemm20last_packed_decisionEv"></span><span id="einsums::packed_gemm::last_packed_decision"></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">&amp;</span></span><span class="sig-name descname"><span class="n"><span class="pre">last_packed_decision</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums11packed_gemm20last_packed_decisionEv" title="Link to this definition">#</a><br /></dt>
 <dd><p>Which path the most recent <code class="docutils literal notranslate"><span class="pre">try_packed_gemm</span></code> call on this thread chose, or why it declined:
-“direct_outer_gemm”, “direct_ger”, “direct_gemv”, “stream”, “scatter”, “single_mn”, or a reason
+“direct_outer_gemm”, “direct_ger”, “direct_gemv”, “stream”, “skinny_gemm”, “scatter”, “single_mn”, or a reason
 for declining such as “defer_small_outer_to_generic”. One level above <code class="docutils literal notranslate"><span class="pre">last_contraction_route</span></code>, which names the kernel route
 within the scatter and single_mn paths. Empty when the call ended before any decision.</p>
 <p>Test introspection, and how <code class="docutils literal notranslate"><span class="pre">einsums-tune</span></code> checks that the two forced sides of a threshold took

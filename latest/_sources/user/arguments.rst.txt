@@ -1080,6 +1080,31 @@ PackedGemm
 
     .. versionadded:: 2.0.0
 
+.. option:: --einsums:packed-gemm:skinny-max-n <COLUMNS>
+
+    Columns up to which a contraction shaped like a GEMM with one small free extent (a quarter
+    transform onto a few orbitals, ``C(p,q,r,i) = A(p,q,r,s) B(s,i)``) runs the skinny kernel,
+    which reads the large operand once with every column of the output held in registers, rather
+    than a vendor or packed GEMM. The default, 32, was measured on an Apple M4, where the kernel beat
+    Accelerate at every width from 2 to 32 columns when the large operand is contiguous along its
+    free index. The kernel is used only where the vendor's BLAS cannot be given threads, as for
+    ``stream-elems-per-thread``, or where the packed engine is the route. Zero turns it off.
+    ``einsums tune`` measures it as the column count where the vendor's GEMM starts to win.
+
+    .. versionadded:: 2.0.0
+
+.. option:: --einsums:packed-gemm:skinny-k-cols-per-thread <COLUMNS>
+
+    Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed
+    index runs the skinny kernel rather than the vendor's GEMM. That layout turns compute-bound at
+    fewer columns, and a vendor GEMM with a matrix unit then wins until enough cores share the
+    arithmetic: on an Apple M4 the kernel won at up to 8 columns on 4 threads and lost at 16, and won
+    at 32 on 10 threads. The default is 3. It does not apply where the packed engine is the route,
+    since the skinny kernel beats the packed one at any width. ``einsums tune`` measures the column
+    count where the vendor's GEMM starts to win and divides it by the thread count.
+
+    .. versionadded:: 2.0.0
+
 .. option:: --einsums:packed-gemm:dump-plan
 
     Print the resolved plan and blocking of every packed contraction to standard error: the
@@ -1098,11 +1123,14 @@ SIMD
     to Stripes, the SIMD library: its ``STRIPES_ARCH`` environment variable if set, and otherwise
     the highest rung the CPU and operating system support. Accepted rungs are ``baseline``, ``v2``, ``v3``,
     ``v4`` and ``sme``, and the aliases ``sse2``, ``sse4.2``, ``avx2``, ``avx512`` and ``sme2``.
+    On x86-64 the ladder is ``baseline`` (SSE2), ``v2``, ``v3`` and ``v4``; on aarch64 it is
+    ``baseline`` (NEON) and ``sme``.
 
-    This can only lower the rung. A rung the machine cannot run is replaced, with a warning shown at
-    :option:`--einsums:log:level` 3 or lower, by the
-    next one below it that it can, and a rung of another architecture is ignored. It is how a test
-    runs every rung of a dispatch ladder on one machine.
+    This can only lower the rung. A rung the machine cannot run is replaced by the next one below it
+    that it can, and a rung of another architecture or an unknown name is ignored. Each is logged as
+    an error, which the default :option:`--einsums:log:level` shows, since the run then measures or
+    tests a different rung than the one asked for; so is a value set after the rung was chosen. It
+    is how a test runs every rung of a dispatch ladder on one machine.
 
     .. versionadded:: 2.0.0
 

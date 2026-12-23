@@ -37,6 +37,10 @@ Defined in header ``Einsums/PackedGemm/Stream.hpp``.
    privatized instead. Every term whose output does not carry the chosen axis is privatized too, so
    the caller must keep those outputs small enough for a copy per thread to stay in cache.
 
+   A small operand whose axes run in another order than the axes of :math:`S` that carry them is read
+   through a dense copy in :math:`S`'s storage order, so the walk reads it with the strides of :math:`S`'s
+   own runs; the caller's operand is not modified.
+
    Each output's ``c_pf`` is applied once, before any accumulation, even when :math:`S` is empty. The work
    is split over the threads the parallel region actually receives, so a call from inside another
    parallel region, where the region does not fork, runs correctly on one thread.

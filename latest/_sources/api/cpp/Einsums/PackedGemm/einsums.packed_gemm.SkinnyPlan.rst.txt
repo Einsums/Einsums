@@ -1,0 +1,42 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.SkinnyPlan:
+
+================================
+einsums::packed_gemm::SkinnyPlan
+================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/Skinny.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:class:: SkinnyPlan
+
+   How a contraction maps onto ``skinny_gemm``: the geometry, and which operand is the large one.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: SkinnyLayout layout
+
+   .. cpp:member:: bool swap_ab
+
+      True when the contraction's B is the large operand, so ``skinny_gemm`` takes B as its ``a``.
+
+
+   .. cpp:member:: bool k_contiguous
+
+      True when the large operand is contiguous along the summed index rather than the free one.
+
+
+   .. cpp:member:: int64_t large_elems
+
+      Elements of the large operand.

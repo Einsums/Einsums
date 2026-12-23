@@ -34,7 +34,7 @@ Modules
 - :ref:`LinearAlgebra <modules_Einsums_LinearAlgebra_api>` - 35 functions
 - :ref:`Logging <modules_Einsums_Logging_api>` - 3 functions
 - :ref:`Options <modules_Einsums_Options_api>` - 18 types, 27 functions
-- :ref:`PackedGemm <modules_Einsums_PackedGemm_api>` - 23 types, 69 functions
+- :ref:`PackedGemm <modules_Einsums_PackedGemm_api>` - 25 types, 78 functions
 - :ref:`Preprocessor <modules_Einsums_Preprocessor_api>` - 1 function
 - :ref:`Print <modules_Einsums_Print_api>` - 2 types, 8 functions
 - :ref:`Profile <modules_Einsums_Profile_api>` - 1 type, 4 functions

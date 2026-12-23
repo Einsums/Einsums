@@ -1,0 +1,44 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.skinny_gemm:
+
+=================================
+einsums::packed_gemm::skinny_gemm
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/Skinny.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: template <typename T> void skinny_gemm(const SkinnyLayout &layout, T c_pf, T *c, T alpha, const T *a, const T *b)
+
+   :math:`C \leftarrow c_{pf} C + \alpha A B` for a GEMM with one small free extent, reading :math:`A` once.
+
+   A GEMM whose :math:`N` is a few columns does :math:`N/4` flops per byte of :math:`A` in double, so up to
+   a few dozen columns its time is one read of :math:`A`, which a packed GEMM spends twice (once to pack
+   it) and a vendor GEMM tuned for large :math:`N` reads at a fraction of the machine's bandwidth. This
+   keeps a tile of :math:`C` in registers for the whole sum and reads :math:`A` straight from the caller's
+   memory; only :math:`B`, at most :math:`K N` elements, is copied (scaled by :math:`\alpha`).
+
+   Rows are cut into blocks fixed by the shape, and each element of :math:`C` is written by one thread
+   in an order fixed by the shape and the SIMD rung, so the result is bitwise the same at every
+   thread count. A ``c_pf`` of zero overwrites :math:`C` without reading it. An empty sum, or an
+   ``alpha`` of zero, scales :math:`C` by ``c_pf`` without reading :math:`A` or :math:`B`.
+
+   .. versionadded:: 2.0.0
+
+   :param layout: The geometry.
+   :param c_pf: Scale on :math:`C`'s prior contents.
+   :param c: The output; it may not overlap :math:`A` or :math:`B`.
+   :param alpha: Scale on the product.
+   :param a: The large operand.
+   :param b: The small operand.
+   :throws std::invalid_argument: If an extent is negative, the outer stride lists differ in length, or neither of :math:`A`'s strides is 1.

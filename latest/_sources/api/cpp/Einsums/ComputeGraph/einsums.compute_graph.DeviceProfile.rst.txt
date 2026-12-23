@@ -26,6 +26,12 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
    the ContractionPlanning pass to estimate execution time.
 
 
+   .. cpp:function:: double skinny_rate_gflops(packed_gemm::ScalarType type) const
+
+      The skinny kernel's rate for ``type`` on one thread, from ``skinny_gflops``; an unknown type
+      or an unmeasured rate reads the double one.
+
+
    .. cpp:function:: double estimate_gemm_gflops(size_t M, size_t N, size_t K) const
 
       GEMM throughput of the routed engine; see the overload taking a ``GemmEngine``.
@@ -79,6 +85,10 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
       - the scatter's extra cost per element of C at C's run length, scaled as elementwise traffic;
       - the packers' extra cost per element of each operand at its run length, scaled with the arithmetic;
       - for a cut extent, each share's buffer written and read back into C, at memory bandwidth.
+
+      A contraction on the skinny kernel (``shape.skinny``) runs none of those parts: it costs one
+      call, then the longer of its arithmetic at ``skinny_rate_gflops`` and one stream of its
+      operands and output, both scaled by the ``KernelFamily::Skinny`` thread curve.
 
       ``shape`` must be valid; an invalid one has no plan to price and costs one call overhead.
 
@@ -311,6 +321,20 @@ Defined in header ``Einsums/ComputeGraph/CostModel.hpp``.
 
       Extra cost per element of gathering an operand into its packed panel, by the length of the
       operand's contiguous runs. Empty prices every operand as flat.
+
+
+   .. cpp:member:: std::array<double, 4> skinny_gflops
+
+      The skinny kernel's arithmetic rate on one thread, per element type, indexed by
+      ``packed_gemm::ScalarType`` (float32, float64, complex64, complex128). In GFLOP/s, counting
+      a multiply-add of the element type as two flops, as ``estimate_contraction_time_us`` counts
+      a contraction's flops. The defaults are one Apple M4 P-core on the NEON kernel (about 40 for
+      double); einsums-tune measures them.
+
+
+   .. cpp:member:: static constexpr std::array<double, 4> kDefaultSkinnyGflops
+
+      See ``skinny_gflops``.
 
 
    .. cpp:member:: unsigned int max_threads

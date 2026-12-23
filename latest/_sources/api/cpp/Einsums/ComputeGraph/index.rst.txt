@@ -679,6 +679,7 @@ Variables
 - :cpp:any:`~einsums::compute_graph::kKernelFamilyNames` - The one ``KernelFamily`` name table; both directions read it.
 - :cpp:any:`~einsums::compute_graph::kSizeClassCount` - Number of entries in ``SizeClass``.
 - :cpp:any:`~einsums::compute_graph::kSizeClassNames` - The one ``SizeClass`` name table; both directions read it.
+- :cpp:any:`~einsums::compute_graph::kSkinnyTypeNames` - The element-type keys of ``DeviceProfile::skinny_gflops`` in a profile, in ``packed_gemm::ScalarType`` order.
 - :cpp:any:`~einsums::compute_graph::kThreadSweepRevision` - Revision of the cells ``measure_thread_efficiency`` times, stored with a profile's curves.
 - :cpp:any:`~einsums::compute_graph::lu_pivot_ops` - The operations table of an LU pivot array. Every entry is null: the array has no ``TensorImpl``, the graph neither allocates nor frees it (its buffer is shared with the ``LuPivots`` that named it, or owned by a loaded graph), and it is never reduced across ranks. A distinct table rather than the empty default so that a pivot handle is told from a handle nothing was ever registered for. @see make_pivot_handle
 - :cpp:any:`~einsums::compute_graph::opaque_effects` - Nothing is known about the node beyond its tensor lists: neither hoisted, merged nor removed, and ordered against every access to a named resource (it reads and writes ``any_named_key``).

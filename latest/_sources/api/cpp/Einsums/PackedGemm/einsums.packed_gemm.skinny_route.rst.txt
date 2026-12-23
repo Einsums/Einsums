@@ -1,0 +1,39 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.skinny_route:
+
+==================================
+einsums::packed_gemm::skinny_route
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: std::optional<SkinnyPlan> skinny_route(const OperandLayout &C, const OperandLayout &A, const OperandLayout &B, const ContractionSite *site)
+
+   The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``.
+
+   The one statement of the route: ``describe_packed_contraction`` asks it with no site, as an
+   unpinned call runs, and the tensor overload asks it for a call, so a cost model prices the kernel
+   the engine runs. Says nothing about conjugation or the element type, which the
+   tensor overload checks first.
+
+
+.. cpp:function:: template <typename CType, typename AType, typename BType> std::optional<SkinnyPlan> skinny_route(const std::vector<std::string> &c_idx, const CType &C, const std::vector<std::string> &a_idx, const AType &A, const std::vector<std::string> &b_idx, const BType &B, bool conj_a, bool conj_b, const ContractionSite *site)
+
+   The ``skinny_gemm`` plan for C = A B, when the skinny kernel is the route for it.
+
+   Both einsum engines ask this before handing a GEMM to the vendor, and ``try_packed_gemm`` asks it
+   before anything else, so a contraction takes the same route from either engine. A contraction
+   with a conjugated operand, an element type the kernel lacks, or a large operand below the size
+   floor (``skinny_size_admits``) has no plan; the size test runs before the layouts are built, so a
+   small GEMM pays only that.

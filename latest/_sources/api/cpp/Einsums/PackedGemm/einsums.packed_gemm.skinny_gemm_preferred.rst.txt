@@ -1,0 +1,34 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.skinny_gemm_preferred:
+
+===========================================
+einsums::packed_gemm::skinny_gemm_preferred
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: bool skinny_gemm_preferred(int64_t n, int64_t large_elems, bool k_contiguous, const ContractionSite *site)
+
+   Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements should run ``skinny_gemm``, given the route ``site`` is pinned to.
+
+   The kernel's alternative depends on the route. Pinned to the packed engine, or under a
+   node-scoped width (where a vendor call is clamped to one thread), it is the packed kernel, which
+   packs the large operand before reading it again and loses to the skinny kernel at any width, so
+   only the column cap applies; that also keeps the choice independent of the width, which a
+   ``KernelRoute::Packed`` pin promises. Pinned to the vendor, never. Otherwise it is the vendor's
+   GEMM, and the kernel takes over where the vendor cannot be given threads, as for a GEMV
+   (``stream_gemv_preferred``). A large operand contiguous along the summed index turns
+   compute-bound sooner, and a vendor GEMM with a matrix unit then wins until enough threads share
+   the arithmetic, so that layout is also held to ``einsums:packed-gemm:skinny-k-cols-per-thread``
+   columns per thread.

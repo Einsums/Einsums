@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1805,11 +1805,22 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackedContractionShape.html">einsums::packed_gemm::PackedContractionShape</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlan.html">einsums::packed_gemm::PackingPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.PackingPlanCache.html">einsums::packed_gemm::PackingPlanCache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.plan_skinny_gemm.html">einsums::packed_gemm::plan_skinny_gemm</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.precompute_offsets.html">einsums::packed_gemm::precompute_offsets</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prefer_packed_route.html">einsums::packed_gemm::prefer_packed_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.prepare_packing_plan.html">einsums::packed_gemm::prepare_packing_plan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.set_min_parallel_flops_for_tuning.html">einsums::packed_gemm::set_min_parallel_flops_for_tuning</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.site_key_matches.html">einsums::packed_gemm::site_key_matches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm.html">einsums::packed_gemm::skinny_gemm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_stage.html">einsums::packed_gemm::skinny_stage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyLayout.html">einsums::packed_gemm::SkinnyLayout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.SkinnyPlan.html">einsums::packed_gemm::SkinnyPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.sort_k_dims_for_packing.html">einsums::packed_gemm::sort_k_dims_for_packing</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.spec_matches_indices.html">einsums::packed_gemm::spec_matches_indices</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.split_k_runs.html">einsums::packed_gemm::split_k_runs</a></li>
@@ -2284,6 +2295,27 @@ default was measured on an Apple M4, and <code class="docutils literal notransla
 </dd></dl>
 
 <dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE">
+<span id="_CPPv3N7einsums6option30PackedGemmSkinnyKColsPerThreadE"></span><span id="_CPPv2N7einsums6option30PackedGemmSkinnyKColsPerThreadE"></span><span id="einsums::option::PackedGemmSkinnyKColsPerThread__cl::ConfigOption:std::int64_t:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">cl</span></span><span class="p"><span class="pre">::</span></span><a class="reference internal" href="../Options/einsums.cl.ConfigOption.html#_CPPv4I0EN7einsums2cl12ConfigOptionE" title="einsums::cl::ConfigOption"><span class="n"><span class="pre">ConfigOption</span></span></a><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">int64_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">PackedGemmSkinnyKColsPerThread</span></span></span><a class="headerlink" href="#_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed
+index runs the skinny kernel rather than the vendor’s GEMM.</p>
+<p>That layout turns compute-bound at fewer columns than the other, and a vendor GEMM with a matrix
+unit then wins until enough cores share the arithmetic. On an Apple M4 the kernel won at up to 8
+columns on 4 threads and lost at 16, and won at 32 on 10 threads.</p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE">
+<span id="_CPPv3N7einsums6option20PackedGemmSkinnyMaxNE"></span><span id="_CPPv2N7einsums6option20PackedGemmSkinnyMaxNE"></span><span id="einsums::option::PackedGemmSkinnyMaxN__cl::ConfigOption:std::int64_t:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">cl</span></span><span class="p"><span class="pre">::</span></span><a class="reference internal" href="../Options/einsums.cl.ConfigOption.html#_CPPv4I0EN7einsums2cl12ConfigOptionE" title="einsums::cl::ConfigOption"><span class="n"><span class="pre">ConfigOption</span></span></a><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">int64_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">PackedGemmSkinnyMaxN</span></span></span><a class="headerlink" href="#_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Columns up to which a GEMM with one small free extent runs the skinny kernel rather than a vendor
+or packed GEMM.</p>
+<p>The skinny kernel reads the large operand once with every column of C held in registers, so its
+time is one read of that operand until the arithmetic catches up. With the large operand stored
+with its free index contiguous it beat Accelerate at every width from 2 to 32 columns on an
+Apple M4, at 4 threads and at 10.</p>
+</dd></dl>
+
+<dl class="cpp var">
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums6option30PackedGemmStreamElemsPerThreadE">
 <span id="_CPPv3N7einsums6option30PackedGemmStreamElemsPerThreadE"></span><span id="_CPPv2N7einsums6option30PackedGemmStreamElemsPerThreadE"></span><span id="einsums::option::PackedGemmStreamElemsPerThread__cl::ConfigOption:std::int64_t:"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">cl</span></span><span class="p"><span class="pre">::</span></span><a class="reference internal" href="../Options/einsums.cl.ConfigOption.html#_CPPv4I0EN7einsums2cl12ConfigOptionE" title="einsums::cl::ConfigOption"><span class="n"><span class="pre">ConfigOption</span></span></a><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">int64_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">PackedGemmStreamElemsPerThread</span></span></span><a class="headerlink" href="#_CPPv4N7einsums6option30PackedGemmStreamElemsPerThreadE" title="Link to this definition">#</a><br /></dt>
 <dd><p>Elements of the streamed operand each thread must have before the stream forks another.</p>
@@ -2359,6 +2391,12 @@ marks entries that must never be used to index a real tensor axis.</p>
 </dd></dl>
 
 <dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7einsums11packed_gemm11skinny_typeE">
+<span id="_CPPv3I0EN7einsums11packed_gemm11skinny_typeE"></span><span id="_CPPv2I0EN7einsums11packed_gemm11skinny_typeE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">skinny_type</span></span></span><a class="headerlink" href="#_CPPv4I0EN7einsums11packed_gemm11skinny_typeE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code> is built for <code class="docutils literal notranslate"><span class="pre">T</span></code>.</p>
+</dd></dl>
+
+<dl class="cpp var">
 <dt class="sig sig-object cpp" id="_CPPv4I0EN7einsums11packed_gemm11streams_c_vE">
 <span id="_CPPv3I0EN7einsums11packed_gemm11streams_c_vE"></span><span id="_CPPv2I0EN7einsums11packed_gemm11streams_c_vE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">constexpr</span></span><span class="w"> </span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">streams_c_v</span></span></span><a class="headerlink" href="#_CPPv4I0EN7einsums11packed_gemm11streams_c_vE" title="Link to this definition">#</a><br /></dt>
 <dd><p>Element types whose C runs stream: those with a streaming store.</p>
@@ -2420,6 +2458,8 @@ marks entries that must never be used to index a real tensor axis.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option23PackedGemmFlattenBudgetE"><code class="docutils literal notranslate"><span class="pre">PackedGemmFlattenBudget</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option22PackedGemmOuterGemmMaxE"><code class="docutils literal notranslate"><span class="pre">PackedGemmOuterGemmMax</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option27PackedGemmOuterProductFloorE"><code class="docutils literal notranslate"><span class="pre">PackedGemmOuterProductFloor</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE"><code class="docutils literal notranslate"><span class="pre">PackedGemmSkinnyKColsPerThread</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE"><code class="docutils literal notranslate"><span class="pre">PackedGemmSkinnyMaxN</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option30PackedGemmStreamElemsPerThreadE"><code class="docutils literal notranslate"><span class="pre">PackedGemmStreamElemsPerThread</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums6option24PackedGemmStreamMinElemsE"><code class="docutils literal notranslate"><span class="pre">PackedGemmStreamMinElems</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm20BLIS_KC_SPILL_GROWTHE"><code class="docutils literal notranslate"><span class="pre">BLIS_KC_SPILL_GROWTH</span></code></a></li>
@@ -2430,6 +2470,7 @@ marks entries that must never be used to index a real tensor axis.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm14kOuterMinElemsE"><code class="docutils literal notranslate"><span class="pre">kOuterMinElems</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm15kStreamRunBytesE"><code class="docutils literal notranslate"><span class="pre">kStreamRunBytes</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11packed_gemm16kSyntheticDimPosE"><code class="docutils literal notranslate"><span class="pre">kSyntheticDimPos</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7einsums11packed_gemm11skinny_typeE"><code class="docutils literal notranslate"><span class="pre">skinny_type</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7einsums11packed_gemm11streams_c_vE"><code class="docutils literal notranslate"><span class="pre">streams_c_v</span></code></a></li>
 </ul>
   </nav></div>

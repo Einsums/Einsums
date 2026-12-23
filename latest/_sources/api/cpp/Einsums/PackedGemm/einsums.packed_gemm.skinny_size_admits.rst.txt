@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.skinny_size_admits:
+
+========================================
+einsums::packed_gemm::skinny_size_admits
+========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: bool skinny_size_admits(int64_t large, const ContractionSite *site)
+
+   Whether a skinny GEMM whose larger operand has ``large`` elements is big enough for the skinny kernel, given the route ``site`` is pinned to.
+
+   Against the packed engine, a floor that does not move with the width
+   (``einsums:packed-gemm:stream-min-elems``); against the vendor, the stream's two-thread size.
+   Pinned to the vendor, never.

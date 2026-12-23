@@ -1,0 +1,34 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.packed_gemm.plan_skinny_gemm:
+
+======================================
+einsums::packed_gemm::plan_skinny_gemm
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/PackedGemm/Skinny.hpp``.
+
+.. cpp:namespace:: einsums::packed_gemm
+
+.. cpp:function:: std::optional<SkinnyPlan> plan_skinny_gemm(const OperandLayout &C, const OperandLayout &A, const OperandLayout &B)
+
+   The ``skinny_gemm`` geometry of C = A B on operands laid out as ``C``, ``A`` and ``B``, if it has one.
+
+   It has one when every index is either free in exactly one operand or summed over both (no batch,
+   broadcast or lone summed index, and no repeated letter), one operand's free indices form a single
+   run in it and in C, the summed indices form one run in each operand in the same order, and the
+   other operand has a unit stride along its summed run or along the first of its free indices. That
+   operand's free indices past the run become outer axes. Axes of extent one are ignored; a zero
+   extent has no plan. When both operands could be the small one, the one with fewer columns is.
+
+   Says nothing about whether the kernel should run: that is ``skinny_gemm_preferred``.
+
+   .. versionadded:: 2.0.0

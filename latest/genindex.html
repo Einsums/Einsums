@@ -61,7 +61,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -750,8 +750,6 @@
         <li><a href="user/arguments.html#cmdoption-einsums-hdf5-file-name">command line option</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --einsums:hptt:selection-method
 
@@ -759,6 +757,8 @@
         <li><a href="user/arguments.html#cmdoption-einsums-hptt-selection-method">command line option</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --einsums:io:sync
 
@@ -841,6 +841,20 @@
 
       <ul>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-product-floor">command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --einsums:packed-gemm:skinny-k-cols-per-thread
+
+      <ul>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-k-cols-per-thread">command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --einsums:packed-gemm:skinny-max-n
+
+      <ul>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-max-n">command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1623,6 +1637,10 @@
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-gemm-max">--einsums:packed-gemm:outer-gemm-max</a>
 </li>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-product-floor">--einsums:packed-gemm:outer-product-floor</a>
+</li>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-k-cols-per-thread">--einsums:packed-gemm:skinny-k-cols-per-thread</a>
+</li>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-max-n">--einsums:packed-gemm:skinny-max-n</a>
 </li>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-stream-elems-per-thread">--einsums:packed-gemm:stream-elems-per-thread</a>
 </li>
@@ -4249,6 +4267,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile21inter_node_latency_usE">einsums::compute_graph::DeviceProfile::inter_node_latency_us (C++ member)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile20kDefaultSkinnyGflopsE">einsums::compute_graph::DeviceProfile::kDefaultSkinnyGflops (C++ member)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile25kernel_launch_overhead_usE">einsums::compute_graph::DeviceProfile::kernel_launch_overhead_us (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile15kGemmSmallFlopsE">einsums::compute_graph::DeviceProfile::kGemmSmallFlops (C++ member)</a>
@@ -4286,6 +4306,10 @@
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile12scatter_costE">einsums::compute_graph::DeviceProfile::scatter_cost (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4NK7einsums13compute_graph13DeviceProfile20size_class_for_bytesE6size_t">einsums::compute_graph::DeviceProfile::size_class_for_bytes (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile13skinny_gflopsE">einsums::compute_graph::DeviceProfile::skinny_gflops (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4NK7einsums13compute_graph13DeviceProfile18skinny_rate_gflopsEN11packed_gemm10ScalarTypeE">einsums::compute_graph::DeviceProfile::skinny_rate_gflops (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DeviceProfile.html#_CPPv4N7einsums13compute_graph13DeviceProfile6sourceE">einsums::compute_graph::DeviceProfile::source (C++ member)</a>
 </li>
@@ -5975,6 +5999,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph12KernelFamily7PermuteE">einsums::compute_graph::KernelFamily::Permute (C++ enumerator)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph12KernelFamily6SkinnyE">einsums::compute_graph::KernelFamily::Skinny (C++ enumerator)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph16kGemmEngineCountE">einsums::compute_graph::kGemmEngineCount (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph16kGemmEngineNamesE">einsums::compute_graph::kGemmEngineNames (C++ member)</a>
@@ -5992,6 +6018,8 @@
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph15kSizeClassCountE">einsums::compute_graph::kSizeClassCount (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph15kSizeClassNamesE">einsums::compute_graph::kSizeClassNames (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph16kSkinnyTypeNamesE">einsums::compute_graph::kSkinnyTypeNames (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph20kThreadSweepRevisionE">einsums::compute_graph::kThreadSweepRevision (C++ member)</a>
 </li>
@@ -8427,8 +8455,6 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.PermuteFusion.html#_CPPv4NK7einsums13compute_graph6passes13PermuteFusion4tierEv">einsums::compute_graph::passes::PermuteFusion::tier (C++ function)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.PermuteFusion.html#_CPPv4NK7einsums13compute_graph6passes13PermuteFusion19understood_featuresEv">einsums::compute_graph::passes::PermuteFusion::understood_features (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.ProvenancePropagation.html#_CPPv4N7einsums13compute_graph6passes21ProvenancePropagationE">einsums::compute_graph::passes::ProvenancePropagation (C++ class)</a>
@@ -8457,6 +8483,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.RegionDump.html#_CPPv4N7einsums13compute_graph6passes10RegionDump6beforeE">einsums::compute_graph::passes::RegionDump::before (C++ member)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.RegionDump.html#_CPPv4N7einsums13compute_graph6passes10RegionDump7changedE">einsums::compute_graph::passes::RegionDump::changed (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.RegionDump.html#_CPPv4N7einsums13compute_graph6passes10RegionDump10cost_afterE">einsums::compute_graph::passes::RegionDump::cost_after (C++ member)</a>
@@ -12357,6 +12385,10 @@
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option27PackedGemmOuterProductFloorE">einsums::option::PackedGemmOuterProductFloor (C++ member)</a>
 </li>
+      <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE">einsums::option::PackedGemmSkinnyKColsPerThread (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE">einsums::option::PackedGemmSkinnyMaxN (C++ member)</a>
+</li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option30PackedGemmStreamElemsPerThreadE">einsums::option::PackedGemmStreamElemsPerThread (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option24PackedGemmStreamMinElemsE">einsums::option::PackedGemmStreamMinElems (C++ member)</a>
@@ -12711,6 +12743,12 @@
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackedContractionShape.html#_CPPv4N7einsums11packed_gemm22PackedContractionShape1NE">einsums::packed_gemm::PackedContractionShape::N (C++ member)</a>
 </li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackedContractionShape.html#_CPPv4N7einsums11packed_gemm22PackedContractionShape6skinnyE">einsums::packed_gemm::PackedContractionShape::skinny (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackedContractionShape.html#_CPPv4N7einsums11packed_gemm22PackedContractionShape19skinny_k_contiguousE">einsums::packed_gemm::PackedContractionShape::skinny_k_contiguous (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackedContractionShape.html#_CPPv4N7einsums11packed_gemm22PackedContractionShape4typeE">einsums::packed_gemm::PackedContractionShape::type (C++ member)</a>
+</li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackedContractionShape.html#_CPPv4N7einsums11packed_gemm22PackedContractionShape5validE">einsums::packed_gemm::PackedContractionShape::valid (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.PackingPlan.html#_CPPv4N7einsums11packed_gemm11PackingPlanE">einsums::packed_gemm::PackingPlan (C++ class)</a>
@@ -12759,6 +12797,8 @@
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/types.html#_CPPv4I0EN7einsums11packed_gemm15PackTransposeFnE">einsums::packed_gemm::PackTransposeFn (C++ type)</a>
 </li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.plan_skinny_gemm.html#_CPPv4N7einsums11packed_gemm16plan_skinny_gemmERK13OperandLayoutRK13OperandLayoutRK13OperandLayout">einsums::packed_gemm::plan_skinny_gemm (C++ function)</a>
+</li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.precompute_offsets.html#_CPPv4N7einsums11packed_gemm18precompute_offsetsE7int64_t7int64_tRKNSt6vectorI7DimSpecEERNSt6vectorI7int64_tEE">einsums::packed_gemm::precompute_offsets (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.prefer_packed_route.html#_CPPv4N7einsums11packed_gemm19prefer_packed_routeEPK15ContractionSite">einsums::packed_gemm::prefer_packed_route (C++ function)</a>
@@ -12780,6 +12820,62 @@
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.set_min_parallel_flops_for_tuning.html#_CPPv4N7einsums11packed_gemm33set_min_parallel_flops_for_tuningE7int64_t">einsums::packed_gemm::set_min_parallel_flops_for_tuning (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.site_key_matches.html#_CPPv4I_18BasicTensorConcept_18BasicTensorConcept_18BasicTensorConceptEN7einsums11packed_gemm16site_key_matchesEbRK14ContractionKeyRK15ContractionSpec10ScalarTypeRK5ATypeRK5BTypeRK5CType">einsums::packed_gemm::site_key_matches (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_gemm.html#_CPPv4I0EN7einsums11packed_gemm11skinny_gemmEvRK12SkinnyLayout1TP1T1TPK1TPK1T">einsums::packed_gemm::skinny_gemm (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html#_CPPv4N7einsums11packed_gemm21skinny_gemm_preferredE7int64_t7int64_tbPK15ContractionSite">einsums::packed_gemm::skinny_gemm_preferred (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_k_block_entryE13SkinnyBlockFnI1TEv">einsums::packed_gemm::skinny_k_block_entry (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_m_block_entryE13SkinnyBlockFnI1TEv">einsums::packed_gemm::skinny_m_block_entry (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_operand_layout.html#_CPPv4I0EN7einsums11packed_gemm21skinny_operand_layoutE13OperandLayoutRKNSt6vectorINSt6stringEEERK10TensorType">einsums::packed_gemm::skinny_operand_layout (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4I000EN7einsums11packed_gemm12skinny_routeENSt8optionalI10SkinnyPlanEERKNSt6vectorINSt6stringEEERK5CTypeRKNSt6vectorINSt6stringEEERK5ATypeRKNSt6vectorINSt6stringEEERK5BTypebbPK15ContractionSite">einsums::packed_gemm::skinny_route (C++ function)</a>, <a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4N7einsums11packed_gemm12skinny_routeERK13OperandLayoutRK13OperandLayoutRK13OperandLayoutPK15ContractionSite">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_size_admits.html#_CPPv4N7einsums11packed_gemm18skinny_size_admitsE7int64_tPK15ContractionSite">einsums::packed_gemm::skinny_size_admits (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_stage.html#_CPPv4N7einsums11packed_gemm12skinny_stageENSt6size_tE">einsums::packed_gemm::skinny_stage (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4I0EN7einsums11packed_gemm11skinny_typeE">einsums::packed_gemm::skinny_type (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/types.html#_CPPv4I0EN7einsums11packed_gemm13SkinnyBlockFnE">einsums::packed_gemm::SkinnyBlockFn (C++ type)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayoutE">einsums::packed_gemm::SkinnyLayout (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4a_csE">einsums::packed_gemm::SkinnyLayout::a_cs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4a_rsE">einsums::packed_gemm::SkinnyLayout::a_rs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4b_csE">einsums::packed_gemm::SkinnyLayout::b_cs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4b_rsE">einsums::packed_gemm::SkinnyLayout::b_rs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4c_csE">einsums::packed_gemm::SkinnyLayout::c_cs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout4c_rsE">einsums::packed_gemm::SkinnyLayout::c_rs (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout1kE">einsums::packed_gemm::SkinnyLayout::k (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout1mE">einsums::packed_gemm::SkinnyLayout::m (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout1nE">einsums::packed_gemm::SkinnyLayout::n (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout7outer_aE">einsums::packed_gemm::SkinnyLayout::outer_a (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout7outer_cE">einsums::packed_gemm::SkinnyLayout::outer_c (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyLayout.html#_CPPv4N7einsums11packed_gemm12SkinnyLayout10outer_dimsE">einsums::packed_gemm::SkinnyLayout::outer_dims (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyPlan.html#_CPPv4N7einsums11packed_gemm10SkinnyPlanE">einsums::packed_gemm::SkinnyPlan (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyPlan.html#_CPPv4N7einsums11packed_gemm10SkinnyPlan12k_contiguousE">einsums::packed_gemm::SkinnyPlan::k_contiguous (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyPlan.html#_CPPv4N7einsums11packed_gemm10SkinnyPlan11large_elemsE">einsums::packed_gemm::SkinnyPlan::large_elems (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyPlan.html#_CPPv4N7einsums11packed_gemm10SkinnyPlan6layoutE">einsums::packed_gemm::SkinnyPlan::layout (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.SkinnyPlan.html#_CPPv4N7einsums11packed_gemm10SkinnyPlan7swap_abE">einsums::packed_gemm::SkinnyPlan::swap_ab (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.sort_k_dims_for_packing.html#_CPPv4N7einsums11packed_gemm23sort_k_dims_for_packingER11PackingPlan">einsums::packed_gemm::sort_k_dims_for_packing (C++ function)</a>
 </li>
