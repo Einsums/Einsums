@@ -54,6 +54,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Detail/OperandOverlap.hpp
     Einsums/ComputeGraph/Detail/OptimizationRecord.hpp
     Einsums/ComputeGraph/Detail/ParamStore.hpp
+    Einsums/ComputeGraph/Detail/PendingWrites.hpp
     Einsums/ComputeGraph/Detail/StandIns.hpp
     Einsums/ComputeGraph/Detail/ThreadPlan.hpp
     Einsums/ComputeGraph/Detail/MixedPrecision.hpp
@@ -200,6 +201,7 @@ set(ComputeGraphSources
     GraphIR/Build.cpp
     InterfaceManifest.cpp
     MaintainedViews.cpp
+    PendingWrites.cpp
     StandIns.cpp
     BackedWrites.cpp
     Observer.cpp

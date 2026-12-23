@@ -12,6 +12,7 @@ set(TensorHeaders
     Einsums/Tensor/TensorForward.hpp
     Einsums/Tensor/ArithmeticTensor.hpp
     Einsums/Tensor/FunctionTensor.hpp
+    Einsums/Tensor/HostRead.hpp
     Einsums/Tensor/PendingInit.hpp
     Einsums/Tensor/PooledTensor.hpp
     Einsums/Tensor/RuntimeTensor.hpp
@@ -24,7 +25,7 @@ set(TensorHeaders
     Einsums/Tensor/Options.hpp
 )
 
-set(TensorSources TensorDefs.cpp Requirements.cpp InitModule.cpp ModuleVars.cpp StorageBlock.cpp)
+set(TensorSources TensorDefs.cpp Requirements.cpp InitModule.cpp ModuleVars.cpp StorageBlock.cpp HostRead.cpp)
 
 include(Einsums_AddModule)
 einsums_add_module(

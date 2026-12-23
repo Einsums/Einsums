@@ -372,15 +372,12 @@ def _has_cx(stmt):
 
 
 def _pools_complex(*pools):
-    """Whether the pools hold complex elements, read off the first tensor that has storage."""
+    """Whether the pools hold complex elements, read off the first tensor."""
     for pool in pools:
         for x in pool:
             if x is None:
                 continue
-            try:
-                return np.asarray(x).dtype.kind == "c"
-            except Exception:  # a deferred tensor has no buffer yet
-                continue
+            return x.dtype.kind == "c"
     return False
 
 

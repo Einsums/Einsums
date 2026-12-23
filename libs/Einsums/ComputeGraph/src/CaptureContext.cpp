@@ -31,6 +31,7 @@ void CaptureContext::begin_capture(Graph &graph) {
     }
     _graph = &graph;
     _ptr_to_id.clear();
+    _pending.begin(graph);
 }
 
 void CaptureContext::end_capture() {
@@ -45,6 +46,7 @@ void CaptureContext::end_capture() {
     Graph *g = _graph;
     _graph   = nullptr;
     _ptr_to_id.clear();
+    _pending.end();
     bool const recording = std::exchange(_recording, false);
     if (recording) {
         waggle::pop();

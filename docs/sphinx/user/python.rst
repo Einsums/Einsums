@@ -112,6 +112,20 @@ so ``np.asarray(t)`` is zero-copy. These are documented on the
    NumPy, so they compose inside a captured :ref:`ComputeGraph
    <modules_Einsums_ComputeGraph>` workflow.
 
+.. warning::
+
+   NumPy functions are not captured. Inside ``cg.capture`` a call such as
+   ``np.exp(C)`` runs at once, before the graph has computed anything, so a
+   tensor that a captured operation writes cannot be read there: NumPy, a
+   ``memoryview`` and iteration all raise until the capture ends. Use the
+   Einsums operation, here ``einsums.linalg.element_transform(C, "exp")``, or
+   read the tensor after ``g.execute()``. Inputs stay readable, and so do
+   ``C.shape`` and ``C.dtype``.
+
+   Between the end of the capture and ``g.execute()`` the tensor can be read
+   and filled again, which is how a starting guess is set. What it holds then
+   is still not the graph's result.
+
 The other direction, a NumPy array read as an Einsums tensor, copies through
 ``einsums.asarray``. For an array too large to hold twice, borrow its memory
 instead: ``RuntimeTensorD.borrow(name, array)`` (and ``RuntimeTensorF``,

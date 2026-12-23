@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include <Einsums/ComputeGraph/Detail/PendingWrites.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
 #include <Einsums/ComputeGraph/LuPivots.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
@@ -56,7 +57,9 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_N
      * @brief Start capturing operations into the given graph.
      *
      * All subsequent calls to graph-aware operation wrappers on this thread
-     * will record nodes into the graph instead of executing.
+     * will record nodes into the graph instead of executing. NumPy and other code outside the
+     * library is not recorded and runs at once, so until @ref end_capture it is refused a tensor
+     * that a recorded node writes (see @ref detail::PendingWrites).
      *
      * @param[in,out] graph The graph to capture into.
      * @throws std::logic_error If already capturing (nested captures not supported).
@@ -292,6 +295,7 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_N
     Graph                               *_graph{nullptr};
     bool                                 _recording{false}; ///< Whether begin_capture opened a profiler zone to close
     std::unordered_map<void *, CachedId> _ptr_to_id;        ///< Maps tensor address → TensorId for deduplication
+    detail::PendingWrites                _pending;          ///< What the recorded nodes write, for the host-read guard
 };
 
 // Defined outside the class so they are not implicitly inline: an explicit

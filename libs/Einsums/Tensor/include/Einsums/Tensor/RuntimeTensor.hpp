@@ -16,6 +16,7 @@
 #include <Einsums/GPU/DeviceVector.hpp>
 #include <Einsums/GPU/Runtime.hpp>
 #include <Einsums/Python/Protocol.hpp>
+#include <Einsums/Tensor/HostRead.hpp>
 #include <Einsums/Tensor/PendingInit.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TensorForward.hpp>
@@ -141,7 +142,7 @@ APIARY_EXPOSE
 // Each (T, std::allocator<T>) is instantiated individually, as the allocator depends on T.
 APIARY_BUFFER_PROTOCOL
 APIARY_BUFFER_PROTOCOL_STD(data = exported_data, rank = rank, dim = dim, stride = stride, element_type = T)
-APIARY_ITERATOR_STD(begin = begin, end = end)
+APIARY_ITERATOR_STD(begin = exported_begin, end = end)
 APIARY_INDEX_PROTOCOL_STD(element_type = T, rank = rank, dim = dim, at_element = at_element, set_element = set_element, at_view = at_view, view_type = einsums::RuntimeTensorView<T>)
 APIARY_INSTANTIATE_AS("RuntimeTensorF", GeneralRuntimeTensor<float, std::allocator<float>>)
 APIARY_INSTANTIATE_AS("RuntimeTensorD", GeneralRuntimeTensor<double, std::allocator<double>>)
@@ -566,9 +567,24 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
      * @brief The pointer the buffer protocol exports: data(), for a tensor that has storage.
      *
      * @throws std::logic_error when the tensor has none (see @ref detail::readable), rather than
-     *         exporting a null pointer that numpy would replace with an uninitialized array.
+     *         exporting a null pointer that numpy would replace with an uninitialized array, or
+     *         when the graph being captured has yet to write it (see @ref detail::refuse_if_pending).
      */
-    [[nodiscard]] Pointer exported_data() { return detail::readable(*this, "buffer export").data(); }
+    [[nodiscard]] Pointer exported_data() {
+        detail::refuse_if_pending(*this, "buffer export");
+        return detail::readable(*this, "buffer export").data();
+    }
+
+    /**
+     * @brief The start of Python's iteration: begin(), refused where @ref exported_data is for a
+     *        tensor the graph being captured has yet to write.
+     */
+    [[nodiscard]] auto exported_begin()
+        requires(!IsDeviceTensor)
+    {
+        detail::refuse_if_pending(*this, "iteration");
+        return begin();
+    }
 
     /**
      * @copydoc data()
@@ -639,6 +655,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
      */
     T at_element(std::vector<std::int64_t> const &idx) const {
         static_assert(!IsDeviceTensor, "at_element() is not supported for device runtime tensors.");
+        detail::refuse_if_pending(*this, "element read");
         detail::readable(*this, "element read");
         return _impl.subscript(idx);
     }
@@ -1540,7 +1557,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
 template <typename T>
 struct APIARY_EXPOSE
 // The same Python protocols as GeneralRuntimeTensor; at_view returns a nested view.
-APIARY_BUFFER_PROTOCOL APIARY_BUFFER_PROTOCOL_STD(data = data, rank = rank, dim = dim, stride = stride, element_type = T)
+APIARY_BUFFER_PROTOCOL APIARY_BUFFER_PROTOCOL_STD(data = exported_data, rank = rank, dim = dim, stride = stride, element_type = T)
 APIARY_INDEX_PROTOCOL_STD(element_type = T, rank = rank, dim = dim, at_element = at_element, set_element = set_element, at_view = at_view,
                           view_type = einsums::RuntimeTensorView<T>) APIARY_INSTANTIATE_AS("RuntimeTensorViewF", RuntimeTensorView<float>)
 APIARY_INSTANTIATE_AS("RuntimeTensorViewD", RuntimeTensorView<double>)
@@ -2145,7 +2162,21 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
      *
      * Pure-C++ entry point used by the codegen index protocol.
      */
-    T at_element(std::vector<std::int64_t> const &idx) const { return _impl.subscript(idx); }
+    T at_element(std::vector<std::int64_t> const &idx) const {
+        detail::refuse_if_pending(*this, "element read");
+        return _impl.subscript(idx);
+    }
+
+    /**
+     * @brief The pointer the buffer protocol exports: data(), unless the graph being captured has
+     *        yet to write what the view covers.
+     *
+     * @throws std::logic_error in that case (see @ref detail::refuse_if_pending).
+     */
+    [[nodiscard]] Pointer exported_data() {
+        detail::refuse_if_pending(*this, "buffer export");
+        return data();
+    }
 
     /**
      * @brief Slice this view, producing a nested RuntimeTensorView.

@@ -23,8 +23,10 @@
 #include <Einsums/TensorBase/SymmetryDescriptor.hpp>
 #include <Einsums/TensorBase/TensorBase.hpp>
 
+#include <algorithm>
 #include <any>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdlib>
 #include <functional>
@@ -282,6 +284,11 @@ struct TensorOps {
     void (*release)(void *object){nullptr};
     /// The tensor's own storage block. Set only for owning types with a releasable block.
     einsums::detail::StorageBase *(*storage)(void *object){nullptr};
+    /// The block whose memory the tensor reads, for any type that names one: an owner's own, a
+    /// view's parent's. Identity only; @ref storage is the entry that may change the block.
+    einsums::detail::StorageBase const *(*read_storage)(void const *object){nullptr};
+    /// Whether one of a tiled tensor's tiles is held in @p block. Null for a type without tiles.
+    bool (*tile_in)(void const *object, einsums::detail::StorageBase const *block){nullptr};
     /// Materialize, then zero.
     void (*fill_zero)(void *object){nullptr};
     /// Materialize, then fill uniformly on ``[-1, 1)`` through ``std::rand``, which is what every
@@ -333,6 +340,21 @@ consteval TensorOps make_tensor_ops() {
         if constexpr (requires(Clean &t) { t.storage().get(); }) {
             ops.storage = [](void *object) -> einsums::detail::StorageBase * { return static_cast<Clean *>(object)->storage().get(); };
         }
+    }
+    if constexpr (requires(Clean const &t) {
+                      { t.storage().get() } -> std::convertible_to<einsums::detail::StorageBase const *>;
+                  }) {
+        ops.read_storage = [](void const *object) -> einsums::detail::StorageBase const * {
+            return static_cast<Clean const *>(object)->storage().get();
+        };
+    }
+    if constexpr (requires(Clean const &t, einsums::detail::StorageBase const *block) {
+                      { t.tiles().begin()->second.storage().get() == block } -> std::convertible_to<bool>;
+                  }) {
+        ops.tile_in = [](void const *object, einsums::detail::StorageBase const *block) -> bool {
+            return std::ranges::any_of(static_cast<Clean const *>(object)->tiles(),
+                                       [block](auto const &tile) { return tile.second.storage().get() == block; });
+        };
     }
     if constexpr (requires(Clean &t) {
                       t.materialize();

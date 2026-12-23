@@ -186,6 +186,7 @@ set(ComputeGraphTests
     test_binding_reachability_python.py
     test_bisect_driver_python.py
     test_capture_python.py
+    test_capture_host_reads_python.py
     test_approximation_python.py
     test_ccsd_reuse_python.py
     test_setup_subgraph_python.py

@@ -408,7 +408,7 @@ def _src_operand(t, box, n):
 
 
 def _emit_eager(s, m, n):
-    s = resolve_scalars(s, np.asarray(m[0]).dtype.kind == "c")
+    s = resolve_scalars(s, m[0].dtype.kind == "c")
     k = s[0]
     if k == "gvaxpy":
         _, a, src, sbox, dst, dbox = s

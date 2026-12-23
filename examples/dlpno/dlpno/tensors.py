@@ -126,7 +126,8 @@ def view(T):
 
 
 def shape(T):
-    return np.asarray(T).shape
+    """The extents of a tensor or array, which a tensor still being captured can answer."""
+    return tuple(T.shape)
 
 
 def transpose(A, name="transpose"):
