@@ -96,7 +96,8 @@ All common tensor operations have graph-aware wrappers in the ``cg::`` namespace
 - LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``sygv``, ``gels``,
   ``invert``, ``svd``, ``qr``, ``pow``, ``det``
 - Iterative, with the operator captured as a body: ``add_davidson`` for the lowest eigenpairs,
-  ``add_lanczos_exp`` for the exponential, ``add_lanczos`` for a spectrum
+  ``add_lanczos_exp`` for the exponential, ``add_lanczos`` for a spectrum,
+  ``add_cg`` and ``add_gmres`` for linear equations
 
 The returning forms of ``dot``, ``norm``, ``trace``, ``syev``, ``svd``, ``qr``,
 ``pow`` and ``det`` throw ``std::logic_error`` during capture, because they return

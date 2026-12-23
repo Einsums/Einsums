@@ -223,7 +223,78 @@ EINSUMS_EXPORT IterativeSolve add_lanczos_exp(Graph &graph, std::string label, L
 EINSUMS_EXPORT IterativeSolve add_lanczos(Graph &graph, std::string label, LanczosTensors const &tensors, SolveTensor const &alphas,
                                           SolveTensor const &betas, LanczosOptions const &options = {});
 
+/// The tensors of a linear solve; see @ref add_cg and @ref add_gmres.
+/// @versionadded{2.0.0}
+struct LinearTensors {
+    std::vector<SolveTensor> trials;     ///< The parts of a vector, which the body reads.
+    std::vector<SolveTensor> images;     ///< The operator times it, which the body writes.
+    std::vector<SolveTensor> rhs;        ///< The right-hand side, shaped as the trials.
+    std::vector<SolveTensor> solution;   ///< Likewise. May be the right-hand side, which it then replaces.
+    std::vector<SolveTensor> diagonal{}; ///< The operator's diagonal, which preconditions. May be empty.
+};
+
+/// How a linear solve runs.
+/// @versionadded{2.0.0}
+struct LinearOptions {
+    double tolerance{1e-10};         ///< On the residual relative to the right-hand side. Not taken below round-off.
+    size_t max_space{0};             ///< GMRES: basis vectors held before it restarts; 0 for 30. Not for add_cg.
+    size_t max_iterations{1000};     ///< Steps before the solve gives up.
+    bool   guess{false};             ///< Start from what the solution tensors hold.
+    bool   several{false};           ///< The last axis of every tensor but the diagonal counts right-hand sides.
+    bool   correction{false};        ///< Give the solve a correction body, its preconditioner.
+    bool   allow_unconverged{false}; ///< Return the best vectors instead of throwing.
+};
+
+/**
+ * @brief Add a node that solves ``A x = b`` for a Hermitian positive definite operator by conjugate gradients.
+ *
+ * The operator is captured into the solve's body as for @ref add_davidson. A correction body is the
+ * preconditioner: it replaces a residual in the trial tensors by an approximate solution for it. It has to be
+ * linear, Hermitian and positive definite, as does the diagonal.
+ *
+ * @param[in,out] graph   Where the node is added, at the end.
+ * @param[in]     label   A name for reports and errors.
+ * @param[in]     tensors The operands, of one element type but for a diagonal, which may be real.
+ * @param[in]     options See @ref LinearOptions.
+ * @return Where to capture the operator, and how the last run went. Its residuals are relative, and true ones.
+ * @throws std::invalid_argument When shapes, types or options do not fit together.
+ *
+ * Running the graph throws std::runtime_error when the solve does not converge, unless
+ * @ref LinearOptions::allow_unconverged is set, and when it finds the operator or the preconditioner not to be
+ * positive definite.
+ * @versionadded{2.0.0}
+ */
+EINSUMS_EXPORT IterativeSolve add_cg(Graph &graph, std::string label, LinearTensors const &tensors, LinearOptions const &options = {});
+
+/**
+ * @brief Add a node that solves ``A x = b`` for any operator by restarted GMRES.
+ *
+ * As @ref add_cg, without a condition on the operator, and with a basis of @ref LinearOptions::max_space vectors
+ * for each right-hand side. The preconditioner has to be linear.
+ *
+ * For one short cycle whose result is taken as it is, inside a Newton step for example, set
+ * @ref LinearOptions::max_iterations to its length and @ref LinearOptions::allow_unconverged.
+ *
+ * @param[in,out] graph   Where the node is added, at the end.
+ * @param[in]     label   A name for reports and errors.
+ * @param[in]     tensors The operands, of one element type but for a diagonal, which may be real.
+ * @param[in]     options See @ref LinearOptions.
+ * @return Where to capture the operator, and how the last run went. Its residuals are relative, and true ones.
+ * @throws std::invalid_argument When shapes, types or options do not fit together.
+ *
+ * Running the graph throws std::runtime_error when the solve does not converge, unless
+ * @ref LinearOptions::allow_unconverged is set.
+ * @versionadded{2.0.0}
+ */
+EINSUMS_EXPORT IterativeSolve add_gmres(Graph &graph, std::string label, LinearTensors const &tensors, LinearOptions const &options = {});
+
 namespace detail {
+/// A linear solve over registered tensors. @p diagonal may be empty.
+EINSUMS_EXPORT IterativeSolve add_linear(Graph &graph, std::string label, SolveMethod method, std::vector<TensorId> const &trials,
+                                         std::vector<TensorId> const &images, std::vector<TensorId> const &rhs,
+                                         std::vector<TensorId> const &solution, std::vector<TensorId> const &diagonal,
+                                         LinearOptions const &options);
+
 /// The two Lanczos nodes over registered tensors; @p outputs are the results, or the two coefficient tensors.
 EINSUMS_EXPORT IterativeSolve add_lanczos(Graph &graph, std::string label, SolveDescriptor descriptor, std::vector<TensorId> const &trials,
                                           std::vector<TensorId> const &images, std::vector<TensorId> const &start,
@@ -280,5 +351,18 @@ add_lanczos_python(Graph &graph, std::string label, bool exponential, std::vecto
                    std::vector<std::size_t> const &images, std::vector<std::size_t> const &start, std::vector<std::size_t> const &outputs,
                    std::complex<double> factor, double tolerance, std::size_t max_space, std::size_t max_iterations, bool several,
                    bool orthogonalize, bool correction, bool allow_unconverged);
+
+/// The compiled half of ``einsums.graph.add_cg`` and ``add_gmres``; the ids are from @ref solve_tensor_id.
+/// @versionadded{2.0.0}
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("graph")
+APIARY_RENAME("_add_linear")
+// clang-format on
+EINSUMS_EXPORT std::shared_ptr<IterativeSolve>
+add_linear_python(Graph &graph, std::string label, bool gmres, std::vector<std::size_t> const &trials,
+                  std::vector<std::size_t> const &images, std::vector<std::size_t> const &rhs, std::vector<std::size_t> const &solution,
+                  std::vector<std::size_t> const &diagonal, double tolerance, std::size_t max_space, std::size_t max_iterations, bool guess,
+                  bool several, bool correction, bool allow_unconverged);
 
 EINSUMS_NAMESPACE_END(compute_graph)

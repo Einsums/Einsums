@@ -12,8 +12,8 @@ its body.
 The solver decides which vectors to multiply; everything the product does is ordinary captured work, which
 the optimization passes plan, reorder and stream like any other.
 
-Three solvers share this shape: ``add_davidson`` for the lowest eigenpairs, ``add_lanczos_exp`` for the
-exponential, and ``add_lanczos`` for a spectrum.
+These solvers share that shape: ``add_davidson`` for the lowest eigenpairs, ``add_lanczos_exp`` for the
+exponential, ``add_lanczos`` for a spectrum, and ``add_cg`` and ``add_gmres`` for linear equations.
 
 Davidson
 ========
@@ -197,6 +197,55 @@ When the space is exhausted early the remaining coefficients are zero, and add o
 Two basis vectors are held, whatever the number of steps.
 Round-off then lets an energy that has converged appear more than once, sharing its weight among the copies.
 ``orthogonalize`` prevents that, and holds the whole basis.
+
+Linear equations
+================
+
+``add_cg`` and ``add_gmres`` solve :math:`A x = b`.
+
+.. code-block:: cpp
+
+   auto solve = cg::add_cg(graph, "response", {.trials = {r}, .images = {Ar}, .rhs = {b}, .solution = {x}, .diagonal = {d}});
+   {
+       cg::CaptureGuard guard(solve.body());
+       cg::einsum("i <- i,j ; j", &Ar, A, r);
+   }
+   graph.execute();
+
+.. code-block:: python
+
+   solve = cg.add_gmres(g, "amplitudes", [r], [Ar], [b], [x], [d], tolerance=1e-10)
+   with cg.capture(solve.body):
+       einsums.einsum("ij;j->i", Ar, A, r)
+   g.execute()
+
+Conjugate gradients need a Hermitian positive definite operator, and hold six vectors whatever happens.
+When a step shows that the operator is not positive definite the solve throws, but it cannot show every such
+operator, nor one that is not Hermitian.
+GMRES takes any operator that can be inverted, and holds a basis of ``max_space`` vectors, 30 unless you say
+otherwise, after which it restarts.
+A restarted GMRES can stop making progress; a larger basis or a preconditioner is the remedy.
+
+A solve has converged when the norm of :math:`b - A x` is at most ``tolerance`` times that of :math:`b`.
+Both methods track that residual by a recurrence, which drifts, so they compute it once more before they finish,
+and ``residuals()`` gives those values.
+As for Davidson, a solve that has not converged throws and leaves the best vectors in the outputs.
+
+``guess`` starts from what the solution tensors hold.
+The solution may be the same tensors as the right-hand side, which it then replaces.
+``several`` solves for as many right-hand sides as the last axis of the tensors counts, with one replay of the
+body for all; the diagonal has no such axis.
+
+The diagonal of the operator is a simple preconditioner.
+A better one goes into the correction body, which replaces a residual in the trial tensors by an approximate
+solution for it.
+It has to be linear, and for conjugate gradients Hermitian and positive definite.
+
+A Newton step often wants one short cycle, whatever it reaches:
+
+.. code-block:: python
+
+   step = cg.add_gmres(g, "newton", [r], [Jr], [f], [dx], max_iterations=10, allow_unconverged=True)
 
 What passes do with a solve
 ===========================

@@ -567,9 +567,7 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
             refuse(node, "body", "is null; a solve without an operator has nothing to record");
         }
         bool const davidson = desc.method == SolveMethod::Davidson;
-        out.set("method", Value{std::string{davidson                                         ? "davidson"
-                                            : desc.method == SolveMethod::LanczosExponential ? "lanczos_exp"
-                                                                                             : "lanczos"}});
+        out.set("method", Value{std::string{solve_method_name(desc.method)}});
         out.set("parts", Value{desc.parts});
         if (!davidson) {
             out.set("several", Value{desc.several});

@@ -636,6 +636,273 @@ TEST_CASE("Solve - a Lanczos node counts its storage, and only two vectors witho
     CHECK(held == std::vector<size_t>{13, 5, 23});
 }
 
+// ── Linear solves ───────────────────────────────────────────────────────────
+
+namespace {
+
+/// A linear solve whose solution is chosen first, so the right-hand side is a plain product of loops.
+template <typename T>
+struct Linear {
+    RuntimeTensor<T>   a, expected, b, x, r, s;
+    cg::Graph          graph{"linear"};
+    cg::IterativeSolve solve;
+
+    static RuntimeTensor<T> product(RuntimeTensor<T> const &a, RuntimeTensor<T> const &x) {
+        size_t const n   = a.dim(0);
+        auto         out = zeros<T>("b", x.dims());
+        for (size_t c = 0; c < x.size() / n; ++c) {
+            for (size_t j = 0; j < n; ++j) {
+                for (size_t i = 0; i < n; ++i) {
+                    out.data()[i + c * n] += a.data()[i + j * n] * x.data()[j + c * n];
+                }
+            }
+        }
+        return out;
+    }
+
+    Linear(bool gmres, RuntimeTensor<T> matrix, bool several = false, cg::LinearOptions options = {},
+           RuntimeTensor<T> const *diagonal = nullptr)
+        : a(std::move(matrix)), expected(start_vectors<T>(a.dim(0), 3, several)), b(product(a, expected)), x(zeros<T>("x", b.dims())),
+          r(zeros<T>("r", b.dims())), s(zeros<T>("s", b.dims())), solve([&] {
+              options.several = several;
+              cg::LinearTensors const tensors{.trials   = {r},
+                                              .images   = {s},
+                                              .rhs      = {b},
+                                              .solution = {x},
+                                              .diagonal = diagonal != nullptr ? std::vector<cg::SolveTensor>{*diagonal}
+                                                                              : std::vector<cg::SolveTensor>{}};
+              return gmres ? cg::add_gmres(graph, "solve", tensors, options) : cg::add_cg(graph, "solve", tensors, options);
+          }()) {
+        capture_dense(solve.body(), a, r, s);
+    }
+
+    [[nodiscard]] double error() const {
+        double worst = 0.0;
+        for (size_t i = 0; i < x.size(); ++i) {
+            worst = std::max(worst, static_cast<double>(std::abs(x.data()[i] - expected.data()[i])));
+        }
+        return worst;
+    }
+};
+
+/// Hermitian with every eigenvalue well above zero.
+template <typename T>
+RuntimeTensor<T> positive(size_t n, unsigned seed) {
+    auto a = hermitian<T>(n, 0.05, seed);
+    for (size_t i = 0; i < n; ++i) {
+        a.data()[i + i * n] += Real<T>{4};
+    }
+    return a;
+}
+
+/// Neither Hermitian nor definite: a rotation mixed into a spread diagonal of both signs.
+template <typename T>
+RuntimeTensor<T> general(size_t n, unsigned seed) {
+    auto a = hermitian<T>(n, 0.05, seed);
+    for (size_t i = 0; i < n; ++i) {
+        a.data()[i + i * n] += static_cast<Real<T>>(i % 5 == 0 ? -3.0 - static_cast<double>(i) * 0.6 : 3.0);
+        if (i + 1 < n) {
+            a.data()[i + (i + 1) * n] += Real<T>{1};
+            a.data()[i + 1 + i * n] -= Real<T>{1};
+        }
+    }
+    return a;
+}
+
+} // namespace
+
+TEMPLATE_LIST_TEST_CASE("Solve - linear solves find the vectors they were built from", "[ComputeGraph][Solve]", testing::AllScalarTypes) {
+    using T               = TestType;
+    size_t const n        = 60;
+    bool const   gmres    = GENERATE(false, true);
+    bool const   several  = GENERATE(false, true);
+    bool const   diagonal = GENERATE(false, true);
+    bool const   single   = std::is_same_v<Real<T>, float>;
+    auto         a        = gmres ? general<T>(n, 5) : positive<T>(n, 5);
+    auto         d        = zeros<T>("d", {n});
+    for (size_t i = 0; i < n; ++i) {
+        d.data()[i] = a.data()[i + i * n];
+    }
+    Linear<T> p(gmres, a, several, {.tolerance = single ? 1e-5 : 1e-12}, diagonal ? &d : nullptr);
+    if (GENERATE(false, true)) {
+        p.graph.optimize();
+    }
+    CHECK(p.graph.verify().empty());
+    for (int replay = 0; replay < 2; ++replay) {
+        p.graph.execute();
+        CHECK(p.solve.converged());
+        CHECK(p.solve.residuals().size() == (several ? 3 : 1));
+        CHECK(p.error() < (single ? 1e-3 : 1e-10));
+    }
+}
+
+// With five distinct eigenvalues the answer lies in a five-dimensional Krylov space, so both methods end
+// there. One that has lost its recurrence still converges, only later, and nothing else here would show it.
+TEMPLATE_LIST_TEST_CASE("Solve - linear solves take no more steps than there are eigenvalues", "[ComputeGraph][Solve]",
+                        testing::AllScalarTypes) {
+    using T            = TestType;
+    size_t const n     = 40;
+    bool const   gmres = GENERATE(false, true);
+    // U D U^H with U the eigenvectors of a random Hermitian matrix.
+    auto u = hermitian<T>(n, 1.0, 23);
+    auto w = zeros<Real<T>>("w", {n});
+    linear_algebra::detail::syev<true>(&u.impl(), &w.impl());
+    auto a = zeros<T>("A", {n, n});
+    for (size_t k = 0; k < n; ++k) {
+        T value = static_cast<T>(static_cast<Real<T>>(1 + k % 5));
+        if (gmres && k % 5 == 1) {
+            value = -value;
+        }
+        if constexpr (IsComplexV<T>) {
+            // A normal matrix with complex eigenvalues, which conjugate gradients do not take.
+            value *= gmres ? T{1, static_cast<Real<T>>(k % 5) - 2} : T{1};
+        }
+        for (size_t j = 0; j < n; ++j) {
+            for (size_t i = 0; i < n; ++i) {
+                a.data()[i + j * n] += u.data()[i + k * n] * value * conj_of(u.data()[j + k * n]);
+            }
+        }
+    }
+    bool const single = std::is_same_v<Real<T>, float>;
+    Linear<T>  p(gmres, a, false, {.tolerance = single ? 1e-4 : 1e-10});
+    p.graph.execute();
+    CHECK(p.solve.iterations() == 5);
+    CHECK(p.error() < (single ? 2e-3 : 1e-8));
+}
+
+TEST_CASE("Solve - restarted GMRES converges past its basis", "[ComputeGraph][Solve]") {
+    Linear<double> p(true, general<double>(80, 9), false, {.tolerance = 1e-11, .max_space = 15});
+    p.graph.execute();
+    CHECK(p.solve.iterations() > 15);
+    CHECK(p.error() < 1e-9);
+}
+
+TEST_CASE("Solve - a preconditioner shortens a linear solve and does not change its answer", "[ComputeGraph][Solve]") {
+    bool const   gmres   = GENERATE(false, true);
+    size_t const n       = 80;
+    auto         a       = positive<double>(n, 2);
+    auto         inverse = zeros<double>("inverse", {n});
+    for (size_t i = 0; i < n; ++i) {
+        // Badly scaled, which is what a diagonal preconditioner repairs.
+        double const scale = 1.0 + static_cast<double>(i);
+        for (size_t j = 0; j < n; ++j) {
+            a.data()[i + j * n] *= scale;
+            a.data()[j + i * n] *= scale;
+        }
+    }
+    for (size_t i = 0; i < n; ++i) {
+        inverse.data()[i] = 1.0 / a.data()[i + i * n];
+    }
+    Linear<double> plain(gmres, a, false, {.max_iterations = 2000, .allow_unconverged = true}),
+        helped(gmres, a, false, {.correction = true});
+    {
+        cg::CaptureGuard const guard(helped.solve.correction());
+        cg::elementwise("i <- r * m", &helped.r, {{"r", helped.r}, {"m", inverse}});
+    }
+    plain.graph.execute();
+    helped.graph.execute();
+    CHECK(helped.solve.iterations() < plain.solve.iterations() / 2);
+    CHECK(helped.error() < 1e-6);
+}
+
+TEST_CASE("Solve - a linear solve from its own answer takes no steps", "[ComputeGraph][Solve]") {
+    bool const     gmres = GENERATE(false, true);
+    Linear<double> p(gmres, positive<double>(40, 3), true, {.guess = true});
+    std::copy_n(p.expected.data(), p.x.size(), p.x.data());
+    p.graph.execute();
+    CHECK(p.solve.iterations() == 0);
+    CHECK(p.solve.products() == 3);
+    CHECK(p.error() == 0.0);
+}
+
+// One right-hand side is zero, one an eigenvector, one general: each ends at its own time.
+TEST_CASE("Solve - right-hand sides that end early do not disturb the others", "[ComputeGraph][Solve]") {
+    bool const   gmres = GENERATE(false, true);
+    size_t const n     = 40;
+    auto         a     = positive<double>(n, 3);
+    for (size_t i = 1; i < n; ++i) {
+        a.data()[i] = a.data()[i * n] = 0.0;
+    }
+    Linear<double> p(gmres, a, true);
+    for (size_t i = 0; i < n; ++i) {
+        p.expected.data()[i]     = 0.0;
+        p.expected.data()[i + n] = i == 0 ? 2.0 : 0.0;
+    }
+    auto const b = Linear<double>::product(a, p.expected);
+    std::copy_n(b.data(), b.size(), p.b.data());
+    p.graph.execute();
+    CHECK(p.error() < 1e-9);
+    CHECK(p.solve.residuals()[0] == 0.0);
+}
+
+TEST_CASE("Solve - conjugate gradients say so when the operator is not positive definite", "[ComputeGraph][Solve]") {
+    Linear<double> p(false, general<double>(30, 5));
+    CHECK_THROWS_WITH(p.graph.execute(), ContainsSubstring("not positive definite"));
+}
+
+// The last row and column are zero. With a part of the right-hand side out of reach no solver can finish,
+// and GMRES has to notice instead of dividing by nothing or repeating itself.
+TEST_CASE("Solve - GMRES on a singular operator stops, and solves what can be solved", "[ComputeGraph][Solve]") {
+    size_t const n = 20;
+    auto         a = general<double>(n, GENERATE(1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U));
+    for (size_t i = 0; i < n; ++i) {
+        a.data()[n - 1 + i * n] = a.data()[i + (n - 1) * n] = 0.0;
+    }
+    bool const     reachable_rhs = GENERATE(false, true);
+    Linear<double> p(true, a, false, {.allow_unconverged = true});
+    if (!reachable_rhs) {
+        p.b.data()[n - 1] = 1.0;
+    }
+    p.graph.execute();
+    CHECK(p.solve.converged() == reachable_rhs);
+    CHECK(p.solve.iterations() < 3 * n);
+    auto const ax = Linear<double>::product(a, p.x);
+    for (size_t i = 0; i + 1 < n; ++i) {
+        CHECK(std::abs(ax.data()[i] - p.b.data()[i]) < 1e-8);
+    }
+}
+
+TEST_CASE("Solve - one short GMRES cycle is taken as it is", "[ComputeGraph][Solve]") {
+    bool const     allow = GENERATE(false, true);
+    Linear<double> p(true, general<double>(60, 5), false, {.max_iterations = 4, .allow_unconverged = allow});
+    if (allow) {
+        p.graph.execute();
+    } else {
+        CHECK_THROWS_WITH(p.graph.execute(), ContainsSubstring("gmres: not converged after 4 iteration(s)"));
+    }
+    CHECK_FALSE(p.solve.converged());
+    CHECK(p.solve.iterations() == 4);
+    // The residual it reports is the one its vectors have.
+    auto const ax    = Linear<double>::product(p.a, p.x);
+    double     above = 0.0, below = 0.0;
+    for (size_t i = 0; i < 60; ++i) {
+        above += std::pow(ax.data()[i] - p.b.data()[i], 2);
+        below += std::pow(p.b.data()[i], 2);
+    }
+    CHECK(std::abs(p.solve.residuals()[0] - std::sqrt(above / below)) < 1e-12);
+    CHECK(p.solve.residuals()[0] < 1.0);
+}
+
+TEST_CASE("Solve - a linear solve refuses what does not fit, and counts its storage", "[ComputeGraph][Solve]") {
+    size_t const n = 50;
+    auto         r = zeros<double>("r", {n}), s = zeros<double>("s", {n}), b = zeros<double>("b", {n}), x = zeros<double>("x", {n});
+    auto         small = zeros<double>("small", {5});
+    cg::Graph    graph("refused");
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", {.trials = {r}, .images = {s}, .rhs = {small}, .solution = {x}}),
+                      ContainsSubstring("cg: the right-hand side tensor 'small'"));
+    CHECK_THROWS_WITH(cg::add_gmres(graph, "a", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}, .diagonal = {small}}),
+                      ContainsSubstring("gmres: the diagonal tensor 'small'"));
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}}, {.max_space = 9}),
+                      ContainsSubstring("max_space is for GMRES"));
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", {.trials = {b}, .images = {s}, .rhs = {b}, .solution = {x}}),
+                      ContainsSubstring("cannot hold the given vectors"));
+    CHECK(graph.num_nodes() == 0);
+    cg::add_cg(graph, "cg", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}});
+    cg::add_gmres(graph, "gmres", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}}, {.max_space = 10});
+    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[0]) == 6 * n * sizeof(double));
+    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[1]) == 16 * n * sizeof(double));
+}
+
 // ── In a graph ───────────────────────────────────────────────────────────────
 
 TEST_CASE("Solve - nodes before and after it are ordered around it", "[ComputeGraph][Solve]") {

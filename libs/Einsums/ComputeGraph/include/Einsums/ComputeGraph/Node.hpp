@@ -1309,10 +1309,31 @@ enum class SolveMethod : std::uint8_t {
     Davidson,           ///< The lowest eigenpairs of a Hermitian operator.
     LanczosExponential, ///< The exponential of a Hermitian operator, applied to vectors.
     Lanczos,            ///< The coefficients of the Lanczos recurrence.
+    ConjugateGradient,  ///< A linear solve with a Hermitian positive definite operator.
+    Gmres,              ///< A linear solve with any operator.
 };
 
-/// How the last run of a solve went. An exponential's residuals are its error estimates, one per vector. Shared by the descriptor and the
-/// executor, as @ref LoopState is.
+/// The name of a method, as errors and saved graphs spell it.
+/// @versionadded{2.0.0}
+[[nodiscard]] constexpr std::string_view solve_method_name(SolveMethod method) {
+    switch (method) {
+    case SolveMethod::Davidson:
+        return "davidson";
+    case SolveMethod::LanczosExponential:
+        return "lanczos_exp";
+    case SolveMethod::Lanczos:
+        return "lanczos";
+    case SolveMethod::ConjugateGradient:
+        return "cg";
+    case SolveMethod::Gmres:
+        return "gmres";
+    }
+    return "";
+}
+
+/// How the last run of a solve went. An exponential's residuals are its error estimates, one per vector. A
+/// linear solve's are relative to the right-hand side. Shared by the descriptor and the executor, as
+/// @ref LoopState is.
 /// @versionadded{2.0.0}
 struct SolveState {
     std::size_t         iterations{0};
@@ -1330,11 +1351,13 @@ struct SolveState {
  * A Davidson node's inputs are the images, the diagonal when there is one, and the eigenvectors when they
  * hold the guess. Its outputs are the eigenvectors, the trials and the eigenvalues. Both Lanczos methods
  * take the images and the starting vectors. The exponential's outputs are the results and the trials, the
- * coefficients' are the trials, the diagonal and the couplings. A pass may append inputs, which order the
+ * coefficients' are the trials, the diagonal and the couplings. A linear solve takes the images, the
+ * right-hand sides, the diagonal when there is one, and the solutions when they hold the guess; its outputs
+ * are the solutions and the trials. A pass may append inputs, which order the
  * node and are not read by the solver. What the bodies read and write besides is found
  * through them, as for every node with a body.
  *
- * @see add_davidson, add_lanczos_exp, add_lanczos
+ * @see add_davidson, add_lanczos_exp, add_lanczos, add_cg, add_gmres
  * @versionadded{2.0.0}
  */
 struct SolveDescriptor {
@@ -1343,12 +1366,12 @@ struct SolveDescriptor {
     SolveMethod                       method{SolveMethod::Davidson};
     std::size_t                       parts{1};                 ///< Tensors a vector consists of.
     bool                              has_diagonal{false};      ///< Whether the inputs hold the operator's diagonal.
-    bool                              guess{false};             ///< Whether the eigenvector tensors hold the start.
+    bool                              guess{false};             ///< Whether the result tensors hold the start.
     bool                              allow_unconverged{false}; ///< Return rather than throw.
-    bool                              several{false};           ///< Lanczos: whether the last axis counts separate vectors.
+    bool                              several{false};           ///< Whether the last axis counts separate vectors. Not for Davidson.
     bool                              orthogonalize{false};     ///< Lanczos coefficients: against the whole basis.
     std::complex<double>              factor{0.0};              ///< Lanczos exponential: what multiplies the operator.
-    double                            tolerance{1e-8};          ///< On each residual's norm, or the exponential's relative error.
+    double                            tolerance{1e-8};          ///< On each residual's norm, or the relative error or residual.
     std::size_t                       max_space{0};             ///< Basis vectors held; 0 for the default.
     std::size_t                       max_iterations{100};      ///< Before giving up.
     std::shared_ptr<Graph>            body;                     ///< The operator.

@@ -1191,14 +1191,23 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         // Every key is required: no file before 1.29.0 could hold a solve.
         SolveDescriptor   desc;
         std::string const method = fields.str("method");
-        if (method == "lanczos_exp" || method == "lanczos") {
-            desc.method        = method == "lanczos" ? SolveMethod::Lanczos : SolveMethod::LanczosExponential;
+        bool              known  = false;
+        for (SolveMethod const candidate : {SolveMethod::Davidson, SolveMethod::LanczosExponential, SolveMethod::Lanczos,
+                                            SolveMethod::ConjugateGradient, SolveMethod::Gmres}) {
+            if (method == solve_method_name(candidate)) {
+                desc.method = candidate;
+                known       = true;
+            }
+        }
+        if (!known) {
+            fields.note("method", fields.position(),
+                        fmt::format("'{}' is not a method this version knows; it knows 'davidson', 'lanczos_exp', 'lanczos', 'cg' and "
+                                    "'gmres'",
+                                    method));
+        } else if (desc.method != SolveMethod::Davidson) {
             desc.several       = fields.flag("several");
             desc.orthogonalize = fields.flag("orthogonalize");
             desc.factor        = {fields.number("factor_re").value_or(0.0), fields.number("factor_im").value_or(0.0)};
-        } else if (method != "davidson") {
-            fields.note("method", fields.position(),
-                        fmt::format("'{}' is not a method this version knows; it knows 'davidson', 'lanczos_exp' and 'lanczos'", method));
         }
         desc.parts             = fields.count("parts").value_or(0);
         desc.has_diagonal      = fields.flag("has_diagonal");

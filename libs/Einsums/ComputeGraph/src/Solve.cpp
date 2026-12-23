@@ -179,4 +179,87 @@ std::shared_ptr<IterativeSolve> add_lanczos_python(Graph &graph, std::string lab
         detail::add_lanczos(graph, std::move(label), std::move(desc), ids(trials), ids(images), ids(start), ids(outputs), correction));
 }
 
+IterativeSolve detail::add_linear(Graph &graph, std::string label, SolveMethod method, std::vector<TensorId> const &trials,
+                                  std::vector<TensorId> const &images, std::vector<TensorId> const &rhs,
+                                  std::vector<TensorId> const &solution, std::vector<TensorId> const &diagonal,
+                                  LinearOptions const &options) {
+    std::size_t const parts = trials.size();
+    if (parts == 0 || images.size() != parts || rhs.size() != parts || solution.size() != parts ||
+        (!diagonal.empty() && diagonal.size() != parts)) {
+        EINSUMS_THROW_EXCEPTION(
+            std::invalid_argument,
+            "{} '{}': {} trial, {} image, {} right-hand side, {} solution and {} diagonal tensor(s); a vector has as many "
+            "parts in each, and at least one",
+            solve_method_name(method), label, parts, images.size(), rhs.size(), solution.size(), diagonal.size());
+    }
+    if (method == SolveMethod::ConjugateGradient && options.max_space != 0) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg '{}': max_space is for GMRES; conjugate gradients hold no basis", label);
+    }
+    SolveDescriptor desc;
+    desc.method            = method;
+    desc.parts             = parts;
+    desc.has_diagonal      = !diagonal.empty();
+    desc.guess             = options.guess;
+    desc.several           = options.several;
+    desc.tolerance         = options.tolerance;
+    desc.max_space         = options.max_space;
+    desc.max_iterations    = options.max_iterations;
+    desc.allow_unconverged = options.allow_unconverged;
+
+    std::vector<TensorId> inputs(images);
+    inputs.insert(inputs.end(), rhs.begin(), rhs.end());
+    inputs.insert(inputs.end(), diagonal.begin(), diagonal.end());
+    if (options.guess) {
+        inputs.insert(inputs.end(), solution.begin(), solution.end());
+    }
+    std::vector<TensorId> outputs(solution);
+    outputs.insert(outputs.end(), trials.begin(), trials.end());
+    return IterativeSolve(graph.add_solve(std::move(label), std::move(desc), std::move(inputs), std::move(outputs), options.correction));
+}
+
+namespace {
+IterativeSolve register_linear(Graph &graph, std::string label, SolveMethod method, LinearTensors const &tensors,
+                               LinearOptions const &options) {
+    std::vector<TensorId> trials, images, rhs, solution, diagonal;
+    {
+        CaptureGuard const guard(graph);
+        auto              &ctx = CaptureContext::current();
+        for (auto const &[from, to] :
+             {std::pair{&tensors.trials, &trials}, std::pair{&tensors.images, &images}, std::pair{&tensors.rhs, &rhs},
+              std::pair{&tensors.solution, &solution}, std::pair{&tensors.diagonal, &diagonal}}) {
+            for (auto const &tensor : *from) {
+                to->push_back(tensor.id(ctx));
+            }
+        }
+    }
+    return detail::add_linear(graph, std::move(label), method, trials, images, rhs, solution, diagonal, options);
+}
+} // namespace
+
+IterativeSolve add_cg(Graph &graph, std::string label, LinearTensors const &tensors, LinearOptions const &options) {
+    return register_linear(graph, std::move(label), SolveMethod::ConjugateGradient, tensors, options);
+}
+
+IterativeSolve add_gmres(Graph &graph, std::string label, LinearTensors const &tensors, LinearOptions const &options) {
+    return register_linear(graph, std::move(label), SolveMethod::Gmres, tensors, options);
+}
+
+std::shared_ptr<IterativeSolve> add_linear_python(Graph &graph, std::string label, bool gmres, std::vector<std::size_t> const &trials,
+                                                  std::vector<std::size_t> const &images, std::vector<std::size_t> const &rhs,
+                                                  std::vector<std::size_t> const &solution, std::vector<std::size_t> const &diagonal,
+                                                  double tolerance, std::size_t max_space, std::size_t max_iterations, bool guess,
+                                                  bool several, bool correction, bool allow_unconverged) {
+    auto const          ids = [](std::vector<std::size_t> const &from) { return std::vector<TensorId>(from.begin(), from.end()); };
+    LinearOptions const options{.tolerance         = tolerance,
+                                .max_space         = max_space,
+                                .max_iterations    = max_iterations,
+                                .guess             = guess,
+                                .several           = several,
+                                .correction        = correction,
+                                .allow_unconverged = allow_unconverged};
+    return std::make_shared<IterativeSolve>(detail::add_linear(graph, std::move(label),
+                                                               gmres ? SolveMethod::Gmres : SolveMethod::ConjugateGradient, ids(trials),
+                                                               ids(images), ids(rhs), ids(solution), ids(diagonal), options));
+}
+
 EINSUMS_NAMESPACE_END(compute_graph)

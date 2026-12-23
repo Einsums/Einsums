@@ -3,7 +3,7 @@
 # Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 # ----------------------------------------------------------------------------------------------
 
-"""The solve node from Python, against numpy: ``add_davidson``, ``add_lanczos_exp`` and ``add_lanczos``.
+"""The solve node from Python, against numpy: ``add_davidson``, the Lanczos pair, ``add_cg`` and ``add_gmres``.
 
 The Davidson case draws the operator's size, coupling and element type, how many roots, how many
 vectors the body takes, whether there is a diagonal, and how small the basis is.
@@ -162,3 +162,65 @@ def test_lanczos_coefficients_give_the_spectrum():
     keep = weights > 1e-20
     np.testing.assert_allclose(energies[keep], w, atol=1e-11)
     np.testing.assert_allclose(weights[keep], (u.T @ c0) ** 2, atol=1e-11)
+
+
+@given(seed=st.integers(0, 2**31), n=st.integers(1, 40), dt=DTYPES, gmres=st.booleans(), vectors=st.integers(0, 3), diagonal=st.booleans(),
+       guess=st.booleans(), space=st.sampled_from([0, 12, 40]), optimize=st.booleans())
+@settings(max_examples=sanitizer_examples(80), deadline=None, suppress_health_check=[HealthCheck.too_slow])
+def test_hyp_linear_solve_diff(seed, n, dt, gmres, vectors, diagonal, guess, space, optimize):
+    rng = np.random.default_rng(seed)
+    # The Hermitian part is at least one, so conjugate gradients apply and restarted GMRES cannot stagnate.
+    a = _hermitian(rng, n, 0.5, dt)
+    a = a + (1.0 - min(0.0, float(np.linalg.eigvalsh(a)[0]))) * np.eye(n)
+    if gmres:
+        k = rng.uniform(-1, 1, size=(n, n))
+        a = a + (k - k.T) / np.sqrt(n)
+    a = a.astype(dt)
+    shape = [n] if vectors == 0 else [n, vectors]
+
+    def draw():
+        out = rng.uniform(-1, 1, size=shape) + (1j * rng.uniform(-1, 1, size=shape) if is_complex(dt) else 0)
+        return np.asfortranarray(out.astype(dt))
+
+    b0, A = draw(), einsums.asarray(a)
+    b, x = einsums.asarray(b0), einsums.asarray(draw())
+    r, s = (einsums.create_zero_tensor(name, shape, dtype=dt) for name in ("r", "s"))
+    d = [einsums.asarray(np.ascontiguousarray(np.diag(a)))] if diagonal else None
+    tolerance = 1e-10 if dt in ("float64", "complex128") else 1e-4
+    options = {"tolerance": tolerance, "guess": guess, "several": vectors > 0}
+    if gmres and space:
+        options["max_space"] = space
+    g = cg.Graph("linear")
+    solve = (cg.add_gmres if gmres else cg.add_cg)(g, "solve", [r], [s], [b], [x], d, **options)
+    with cg.capture(solve.body):
+        einsums.einsum("ij;j->i" if vectors == 0 else "ij;jb->ib", s, A, r)
+    if optimize:
+        g.apply(cg.default_pass_manager())
+    g.execute()
+    wide = np.complex128 if is_complex(dt) else np.float64
+    got = np.asarray(x).astype(wide)
+    residual = np.linalg.norm(a.astype(wide) @ got - b0, axis=0) / np.linalg.norm(b0, axis=0)
+    slack = 100 * np.finfo(dt).eps * np.sqrt(n) * (1 + np.linalg.norm(a, 2) * np.linalg.norm(got) / np.linalg.norm(b0, axis=0).min())
+    assert solve.converged
+    assert np.max(residual) <= tolerance + slack
+    np.testing.assert_allclose(solve.residuals, np.atleast_1d(residual), atol=slack)
+    # The smallest singular value is at least one, so the error is no larger than the residual.
+    error = np.linalg.norm(got - np.linalg.solve(a.astype(wide), b0), axis=0)
+    assert np.max(error) <= (tolerance + slack) * np.linalg.norm(b0, axis=0).max()
+
+
+def test_a_newton_step_can_take_one_short_gmres_cycle():
+    rng = np.random.default_rng(6)
+    a, b0 = np.diag(np.arange(1.0, 41.0)) + rng.uniform(-0.2, 0.2, size=(40, 40)), rng.uniform(-1, 1, size=40)
+    A, b, x = einsums.asarray(a), einsums.asarray(b0), einsums.create_zero_tensor("x", [40])
+    r, s = einsums.create_zero_tensor("r", [40]), einsums.create_zero_tensor("s", [40])
+    g = cg.Graph("newton")
+    solve = cg.add_gmres(g, "step", [r], [s], [b], [x], max_iterations=5, allow_unconverged=True)
+    with cg.capture(solve.body):
+        einsums.einsum("ij;j->i", s, A, r)
+    g.execute()
+    assert not solve.converged and solve.iterations == 5
+    # The smallest residual any vector of the Krylov space has.
+    krylov = np.column_stack([np.linalg.matrix_power(a, k) @ b0 for k in range(5)])
+    best = np.linalg.lstsq(a @ np.linalg.qr(krylov)[0], b0, rcond=None)[1][0] ** 0.5 / np.linalg.norm(b0)
+    np.testing.assert_allclose(solve.residuals[0], best, rtol=1e-8)

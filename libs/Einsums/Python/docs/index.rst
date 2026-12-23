@@ -81,7 +81,8 @@ it lazily, so the first attribute access is what brings the runtime up and
     :ref:`ComputeGraph <modules_Einsums_ComputeGraph>`: ``Graph``, ``Pipeline``,
     ``Workspace``, ``CaptureContext``, the executors, the bound optimization
     passes, and the Python-side ``capture`` / ``default_pass_manager`` /
-    ``diis`` / ``add_davidson`` / ``add_lanczos_exp`` / ``add_lanczos`` helpers.
+    ``diis`` / ``add_davidson`` / ``add_lanczos_exp`` / ``add_lanczos`` / ``add_cg`` /
+    ``add_gmres`` helpers.
 ``einsums.io``
     :ref:`TensorIO <modules_Einsums_TensorIO>`: ``TensorFile``, ``Slab``,
     ``read`` / ``write`` and the slab-granular ``read_slice`` / ``write_slice``.
@@ -158,6 +159,8 @@ exist on the Python side.
     A node that applies ``exp(factor * A)`` to vectors, for time propagation.
 ``cg.add_lanczos(graph, label, vectors, images, start, alphas, betas, ...)``
     A node that computes the Lanczos coefficients of ``A``, for a spectrum.
+``cg.add_cg(graph, label, vectors, images, rhs, solution, diagonal=None, ...)`` / ``cg.add_gmres(...)``
+    A node that solves ``A x = b``, for a Hermitian positive definite ``A`` or for any.
 
 These optimization passes are bound as Python classes:
 ``ProvenancePropagation``, ``SpacePropagation``, ``CrossSpaceValidation``,

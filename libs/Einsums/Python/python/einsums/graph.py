@@ -805,6 +805,56 @@ def add_lanczos(graph, label, vectors, images, start, alphas, betas, *, orthogon
     return core._add_lanczos(graph, label, False, *ids, 0j, 0.0, 0, 1, several, orthogonalize, correction, False)
 
 
+def _add_linear(graph, label, gmres, groups, tolerance, max_space, max_iterations, guess, several, correction, allow_unconverged):
+    core = _core()
+    ids = [[core._solve_tensor_id(graph, t) for t in group or []] for group in groups]
+    return core._add_linear(graph, label, gmres, *ids, tolerance, max_space, max_iterations, guess, several, correction,
+                            allow_unconverged)
+
+
+def add_cg(graph, label, vectors, images, rhs, solution, diagonal=None, *, tolerance=1e-10, max_iterations=1000, guess=False,
+           several=False, correction=False, allow_unconverged=False):
+    """Add a node that solves ``A x = b`` for a Hermitian positive definite ``A`` by conjugate gradients.
+
+    ``A`` is whatever ``solve.body`` computes, reading ``vectors`` and overwriting
+    ``images``, as for :func:`add_davidson`::
+
+        solve = cg.add_cg(g, "response", [r], [Ar], [b], [x], [d])
+        with cg.capture(solve.body):
+            einsums.einsum("ij;j->i", Ar, A, r)
+
+    ``tolerance`` is on the residual relative to the right-hand side, and
+    ``solve.residuals`` are the true ones. ``diagonal`` preconditions. A better
+    preconditioner goes into ``solve.correction``, with ``correction=True``: it
+    replaces the residual in ``vectors`` by an approximate solution for it, and has
+    to be linear, Hermitian and positive definite.
+
+    ``guess=True`` starts from what ``solution`` holds. With ``several=True`` the last
+    axis of every tensor but the diagonal counts right-hand sides, and one run of the
+    body serves all of them.
+
+    ``g.execute()`` raises ``RuntimeError`` when the solve does not converge, unless
+    ``allow_unconverged=True``, and when ``A`` turns out not to be positive definite.
+    """
+    return _add_linear(graph, label, False, (vectors, images, rhs, solution, diagonal), tolerance, 0, max_iterations, guess, several,
+                       correction, allow_unconverged)
+
+
+def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, tolerance=1e-10, max_space=30, max_iterations=1000,
+              guess=False, several=False, correction=False, allow_unconverged=False):
+    """Add a node that solves ``A x = b`` for any ``A`` by restarted GMRES.
+
+    As :func:`add_cg`, without a condition on ``A``. ``max_space`` basis vectors are
+    held for each right-hand side, and the method restarts when they are used up.
+    The preconditioner in ``solve.correction`` has to be linear.
+
+    For one short cycle whose result is taken as it is, inside a Newton step for
+    example, set ``max_iterations`` to its length and ``allow_unconverged=True``.
+    """
+    return _add_linear(graph, label, True, (vectors, images, rhs, solution, diagonal), tolerance, max_space, max_iterations, guess,
+                       several, correction, allow_unconverged)
+
+
 def diis(pairs, k=8):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 

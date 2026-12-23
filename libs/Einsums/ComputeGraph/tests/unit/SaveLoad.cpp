@@ -1479,6 +1479,51 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse 
     }
 }
 
+// The linear solves joined the iterative solve at 1.31.0.
+TEST_CASE("SaveLoad - the solve methods that joined at 1.31.0 write a golden and load", "[ComputeGraph][SaveLoad]") {
+    size_t const              n = 8;
+    std::vector<size_t> const shape{n};
+    RuntimeTensor<double>     A("A", std::vector<size_t>{n, n}), b("b", shape), d("d", shape), r("r", shape), s("s", shape);
+    RuntimeTensor<double>     x("x", shape), y("y", shape);
+    for (size_t j = 0; j < n; ++j) {
+        b.data()[j] = 1.0 + static_cast<double>(j);
+        d.data()[j] = 2.0 + static_cast<double>(j);
+        for (size_t i = 0; i < n; ++i) {
+            A.data()[i + j * n] = i == j ? d.data()[j] : 0.1;
+        }
+    }
+    cg::Graph graph("linear_golden");
+    auto      first  = cg::add_cg(graph, "definite", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}, .diagonal = {d}});
+    auto      second = cg::add_gmres(graph, "any", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {y}}, {.max_space = 5});
+    for (cg::IterativeSolve *solve : {&first, &second}) {
+        cg::CaptureGuard const guard(solve->body());
+        cg::einsum("i <- i,j ; j", &s, A, r);
+    }
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_31_0_linear_solve.eig.json", std::ios::binary);
+        file << saved;
+    }
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    loaded.bind("A", A);
+    loaded.bind("b", b);
+    loaded.bind("d", d);
+    loaded.bind("r", r);
+    loaded.bind("s", s);
+    loaded.bind("x", x);
+    loaded.bind("y", y);
+    loaded.execute();
+    for (size_t i = 0; i < n; ++i) {
+        double ax = 0.0;
+        for (size_t j = 0; j < n; ++j) {
+            ax += A.data()[i + j * n] * x.data()[j];
+        }
+        CHECK(std::abs(ax - b.data()[i]) < 1e-8);
+        CHECK(std::abs(x.data()[i] - y.data()[i]) < 1e-8);
+    }
+}
+
 // The Lanczos methods joined the iterative solve at 1.30.0.
 TEST_CASE("SaveLoad - the solve methods that joined at 1.30.0 write a golden and load", "[ComputeGraph][SaveLoad]") {
     using T                 = std::complex<double>;
