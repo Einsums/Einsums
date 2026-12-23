@@ -423,6 +423,56 @@ TEST_CASE("tutorial - linalg: the three routines that want a static rank", "[Doc
     CHECK(std::isfinite(d));
 }
 
+TEST_CASE("tutorial - linalg: sygv and gels", "[Docs][Tutorials]") {
+    RuntimeTensor<double> F("F", {2, 2}), S("S", {2, 2}), eps("eps", {2});
+    F(0, 0) = 1.0;
+    F(1, 1) = 3.0;
+    F(0, 1) = F(1, 0) = 0.5;
+    S(0, 0)           = 1.0;
+    S(1, 1)           = 1.0;
+    S(0, 1) = S(1, 0) = 0.2;
+    cg::sygv(&F, &S, &eps);
+    // F becomes C, with C^T S C = 1.
+    for (int i = 0; i < 2; ++i) {
+        for (int j = 0; j < 2; ++j) {
+            double const overlap = F(0, i) * F(0, j) + F(1, i) * F(1, j) + 0.2 * (F(0, i) * F(1, j) + F(1, i) * F(0, j));
+            CHECK(std::abs(overlap - (i == j ? 1.0 : 0.0)) < 1e-12);
+        }
+    }
+    // The roots of det(F - e S): 0.96 e^2 - 3.8 e + 2.75.
+    CHECK(eps(0) + eps(1) == Catch::Approx(3.8 / 0.96));
+    CHECK(eps(0) * eps(1) == Catch::Approx(2.75 / 0.96));
+
+    RuntimeTensor<double> A("A", {3, 2}), b("b", {3});
+    for (int i = 0; i < 3; ++i) {
+        A(i, 0) = 1.0;
+        A(i, 1) = i;
+        b(i)    = 1.0 + 2.0 * i;
+    }
+    cg::gels(&A, &b);
+    CHECK(b(0) == Catch::Approx(1.0));
+    CHECK(b(1) == Catch::Approx(2.0));
+}
+
+TEST_CASE("tutorial - linalg: one Cholesky factor for many right-hand sides", "[Docs][Tutorials]") {
+    RuntimeTensor<double> S("S", {3, 3}), B("B", {3, 2}), C("C", {3, 4});
+    S.zero();
+    for (int i = 0; i < 3; ++i) {
+        S(i, i) = 4.0;
+        if (i > 0) {
+            S(i, i - 1) = S(i - 1, i) = 1.0;
+        }
+    }
+    B.set_all(1.0);
+    C.set_all(2.0);
+    int info = cg::potrf(&S);
+    cg::potrs(S, &B);
+    cg::potrs(S, &C);
+    CHECK(info == 0);
+    CHECK(4.0 * B(0, 1) + B(1, 1) == Catch::Approx(1.0));
+    CHECK(C(1, 3) + 4.0 * C(2, 3) == Catch::Approx(2.0));
+}
+
 TEST_CASE("tutorial - linalg: a captured gemm and scale", "[Docs][Tutorials]") {
     auto A = create_random_tensor<double>("A", {64, 64});
     auto B = create_random_tensor<double>("B", {64, 64});

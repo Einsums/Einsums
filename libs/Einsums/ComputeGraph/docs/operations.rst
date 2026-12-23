@@ -51,10 +51,17 @@ element_transform
 
 .. code-block:: cpp
 
-   cg::element_transform(&C, [](double x) { return x * x; });
+   cg::element_transform(&T, [](double x) { return x * x; });   // T has a compile-time rank
    cg::element_transform(&C, "exp");          // A named kernel
    cg::element_transform(&C, "power", 1.5);   // A named kernel that takes a number
 
+.. code-block:: python
+
+   einsums.linalg.element_transform(C, "exp")
+   einsums.linalg.element_transform(C, "power", 1.5)
+
+A lambda needs a tensor whose rank is known at compile time, ``Tensor<T, Rank>`` or a view of one, or a
+tiled tensor; a name works for a ``RuntimeTensor`` too.
 A graph that holds a lambda replays but cannot be saved; one that holds a name
 can. The names the library registers:
 
@@ -87,6 +94,12 @@ clip
    cg::clip(&C, -1.0, 1.0);            // Limit to [-1, 1]
    cg::clip(&C, 0.0);                  // Lower bound only
    cg::clip(&C, std::nullopt, 1.0);    // Upper bound only
+
+.. code-block:: python
+
+   einsums.linalg.clip(C, -1.0, 1.0)
+   einsums.linalg.clip(C, 0.0)
+   einsums.linalg.clip(C, high=1.0)
 
 NaN stays NaN, and the upper bound wins where the two cross, as in NumPy.
 
@@ -373,6 +386,12 @@ trtrs
    cg::trtrs(L, &B);                                // L X = B, L lower triangular
    cg::trtrs(L, &B, /*lower=*/true, Transpose::C);  // L^H X = B
    cg::trtrs(U, &B, /*lower=*/false);               // U X = B, U upper triangular
+
+.. code-block:: python
+
+   from einsums.linalg import Transpose
+   einsums.linalg.trtrs(L, B)
+   einsums.linalg.trtrs(L, B, lower=True, trans=Transpose.C)
 
 A fifth argument takes the diagonal to be one without reading it. The other
 triangle is never read. A zero on the diagonal throws.

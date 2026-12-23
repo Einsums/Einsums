@@ -15,6 +15,12 @@ the optimization passes plan, reorder and stream like any other.
 These solvers share that shape: ``add_davidson`` for the lowest eigenpairs, ``add_lanczos_exp`` for the
 exponential, ``add_lanczos`` for a spectrum, and ``add_cg`` and ``add_gmres`` for linear equations.
 
+The short examples on this page leave out the tensors they use.
+Each kind of solver also has a complete program, all of them about two particles on a line: a state is a
+matrix ``c[x1, x2]``, and the Hamiltonian acts on it as ``h c + c h^T + V * c``.
+Written out as a matrix it would have as many rows as ``c`` has elements.
+The programs are in ``libs/Einsums/ComputeGraph/examples``, and the tests run them.
+
 Davidson
 ========
 
@@ -45,6 +51,12 @@ Davidson
        einsums.einsum("ij;j->i", Ar, A, r)
    g.execute()
    print(solve.iterations, solve.residuals)
+
+A complete program, ``solver_davidson.py``:
+
+.. literalinclude:: /examples/solvers/solver_davidson.py
+   :language: python
+   :start-at: import numpy
 
 The body reads the trial tensors and overwrites the images.
 Both belong to the solver while it runs, and hold nothing useful afterwards.
@@ -190,6 +202,12 @@ eigenvectors give the spectrum of the starting vector:
    energies, s = np.linalg.eigh(np.diag(a) + np.diag(b[1:], 1) + np.diag(b[1:], -1))
    weights = b[0] ** 2 * s[0] ** 2
 
+A complete program, ``solver_lanczos.py``, computes a spectrum, propagates the same start, and compares the two:
+
+.. literalinclude:: /examples/solvers/solver_lanczos.py
+   :language: python
+   :start-at: import numpy
+
 The extent of ``alphas`` and ``betas`` is the number of steps.
 ``betas[0]`` is the norm of the start.
 When the space is exhausted early the remaining coefficients are zero, and add only zero weights.
@@ -219,6 +237,12 @@ Linear equations
        einsums.einsum("ij;j->i", Ar, A, r)
    g.execute()
 
+A complete program, ``solver_linear.py``, uses conjugate gradients for a response at rest and GMRES for a damped one:
+
+.. literalinclude:: /examples/solvers/solver_linear.py
+   :language: python
+   :start-at: import numpy
+
 Conjugate gradients need a Hermitian positive definite operator, and hold six vectors whatever happens.
 When a step shows that the operator is not positive definite the solve throws, but it cannot show every such
 operator, nor one that is not Hermitian.
@@ -246,6 +270,15 @@ A Newton step often wants one short cycle, whatever it reaches:
 .. code-block:: python
 
    step = cg.add_gmres(g, "newton", [r], [Jr], [f], [dx], max_iterations=10, allow_unconverged=True)
+
+A complete C++ program
+======================
+
+``IterativeSolvers.cpp`` finds the lowest states, propagates one of them, and solves a linear equation:
+
+.. literalinclude:: /examples/solvers/IterativeSolvers.cpp
+   :language: cpp
+   :start-at: #include <Einsums/ComputeGraph.hpp>
 
 What passes do with a solve
 ===========================

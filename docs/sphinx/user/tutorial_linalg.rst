@@ -322,9 +322,11 @@ factorization :math:`\mathbf{A} = \mathbf{LL}^\dagger` takes about half the arit
             RuntimeTensor<double> C("C", {3, 4});
             // Fill S (positive definite), B and C
 
-            int info = potrf(&S);   // S now holds L; info > 0 if S is not positive definite
-            potrs(S, &B);           // B now contains the solution
-            potrs(S, &C);           // the same factor again
+            namespace cg = einsums::compute_graph;
+
+            int info = cg::potrf(&S);  // S now holds L; info > 0 if S is not positive definite
+            cg::potrs(S, &B);          // B now contains the solution
+            cg::potrs(S, &C);          // the same factor again
 
     .. tab-item:: Python
         :sync: python
@@ -345,7 +347,18 @@ A graph that meets a matrix that is not positive definite throws when it execute
 
 In Python, ``linalg`` also carries the SciPy spellings ``cholesky``, ``cho_factor``, ``cho_solve`` and ``solve_triangular``, with
 SciPy's signatures and defaults, so code written against ``scipy.linalg`` ports by changing its import.
-They return new tensors, and ``lower`` defaults to ``False`` there as it does in SciPy.
+They return new tensors, and ``lower`` defaults to ``False`` there as it does in SciPy:
+
+.. code-block:: python
+
+    S = einsums.asarray(np.array([[4.0, 1.0], [1.0, 3.0]]))
+    b = einsums.asarray(np.array([1.0, 2.0]))
+
+    factor = linalg.cho_factor(S)
+    x = linalg.cho_solve(factor, b)            # S x = b; S and b are unchanged
+
+    L = linalg.cholesky(S, lower=True)         # S = L L^T
+    y = linalg.solve_triangular(L, b, lower=True)  # L y = b
 
 Matrix Inverse: ``invert``
 ==========================

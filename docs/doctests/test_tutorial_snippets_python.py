@@ -427,6 +427,80 @@ def test_the_three_rank_constrained_routines_are_unconstrained_in_python():
     assert np.isfinite(d)
 
 
+def test_sygv_solves_the_generalized_problem():
+    f, s = np.array([[1.0, 0.5], [0.5, 3.0]]), np.array([[1.0, 0.2], [0.2, 1.0]])
+    F, S = einsums.asarray(f), einsums.asarray(s)
+    eps = einsums.create_zero_tensor("eps", [2])
+    la.sygv(F, S, eps)
+    C = np.asarray(F)
+    assert np.allclose(C.T @ s @ C, np.eye(2))
+    assert np.allclose(f @ C, s @ C @ np.diag(np.asarray(eps)))
+
+
+def test_one_cholesky_factor_serves_many_right_hand_sides():
+    s = np.array([[4.0, 1.0, 0.0], [1.0, 5.0, 1.0], [0.0, 1.0, 3.0]])
+    rng = np.random.default_rng(2)
+    b, c = rng.uniform(size=(3, 2)), rng.uniform(size=(3, 4))
+    S, B, C = einsums.asarray(s), einsums.asarray(b), einsums.asarray(c)
+    assert la.potrf(S) == 0
+    la.potrs(S, B)
+    la.potrs(S, C)
+    assert np.allclose(s @ np.asarray(B), b)
+    assert np.allclose(s @ np.asarray(C), c)
+    assert np.allclose(np.asarray(S) @ np.asarray(S).T, s), "the result is L itself"
+
+    S, B = einsums.asarray(s), einsums.asarray(b)
+    la.posv(S, B)
+    assert np.allclose(s @ np.asarray(B), b)
+    assert la.potrf(einsums.asarray(-s)) > 0
+
+
+def test_the_scipy_spellings():
+    s, rhs = np.array([[4.0, 1.0], [1.0, 3.0]]), np.array([1.0, 2.0])
+    S, b = einsums.asarray(s), einsums.asarray(rhs)
+
+    factor = la.cho_factor(S)
+    x = la.cho_solve(factor, b)
+    assert np.allclose(s @ np.asarray(x), rhs)
+
+    L = la.cholesky(S, lower=True)
+    assert np.allclose(np.asarray(L) @ np.asarray(L).T, s)
+    y = la.solve_triangular(L, b, lower=True)
+    assert np.allclose(np.asarray(L) @ np.asarray(y), rhs)
+
+    assert np.array_equal(np.asarray(S), s) and np.array_equal(np.asarray(b), rhs), "neither is changed"
+
+
+def test_gels_fits_a_line():
+    A = einsums.asarray(np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]]))
+    b = einsums.asarray(np.array([1.0, 3.0, 5.0]))
+    la.gels(A, b)
+    assert np.allclose(np.asarray(b)[:2], [1.0, 2.0])
+
+
+def test_captured_decompositions():
+    M = einsums.create_random_tensor("M", [6, 4])
+    m = np.array(M)
+    S = einsums.asarray(np.diag([1.0, 2.0, 3.0, 4.0]))
+    Q, R = einsums.create_zero_tensor("Q", [6, 4]), einsums.create_zero_tensor("R", [4, 4])
+    U, Vt = einsums.create_zero_tensor("U", [6, 6]), einsums.create_zero_tensor("Vt", [4, 4])
+    sigma, d = einsums.create_zero_tensor("sigma", [4]), einsums.create_zero_tensor("d", [1])
+    X = einsums.create_zero_tensor("X", [4, 4])
+
+    decompositions = cg.Graph("decompositions")
+    with cg.capture(decompositions):
+        la.qr(Q, R, M)
+        la.svd(U, sigma, Vt, M)
+        la.pow(X, S, -0.5)
+        la.det(d, S)
+    decompositions.execute()
+
+    assert np.allclose(np.asarray(Q) @ np.asarray(R), m)
+    assert np.allclose(np.asarray(U)[:, :4] * np.asarray(sigma) @ np.asarray(Vt), m)
+    assert np.allclose(np.asarray(X), np.diag(np.array([1.0, 2.0, 3.0, 4.0]) ** -0.5))
+    assert np.asarray(d)[0] == pytest.approx(24.0)
+
+
 def test_captured_gemm_and_scale():
     A = einsums.create_random_tensor("A", [64, 64])
     B = einsums.create_random_tensor("B", [64, 64])

@@ -326,6 +326,27 @@ foreach(sphinx_source_file ${sphinx_ccsd_example_files})
   list(APPEND _copied_dest_files "${_dest}")
 endforeach()
 
+# The page on iterative solvers does the same with its complete programs.
+file(
+  GLOB sphinx_solver_example_files CONFIGURE_DEPENDS
+  RELATIVE "${PROJECT_SOURCE_DIR}/libs/Einsums/ComputeGraph/examples"
+  "${PROJECT_SOURCE_DIR}/libs/Einsums/ComputeGraph/examples/solver_*.py"
+  "${PROJECT_SOURCE_DIR}/libs/Einsums/ComputeGraph/examples/IterativeSolvers.cpp"
+)
+
+foreach(sphinx_source_file ${sphinx_solver_example_files})
+  set(_dest "${CMAKE_CURRENT_BINARY_DIR}/sphinx/examples/solvers/${sphinx_source_file}")
+  add_custom_command(
+    OUTPUT "${_dest}"
+    DEPENDS "${PROJECT_SOURCE_DIR}/libs/Einsums/ComputeGraph/examples/${sphinx_source_file}"
+    COMMAND
+      ${CMAKE_COMMAND} -E copy_if_different
+      "${PROJECT_SOURCE_DIR}/libs/Einsums/ComputeGraph/examples/${sphinx_source_file}" "${_dest}"
+  )
+  list(APPEND sphinx_source_files_build "${_dest}")
+  list(APPEND _copied_dest_files "${_dest}")
+endforeach()
+
 # Harden against stale copies. The copy step above is additive: when a
 # hand-written source .rst is DELETED, its previously-copied file lingers in the
 # build tree and Sphinx still builds it (this is how a removed page kept

@@ -28,10 +28,14 @@
 #include <Einsums/Testing/ReferenceEinsum.hpp>
 #include <Einsums/Testing/TensorCompare.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <complex>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Einsums/Testing.hpp>
@@ -582,4 +586,196 @@ TEST_CASE("docs - user guide: the CCSD energy example", "[Docs][Snippets]") {
     CHECK(e_singles == Catch::Approx(want_singles));
     CHECK(e_doubles == Catch::Approx(want_doubles));
     CHECK(E_ccsd == Catch::Approx(E_hf + want_singles + want_doubles));
+}
+
+// ── ComputeGraph/docs/operations.rst ────────────────────────────────────────
+
+TEST_CASE("doc snippets - named element transforms and clip", "[Docs]") {
+    // A lambda needs a compile-time rank; the page says so, and names take either kind of tensor.
+    auto T = create_zero_tensor<double>("T", 4);
+    T.set_all(3.0);
+    cg::element_transform(&T, [](double x) { return x * x; });
+    CHECK(T(1) == 9.0);
+    auto const takes_lambda = []<typename Tensor>(Tensor *) {
+        return requires(Tensor *t) { cg::element_transform(t, [](double x) { return x * x; }); };
+    };
+    CHECK(takes_lambda(&T));
+    CHECK_FALSE(takes_lambda(static_cast<RuntimeTensor<double> *>(nullptr)));
+
+    auto C = filled("C", {4});
+    cg::element_transform(&C, "exp");
+    CHECK(C(1) == Catch::Approx(std::exp(0.28)));
+    C = filled("C", {4});
+    cg::element_transform(&C, "power", 1.5);
+    CHECK(C(1) == Catch::Approx(std::pow(0.28, 1.5)));
+
+    auto const limited = [](auto... bounds) {
+        RuntimeTensor<double> D("D", {2});
+        D(0) = -3.0;
+        D(1) = 4.0;
+        cg::clip(&D, bounds...);
+        return std::pair{D(0), D(1)};
+    };
+    CHECK(limited(-1.0, 1.0) == std::pair{-1.0, 1.0});
+    CHECK(limited(0.0) == std::pair{0.0, 4.0});
+    CHECK(limited(std::nullopt, 1.0) == std::pair{-3.0, 1.0});
+}
+
+TEST_CASE("doc snippets - elementwise formulas", "[Docs]") {
+    auto const            G = filled("G", {2, 2, 3, 3}), eps_vir = filled("v", {3}, 1.0), eps_occ = filled("e", {2}, -2.0);
+    RuntimeTensor<double> T("T", {2, 2, 3, 3}), D("D", {2, 2, 3, 3}), R("R", {2, 2, 3, 3});
+    cg::elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", &T, {{"g", G}, {"e", eps_occ}, {"v", eps_vir}});
+    cg::elementwise("i,j,a,b <- e[i] + e[j] - v[a] - v[b]", &D, {{"e", eps_occ}, {"v", eps_vir}});
+    cg::elementwise("i,j,a,b <- -g * expm1(-s * D^2) / D", &R, {{"g", G}, {"D", D}}, {{"s", 0.5}});
+    double const d = eps_occ(1) + eps_occ(0) - eps_vir(2) - eps_vir(1);
+    CHECK(T(1, 0, 2, 1) == Catch::Approx(G(1, 0, 2, 1) / d));
+    CHECK(R(1, 0, 2, 1) == Catch::Approx(-G(1, 0, 2, 1) * std::expm1(-0.5 * d * d) / d));
+}
+
+TEST_CASE("doc snippets - the positive-definite and triangular solves", "[Docs]") {
+    RuntimeTensor<double> A("A", {2, 2}), B("B", {2, 1});
+    auto const            fill = [&] {
+        A(0, 0) = 4.0;
+        A(1, 1) = 3.0;
+        A(0, 1) = A(1, 0) = 1.0;
+        B(0, 0)           = 6.0;
+        B(1, 0)           = 7.0;
+    };
+    auto const solved = [&] { return B(0, 0) == Catch::Approx(1.0) && B(1, 0) == Catch::Approx(2.0); };
+
+    fill();
+    cg::posv(&A, &B);
+    CHECK(solved());
+
+    fill();
+    CHECK(cg::potrf(&A) == 0);
+    CHECK(A(0, 1) == 0.0); // A holds L itself
+    auto const L = A;
+    cg::potrs(A, &B);
+    CHECK(solved());
+
+    // The same solve in its two halves.
+    using linear_algebra::Transpose;
+    fill();
+    cg::trtrs(L, &B);
+    cg::trtrs(L, &B, /*lower=*/true, Transpose::C);
+    CHECK(solved());
+}
+
+TEST_CASE("doc snippets - the recorded decompositions", "[Docs]") {
+    auto const            M = filled("M", {5, 3});
+    RuntimeTensor<double> A("A", {3, 3});
+    A.zero();
+    A(0, 0) = 1.0;
+    A(1, 1) = 4.0;
+    A(2, 2) = 9.0;
+    RuntimeTensor<double> Q("Q", {5, 3}), R("R", {3, 3}), U("U", {5, 3}), S("S", {3}), Vt("Vt", {3, 3}), A_half("A_half", {3, 3});
+    double                d = 0.0;
+    cg::Graph             graph("decompositions");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::qr(&Q, &R, M);
+        cg::svd(&U, &S, &Vt, M);
+        cg::pow(&A_half, A, 0.5);
+        cg::det(&d, A);
+    }
+    graph.execute();
+    double qr = 0.0, usv = 0.0;
+    for (int k = 0; k < 3; ++k) {
+        qr += Q(4, k) * R(k, 2);
+        usv += U(4, k) * S(k) * Vt(k, 2);
+    }
+    CHECK(qr == Catch::Approx(M(4, 2)));
+    CHECK(usv == Catch::Approx(M(4, 2)));
+    CHECK(A_half(2, 2) == Catch::Approx(3.0));
+    CHECK(d == Catch::Approx(36.0));
+
+    cg::pow(&A, A, -0.5, 1.0e-10);
+    CHECK(A(1, 1) == Catch::Approx(0.5));
+}
+
+// ── ComputeGraph/docs/solvers.rst ───────────────────────────────────────────
+
+// The page's short forms. Its complete program is an example of its own, run by the example tests.
+TEST_CASE("doc snippets - iterative solvers", "[Docs]") {
+    size_t const          n = 12;
+    RuntimeTensor<double> A("A", {n, n}), d("d", {n}), r("r", {n}), Ar("Ar", {n});
+    A.zero();
+    for (size_t i = 0; i < n; ++i) {
+        A(i, i) = d(i) = 1.0 + static_cast<double>(i);
+        if (i > 0) {
+            A(i, i - 1) = A(i - 1, i) = 0.1;
+        }
+    }
+
+    SECTION("davidson") {
+        RuntimeTensor<double> w("w", {3}), X("X", {n, 3});
+        cg::Graph             graph("davidson");
+        auto solve = cg::add_davidson(graph, "roots", {.trials = {r}, .images = {Ar}, .values = w, .vectors = {X}, .diagonal = {d}},
+                                      {.tolerance = 1e-8});
+        {
+            cg::CaptureGuard guard(solve.body());
+            cg::einsum("i <- i,j ; j", &Ar, A, r);
+        }
+        graph.optimize();
+        graph.execute();
+        CHECK(solve.iterations() > 0);
+        CHECK(solve.residuals().size() == 3);
+        for (size_t root = 0; root < 3; ++root) {
+            double worst = 0.0;
+            for (size_t i = 0; i < n; ++i) {
+                double image = 0.0;
+                for (size_t j = 0; j < n; ++j) {
+                    image += A(i, j) * X(j, root);
+                }
+                worst = std::max(worst, std::abs(image - w(root) * X(i, root)));
+            }
+            CHECK(worst < 1e-7);
+        }
+    }
+
+    SECTION("a propagation returns to its start when it runs backwards") {
+        using Complex             = std::complex<double>;
+        double const           dt = 0.2;
+        RuntimeTensor<Complex> H("H", {n, n}), c("c", {n}), z("z", {n}), Hz("Hz", {n});
+        for (size_t i = 0; i < n; ++i) {
+            c(i) = i == 2 ? 1.0 : 0.0;
+            for (size_t j = 0; j < n; ++j) {
+                H(i, j) = A(i, j);
+            }
+        }
+        cg::Graph forward("forward"), backward("backward");
+        for (auto [graph, factor] : {std::pair{&forward, -dt}, std::pair{&backward, dt}}) {
+            auto             step = cg::add_lanczos_exp(*graph, "step", {.trials = {z}, .images = {Hz}, .start = {c}}, {c}, {0.0, factor});
+            cg::CaptureGuard guard(step.body());
+            cg::einsum("i <- i,j ; j", &Hz, H, z);
+        }
+        forward.execute();
+        forward.execute();
+        // The state sits near an energy of 3, which sets its phase after two steps.
+        CHECK(std::abs(c(2) - std::exp(Complex{0.0, -6.0 * dt})) < 0.05);
+        CHECK(std::abs(c(2) - 1.0) > 0.5);
+        backward.execute();
+        backward.execute();
+        CHECK(std::abs(c(2) - 1.0) < 1e-9);
+    }
+
+    SECTION("conjugate gradients") {
+        RuntimeTensor<double> b("b", {n}), x("x", {n});
+        b.set_all(1.0);
+        cg::Graph graph("cg");
+        auto      solve = cg::add_cg(graph, "response", {.trials = {r}, .images = {Ar}, .rhs = {b}, .solution = {x}, .diagonal = {d}});
+        {
+            cg::CaptureGuard guard(solve.body());
+            cg::einsum("i <- i,j ; j", &Ar, A, r);
+        }
+        graph.execute();
+        for (size_t i = 0; i < n; ++i) {
+            double image = 0.0;
+            for (size_t j = 0; j < n; ++j) {
+                image += A(i, j) * x(j);
+            }
+            CHECK(image == Catch::Approx(1.0));
+        }
+    }
 }

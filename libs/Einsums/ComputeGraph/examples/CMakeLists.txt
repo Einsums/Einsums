@@ -38,6 +38,7 @@ set(example_programs
     GPUOffload
     Views
     TriplesBlocking
+    IterativeSolvers
 )
 
 foreach(example_program ${example_programs})
@@ -97,6 +98,9 @@ if(EINSUMS_BUILD_PYTHON
       optimizer_tour.py
       out_of_core.py
       scf_simulation.py
+      solver_davidson.py
+      solver_lanczos.py
+      solver_linear.py
   )
   foreach(_script ${python_example_scripts})
     get_filename_component(_stem ${_script} NAME_WE)

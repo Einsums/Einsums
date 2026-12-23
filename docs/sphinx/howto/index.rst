@@ -15,7 +15,7 @@ The :doc:`User Guide </user/index>` teaches the concepts in order and is the bet
 Come here when you know roughly what you want and need the specific way to do it.
 
 The code on the contractions, views, graphs, files, and porting-from-NumPy pages is exercised by the documentation snippet tests in ``docs/doctests/``, so what those pages say something returns, prints, or throws is measured output rather than expectation.
-The other pages are checked against the source but are not run as tests.
+The other how-to pages are checked against the source but are not run as tests.
 
 Find your task
 ==============
