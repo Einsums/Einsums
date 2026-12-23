@@ -3,7 +3,7 @@
 
 """Hypothesis differential: LAPACK family vs numpy.linalg.
 
-Covers gesv (solve), invert, det, trace, eig (syev real / heev complex), svd and
+Covers gesv (solve), posv, potrf, trtrs, invert, det, trace, eig (syev real / heev complex), svd and
 qr across real/complex dtypes, square and (for svd/qr) rectangular shapes, and
 the degenerate N=1 boundary. Matrix DATA is varied via a drawn seed.
 
@@ -37,6 +37,12 @@ def _rnd(shape, dt, rng):
     return random_array(shape, dt, rng)
 
 
+def _spd(n, dt, rng):
+    """Hermitian positive definite, with eigenvalues no smaller than one."""
+    m = _rnd((n, n), dt, rng)
+    return rounded(m @ m.conj().T + np.eye(n), dt)
+
+
 def _dom(n, dt, rng):
     """Diagonally dominant -> invertible, well-conditioned."""
     m = _rnd((n, n), dt, rng)
@@ -44,7 +50,7 @@ def _dom(n, dt, rng):
     return rounded(m, dt)
 
 
-@given(op=st.sampled_from(["gesv", "invert", "det", "trace", "eig", "svd", "qr"]),
+@given(op=st.sampled_from(["gesv", "posv", "potrf", "trtrs", "invert", "det", "trace", "eig", "svd", "qr"]),
        n=st.integers(1, 5), m=st.integers(1, 5), nrhs=st.integers(1, 3),
        dt=DTYPES, seed=st.integers(0, 2**31 - 1))
 @settings(max_examples=sanitizer_examples(300), deadline=None,
@@ -64,6 +70,37 @@ def test_hyp_lapack_diff(op, n, m, nrhs, dt, seed):
         einsums.linalg.gesv(einsums.asarray(A0, dtype=dt), Bt)
         assert_rounding_close(Bt, X, dt, np.abs(X).max(), factor=np.linalg.cond(A0),
                               err_msg=f"gesv n={n} nrhs={nrhs} {dt} s={seed}")
+    elif op == "posv":
+        A0 = _spd(n, dt, rng)
+        B0 = _rnd((n, nrhs), dt, rng)
+        X = np.linalg.solve(A0, B0)
+        Bt = einsums.asarray(B0, dtype=dt)
+        einsums.linalg.posv(einsums.asarray(A0, dtype=dt), Bt)
+        assert_rounding_close(Bt, X, dt, np.abs(X).max(), factor=np.linalg.cond(A0),
+                              err_msg=f"posv n={n} nrhs={nrhs} {dt} s={seed}")
+    elif op == "potrf":
+        A0 = _spd(n, dt, rng)
+        At = einsums.asarray(A0, dtype=dt)
+        assert einsums.linalg.potrf(At) == 0
+        L = np.asarray(At).astype(wide(dt))
+        assert np.all(np.triu(L, 1) == 0)
+        assert_rounding_close(L @ L.conj().T, A0, dt, np.linalg.norm(A0, 2), factor=n, err_msg=f"potrf n={n} {dt} s={seed}")
+    elif op == "trtrs":
+        A0 = _dom(n, dt, rng)
+        B0 = _rnd((n, nrhs), dt, rng)
+        lower, unit = bool(rng.integers(2)), bool(rng.integers(2))
+        trans = "NTC"[rng.integers(3)]
+        # The whole matrix is handed over, so reading the other triangle or a unit diagonal shows up.
+        tri = np.tril(A0) if lower else np.triu(A0)
+        if unit:
+            np.fill_diagonal(tri, 1.0)
+        op_tri = {"N": tri, "T": tri.T, "C": tri.conj().T}[trans]
+        X = np.linalg.solve(op_tri, B0)
+        Bt = einsums.asarray(B0, dtype=dt)
+        einsums.linalg.trtrs(einsums.asarray(A0, dtype=dt), Bt, lower=lower,
+                             trans=getattr(einsums.linalg.Transpose, trans), unit=unit)
+        assert_rounding_close(Bt, X, dt, np.abs(X).max(), factor=np.linalg.cond(op_tri),
+                              err_msg=f"trtrs n={n} nrhs={nrhs} lower={lower} trans={trans} unit={unit} {dt} s={seed}")
     elif op == "invert":
         A0 = _dom(n, dt, rng)
         At = einsums.asarray(A0, dtype=dt)

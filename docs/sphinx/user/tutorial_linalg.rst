@@ -268,6 +268,51 @@ and :math:`\mathbf{B}` will be overwritten with the value of :math:`\mathbf{X}`:
    ``gesv`` destroys both ``A`` and ``B``. Make copies if you need the
    originals.
 
+Positive-Definite Systems: ``posv``, ``potrf`` and ``potrs``
+============================================================
+
+When :math:`\mathbf{A}` is symmetric (or Hermitian) and positive definite, as an overlap or a fitting metric is, the Cholesky
+factorization :math:`\mathbf{A} = \mathbf{LL}^\dagger` takes about half the arithmetic of LU and needs no pivots.
+``posv`` solves in one call, with the operands of ``gesv``.
+``potrf`` and ``potrs`` split it, so that one factorization serves many right-hand sides:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            RuntimeTensor<double> S("S", {3, 3});
+            RuntimeTensor<double> B("B", {3, 2});
+            RuntimeTensor<double> C("C", {3, 4});
+            // Fill S (positive definite), B and C
+
+            int info = potrf(&S);   // S now holds L; info > 0 if S is not positive definite
+            potrs(S, &B);           // B now contains the solution
+            potrs(S, &C);           // the same factor again
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            # S is positive definite; B and C are right-hand sides
+            info = linalg.potrf(S)  # S now holds L; info > 0 if S is not positive definite
+            linalg.potrs(S, B)      # B now contains the solution
+            linalg.potrs(S, C)      # the same factor again
+
+Only the lower triangle of the matrix is read.
+``potrf`` sets the strict upper triangle to zero, so the result is :math:`\mathbf{L}` itself and can go into a product.
+``trtrs(A, B, lower, trans, unit)`` solves against a triangular matrix directly.
+
+All four record under capture.
+A graph that meets a matrix that is not positive definite throws when it executes, and the message names the tensor.
+
+In Python, ``linalg`` also carries the SciPy spellings ``cholesky``, ``cho_factor``, ``cho_solve`` and ``solve_triangular``, with
+SciPy's signatures and defaults, so code written against ``scipy.linalg`` ports by changing its import.
+They return new tensors, and ``lower`` defaults to ``False`` there as it does in SciPy.
+
 Matrix Inverse: ``invert``
 ==========================
 

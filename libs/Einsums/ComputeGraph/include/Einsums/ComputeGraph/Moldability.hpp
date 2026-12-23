@@ -133,6 +133,10 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
     case OpKind::Gesv:
     case OpKind::Getrf:
     case OpKind::Getrs:
+    case OpKind::Posv:
+    case OpKind::Potrf:
+    case OpKind::Potrs:
+    case OpKind::Trtrs:
     case OpKind::Invert:
         return blas_route_is_moldable();
 

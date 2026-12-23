@@ -26,7 +26,7 @@ namespace APIARY_MODULE("graph") compute_graph {
  * - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
  * - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
  * - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
- * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
+ * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, SymmGemm, Norm
  * - **Other**: Custom
  *
  * A kind is listed here only once some code records nodes of it. Returning-form operations such
@@ -71,6 +71,10 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     Gesv,     ///< General linear system solver (AX = B)
     Getrf,    ///< LU factorization
     Getrs,    ///< Solve against an LU factorization
+    Posv,     ///< Positive-definite linear system solver (AX = B)
+    Potrf,    ///< Cholesky factorization
+    Potrs,    ///< Solve against a Cholesky factorization
+    Trtrs,    ///< Triangular solve
     Invert,   ///< Matrix inverse
     SymmGemm, ///< Symmetric double multiply: C = B^T * A * B
     Norm,     ///< Tensor norm (returns scalar)
@@ -244,6 +248,14 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Getrf";
     case OpKind::Getrs:
         return "Getrs";
+    case OpKind::Posv:
+        return "Posv";
+    case OpKind::Potrf:
+        return "Potrf";
+    case OpKind::Potrs:
+        return "Potrs";
+    case OpKind::Trtrs:
+        return "Trtrs";
     case OpKind::Invert:
         return "Invert";
     case OpKind::SymmGemm:

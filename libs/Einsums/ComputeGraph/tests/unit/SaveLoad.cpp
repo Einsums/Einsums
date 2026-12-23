@@ -1360,6 +1360,49 @@ TEST_CASE("SaveLoad - the kind that joined at 1.24.0 writes a golden and refuses
     }
 }
 
+// The positive-definite and triangular solves became saveable at 1.25.0.
+TEST_CASE("SaveLoad - the kinds that joined at 1.25.0 write a golden and refuse a malformed solve", "[ComputeGraph][SaveLoad]") {
+    using T = std::complex<double>;
+    RuntimeTensor<T> S("S", std::vector<size_t>{4, 4});
+    RuntimeTensor<T> B("B", std::vector<size_t>{4, 2});
+    RuntimeTensor<T> L("L", std::vector<size_t>{4, 4});
+    RuntimeTensor<T> R("R", std::vector<size_t>{4, 2});
+    RuntimeTensor<T> r("r", std::vector<size_t>{4});
+    for (auto *t : {&S, &B, &L, &R, &r}) {
+        t->zero();
+    }
+
+    cg::Graph graph("cholesky_golden");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::posv(&S, &B);
+        cg::potrf(&L);
+        cg::potrs(L, &R);
+        cg::trtrs(L, &r, true, linear_algebra::Transpose::C, false);
+    }
+    REQUIRE(graph.serializability_report().empty());
+
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream out(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_25_0_cholesky.eig.json", std::ios::binary);
+        out << saved;
+    }
+    (void)must_load(saved);
+
+    SECTION("a triangular solve without its triangle is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("lower":true)", R"("lowe":true)")), Catch::Matchers::ContainsSubstring("lower"));
+    }
+    SECTION("a triangular solve without its diagonal flag is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("unit":false)", R"("units":false)")), Catch::Matchers::ContainsSubstring("unit"));
+    }
+    SECTION("a triangular solve without its transpose is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("trans":"C")", R"("trnas":"C")")), Catch::Matchers::ContainsSubstring("trans"));
+    }
+    SECTION("a triangular solve naming an unknown transpose is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("trans":"C")", R"("trans":"Q")")), Catch::Matchers::ContainsSubstring("transpose"));
+    }
+}
+
 TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
     auto A  = create_random_tensor<T>("A", 3, 3);

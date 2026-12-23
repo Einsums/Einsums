@@ -450,6 +450,10 @@ EINSUMS_EXPORT void refresh_gemm_hint(Graph &graph, Node &node);
     case OpKind::SymmGemm:
     case OpKind::Getrf:
     case OpKind::Getrs:
+    case OpKind::Posv:
+    case OpKind::Potrf:
+    case OpKind::Potrs:
+    case OpKind::Trtrs:
         return true;
     default:
         return false;

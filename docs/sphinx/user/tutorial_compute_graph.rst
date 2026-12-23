@@ -92,7 +92,7 @@ All common tensor operations have graph-aware wrappers in the ``cg::`` namespace
 
 - Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``
 - BLAS: ``gemm``, ``gemv``, ``ger``, ``dot``, ``scale``, ``axpy``, ``axpby``, ``direct_product``
-- LAPACK: ``syev``, ``gesv``, ``invert``
+- LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``invert``
 
 The returning forms of ``dot``, ``norm``, ``trace``, ``syev``, ``svd``, ``qr``,
 ``pow`` and ``det`` throw ``std::logic_error`` during capture, because they return

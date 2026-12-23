@@ -149,6 +149,63 @@ void capture_getrs(CaptureContext &ctx, SlotRef a, LuPivots const &pivots, SlotR
                      std::span<TensorId const>{&b.first, 1}, {a.first, p_id, b.first}, {b.first});
 }
 
+// ── posv / potrf / potrs / trtrs ─────────────────────────────────────────────
+
+template <typename T>
+int eager_posv(Impl<T> &A, Impl<T> &B) {
+    WAGGLE_ZONE("posv eager");
+    return linear_algebra::detail::posv(&A, &B);
+}
+
+template <typename T>
+void capture_posv(CaptureContext &ctx, SlotRef a, SlotRef b) {
+    WAGGLE_ZONE("posv capture");
+    // Both operands are overwritten, as gesv's are.
+    std::vector<TensorId> const ids{a.first, b.first};
+    ctx.record_built(OpKind::Posv, "posv", packed_gemm::get_scalar_type<T>(), 2, PosvDescriptor{}, ids, ids, ids, ids);
+}
+
+template <typename T>
+int eager_potrf(Impl<T> &A) {
+    WAGGLE_ZONE("potrf eager");
+    return linear_algebra::detail::potrf(&A);
+}
+
+template <typename T>
+void capture_potrf(CaptureContext &ctx, SlotRef a) {
+    WAGGLE_ZONE("potrf capture");
+    ctx.record_built(OpKind::Potrf, "potrf", packed_gemm::get_scalar_type<T>(), 2, PotrfDescriptor{},
+                     std::span<TensorId const>{&a.first, 1}, std::span<TensorId const>{&a.first, 1}, {a.first}, {a.first});
+}
+
+template <typename T>
+void eager_potrs(Impl<T> const &A, Impl<T> &B) {
+    WAGGLE_ZONE("potrs eager");
+    linear_algebra::detail::potrs(A, &B);
+}
+
+template <typename T>
+void capture_potrs(CaptureContext &ctx, SlotRef a, SlotRef b) {
+    WAGGLE_ZONE("potrs capture");
+    // The factor is read, and B is read and overwritten, so B is the trailing input.
+    ctx.record_built(OpKind::Potrs, "potrs", packed_gemm::get_scalar_type<T>(), b.second->rank, PotrsDescriptor{},
+                     std::span<TensorId const>{&a.first, 1}, std::span<TensorId const>{&b.first, 1}, {a.first, b.first}, {b.first});
+}
+
+template <typename T>
+int eager_trtrs(bool lower, char trans, bool unit, Impl<T> const &A, Impl<T> &B) {
+    WAGGLE_ZONE("trtrs eager");
+    return linear_algebra::detail::trtrs(lower, trans, unit, A, &B);
+}
+
+template <typename T>
+void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotRef a, SlotRef b) {
+    WAGGLE_ZONE("trtrs capture");
+    ctx.record_built(OpKind::Trtrs, "trtrs", packed_gemm::get_scalar_type<T>(), b.second->rank,
+                     TrtrsDescriptor{.lower = lower, .trans = trans, .unit = unit}, std::span<TensorId const>{&a.first, 1},
+                     std::span<TensorId const>{&b.first, 1}, {a.first, b.first}, {b.first});
+}
+
 #define EINSUMS_LAPACK_OPERATIONS(T)                                                                                                       \
     template EINSUMS_EXPORT void eager_syev<T>(bool, Impl<T> &, Impl<RemoveComplexT<T>> &);                                                \
     template EINSUMS_EXPORT void capture_syev<T>(CaptureContext &, bool, SlotRef, SlotRef);                                                \
@@ -159,7 +216,15 @@ void capture_getrs(CaptureContext &ctx, SlotRef a, LuPivots const &pivots, SlotR
     template EINSUMS_EXPORT int  eager_getrf<T>(Impl<T> &, LuPivots &);                                                                    \
     template EINSUMS_EXPORT void capture_getrf<T>(CaptureContext &, SlotRef, LuPivots const &);                                            \
     template EINSUMS_EXPORT int  eager_getrs<T>(Impl<T> const &, LuPivots const &, Impl<T> &);                                             \
-    template EINSUMS_EXPORT void capture_getrs<T>(CaptureContext &, SlotRef, LuPivots const &, SlotRef);
+    template EINSUMS_EXPORT void capture_getrs<T>(CaptureContext &, SlotRef, LuPivots const &, SlotRef);                                   \
+    template EINSUMS_EXPORT int  eager_posv<T>(Impl<T> &, Impl<T> &);                                                                      \
+    template EINSUMS_EXPORT void capture_posv<T>(CaptureContext &, SlotRef, SlotRef);                                                      \
+    template EINSUMS_EXPORT int  eager_potrf<T>(Impl<T> &);                                                                                \
+    template EINSUMS_EXPORT void capture_potrf<T>(CaptureContext &, SlotRef);                                                              \
+    template EINSUMS_EXPORT void eager_potrs<T>(Impl<T> const &, Impl<T> &);                                                               \
+    template EINSUMS_EXPORT void capture_potrs<T>(CaptureContext &, SlotRef, SlotRef);                                                     \
+    template EINSUMS_EXPORT int  eager_trtrs<T>(bool, char, bool, Impl<T> const &, Impl<T> &);                                             \
+    template EINSUMS_EXPORT void capture_trtrs<T>(CaptureContext &, bool, char, bool, SlotRef, SlotRef);
 
 EINSUMS_CG_ELEMENT_TYPES(EINSUMS_LAPACK_OPERATIONS)
 #undef EINSUMS_LAPACK_OPERATIONS

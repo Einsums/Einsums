@@ -26,12 +26,19 @@ bool reads_destination(Node const &node) {
     case OpKind::Invert:
         // In place, as a scale is: the inverse overwrites the matrix it is computed from.
         return node.op_data.holds<InvertDescriptor>();
+    case OpKind::Potrf:
+        // In place, for the reason an inversion is.
+        return node.op_data.holds<PotrfDescriptor>();
     case OpKind::Ger:
         // A rank-1 update has no destination prefactor; it always adds into A.
         return node.op_data.holds<GerDescriptor>();
     case OpKind::Getrs:
         // The right-hand sides are solved in place, so the solve reads what it overwrites.
         return node.op_data.holds<GetrsDescriptor>();
+    case OpKind::Potrs:
+        return node.op_data.holds<PotrsDescriptor>();
+    case OpKind::Trtrs:
+        return node.op_data.holds<TrtrsDescriptor>();
     case OpKind::ElementwiseMaxMin:
     case OpKind::ReduceAxes:
     case OpKind::Compare:
@@ -135,7 +142,7 @@ std::optional<std::size_t> destination_operand_count(Node const &node) {
     // The BLAS-2 and in-place LAPACK kinds are covered only when they hold their descriptor: a
     // node without one is the opaque closure the descriptor replaced, whose lists nothing here
     // can vouch for.
-    if (node.op_data.holds<InvertDescriptor>()) {
+    if (node.op_data.holds<InvertDescriptor>() || node.op_data.holds<PotrfDescriptor>()) {
         return 0; // in place: the matrix is the only tensor it lists
     }
     if (node.op_data.holds<GemvDescriptor>() || node.op_data.holds<GerDescriptor>()) {
@@ -146,6 +153,9 @@ std::optional<std::size_t> destination_operand_count(Node const &node) {
     }
     if (node.op_data.holds<GetrsDescriptor>()) {
         return 2; // the factorization A and its pivots
+    }
+    if (node.op_data.holds<PotrsDescriptor>() || node.op_data.holds<TrtrsDescriptor>()) {
+        return 1; // the factor or the triangular matrix
     }
     if (node.op_data.holds<EinsumDescriptor>() || node.op_data.holds<TiledEinsumDescriptor>() ||
         node.op_data.holds<ElementwiseBinaryDescriptor>() || node.op_data.holds<GemmDescriptor>()) {

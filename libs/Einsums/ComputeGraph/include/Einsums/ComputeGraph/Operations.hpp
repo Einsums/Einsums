@@ -5691,6 +5691,227 @@ auto getrs(AType const &A, LuPivots const &pivots, BType *B) -> int {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// posv / potrf / potrs / trtrs: the positive-definite and triangular solves
+// ─────────────────────────────────────────────────────────────────────────────
+
+namespace detail {
+/// Drop the symmetry @p A declares, because a Cholesky factor is about to replace it: an eager gemm
+/// trusts the declaration and would mirror the factor's lower triangle over its zeros. A capture
+/// calls this after registering @p A, so the graph keeps the declaration for the nodes before this one.
+template <typename AType>
+void forget_symmetry(AType &A) {
+    if constexpr (requires { A.clear_symmetry(); }) {
+        A.clear_symmetry();
+    }
+}
+} // namespace detail
+
+/// Solve ``A * X = B`` in place for a positive-definite ``A``.
+///
+/// The positive-definite counterpart of ``gesv``, at about half the
+/// arithmetic. ``A`` is symmetric, or Hermitian for a complex type, and only
+/// its lower triangle is read. On return ``B`` holds ``X`` and ``A`` holds its
+/// lower Cholesky factor, as ``potrf`` leaves it. ``B`` may be rank 1 (a
+/// single right-hand side) or rank 2 (one per column).
+///
+/// Returns 0. An ``A`` that is not numerically positive definite throws and
+/// leaves ``B`` untouched, both here and when a captured graph replays.
+template <MatrixOperand AType, MatrixOrVectorOperand BType>
+    requires SameUnderlying<AType, BType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("posv", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("posv", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+auto posv(AType *A, BType *B) -> int {
+    if (detail::tensor_rank(*A) != 2 || (detail::tensor_rank(*B) != 1 && detail::tensor_rank(*B) != 2)) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::posv requires A rank-2 and B rank-1 or rank-2; got {}, {}.", detail::tensor_rank(*A),
+                                detail::tensor_rank(*B));
+    }
+
+    static_assert(CoreBasicTensorConcept<AType> && CoreBasicTensorConcept<BType>,
+                  "the dense-operand path is the only one; non-dense operands cannot be captured");
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::posv", A, B)) {
+        int const info = detail::eager_posv<T>(A->impl(), B->impl());
+        detail::forget_symmetry(*A);
+        if (info > 0) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                    "cg::posv: '{}' is not positive definite; its leading minor of order {} is not positive", A->name(),
+                                    info);
+        }
+        return 0;
+    }
+    auto const a_ref = ctx.get_slot(*A);
+    auto const b_ref = ctx.get_slot(*B);
+    detail::capture_posv<T>(ctx, a_ref, b_ref);
+    detail::forget_symmetry(*A);
+    return 0;
+}
+
+/// Factor a positive-definite ``A = L * L^H`` in place.
+///
+/// ``A`` is symmetric, or Hermitian for a complex type, and only its lower
+/// triangle is read. On return ``A`` holds the lower factor ``L`` with zeros
+/// above the diagonal, so it can go straight into a product; LAPACK leaves the
+/// old elements there. One ``potrf`` feeds any number of ``potrs`` calls.
+///
+/// Returns the LAPACK info code: 0 on success, positive ``i`` if the leading
+/// minor of order ``i`` is not positive, in which case ``A`` is not positive
+/// definite and its contents are unspecified. A replay of a captured graph
+/// throws instead, since no caller is there to read a returned code.
+template <MatrixOperand AType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("potrf", einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("potrf", einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("potrf", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("potrf", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("potrf", einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("potrf", einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("potrf", einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("potrf", einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+auto potrf(AType *A) -> int {
+    if (detail::tensor_rank(*A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::potrf requires a rank-2 tensor; got rank {}.", detail::tensor_rank(*A));
+    }
+
+    static_assert(CoreBasicTensorConcept<AType>, "the dense-operand path is the only one; non-dense operands cannot be captured");
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::potrf", A)) {
+        int const info = detail::eager_potrf<T>(A->impl());
+        detail::forget_symmetry(*A);
+        return info;
+    }
+    detail::capture_potrf<T>(ctx, ctx.get_slot(*A));
+    detail::forget_symmetry(*A);
+    return 0;
+}
+
+/// Solve ``A * X = B`` in place against the factor ``potrf`` produced.
+///
+/// ``A`` is the lower Cholesky factor and is only read, so it serves any
+/// number of right-hand sides. ``B`` may be rank 1 (a single right-hand side)
+/// or rank 2 (one per column), and on return holds ``X``. Returns 0.
+template <MatrixOperand AType, MatrixOrVectorOperand BType>
+    requires SameUnderlying<AType, BType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("potrs", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+auto potrs(AType const &A, BType *B) -> int {
+    if (detail::tensor_rank(A) != 2 || (detail::tensor_rank(*B) != 1 && detail::tensor_rank(*B) != 2)) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::potrs requires A rank-2 and B rank-1 or rank-2; got {}, {}.", detail::tensor_rank(A),
+                                detail::tensor_rank(*B));
+    }
+
+    static_assert(CoreBasicTensorConcept<AType> && CoreBasicTensorConcept<BType>,
+                  "the dense-operand path is the only one; non-dense operands cannot be captured");
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::potrs", A, B)) {
+        detail::eager_potrs<T>(A.impl(), B->impl());
+        return 0;
+    }
+    auto const a_ref = ctx.get_slot(A);
+    auto const b_ref = ctx.get_slot(*B);
+    detail::capture_potrs<T>(ctx, a_ref, b_ref);
+    return 0;
+}
+
+/// Solve ``op(A) * X = B`` in place for a triangular ``A``.
+///
+/// ``lower`` says which triangle ``A`` is; the other one is not read. ``trans``
+/// selects ``A``, its transpose or its conjugate transpose. With ``unit`` the
+/// diagonal is taken to be one and is not read either. ``A`` is unchanged.
+/// ``B`` may be rank 1 or rank 2, and on return holds ``X``.
+///
+/// Returns 0. A zero on the diagonal throws and leaves ``B`` untouched, both
+/// here and when a captured graph replays.
+template <MatrixOperand AType, MatrixOrVectorOperand BType>
+    requires SameUnderlying<AType, BType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("trtrs", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpose trans = linear_algebra::Transpose::N, bool unit = false)
+    -> int {
+    char const op = static_cast<char>(trans);
+    if (detail::tensor_rank(A) != 2 || (detail::tensor_rank(*B) != 1 && detail::tensor_rank(*B) != 2)) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::trtrs requires A rank-2 and B rank-1 or rank-2; got {}, {}.", detail::tensor_rank(A),
+                                detail::tensor_rank(*B));
+    }
+
+    static_assert(CoreBasicTensorConcept<AType> && CoreBasicTensorConcept<BType>,
+                  "the dense-operand path is the only one; non-dense operands cannot be captured");
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::trtrs", A, B)) {
+        int const info = detail::eager_trtrs<T>(lower, op, unit, A.impl(), B->impl());
+        if (info > 0) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "cg::trtrs: '{}' is singular; its diagonal element {} is exactly zero", A.name(),
+                                    info - 1);
+        }
+        return 0;
+    }
+    auto const a_ref = ctx.get_slot(A);
+    auto const b_ref = ctx.get_slot(*B);
+    detail::capture_trtrs<T>(ctx, lower, op, unit, a_ref, b_ref);
+    return 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // diis_add_pair / diis_step: Pulay extrapolation as ONE node
 //
 // The accelerator's history is not tensor dataflow - it is a private list of

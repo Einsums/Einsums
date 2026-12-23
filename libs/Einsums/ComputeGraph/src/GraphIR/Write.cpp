@@ -429,9 +429,19 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
     case OpKind::Invert:
     case OpKind::Getrf:
     case OpKind::Getrs:
-        // Empty: a solve, an inversion and an LU factorization are fully described by their kind,
+    case OpKind::Posv:
+    case OpKind::Potrf:
+    case OpKind::Potrs:
+        // Empty: a solve, an inversion and a factorization are fully described by their kind,
         // dtype, rank and operands, the pivots among them, as a trace is.
         return Value{std::move(out)};
+    case OpKind::Trtrs: {
+        auto const &desc = node.op_data.get<TrtrsDescriptor>();
+        out.set("lower", Value{desc.lower});
+        out.set("trans", char_value(desc.trans));
+        out.set("unit", Value{desc.unit});
+        return Value{std::move(out)};
+    }
     case OpKind::Gemv: {
         auto const &desc = node.op_data.get<GemvDescriptor>();
         out.set("alpha", write_prefactor(desc.alpha));

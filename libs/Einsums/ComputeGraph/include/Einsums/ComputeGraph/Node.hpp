@@ -603,6 +603,68 @@ struct GetrsDescriptor {
 };
 
 /**
+ * @brief Metadata for @ref OpKind::Posv nodes: solve ``A X = B`` in place for a positive-definite A.
+ *
+ * Empty, and with the operand lists of @ref GesvDescriptor: ``B`` is overwritten with ``X`` and ``A``
+ * with its lower Cholesky factor. Only A's lower triangle is read. An A that is not positive definite
+ * is an error at replay.
+ *
+ * @versionadded{2.0.0}
+ */
+struct PosvDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "PosvDescriptor";
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Potrf nodes: the Cholesky factorization ``A = L L^H`` in place.
+ *
+ * Empty. The factor is always the lower one and its strict upper triangle is set to zero, so A holds
+ * ``L`` itself and may be read by any later node, not only by a @ref OpKind::Potrs. There is no pivot
+ * operand. An A that is not positive definite is an error at replay, where nobody would read the code
+ * the eager call returns.
+ *
+ * @versionadded{2.0.0}
+ */
+struct PotrfDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "PotrfDescriptor";
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Potrs nodes: solve ``A X = B`` in place against the factor
+ *        @ref OpKind::Potrf produced.
+ *
+ * Empty. The node lists the factor and then B as inputs (B last, because the solve reads it, per the
+ * destination rule) and B as its one output.
+ *
+ * @versionadded{2.0.0}
+ */
+struct PotrsDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "PotrsDescriptor";
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Trtrs nodes: solve ``op(A) X = B`` in place for a triangular A.
+ *
+ * The operand lists are those of @ref PotrsDescriptor. A zero on the diagonal is an error at replay.
+ *
+ * @versionadded{2.0.0}
+ */
+struct TrtrsDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "TrtrsDescriptor";
+
+    /// Whether A is lower triangular; the other triangle is not read.
+    bool lower{true};
+    /// A BLAS transpose character, ``'n'``, ``'t'`` or ``'c'`` in either case, as @ref GemvDescriptor has.
+    char trans{'n'};
+    /// Whether A's diagonal is taken to be one and not read.
+    bool unit{false};
+};
+
+/**
  * @brief Metadata for @ref OpKind::Invert nodes: ``A := A^{-1}``, in place.
  *
  * Empty for the reason @ref GesvDescriptor is: the inversion is fully described

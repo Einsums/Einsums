@@ -13,6 +13,7 @@
 #include <Einsums/Config/CompilerSpecific.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/Error.hpp>
+#include <Einsums/LinearAlgebra/Bases/cholesky.hpp>
 #include <Einsums/LinearAlgebra/Bases/direct_division.hpp>
 #include <Einsums/LinearAlgebra/Bases/direct_product.hpp>
 #include <Einsums/LinearAlgebra/Bases/dot.hpp>

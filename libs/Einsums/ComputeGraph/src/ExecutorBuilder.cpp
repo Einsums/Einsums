@@ -1096,6 +1096,76 @@ std::function<void()> build_getrs(packed_gemm::ScalarType dtype, OperandAccessor
     });
 }
 
+/// Throw for a factorization that met a leading minor that is not positive. A replay has no caller to
+/// hand LAPACK's code to, and a solve against the partial factor would compute garbage without a word.
+void require_positive_definite(char const *routine, int info, std::string const &name) {
+    if (info > 0) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is not positive definite; its leading minor of order {} is not positive",
+                                routine, name, info);
+    }
+}
+
+/// ``A X = B`` in place for a positive-definite A, named @p name in an error. Rank-erased; the kernel is
+/// ``linear_algebra::detail::posv``.
+std::function<void()> build_posv(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &b,
+                                 std::string const &name) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, b, name]() {
+            WAGGLE_ZONE("posv execute");
+            auto *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(0)));
+            require_positive_definite("posv", linear_algebra::detail::posv(matrix, b.impl<T>()), name);
+        };
+    });
+}
+
+/// ``A = L L^H`` in place, A named @p name in an error. Rank-erased; the kernel is
+/// ``linear_algebra::detail::potrf``.
+std::function<void()> build_potrf(packed_gemm::ScalarType dtype, OperandAccessor const &a, std::string const &name) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, name]() {
+            WAGGLE_ZONE("potrf execute");
+            auto *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(0)));
+            require_positive_definite("potrf", linear_algebra::detail::potrf(matrix), name);
+        };
+    });
+}
+
+/// ``A X = B`` in place against a potrf's factor. Rank-erased; the kernel is ``linear_algebra::detail::potrs``.
+std::function<void()> build_potrs(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &b) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, b]() {
+            WAGGLE_ZONE("potrs execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(0)));
+            linear_algebra::detail::potrs(*matrix, b.impl<T>());
+        };
+    });
+}
+
+/// ``op(A) X = B`` in place for a triangular A, named @p name in an error. Rank-erased; the kernel is
+/// ``linear_algebra::detail::trtrs``.
+std::function<void()> build_trtrs(packed_gemm::ScalarType dtype, TrtrsDescriptor const &desc, OperandAccessor const &a,
+                                  OperandAccessor const &b, std::string const &name) {
+    if (desc.trans == '\0' || std::string_view{"ntcNTC"}.find(desc.trans) == std::string_view::npos) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(Trtrs): '{}' is not a transpose flag; expected 'n', 't' or 'c'",
+                                desc.trans);
+    }
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [desc, a, b, name]() {
+            WAGGLE_ZONE("trtrs execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(0)));
+            int const info = linear_algebra::detail::trtrs(desc.lower, desc.trans, desc.unit, *matrix, b.impl<T>());
+            if (info > 0) {
+                EINSUMS_THROW_EXCEPTION(std::runtime_error, "trtrs: '{}' is singular; its diagonal element {} is exactly zero", name,
+                                        info - 1);
+            }
+        };
+    });
+}
+
 /// ``A := A^{-1}``, in place. Rank-erased; the kernel is ``linear_algebra::detail::invert``.
 std::function<void()> build_invert(packed_gemm::ScalarType dtype, OperandAccessor const &a) {
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
@@ -1891,6 +1961,22 @@ std::string reconstruction_blocker(Node const &node) {
         return node.op_data.holds<GetrsDescriptor>()
                    ? std::string{}
                    : fmt::format("Getrs: expected a GetrsDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Posv:
+        return node.op_data.holds<PosvDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Posv: expected a PosvDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Potrf:
+        return node.op_data.holds<PotrfDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Potrf: expected a PotrfDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Potrs:
+        return node.op_data.holds<PotrsDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Potrs: expected a PotrsDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Trtrs:
+        return node.op_data.holds<TrtrsDescriptor>()
+                   ? std::string{}
+                   : fmt::format("Trtrs: expected a TrtrsDescriptor, found {}", descriptor_name(node.op_data));
     case OpKind::Invert:
         return node.op_data.holds<InvertDescriptor>()
                    ? std::string{}
@@ -2256,6 +2342,33 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
         (void)expect<GetrsDescriptor>(kind, desc, "GetrsDescriptor");
         return build_getrs(dtype, resolve_operand(graph, inputs[0], kind, "A"),
                            resolve_pivot_operand(graph, inputs[1], scalar_context(kind)), resolve_operand(graph, outputs[0], kind, "B"));
+    }
+    case OpKind::Posv: {
+        // Both operands are overwritten, so both are read from the output list, as Gesv's are.
+        need(kind, "outputs", outputs, 2);
+        (void)expect<PosvDescriptor>(kind, desc, "PosvDescriptor");
+        return build_posv(dtype, resolve_operand(graph, outputs[0], kind, "A"), resolve_operand(graph, outputs[1], kind, "B"),
+                          graph.tensor(outputs[0]).name);
+    }
+    case OpKind::Potrf: {
+        need(kind, "outputs", outputs, 1);
+        (void)expect<PotrfDescriptor>(kind, desc, "PotrfDescriptor");
+        return build_potrf(dtype, resolve_operand(graph, outputs[0], kind, "A"), graph.tensor(outputs[0]).name);
+    }
+    case OpKind::Potrs: {
+        // inputs are the factor and then B, which the solve reads and overwrites; B is read from
+        // outputs[0], the buffer the solution lands in.
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 1);
+        (void)expect<PotrsDescriptor>(kind, desc, "PotrsDescriptor");
+        return build_potrs(dtype, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "B"));
+    }
+    case OpKind::Trtrs: {
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 1);
+        auto const &d = expect<TrtrsDescriptor>(kind, desc, "TrtrsDescriptor");
+        return build_trtrs(dtype, d, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "B"),
+                           graph.tensor(inputs[0]).name);
     }
     case OpKind::Invert: {
         need(kind, "outputs", outputs, 1);

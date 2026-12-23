@@ -266,6 +266,40 @@ EINSUMS_EXPORT int eager_getrs(einsums::detail::TensorImpl<T> const &A, LuPivots
 template <typename T>
 EINSUMS_EXPORT void capture_getrs(CaptureContext &ctx, SlotRef a, LuPivots const &pivots, SlotRef b);
 
+/// Solve ``A X = B`` in place for a positive-definite A, eagerly: B becomes X and A its lower Cholesky
+/// factor. Returns LAPACK's info.
+template <typename T>
+EINSUMS_EXPORT int eager_posv(einsums::detail::TensorImpl<T> &A, einsums::detail::TensorImpl<T> &B);
+
+/// Record the positive-definite solve.
+template <typename T>
+EINSUMS_EXPORT void capture_posv(CaptureContext &ctx, SlotRef a, SlotRef b);
+
+/// Cholesky-factor A in place, eagerly, zeroing its strict upper triangle. Returns LAPACK's info.
+template <typename T>
+EINSUMS_EXPORT int eager_potrf(einsums::detail::TensorImpl<T> &A);
+
+/// Record the in-place Cholesky factorization of A.
+template <typename T>
+EINSUMS_EXPORT void capture_potrf(CaptureContext &ctx, SlotRef a);
+
+/// Solve ``A X = B`` in place from A's lower Cholesky factor, eagerly.
+template <typename T>
+EINSUMS_EXPORT void eager_potrs(einsums::detail::TensorImpl<T> const &A, einsums::detail::TensorImpl<T> &B);
+
+/// Record the solve from a Cholesky factor.
+template <typename T>
+EINSUMS_EXPORT void capture_potrs(CaptureContext &ctx, SlotRef a, SlotRef b);
+
+/// Solve ``op(A) X = B`` in place for a triangular A, eagerly. Returns LAPACK's info.
+template <typename T>
+EINSUMS_EXPORT int eager_trtrs(bool lower, char trans, bool unit, einsums::detail::TensorImpl<T> const &A,
+                               einsums::detail::TensorImpl<T> &B);
+
+/// Record the triangular solve.
+template <typename T>
+EINSUMS_EXPORT void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotRef a, SlotRef b);
+
 // ── unary element-wise ────────────────────────────────────────────────────────
 
 /// ``A := conj(A)``, eagerly; the identity on a real type.

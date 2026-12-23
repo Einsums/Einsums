@@ -981,6 +981,24 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
     case OpKind::Invert:
         node.descriptor = InvertDescriptor{};
         return;
+    // These arrived together at 1.25.0, so every Trtrs field is REQUIRED: no file predates them.
+    case OpKind::Posv:
+        node.descriptor = PosvDescriptor{};
+        return;
+    case OpKind::Potrf:
+        node.descriptor = PotrfDescriptor{};
+        return;
+    case OpKind::Potrs:
+        node.descriptor = PotrsDescriptor{};
+        return;
+    case OpKind::Trtrs: {
+        TrtrsDescriptor desc;
+        desc.lower      = fields.flag("lower");
+        desc.trans      = fields.transpose("trans", 'n');
+        desc.unit       = fields.flag("unit");
+        node.descriptor = desc;
+        return;
+    }
     case OpKind::Gemv: {
         GemvDescriptor desc;
         desc.alpha      = fields.prefactor("alpha", PrefactorScalar{double{1}});

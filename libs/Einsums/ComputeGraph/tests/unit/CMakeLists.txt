@@ -87,6 +87,7 @@ set(ComputeGraphTests
     DirectSumSpaces.cpp
     SetupSubgraph.cpp
     CostModel.cpp
+    Cholesky.cpp
     LoopOptimizationCorrectness.cpp
     LuFactorization.cpp
     MemoryNodes.cpp
@@ -283,6 +284,7 @@ set(ComputeGraphTests
     test_linalg_new_python.py
     test_loop_python.py
     test_lu_factorization_python.py
+    test_cholesky_python.py
     test_mixed_ops_python.py
     test_mp2_python.py
     test_outer_sum_python.py
