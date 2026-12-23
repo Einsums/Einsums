@@ -98,8 +98,8 @@ Operations that return a new tensor or a scalar, such as ``syev(A)``,
 recorded node has no value to return until the graph runs. During capture they
 throw ``std::logic_error``. Use the output-argument forms instead, such as
 ``syev(&A, &W)`` or ``dot(&result, A, B)``, which are recorded and run at
-execute time. ``svd``, ``qr``, ``pow``, and ``det`` have no output-argument
-form yet, so call them outside the capture.
+execute time. ``svd_dd`` and the truncated decompositions have no
+output-argument form, so call them outside the capture.
 
 Graph Inspection
 ================

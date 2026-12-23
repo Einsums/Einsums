@@ -300,6 +300,39 @@ EINSUMS_EXPORT int eager_trtrs(bool lower, char trans, bool unit, einsums::detai
 template <typename T>
 EINSUMS_EXPORT void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotRef a, SlotRef b);
 
+/// ``C = A^alpha`` for a symmetric or Hermitian A, eagerly. C may be A.
+template <typename T>
+EINSUMS_EXPORT void eager_pow(einsums::detail::TensorImpl<T> &C, einsums::detail::TensorImpl<T> const &A, double alpha, double cutoff);
+
+/// Record the matrix power.
+template <typename T>
+EINSUMS_EXPORT void capture_pow(CaptureContext &ctx, SlotRef c, SlotRef a, double alpha, double cutoff);
+
+/// ``A = Q R``, eagerly; thin or full as Q's shape says.
+template <typename T>
+EINSUMS_EXPORT void eager_qr(einsums::detail::TensorImpl<T> &Q, einsums::detail::TensorImpl<T> &R, einsums::detail::TensorImpl<T> const &A);
+
+/// Record the QR decomposition.
+template <typename T>
+EINSUMS_EXPORT void capture_qr(CaptureContext &ctx, SlotRef q, SlotRef r, SlotRef a);
+
+/// ``A = U diag(S) V^H``, eagerly; U and V^H each thin or full as its shape says.
+template <typename T>
+EINSUMS_EXPORT void eager_svd(einsums::detail::TensorImpl<T> &U, einsums::detail::TensorImpl<RemoveComplexT<T>> &S,
+                              einsums::detail::TensorImpl<T> &Vt, einsums::detail::TensorImpl<T> const &A);
+
+/// Record the singular value decomposition.
+template <typename T>
+EINSUMS_EXPORT void capture_svd(CaptureContext &ctx, SlotRef u, SlotRef s, SlotRef vt, SlotRef a);
+
+/// The determinant of A, eagerly.
+template <typename T>
+EINSUMS_EXPORT T eager_det(einsums::detail::TensorImpl<T> const &A);
+
+/// Record the determinant of A into @p r_id, a tensor of rank @p rank or, at rank 0, a registered scalar.
+template <typename T>
+EINSUMS_EXPORT void capture_det(CaptureContext &ctx, TensorId r_id, SlotRef a, std::size_t rank);
+
 // ── unary element-wise ────────────────────────────────────────────────────────
 
 /// ``A := conj(A)``, eagerly; the identity on a real type.

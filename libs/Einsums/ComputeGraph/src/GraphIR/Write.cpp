@@ -432,9 +432,18 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
     case OpKind::Posv:
     case OpKind::Potrf:
     case OpKind::Potrs:
+    case OpKind::Qr:
+    case OpKind::Svd:
+    case OpKind::Det:
         // Empty: a solve, an inversion and a factorization are fully described by their kind,
         // dtype, rank and operands, the pivots among them, as a trace is.
         return Value{std::move(out)};
+    case OpKind::Pow: {
+        auto const &desc = node.op_data.get<PowDescriptor>();
+        out.set("alpha", number_or_tag(desc.alpha));
+        out.set("cutoff", number_or_tag(desc.cutoff));
+        return Value{std::move(out)};
+    }
     case OpKind::Trtrs: {
         auto const &desc = node.op_data.get<TrtrsDescriptor>();
         out.set("lower", Value{desc.lower});

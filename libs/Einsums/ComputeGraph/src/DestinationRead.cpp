@@ -44,6 +44,10 @@ bool reads_destination(Node const &node) {
     case OpKind::Compare:
     case OpKind::Select:
     case OpKind::Scan:
+    case OpKind::Pow:
+    case OpKind::Qr:
+    case OpKind::Svd:
+    case OpKind::Det:
         // Overwrite in full. An in-place maximum(&A, A, B) lists A as an operand, so that read
         // is visible without the destination being listed again.
         return false;
@@ -128,6 +132,10 @@ std::optional<std::size_t> destination_operand_count(Node const &node) {
         return 3; // mask, A, B
     case OpKind::Scan:
     case OpKind::UnaryEinsum:
+    case OpKind::Pow:
+    case OpKind::Qr:
+    case OpKind::Svd:
+    case OpKind::Det:
         return 1; // A
     case OpKind::DenominatorEinsum: {
         auto const *w = node.op_data.get_if<DenominatorEinsumDescriptor>();

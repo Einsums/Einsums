@@ -991,6 +991,27 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
     case OpKind::Potrs:
         node.descriptor = PotrsDescriptor{};
         return;
+    // These arrived together at 1.26.0, so both Pow fields are REQUIRED.
+    case OpKind::Pow: {
+        PowDescriptor desc;
+        if (auto const alpha = fields.number("alpha")) {
+            desc.alpha = *alpha;
+        }
+        if (auto const cutoff = fields.number("cutoff")) {
+            desc.cutoff = *cutoff;
+        }
+        node.descriptor = desc;
+        return;
+    }
+    case OpKind::Qr:
+        node.descriptor = QrDescriptor{};
+        return;
+    case OpKind::Svd:
+        node.descriptor = SvdDescriptor{};
+        return;
+    case OpKind::Det:
+        node.descriptor = DetDescriptor{};
+        return;
     case OpKind::Trtrs: {
         TrtrsDescriptor desc;
         desc.lower      = fields.flag("lower");

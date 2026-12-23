@@ -206,6 +206,62 @@ void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotR
                      std::span<TensorId const>{&b.first, 1}, {a.first, b.first}, {b.first});
 }
 
+// ── pow / qr / svd / det ─────────────────────────────────────────────────────
+
+template <typename T>
+void eager_pow(Impl<T> &C, Impl<T> const &A, double alpha, double cutoff) {
+    WAGGLE_ZONE("pow eager");
+    linear_algebra::detail::pow_into(A, static_cast<RemoveComplexT<T>>(alpha), static_cast<RemoveComplexT<T>>(cutoff), &C);
+}
+
+template <typename T>
+void capture_pow(CaptureContext &ctx, SlotRef c, SlotRef a, double alpha, double cutoff) {
+    WAGGLE_ZONE("pow capture");
+    ctx.record_built(OpKind::Pow, "pow", packed_gemm::get_scalar_type<T>(), 2, PowDescriptor{.alpha = alpha, .cutoff = cutoff},
+                     std::span<TensorId const>{&a.first, 1}, std::span<TensorId const>{&c.first, 1}, {a.first}, {c.first});
+}
+
+template <typename T>
+void eager_qr(Impl<T> &Q, Impl<T> &R, Impl<T> const &A) {
+    WAGGLE_ZONE("qr eager");
+    linear_algebra::detail::qr_into(A, &Q, &R);
+}
+
+template <typename T>
+void capture_qr(CaptureContext &ctx, SlotRef q, SlotRef r, SlotRef a) {
+    WAGGLE_ZONE("qr capture");
+    std::vector<TensorId> const inputs{a.first};
+    std::vector<TensorId> const outputs{q.first, r.first};
+    ctx.record_built(OpKind::Qr, "qr", packed_gemm::get_scalar_type<T>(), 2, QrDescriptor{}, inputs, outputs, inputs, outputs);
+}
+
+template <typename T>
+void eager_svd(Impl<T> &U, Impl<RemoveComplexT<T>> &S, Impl<T> &Vt, Impl<T> const &A) {
+    WAGGLE_ZONE("svd eager");
+    linear_algebra::detail::svd_into(A, &U, &S, &Vt);
+}
+
+template <typename T>
+void capture_svd(CaptureContext &ctx, SlotRef u, SlotRef s, SlotRef vt, SlotRef a) {
+    WAGGLE_ZONE("svd capture");
+    std::vector<TensorId> const inputs{a.first};
+    std::vector<TensorId> const outputs{u.first, s.first, vt.first};
+    ctx.record_built(OpKind::Svd, "svd", packed_gemm::get_scalar_type<T>(), 2, SvdDescriptor{}, inputs, outputs, inputs, outputs);
+}
+
+template <typename T>
+T eager_det(Impl<T> const &A) {
+    WAGGLE_ZONE("det eager");
+    return linear_algebra::detail::determinant(A);
+}
+
+template <typename T>
+void capture_det(CaptureContext &ctx, TensorId r_id, SlotRef a, std::size_t rank) {
+    WAGGLE_ZONE("det capture");
+    ctx.record_built(OpKind::Det, "det", packed_gemm::get_scalar_type<T>(), rank, DetDescriptor{}, std::span<TensorId const>{&a.first, 1},
+                     std::span<TensorId const>{&r_id, 1}, {a.first}, {r_id});
+}
+
 #define EINSUMS_LAPACK_OPERATIONS(T)                                                                                                       \
     template EINSUMS_EXPORT void eager_syev<T>(bool, Impl<T> &, Impl<RemoveComplexT<T>> &);                                                \
     template EINSUMS_EXPORT void capture_syev<T>(CaptureContext &, bool, SlotRef, SlotRef);                                                \
@@ -224,7 +280,15 @@ void capture_trtrs(CaptureContext &ctx, bool lower, char trans, bool unit, SlotR
     template EINSUMS_EXPORT void eager_potrs<T>(Impl<T> const &, Impl<T> &);                                                               \
     template EINSUMS_EXPORT void capture_potrs<T>(CaptureContext &, SlotRef, SlotRef);                                                     \
     template EINSUMS_EXPORT int  eager_trtrs<T>(bool, char, bool, Impl<T> const &, Impl<T> &);                                             \
-    template EINSUMS_EXPORT void capture_trtrs<T>(CaptureContext &, bool, char, bool, SlotRef, SlotRef);
+    template EINSUMS_EXPORT void capture_trtrs<T>(CaptureContext &, bool, char, bool, SlotRef, SlotRef);                                   \
+    template EINSUMS_EXPORT void eager_pow<T>(Impl<T> &, Impl<T> const &, double, double);                                                 \
+    template EINSUMS_EXPORT void capture_pow<T>(CaptureContext &, SlotRef, SlotRef, double, double);                                       \
+    template EINSUMS_EXPORT void eager_qr<T>(Impl<T> &, Impl<T> &, Impl<T> const &);                                                       \
+    template EINSUMS_EXPORT void capture_qr<T>(CaptureContext &, SlotRef, SlotRef, SlotRef);                                               \
+    template EINSUMS_EXPORT void eager_svd<T>(Impl<T> &, Impl<RemoveComplexT<T>> &, Impl<T> &, Impl<T> const &);                           \
+    template EINSUMS_EXPORT void capture_svd<T>(CaptureContext &, SlotRef, SlotRef, SlotRef, SlotRef);                                     \
+    template EINSUMS_EXPORT T    eager_det<T>(Impl<T> const &);                                                                            \
+    template EINSUMS_EXPORT void capture_det<T>(CaptureContext &, TensorId, SlotRef, std::size_t);
 
 EINSUMS_CG_ELEMENT_TYPES(EINSUMS_LAPACK_OPERATIONS)
 #undef EINSUMS_LAPACK_OPERATIONS

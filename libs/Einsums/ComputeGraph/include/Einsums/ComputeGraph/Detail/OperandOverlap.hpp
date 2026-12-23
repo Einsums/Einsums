@@ -13,8 +13,11 @@
 
 #include <Einsums/ComputeGraph/TensorRank.hpp>
 #include <Einsums/Config/Namespace.hpp>
+#include <Einsums/Errors/Error.hpp>
+#include <Einsums/Errors/ThrowException.hpp>
 
 #include <cstddef>
+#include <stdexcept>
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
@@ -107,6 +110,21 @@ template <typename X, typename Y>
 template <typename Out, typename In>
 [[nodiscard]] bool unsafe_elementwise_alias(Out const &out, In const &in) {
     return provably_overlap(out, in) && !same_layout(out, in);
+}
+
+/// @brief Throw when two results of one operation provably share an element.
+/// @param[in] operation What to name in the message.
+/// @param[in] first One result.
+/// @param[in] rest The others.
+/// @throws std::invalid_argument when any two overlap.
+template <typename First, typename... Rest>
+void refuse_shared_results(char const *operation, First const &first, Rest const &...rest) {
+    if ((provably_overlap(first, rest) || ...)) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "{}: two of the results share storage.", operation);
+    }
+    if constexpr (sizeof...(Rest) > 1) {
+        refuse_shared_results(operation, rest...);
+    }
 }
 
 EINSUMS_NAMESPACE_END(compute_graph::detail)

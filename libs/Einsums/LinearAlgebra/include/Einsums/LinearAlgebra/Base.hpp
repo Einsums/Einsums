@@ -1066,13 +1066,6 @@ template <CoreBasicTensorConcept AType>
         return Tensor<typename AType::ValueType, 2>{"pow result", 0, 0};
     }
 
-    if (a.dim(0) == 1) {
-        Tensor<typename AType::ValueType, 2> out{"pow result", 1, 1};
-
-        out(0, 0) = std::pow(a(0, 0), alpha);
-        return out;
-    }
-
     using T = typename AType::ValueType;
 
     size_t                               n      = a.dim(0);
@@ -1779,3 +1772,6 @@ auto qr(AType const &A) -> std::tuple<Tensor<typename AType::ValueType, 2>, Tens
 }
 
 EINSUMS_NAMESPACE_END(linear_algebra::detail)
+
+// Built on the kernels above.
+#include <Einsums/LinearAlgebra/Bases/decompositions.hpp>

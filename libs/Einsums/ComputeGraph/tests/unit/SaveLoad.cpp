@@ -1403,6 +1403,48 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.25.0 write a golden and refuse 
     }
 }
 
+// The matrix power and the decompositions into given tensors became saveable at 1.26.0.
+TEST_CASE("SaveLoad - the kinds that joined at 1.26.0 write a golden and refuse a malformed power", "[ComputeGraph][SaveLoad]") {
+    using T = std::complex<double>;
+    RuntimeTensor<T>      A("A", std::vector<size_t>{4, 3});
+    RuntimeTensor<T>      M("M", std::vector<size_t>{3, 3});
+    RuntimeTensor<T>      P("P", std::vector<size_t>{3, 3});
+    RuntimeTensor<T>      Q("Q", std::vector<size_t>{4, 3});
+    RuntimeTensor<T>      R("R", std::vector<size_t>{3, 3});
+    RuntimeTensor<T>      U("U", std::vector<size_t>{4, 4});
+    RuntimeTensor<double> S("S", std::vector<size_t>{3});
+    RuntimeTensor<T>      Vt("Vt", std::vector<size_t>{3, 3});
+    RuntimeTensor<T>      d("d", std::vector<size_t>{1});
+    for (auto *t : {&A, &M, &P, &Q, &R, &U, &Vt, &d}) {
+        t->zero();
+    }
+    S.zero();
+
+    cg::Graph graph("decompositions_golden");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::pow(&P, M, -0.5, 1.0e-10);
+        cg::qr(&Q, &R, A);
+        cg::svd(&U, &S, &Vt, A);
+        cg::det(&d, M);
+    }
+    REQUIRE(graph.serializability_report().empty());
+
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream out(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_26_0_decompositions.eig.json", std::ios::binary);
+        out << saved;
+    }
+    (void)must_load(saved);
+
+    SECTION("a power without its exponent is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("alpha":)", R"("exponent":)")), Catch::Matchers::ContainsSubstring("alpha"));
+    }
+    SECTION("a power without its cutoff is refused") {
+        CHECK_THAT(load_refusal(patched(saved, R"("cutoff":)", R"("cut":)")), Catch::Matchers::ContainsSubstring("cutoff"));
+    }
+}
+
 TEMPLATE_LIST_TEST_CASE("SaveLoad - a named element transform round-trips", "[ComputeGraph][SaveLoad]", testing::AllScalarTypes) {
     using T = TestType;
     auto A  = create_random_tensor<T>("A", 3, 3);

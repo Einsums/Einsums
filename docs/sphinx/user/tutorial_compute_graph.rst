@@ -92,13 +92,14 @@ All common tensor operations have graph-aware wrappers in the ``cg::`` namespace
 
 - Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``
 - BLAS: ``gemm``, ``gemv``, ``ger``, ``dot``, ``scale``, ``axpy``, ``axpby``, ``direct_product``
-- LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``invert``
+- LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``invert``,
+  ``svd``, ``qr``, ``pow``, ``det``
 
 The returning forms of ``dot``, ``norm``, ``trace``, ``syev``, ``svd``, ``qr``,
 ``pow`` and ``det`` throw ``std::logic_error`` during capture, because they return
-new objects. ``dot``, ``norm`` and ``syev`` have capturable pointer forms
-(``cg::dot(&result, A, B)``, ``cg::syev(&A, &W)``); ``svd``, ``qr``, ``pow`` and
-``det`` have none and must run outside capture.
+new objects. Each has a pointer form that a capture records:
+``cg::dot(&result, A, B)``, ``cg::syev(&A, &W)``, ``cg::svd(&U, &S, &Vt, A)``,
+``cg::qr(&Q, &R, A)``, ``cg::pow(&C, A, alpha)``, ``cg::det(&d, A)``.
 
 Optimization Passes
 ===================

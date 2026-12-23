@@ -545,7 +545,49 @@ Two rules carry over from the rest of the library. A graph-owned tensor you read
 ``execute()`` needs ``intermediate=false``, or the optimizer removes the operation that fills it.
 And the returning forms throw during capture, because a recorded operation has no value to hand
 back until the graph runs: use ``cg::dot(&result, u, v)`` rather than ``dot(u, v)``, and the
-output-argument spellings of the decompositions.
+output-argument spellings of the decompositions. Those write into tensors you allocate, and the
+shapes you give them choose the thin or the full form:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            RuntimeTensor<double> M("M", {6, 4}), S("S", {4, 4}), X("X", {4, 4});
+            RuntimeTensor<double> Q("Q", {6, 4}), R("R", {4, 4});                       // thin
+            RuntimeTensor<double> U("U", {6, 6}), sigma("sigma", {4}), Vt("Vt", {4, 4}); // full
+            RuntimeTensor<double> d("d", {1});
+
+            cg::Graph decompositions("decompositions");
+            {
+                cg::CaptureGuard guard(decompositions);
+                cg::qr(&Q, &R, M);
+                cg::svd(&U, &sigma, &Vt, M);
+                cg::pow(&X, S, -0.5);  // S symmetric: X = S^(-1/2)
+                cg::det(&d, S);
+            }
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            M = einsums.create_random_tensor("M", [6, 4])
+            S = einsums.asarray(np.diag([1.0, 2.0, 3.0, 4.0]))
+            Q, R = einsums.create_zero_tensor("Q", [6, 4]), einsums.create_zero_tensor("R", [4, 4])
+            U, Vt = einsums.create_zero_tensor("U", [6, 6]), einsums.create_zero_tensor("Vt", [4, 4])
+            sigma, d = einsums.create_zero_tensor("sigma", [4]), einsums.create_zero_tensor("d", [1])
+            X = einsums.create_zero_tensor("X", [4, 4])
+
+            decompositions = cg.Graph("decompositions")
+            with cg.capture(decompositions):
+                linalg.qr(Q, R, M)              # thin
+                linalg.svd(U, sigma, Vt, M)     # full
+                linalg.pow(X, S, -0.5)          # X = S^(-1/2)
+                linalg.det(d, S)
+            decompositions.execute()
 
 What's Next
 ===========

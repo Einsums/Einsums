@@ -12,6 +12,7 @@ set(LinearAlgebraHeaders
     Einsums/LinearAlgebra/Bases/ger.hpp Einsums/LinearAlgebra/Bases/compensated_sum.hpp Einsums/LinearAlgebra/Bases/norm.hpp Einsums/LinearAlgebra/Bases/sum_square.hpp
     Einsums/LinearAlgebra/Bases/syev.hpp
     Einsums/LinearAlgebra/Bases/cholesky.hpp
+    Einsums/LinearAlgebra/Bases/decompositions.hpp
     Einsums/LinearAlgebra/Bases/direct_division.hpp
     Einsums/LinearAlgebra/Bases/layout_flag.hpp
     Einsums/LinearAlgebra/Bases/triangular.hpp

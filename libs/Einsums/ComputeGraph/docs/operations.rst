@@ -188,14 +188,14 @@ LinearAlgebra - LAPACK Level
 =============================
 
 The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``getrf``,
-``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``invert``) are recorded
-during capture and run at execute time. The solves and factorizations return 0
+``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``invert``,
+``svd(&U, &S, &Vt, A)``, ``qr(&Q, &R, A)``, ``pow(&C, A, alpha)``,
+``det(&d, A)``) are recorded during capture and run at execute time. The solves and factorizations return 0
 while capturing, since nothing has been solved yet; a matrix they cannot handle
 throws when the graph executes. The returning forms
 (``syev(A)``, ``svd``, ``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, ``det``)
-are eager only and throw ``std::logic_error`` during capture. ``svd``,
-``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, and ``det`` have no recorded
-form yet, so call them outside the capture.
+are eager only and throw ``std::logic_error`` during capture. ``svd_dd`` and
+``truncated_svd`` have no recorded form, so call them outside the capture.
 
 syev
 ----
@@ -286,30 +286,51 @@ svd / svd_dd / truncated_svd
 
 .. code-block:: cpp
 
-   auto [U, S, Vt] = cg::svd(A);
+   cg::svd(&U, &S, &Vt, A);              // Into given tensors; recorded in a capture
+
+   auto [U1, S1, Vt1] = cg::svd(A);      // Returning forms, eager only
    auto [U2, S2, Vt2] = cg::svd_dd(A);
    auto [U3, S3, Vt3] = cg::truncated_svd(A, k);
+
+For an ``m`` by ``n`` matrix and ``k = min(m, n)``, ``S`` has ``k`` elements and
+is real. ``U`` is ``m`` by ``k`` or ``m`` by ``m``, and ``Vt`` is ``k`` by ``n``
+or ``n`` by ``n``: the shape you pass chooses the thin or the full form. The
+returning ``svd`` gives the full one. ``A`` is not modified.
 
 qr
 --
 
 .. code-block:: cpp
 
-   auto [Q, R] = cg::qr(A);
+   cg::qr(&Q, &R, A);          // Into given tensors; recorded in a capture
+   auto [Q1, R1] = cg::qr(A);  // Returning form, eager only
+
+``Q`` is ``m`` by ``k`` with ``R`` ``k`` by ``n``, the thin form, or ``Q`` is
+``m`` by ``m`` with ``R`` ``m`` by ``n``, the full one that the returning form
+gives. ``A`` is not modified.
 
 pow
 ---
 
 .. code-block:: cpp
 
-   auto A_half = cg::pow(A, 0.5);   // Matrix square root
+   cg::pow(&A_half, A, 0.5);         // Matrix square root; recorded in a capture
+   cg::pow(&A, A, -0.5, 1.0e-10);    // In place, dropping small eigenvalues
+   auto A_half2 = cg::pow(A, 0.5);   // Returning form, eager only
+
+``A`` is symmetric or Hermitian. With a negative power, an eigenvalue smaller
+than the cutoff times the largest one contributes nothing. Neither does one
+whose power is not a finite real number, such as the square root of a negative
+eigenvalue.
 
 det
 ---
 
 .. code-block:: cpp
 
-   auto d = cg::det(A);   // Matrix determinant
+   double d;
+   cg::det(&d, A);         // Into a scalar or a one-element tensor; recorded in a capture
+   auto e = cg::det(A);    // Returning form, eager only
 
 Custom Operations
 =================

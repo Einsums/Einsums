@@ -9,6 +9,7 @@
 #include <Einsums/ComputeGraph/Detail/GroupedBatchedGemm.hpp>
 #include <Einsums/ComputeGraph/Detail/GroupedMembers.hpp>
 #include <Einsums/ComputeGraph/Detail/ImplLayout.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
@@ -1164,6 +1165,64 @@ std::function<void()> build_trtrs(packed_gemm::ScalarType dtype, TrtrsDescriptor
     });
 }
 
+/// ``C = A^alpha``. Rank-erased; the kernel is ``linear_algebra::detail::pow_into``.
+std::function<void()> build_pow(packed_gemm::ScalarType dtype, PowDescriptor const &desc, OperandAccessor const &a,
+                                OperandAccessor const &c) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [desc, a, c]() {
+            WAGGLE_ZONE("pow execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("m", static_cast<std::int64_t>(matrix->dim(0)));
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(1)));
+            using Real = RemoveComplexT<T>;
+            linear_algebra::detail::pow_into(*matrix, static_cast<Real>(desc.alpha), static_cast<Real>(desc.cutoff), c.impl<T>());
+        };
+    });
+}
+
+/// ``A = Q R``. Rank-erased; the kernel is ``linear_algebra::detail::qr_into``.
+std::function<void()> build_qr(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &q,
+                               OperandAccessor const &r) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, q, r]() {
+            WAGGLE_ZONE("qr execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("m", static_cast<std::int64_t>(matrix->dim(0)));
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(1)));
+            detail::refuse_shared_results("cg::qr", *q.impl<T>(), *r.impl<T>());
+            linear_algebra::detail::qr_into(*matrix, q.impl<T>(), r.impl<T>());
+        };
+    });
+}
+
+/// ``A = U diag(S) V^H``. Rank-erased; the kernel is ``linear_algebra::detail::svd_into``.
+std::function<void()> build_svd(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &u, OperandAccessor const &s,
+                                OperandAccessor const &vt) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, u, s, vt]() {
+            WAGGLE_ZONE("svd execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("m", static_cast<std::int64_t>(matrix->dim(0)));
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(1)));
+            detail::refuse_shared_results("cg::svd", *u.impl<T>(), *s.impl<RemoveComplexT<T>>(), *vt.impl<T>());
+            linear_algebra::detail::svd_into(*matrix, u.impl<T>(), s.impl<RemoveComplexT<T>>(), vt.impl<T>());
+        };
+    });
+}
+
+/// ``result = det(A)``. Rank-erased; the kernel is ``linear_algebra::detail::determinant``.
+std::function<void()> build_det(packed_gemm::ScalarType dtype, OperandAccessor const &a, ScalarAccessor const &result) {
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        return [a, result]() {
+            WAGGLE_ZONE("det execute");
+            auto const *matrix = a.impl<T>();
+            WAGGLE_ANNOTATE("m", static_cast<std::int64_t>(matrix->dim(0)));
+            WAGGLE_ANNOTATE("n", static_cast<std::int64_t>(matrix->dim(1)));
+            *result.address<T>() = linear_algebra::detail::determinant(*matrix);
+        };
+    });
+}
+
 /// ``A := A^{-1}``, in place. Rank-erased; the kernel is ``linear_algebra::detail::invert``.
 std::function<void()> build_invert(packed_gemm::ScalarType dtype, OperandAccessor const &a) {
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
@@ -1975,6 +2034,18 @@ std::string reconstruction_blocker(Node const &node) {
         return node.op_data.holds<TrtrsDescriptor>()
                    ? std::string{}
                    : fmt::format("Trtrs: expected a TrtrsDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Pow:
+        return node.op_data.holds<PowDescriptor>() ? std::string{}
+                                                   : fmt::format("Pow: expected a PowDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Qr:
+        return node.op_data.holds<QrDescriptor>() ? std::string{}
+                                                  : fmt::format("Qr: expected a QrDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Svd:
+        return node.op_data.holds<SvdDescriptor>() ? std::string{}
+                                                   : fmt::format("Svd: expected a SvdDescriptor, found {}", descriptor_name(node.op_data));
+    case OpKind::Det:
+        return node.op_data.holds<DetDescriptor>() ? std::string{}
+                                                   : fmt::format("Det: expected a DetDescriptor, found {}", descriptor_name(node.op_data));
     case OpKind::Invert:
         return node.op_data.holds<InvertDescriptor>()
                    ? std::string{}
@@ -2093,16 +2164,16 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
 
     // Rank is keyed on the DESTINATION, and several kinds legitimately have a
     // rank-0 one: an einsum whose spec has no C indices ("<- i ; i", or the full trace "<- i,i"), a dot, a
-    // trace and a norm writing a registered scalar, a max_axes or min_axes over every axis, a
+    // trace, a norm and a determinant writing a registered scalar, a max_axes or min_axes over every axis, a
     // write_param, whose destination is a
     // ParamTable entry that no tensor names at all, and the two control-flow
     // kinds, which have no tensor destination of any rank. Rank is not
     // dispatched on anyway; see the header. The lifecycle kinds name a tensor of any rank,
     // a registered scalar included, and do nothing that depends on it.
     bool const scalar_destination_ok = kind == OpKind::Einsum || kind == OpKind::UnaryEinsum || kind == OpKind::DenominatorEinsum ||
-                                       kind == OpKind::Dot || kind == OpKind::Trace || kind == OpKind::Norm || kind == OpKind::ReduceAxes ||
-                                       kind == OpKind::WriteParam || is_control_flow(kind) || is_lifecycle(kind) ||
-                                       kind == OpKind::DiskRead || kind == OpKind::DiskWrite;
+                                       kind == OpKind::Dot || kind == OpKind::Trace || kind == OpKind::Norm || kind == OpKind::Det ||
+                                       kind == OpKind::ReduceAxes || kind == OpKind::WriteParam || is_control_flow(kind) ||
+                                       is_lifecycle(kind) || kind == OpKind::DiskRead || kind == OpKind::DiskWrite;
     if (rank == 0 && !scalar_destination_ok) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor({}): rank must be at least 1", kind);
     }
@@ -2367,6 +2438,33 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
         auto const &d = expect<TrtrsDescriptor>(kind, desc, "TrtrsDescriptor");
         return build_trtrs(dtype, d, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "B"),
                            graph.tensor(inputs[0]).name);
+    }
+    case OpKind::Pow: {
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 1);
+        auto const &d = expect<PowDescriptor>(kind, desc, "PowDescriptor");
+        return build_pow(dtype, d, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "C"));
+    }
+    case OpKind::Qr: {
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 2);
+        (void)expect<QrDescriptor>(kind, desc, "QrDescriptor");
+        return build_qr(dtype, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "Q"),
+                        resolve_operand(graph, outputs[1], kind, "R"));
+    }
+    case OpKind::Svd: {
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 3);
+        (void)expect<SvdDescriptor>(kind, desc, "SvdDescriptor");
+        return build_svd(dtype, resolve_operand(graph, inputs[0], kind, "A"), resolve_operand(graph, outputs[0], kind, "U"),
+                         resolve_operand(graph, outputs[1], kind, "S"), resolve_operand(graph, outputs[2], kind, "Vt"));
+    }
+    case OpKind::Det: {
+        need(kind, "inputs", inputs, 1);
+        need(kind, "outputs", outputs, 1);
+        (void)expect<DetDescriptor>(kind, desc, "DetDescriptor");
+        return build_det(dtype, resolve_operand(graph, inputs[0], kind, "A"),
+                         resolve_scalar_operand(graph, outputs[0], scalar_context(kind), "result"));
     }
     case OpKind::Invert: {
         need(kind, "outputs", outputs, 1);

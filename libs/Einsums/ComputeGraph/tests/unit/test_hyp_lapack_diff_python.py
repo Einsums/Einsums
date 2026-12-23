@@ -3,7 +3,7 @@
 
 """Hypothesis differential: LAPACK family vs numpy.linalg.
 
-Covers gesv (solve), posv, potrf, trtrs, invert, det, trace, eig (syev real / heev complex), svd and
+Covers gesv (solve), posv, potrf, trtrs, invert, det, trace, pow, eig (syev real / heev complex), svd and
 qr across real/complex dtypes, square and (for svd/qr) rectangular shapes, and
 the degenerate N=1 boundary. Matrix DATA is varied via a drawn seed.
 
@@ -50,7 +50,7 @@ def _dom(n, dt, rng):
     return rounded(m, dt)
 
 
-@given(op=st.sampled_from(["gesv", "posv", "potrf", "trtrs", "invert", "det", "trace", "eig", "svd", "qr"]),
+@given(op=st.sampled_from(["gesv", "posv", "potrf", "trtrs", "invert", "det", "trace", "pow", "eig", "svd", "qr"]),
        n=st.integers(1, 5), m=st.integers(1, 5), nrhs=st.integers(1, 3),
        dt=DTYPES, seed=st.integers(0, 2**31 - 1))
 @settings(max_examples=sanitizer_examples(300), deadline=None,
@@ -110,22 +110,26 @@ def test_hyp_lapack_diff(op, n, m, nrhs, dt, seed):
                               err_msg=f"invert n={n} {dt} s={seed}")
     elif op == "det":
         A0 = _dom(n, dt, rng)
-        # Compare magnitudes: einsums.linalg.det has a known sign bug for matrices
-        # with odd-parity LU pivots (right magnitude, opposite sign vs numpy),
-        # which surfaces on Linux MKL. See docs/known-bugs/det-sign.md. Once the
-        # sign computation in LinearAlgebra.hpp::det is fixed, drop the np.abs so
-        # this test also guards the sign. (Mirrors test_lapack_python.py's
-        # test_det_eager_matches_numpy.)
-        #
+        # Rows shuffled, so the permutation of the factorization has either parity.
+        A0 = A0[rng.permutation(n)]
         # A perturbation dA moves det(A) by det(A) tr(A^-1 dA), so the relative
         # error is bounded by n times the condition number times the rounding.
-        want = np.abs(np.linalg.det(A0))
-        assert_rounding_close(np.abs(einsums.linalg.det(einsums.asarray(A0, dtype=dt))), want, dt, want, factor=n * np.linalg.cond(A0),
+        want = np.linalg.det(A0)
+        assert_rounding_close(einsums.linalg.det(einsums.asarray(A0, dtype=dt)), want, dt, np.abs(want), factor=n * np.linalg.cond(A0),
                               err_msg=f"det n={n} {dt} s={seed}")
     elif op == "trace":
         A0 = _rnd((n, n), dt, rng)
         assert_rounding_close(einsums.linalg.trace(einsums.asarray(A0, dtype=dt)), np.trace(A0), dt, np.abs(np.diag(A0)).sum(),
                               err_msg=f"trace n={n} {dt} s={seed}")
+    elif op == "pow":
+        A0 = _spd(n, dt, rng)
+        alpha = (0.5, -0.5, -1.0, 2.0)[rng.integers(4)]
+        w, V = np.linalg.eigh(A0)
+        want = (V * w**alpha) @ V.conj().T
+        out = einsums.asarray(np.zeros((n, n)), dtype=dt)
+        einsums.linalg.pow(out, einsums.asarray(A0, dtype=dt), alpha)
+        assert_rounding_close(out, want, dt, np.linalg.norm(want, 2), factor=n * np.linalg.cond(A0),
+                              err_msg=f"pow n={n} alpha={alpha} {dt} s={seed}")
     elif op == "eig":
         mat = _rnd((n, n), dt, rng)
         A0 = rounded((mat + mat.conj().T) / 2.0, dt)
@@ -138,12 +142,21 @@ def test_hyp_lapack_diff(op, n, m, nrhs, dt, seed):
     elif op == "svd":
         A0 = _rnd((m, n), dt, rng)
         s = np.linalg.svd(A0, compute_uv=False)
-        _, S, _ = einsums.linalg.svd(einsums.asarray(A0, dtype=dt))
+        full = bool(rng.integers(2))
+        k = min(m, n)
+        U = einsums.asarray(np.zeros((m, m if full else k)), dtype=dt)
+        S = einsums.asarray(np.zeros(k), dtype=real_of(dt))
+        Vt = einsums.asarray(np.zeros((n if full else k, n)), dtype=dt)
+        einsums.linalg.svd(U, S, Vt, einsums.asarray(A0, dtype=dt))
+        rebuilt = (np.asarray(U).astype(wide(dt))[:, :k] * np.asarray(S)) @ np.asarray(Vt).astype(wide(dt))[:k]
+        assert_rounding_close(rebuilt, A0, dt, s.max(), factor=max(m, n), err_msg=f"svd product m={m} n={n} full={full} {dt} s={seed}")
         assert_rounding_close(np.sort(np.asarray(S).astype(np.float64))[::-1], np.sort(s)[::-1], dt, s.max(), factor=max(m, n),
                               err_msg=f"svd m={m} n={n} {dt} s={seed}")
     else:  # qr -> A == Q @ R
         A0 = _rnd((m, n), dt, rng)
-        Q, R = einsums.linalg.qr(einsums.asarray(A0, dtype=dt))
+        k = m if rng.integers(2) else min(m, n)
+        Q, R = einsums.asarray(np.zeros((m, k)), dtype=dt), einsums.asarray(np.zeros((k, n)), dtype=dt)
+        einsums.linalg.qr(Q, R, einsums.asarray(A0, dtype=dt))
         QR = np.asarray(Q).astype(wide(dt)) @ np.asarray(R).astype(wide(dt))
         assert_rounding_close(QR, A0, dt, np.linalg.norm(A0, 2), factor=max(m, n),
                               err_msg=f"qr m={m} n={n} {dt} s={seed}")

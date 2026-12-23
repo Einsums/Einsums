@@ -6067,12 +6067,204 @@ void invert(AType *A) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// pow / qr / svd / det into tensors the caller has, which a capture records
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Matrix power into ``out``: ``out = A^alpha`` for a symmetric or Hermitian ``A``.
+///
+/// The recordable form of ``pow(A, alpha)``. ``out`` has the shape of ``A``
+/// and may be ``A`` itself. With a negative ``alpha``, eigenvalues whose
+/// magnitude is below ``cutoff * max|eig|`` contribute nothing (``cutoff``
+/// is the machine epsilon of the element type unless given); so does one
+/// whose power is not a finite real number, such as the square root of a
+/// negative eigenvalue.
+template <MatrixOperand OutType, MatrixOperand AType>
+    requires SameUnderlying<OutType, AType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("pow", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void pow(OutType *out, AType const &A, double alpha, std::optional<double> cutoff = std::nullopt) {
+    if (detail::tensor_rank(*out) != 2 || detail::tensor_rank(A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::pow requires rank-2 tensors.");
+    }
+
+    using T                = typename AType::ValueType;
+    auto        &ctx       = CaptureContext::current();
+    double const tolerance = cutoff.value_or(std::numeric_limits<RemoveComplexT<T>>::epsilon());
+    if (detail::runs_eagerly(ctx, "cg::pow", out, A)) {
+        detail::eager_pow<T>(out->impl(), A.impl(), alpha, tolerance);
+        return;
+    }
+    auto const a_ref   = ctx.get_slot(A);
+    auto const out_ref = ctx.get_slot(*out);
+    detail::capture_pow<T>(ctx, out_ref, a_ref, alpha, tolerance);
+}
+
+/// QR decomposition into ``Q`` and ``R``: ``A = Q * R``.
+///
+/// The recordable form of ``qr(A)``. For an ``m`` by ``n`` matrix the shapes
+/// choose the form: the thin one has ``Q`` ``m`` by ``k`` and ``R`` ``k`` by
+/// ``n`` with ``k = min(m, n)``, and the full one ``Q`` ``m`` by ``m`` and
+/// ``R`` ``m`` by ``n``. ``A`` is left unmodified.
+template <MatrixOperand QType, MatrixOperand RType, MatrixOperand AType>
+    requires SameUnderlying<QType, RType, AType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void qr(QType *Q, RType *R, AType const &A) {
+    if (detail::tensor_rank(*Q) != 2 || detail::tensor_rank(*R) != 2 || detail::tensor_rank(A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::qr requires rank-2 tensors.");
+    }
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    detail::refuse_shared_results("cg::qr", *Q, *R);
+    if (detail::runs_eagerly(ctx, "cg::qr", Q, R, A)) {
+        detail::eager_qr<T>(Q->impl(), R->impl(), A.impl());
+        return;
+    }
+    auto const a_ref = ctx.get_slot(A);
+    auto const q_ref = ctx.get_slot(*Q);
+    auto const r_ref = ctx.get_slot(*R);
+    detail::capture_qr<T>(ctx, q_ref, r_ref, a_ref);
+}
+
+/// Singular value decomposition into ``U``, ``S`` and ``Vt``: ``A = U * diag(S) * Vt``.
+///
+/// The recordable form of ``svd(A)``. For an ``m`` by ``n`` matrix ``S`` holds
+/// ``k = min(m, n)`` real values, largest first. ``U`` is ``m`` by ``k`` or
+/// ``m`` by ``m``, and ``Vt`` is ``k`` by ``n`` or ``n`` by ``n``; each shape
+/// chooses the thin or the full form. ``A`` is left unmodified.
+template <MatrixOperand UType, VectorOperand SType, MatrixOperand VtType, MatrixOperand AType>
+    requires(SameUnderlying<UType, VtType, AType> && std::is_same_v<typename SType::ValueType, RemoveComplexT<typename AType::ValueType>>)
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("svd", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void svd(UType *U, SType *S, VtType *Vt, AType const &A) {
+    if (detail::tensor_rank(*U) != 2 || detail::tensor_rank(*S) != 1 || detail::tensor_rank(*Vt) != 2 || detail::tensor_rank(A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::svd requires a rank-1 S and rank-2 U, Vt and A.");
+    }
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    detail::refuse_shared_results("cg::svd", *U, *S, *Vt);
+    if (detail::runs_eagerly(ctx, "cg::svd", U, S, Vt, A)) {
+        detail::eager_svd<T>(U->impl(), S->impl(), Vt->impl(), A.impl());
+        return;
+    }
+    auto const a_ref  = ctx.get_slot(A);
+    auto const u_ref  = ctx.get_slot(*U);
+    auto const s_ref  = ctx.get_slot(*S);
+    auto const vt_ref = ctx.get_slot(*Vt);
+    detail::capture_svd<T>(ctx, u_ref, s_ref, vt_ref, a_ref);
+}
+
+/// Determinant of a square matrix into the scalar ``result``, which a replay writes.
+template <MatrixOperand AType>
+void det(typename AType::ValueType *result, AType const &A) {
+    if (detail::tensor_rank(A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::det requires a rank-2 matrix.");
+    }
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::det", A)) {
+        *result = detail::eager_det<T>(A.impl());
+        return;
+    }
+    auto const     a_ref = ctx.get_slot(A);
+    TensorId const r_id  = ctx.get_or_register_scalar(result, "det_result");
+    detail::capture_det<T>(ctx, r_id, a_ref, 0);
+}
+
+/// Determinant of a square matrix into the first element of ``result``.
+///
+/// The recordable form of ``det(A)``; ``result`` is usually a one-element
+/// tensor of the element type of ``A``.
+template <CoreBasicTensorConcept ResultType, MatrixOperand AType>
+    requires std::is_same_v<typename ResultType::ValueType, typename AType::ValueType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("linalg")
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<float>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<float>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<double>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<double>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<std::complex<float>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<std::complex<float>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<std::complex<double>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("det", einsums::RuntimeTensorView<std::complex<double>>, einsums::RuntimeTensorView<std::complex<double>>)
+// clang-format on
+void det(ResultType *result, AType const &A) {
+    if (result->size() < 1) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::det: result tensor must have at least one element");
+    }
+    if (detail::tensor_rank(A) != 2) {
+        EINSUMS_THROW_EXCEPTION(RankError, "cg::det requires a rank-2 matrix.");
+    }
+
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::det", result, A)) {
+        result->data()[0] = detail::eager_det<T>(A.impl());
+        return;
+    }
+    auto const a_ref = ctx.get_slot(A);
+    auto const r_ref = ctx.get_slot(*result);
+    detail::capture_det<T>(ctx, r_ref.first, a_ref, detail::tensor_rank(*result));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // svd: singular value decomposition (returning)
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
 auto svd(AType const &A) {
-    detail::reject_if_capturing("cg::svd(A) returning form cannot be used during graph capture.", "cg::svd", A);
+    detail::reject_if_capturing("cg::svd(A) returning form cannot be used during graph capture. Use cg::svd(&U, &S, &Vt, A) instead.",
+                                "cg::svd", A);
     return linear_algebra::svd(A);
 }
 
@@ -6095,7 +6287,8 @@ auto svd(AType const &A) -> std::tuple<
     einsums::GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>,
     einsums::GeneralRuntimeTensor<RemoveComplexT<typename AType::ValueType>, std::allocator<RemoveComplexT<typename AType::ValueType>>>,
     einsums::GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>> {
-    detail::reject_if_capturing("cg::svd(A) returning form cannot be used during graph capture.", "cg::svd", A);
+    detail::reject_if_capturing("cg::svd(A) returning form cannot be used during graph capture. Use cg::svd(&U, &S, &Vt, A) instead.",
+                                "cg::svd", A);
     if (A.rank() != 2) {
         EINSUMS_THROW_EXCEPTION(RankError, "cg::svd requires rank-2 input; got rank {}.", A.rank());
     }
@@ -6105,13 +6298,12 @@ auto svd(AType const &A) -> std::tuple<
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
     using RR = einsums::GeneralRuntimeTensor<R, std::allocator<R>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto [U_opt, S_static, Vt_opt] = linear_algebra::svd(a_static);
-    if (!U_opt || !Vt_opt) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "cg::svd: SVD computation did not return U and V^T as expected.");
-    }
-    return std::make_tuple(RT{std::move(*U_opt)}, RR{std::move(S_static)}, RT{std::move(*Vt_opt)});
+    std::size_t const m = A.dim(0), n = A.dim(1);
+    RT                U("U", {m, m});
+    RR                S("S", {std::min(m, n)});
+    RT                Vt("Vt", {n, n});
+    detail::eager_svd<T>(U.impl(), S.impl(), Vt.impl(), A.impl());
+    return std::make_tuple(std::move(U), std::move(S), std::move(Vt));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -6268,7 +6460,8 @@ auto truncated_syev(AType const &A, size_t k)
 
 template <MatrixConcept AType>
 auto qr(AType const &A) {
-    detail::reject_if_capturing("cg::qr(A) returning form cannot be used during graph capture.", "cg::qr", A);
+    detail::reject_if_capturing("cg::qr(A) returning form cannot be used during graph capture. Use cg::qr(&Q, &R, A) instead.", "cg::qr",
+                                A);
     return linear_algebra::qr(A);
 }
 
@@ -6288,7 +6481,8 @@ APIARY_INSTANTIATE_AS("qr", einsums::GeneralRuntimeTensor<std::complex<double>, 
 // clang-format on
 auto qr(AType const &A) -> std::tuple<einsums::GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>,
                                       einsums::GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>> {
-    detail::reject_if_capturing("cg::qr(A) returning form cannot be used during graph capture.", "cg::qr", A);
+    detail::reject_if_capturing("cg::qr(A) returning form cannot be used during graph capture. Use cg::qr(&Q, &R, A) instead.", "cg::qr",
+                                A);
     if (A.rank() != 2) {
         EINSUMS_THROW_EXCEPTION(RankError, "cg::qr requires rank-2 input; got rank {}.", A.rank());
     }
@@ -6296,10 +6490,11 @@ auto qr(AType const &A) -> std::tuple<einsums::GeneralRuntimeTensor<typename ATy
     using T  = typename AType::ValueType;
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto [Q_static, R_static] = linear_algebra::qr(a_static);
-    return std::make_tuple(RT{std::move(Q_static)}, RT{std::move(R_static)});
+    std::size_t const m = A.dim(0), n = A.dim(1);
+    RT                Q("Q", {m, m});
+    RT                R("R", {m, n});
+    detail::eager_qr<T>(Q.impl(), R.impl(), A.impl());
+    return std::make_tuple(std::move(Q), std::move(R));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -6309,7 +6504,8 @@ auto qr(AType const &A) -> std::tuple<einsums::GeneralRuntimeTensor<typename ATy
 template <MatrixConcept AType>
 auto pow(AType const &A, typename AType::ValueType alpha,
          typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon()) -> RemoveViewT<AType> {
-    detail::reject_if_capturing("cg::pow(A, alpha) returning form cannot be used during graph capture.", "cg::pow", A);
+    detail::reject_if_capturing(
+        "cg::pow(A, alpha) returning form cannot be used during graph capture. Use cg::pow(&out, A, alpha) instead.", "cg::pow", A);
     return linear_algebra::pow(A, alpha, cutoff);
 }
 
@@ -6321,17 +6517,18 @@ auto pow(AType const &A, typename AType::ValueType alpha,
 /// inputs when ``alpha < 0``). Cannot be used during graph capture (returns
 /// by value); ``A`` is left unmodified.
 template <RuntimeRankTensorConcept AType>
-    requires(NotComplex<AType>)
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("linalg")
-APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<float,  std::allocator<float>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
 APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("pow", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
 // clang-format on
-auto pow(AType const &A, typename AType::ValueType alpha,
-         typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon())
+auto pow(AType const &A, double alpha, std::optional<double> cutoff = std::nullopt)
     -> einsums::GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>> {
-    detail::reject_if_capturing("cg::pow(A, alpha) returning form cannot be used during graph capture.", "cg::pow", A);
+    detail::reject_if_capturing(
+        "cg::pow(A, alpha) returning form cannot be used during graph capture. Use cg::pow(&out, A, alpha) instead.", "cg::pow", A);
     if (A.rank() != 2) {
         EINSUMS_THROW_EXCEPTION(RankError, "cg::pow requires rank-2 input; got rank {}.", A.rank());
     }
@@ -6339,10 +6536,9 @@ auto pow(AType const &A, typename AType::ValueType alpha,
     using T  = typename AType::ValueType;
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto result_static = linear_algebra::pow(a_static, alpha, cutoff);
-    return RT{std::move(result_static)};
+    RT result("pow result", {A.dim(0), A.dim(1)});
+    detail::eager_pow<T>(result.impl(), A.impl(), alpha, cutoff.value_or(std::numeric_limits<RemoveComplexT<T>>::epsilon()));
+    return result;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -6351,7 +6547,8 @@ auto pow(AType const &A, typename AType::ValueType alpha,
 
 template <MatrixConcept AType>
 auto det(AType const &A) -> typename AType::ValueType {
-    detail::reject_if_capturing("cg::det(A) returning scalar cannot be used during graph capture.", "cg::det", A);
+    detail::reject_if_capturing("cg::det(A) returning scalar cannot be used during graph capture. Use cg::det(&result, A) instead.",
+                                "cg::det", A);
     return linear_algebra::det(A);
 }
 
@@ -6370,15 +6567,13 @@ APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<float>, 
 APIARY_INSTANTIATE_AS("det", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
 // clang-format on
 auto det(AType const &A) -> typename AType::ValueType {
-    detail::reject_if_capturing("cg::det(A) returning scalar cannot be used during graph capture.", "cg::det", A);
+    detail::reject_if_capturing("cg::det(A) returning scalar cannot be used during graph capture. Use cg::det(&result, A) instead.",
+                                "cg::det", A);
     if (A.rank() != 2 || A.dim(0) != A.dim(1)) {
         EINSUMS_THROW_EXCEPTION(RankError, "cg::det requires square rank-2 input; got rank {}.", A.rank());
     }
 
-    // The arithmetic is linear_algebra::det's, verbatim: one getrf, the pivot
-    // parity, then the serial diagonal product. Reproducing it here only gave
-    // it a second place to drift.
-    return linear_algebra::det(detail::to_static_matrix(A));
+    return detail::eager_det<typename AType::ValueType>(A.impl());
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

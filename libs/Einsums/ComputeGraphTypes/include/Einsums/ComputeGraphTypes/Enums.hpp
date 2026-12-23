@@ -26,11 +26,12 @@ namespace APIARY_MODULE("graph") compute_graph {
  * - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
  * - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
  * - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
- * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, SymmGemm, Norm
+ * - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, SymmGemm, Norm
  * - **Other**: Custom
  *
- * A kind is listed here only once some code records nodes of it. Returning-form operations such
- * as ``svd`` or ``det`` refuse capture and so have none; one gains a kind with its capture form.
+ * A kind is listed here only once some code records nodes of it. An operation with
+ * only a returning form, such as ``svd_dd``, refuses capture and so has none; one gains a kind with
+ * its capture form.
  */
 enum class APIARY_EXPOSE OpKind : std::uint8_t {
     // Tensor algebra operations
@@ -76,6 +77,10 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     Potrs,    ///< Solve against a Cholesky factorization
     Trtrs,    ///< Triangular solve
     Invert,   ///< Matrix inverse
+    Pow,      ///< Power of a symmetric or Hermitian matrix
+    Qr,       ///< QR decomposition
+    Svd,      ///< Singular value decomposition
+    Det,      ///< Determinant
     SymmGemm, ///< Symmetric double multiply: C = B^T * A * B
     Norm,     ///< Tensor norm (returns scalar)
 
@@ -258,6 +263,14 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Trtrs";
     case OpKind::Invert:
         return "Invert";
+    case OpKind::Pow:
+        return "Pow";
+    case OpKind::Qr:
+        return "Qr";
+    case OpKind::Svd:
+        return "Svd";
+    case OpKind::Det:
+        return "Det";
     case OpKind::SymmGemm:
         return "SymmGemm";
     case OpKind::Norm:

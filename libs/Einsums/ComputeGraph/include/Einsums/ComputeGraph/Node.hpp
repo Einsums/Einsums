@@ -678,6 +678,61 @@ struct InvertDescriptor {
 };
 
 /**
+ * @brief Metadata for @ref OpKind::Pow nodes: ``C = A^alpha`` for a symmetric or Hermitian A.
+ *
+ * Both numbers are real for a complex matrix too. The node lists A as its input and C as its output,
+ * which may be the same tensor.
+ *
+ * @versionadded{2.0.0}
+ */
+struct PowDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "PowDescriptor";
+
+    /// The exponent.
+    double alpha{1.0};
+    /// With a negative exponent, eigenvalues below this times the largest one are left out.
+    double cutoff{0.0};
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Qr nodes: ``A = Q R``, with Q and R the node's outputs in that order.
+ *
+ * Empty: whether the decomposition is thin or full is what the shape of Q says, read at each replay.
+ *
+ * @versionadded{2.0.0}
+ */
+struct QrDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "QrDescriptor";
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Svd nodes: ``A = U diag(S) V^H``, with U, S and V^H the node's outputs.
+ *
+ * Empty, for the reason @ref QrDescriptor is. S is real whatever the element type of A.
+ *
+ * @versionadded{2.0.0}
+ */
+struct SvdDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "SvdDescriptor";
+};
+
+/**
+ * @brief Metadata for @ref OpKind::Det nodes: the determinant of A into one scalar.
+ *
+ * Empty, as @ref TraceDescriptor is, and with the same two destinations: element 0 of a tensor or a
+ * registered scalar.
+ *
+ * @versionadded{2.0.0}
+ */
+struct DetDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "DetDescriptor";
+};
+
+/**
  * @brief Metadata for @ref OpKind::Gemv nodes: ``y = alpha*op(A)*x + beta*y``.
  *
  * @ref trans is a BLAS transpose character, ``'n'``, ``'t'`` or ``'c'`` in either
