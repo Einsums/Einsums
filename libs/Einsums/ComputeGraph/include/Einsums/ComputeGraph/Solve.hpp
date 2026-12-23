@@ -40,7 +40,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) Iterat
   public:
     /// @param[in] descriptor The node's descriptor, whose bodies and state are shared.
     explicit IterativeSolve(SolveDescriptor const &descriptor)
-        : _body(descriptor.body), _correction(descriptor.correction), _state(descriptor.state) {}
+        : _body(descriptor.body), _correction(descriptor.correction), _adjoint(descriptor.adjoint), _state(descriptor.state) {}
 
     /// Capture the product here: read every trial tensor, overwrite every image tensor.
     APIARY_EXPOSE APIARY_GETTER("body") APIARY_RVP(reference_internal) [[nodiscard]] Graph &body() const { return *_body; }
@@ -55,6 +55,15 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) Iterat
         return *_correction;
     }
 
+    /// Capture the product with the operator's adjoint here, over the same trial and image tensors.
+    /// @throws std::logic_error When the solve was added without left eigenvectors.
+    APIARY_EXPOSE APIARY_GETTER("adjoint") APIARY_RVP(reference_internal) [[nodiscard]] Graph &adjoint() const {
+        if (_adjoint == nullptr) {
+            EINSUMS_THROW_EXCEPTION(std::logic_error, "this solve has no adjoint body; name left eigenvectors when adding it");
+        }
+        return *_adjoint;
+    }
+
     /// Iterations the last run took. An exponential counts the parts it split its factor into.
     APIARY_EXPOSE APIARY_GETTER("iterations") [[nodiscard]] std::size_t iterations() const { return _state->iterations; }
     /// Vectors the last run applied the operator to.
@@ -67,6 +76,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) Iterat
   private:
     std::shared_ptr<Graph>      _body;
     std::shared_ptr<Graph>      _correction;
+    std::shared_ptr<Graph>      _adjoint;
     std::shared_ptr<SolveState> _state;
 };
 
@@ -99,20 +109,22 @@ struct DavidsonOptions {
     bool   guess{false};             ///< Start from what the eigenvector tensors hold.
     bool   correction{false};        ///< Give the solve a correction body.
     bool   allow_unconverged{false}; ///< Return the best vectors instead of throwing.
+    bool   hermitian{true};          ///< Whether the operator is. See @ref add_davidson for one that is not.
 };
 
 /// The tensors of a Davidson solve; see @ref add_davidson.
 /// @versionadded{2.0.0}
 struct DavidsonTensors {
-    std::vector<SolveTensor> trials;     ///< The parts of a trial vector, which the body reads.
-    std::vector<SolveTensor> images;     ///< The operator times it, which the body writes.
-    SolveTensor              values;     ///< The eigenvalues, real, one per root.
-    std::vector<SolveTensor> vectors;    ///< The eigenvectors: each part's shape, and a last axis of one per root.
-    std::vector<SolveTensor> diagonal{}; ///< The operator's diagonal, part by part. May be empty.
+    std::vector<SolveTensor> trials;         ///< The parts of a trial vector, which the body reads.
+    std::vector<SolveTensor> images;         ///< The operator times it, which the body writes.
+    SolveTensor              values;         ///< The eigenvalues, one per root: real for a Hermitian operator.
+    std::vector<SolveTensor> vectors;        ///< The eigenvectors: each part's shape, and a last axis of one per root.
+    std::vector<SolveTensor> diagonal{};     ///< The operator's diagonal, part by part. May be empty.
+    std::vector<SolveTensor> left_vectors{}; ///< The left eigenvectors, for an operator that is not Hermitian. May be empty.
 };
 
 /**
- * @brief Add a node that finds the lowest eigenpairs of a Hermitian operator by Davidson's method.
+ * @brief Add a node that finds the lowest eigenpairs of an operator by Davidson's method.
  *
  * @code
  * auto solve = cg::add_davidson(graph, "roots", {.trials = {r1, r2}, .images = {s1, s2},
@@ -130,8 +142,20 @@ struct DavidsonTensors {
  * those a step has no use for are zero.
  *
  * The trial and image tensors belong to the solve while it runs, and hold nothing useful after it. The operator
- * has to be Hermitian; that is not checked. The basis is held between replays, about
- * ``2 * max_space + roots`` vectors, and memory planning counts it.
+ * has to be Hermitian unless @ref DavidsonOptions::hermitian is false; that is not checked. The basis is held
+ * between replays, about ``2 * max_space + roots`` vectors, and memory planning counts it.
+ *
+ * For an operator that is not Hermitian the roots are the eigenvalues with the smallest real parts, in that
+ * order, and the eigenvalue tensor has the vectors' element type. A real operator can have complex eigenvalues;
+ * when one is among the roots of a solve over real tensors, running the graph throws and names it. Each right
+ * eigenvector has norm one. One root more is followed loosely, as a guard against settling on a neighbour of the
+ * lowest; ``max_space`` has to leave room for it, at least ``2 * (roots + 2)``.
+ *
+ * Naming @ref DavidsonTensors::left_vectors asks for the left eigenvectors ``L^H A = w L^H`` too. The product
+ * with the adjoint of the operator is then captured into @ref IterativeSolve::adjoint, over the same trial and
+ * image tensors. They are paired with the right ones and scaled so that ``L^H R`` is the identity. A
+ * correction body is applied to both sides, and the iterations are limited for each. Running the graph throws
+ * when the adjoint body does not compute the adjoint.
  *
  * @param[in,out] graph   Where the node is added, at the end.
  * @param[in]     label   A name for reports and errors.
@@ -303,7 +327,8 @@ EINSUMS_EXPORT IterativeSolve add_lanczos(Graph &graph, std::string label, Solve
 /// @ref compute_graph::add_davidson over tensors already registered with @p graph.
 EINSUMS_EXPORT IterativeSolve add_davidson(Graph &graph, std::string label, std::vector<TensorId> const &trials,
                                            std::vector<TensorId> const &images, TensorId values, std::vector<TensorId> const &vectors,
-                                           std::vector<TensorId> const &diagonal, DavidsonOptions const &options);
+                                           std::vector<TensorId> const &diagonal, std::vector<TensorId> const &left,
+                                           DavidsonOptions const &options);
 } // namespace detail
 
 /// The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
@@ -335,8 +360,9 @@ APIARY_RENAME("_add_davidson")
 // clang-format on
 EINSUMS_EXPORT std::shared_ptr<IterativeSolve>
 add_davidson_python(Graph &graph, std::string label, std::vector<std::size_t> const &trials, std::vector<std::size_t> const &images,
-                    std::size_t values, std::vector<std::size_t> const &vectors, std::vector<std::size_t> const &diagonal, double tolerance,
-                    std::size_t max_space, std::size_t max_iterations, bool guess, bool correction, bool allow_unconverged);
+                    std::size_t values, std::vector<std::size_t> const &vectors, std::vector<std::size_t> const &diagonal,
+                    std::vector<std::size_t> const &left, double tolerance, std::size_t max_space, std::size_t max_iterations, bool guess,
+                    bool correction, bool allow_unconverged, bool hermitian);
 
 /// The compiled half of ``einsums.graph.add_lanczos_exp`` and ``add_lanczos``; the ids are from
 /// @ref solve_tensor_id. An exponential has @p exponential set.

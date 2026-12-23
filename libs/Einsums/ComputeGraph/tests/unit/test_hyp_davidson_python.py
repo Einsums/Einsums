@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 import einsums
@@ -162,6 +162,66 @@ def test_lanczos_coefficients_give_the_spectrum():
     keep = weights > 1e-20
     np.testing.assert_allclose(energies[keep], w, atol=1e-11)
     np.testing.assert_allclose(weights[keep], (u.T @ c0) ** 2, atol=1e-11)
+
+
+@given(seed=st.integers(0, 2**31), n=st.integers(1, 40), roots=st.integers(1, 4), dt=DTYPES, left=st.booleans(),
+       block=st.sampled_from([0, 1, 3]), diagonal=st.booleans(), twist=st.sampled_from([0.0, 0.1, 1.0]), space=st.sampled_from([0, 12]),
+       optimize=st.booleans())
+@settings(max_examples=sanitizer_examples(120), deadline=None, suppress_health_check=[HealthCheck.too_slow])
+def test_hyp_general_davidson_diff(seed, n, roots, dt, left, block, diagonal, twist, space, optimize):
+    rng = np.random.default_rng(seed)
+    roots = min(roots, n)
+    single = dt in ("float32", "complex64")
+    wide = np.complex128 if is_complex(dt) else np.float64
+    a = np.diag(0.5 * np.arange(n) + rng.uniform(-0.2, 0.2, size=n)).astype(wide)
+    a += 0.1 * rng.uniform(-1, 1, size=(n, n)) * (1 + 1j * rng.uniform(-1, 1, size=(n, n)) if is_complex(dt) else 1)
+    # Opposite couplings between neighbours, which is what makes the eigenvalues of a real matrix complex.
+    a += twist * (np.eye(n, k=1) - np.eye(n, k=-1))
+    a = a.astype(dt).astype(wide)
+    values, vectors = np.linalg.eig(a)
+    values = values[np.argsort(values.real, kind="stable")]
+    # Leave out what no tolerance settles: roots whose order or kind is a matter of round-off.
+    margin = 1e-2 if single else 1e-5
+    apart = np.abs(np.subtract.outer(values.real, values.real)) + np.eye(n)
+    mates = np.abs(np.subtract.outer(values, values.conj())) < 1e-9
+    assume(np.min(np.where(mates, 1.0, apart)[:roots]) > margin)
+    assume(np.linalg.cond(vectors) < 1e3)
+    kind = np.abs(values[:roots].imag)
+    assume(is_complex(dt) or np.all((kind < 1e-12) | (kind > margin)))
+
+    A, AH = einsums.asarray(a.astype(dt)), einsums.asarray(np.asfortranarray(a.conj().T.astype(dt)))
+    shape = [n] if block == 0 else [n, block]
+    r, s = (einsums.create_zero_tensor(name, shape, dtype=dt) for name in ("r", "s"))
+    x, y = (einsums.create_zero_tensor(name, [n, roots], dtype=dt) for name in ("x", "y"))
+    w = einsums.create_zero_tensor("w", [roots], dtype=dt)
+    d = [einsums.asarray(np.ascontiguousarray(np.diag(a)).astype(dt))] if diagonal else None
+    tolerance = 1e-4 if single else 1e-9
+    g = cg.Graph("general")
+    solve = cg.add_davidson(g, "roots", [r], [s], w, [x], d, [y] if left else None, hermitian=False, tolerance=tolerance,
+                            max_space=space, max_iterations=5000)
+    spec = "ij;j->i" if block == 0 else "ij;jb->ib"
+    with cg.capture(solve.body):
+        einsums.einsum(spec, s, A, r)
+    if left:
+        with cg.capture(solve.adjoint):
+            einsums.einsum(spec, s, AH, r)
+    if optimize:
+        g.apply(cg.default_pass_manager())
+    if not is_complex(dt) and np.any(kind > margin):
+        with pytest.raises(RuntimeError, match=f"root {int(np.argmax(kind > margin))} is"):
+            g.execute()
+        return
+    g.execute()
+    slack = 1e3 * tolerance
+    got, X, Y = (np.asarray(t).astype(wide) for t in (w, x, y))
+    # A complex matrix may list a conjugate-like pair, of equal real parts, either way round.
+    np.testing.assert_allclose(got, values[:roots], atol=slack)
+    assert solve.converged
+    assert np.max(np.abs(a @ X - X * got)) <= slack
+    np.testing.assert_allclose(np.linalg.norm(X, axis=0), 1.0, atol=slack)
+    if left:
+        assert np.max(np.abs(a.conj().T @ Y - Y * got.conj()) / np.linalg.norm(Y, axis=0)) <= slack
+        np.testing.assert_allclose(Y.conj().T @ X, np.eye(roots), atol=slack)
 
 
 @given(seed=st.integers(0, 2**31), n=st.integers(1, 40), dt=DTYPES, gmres=st.booleans(), vectors=st.integers(0, 3), diagonal=st.booleans(),

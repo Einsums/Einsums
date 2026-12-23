@@ -43,6 +43,8 @@ Everything in this table was checked against NumPy on the version of the library
       - ``einsums.linalg.dot(A, B)``
     * - ``scipy.sparse.linalg.eigsh(op, k, which="SA")``
       - ``einsums.graph.add_davidson(g, "roots", [r], [Ar], w, [X])``, with the product captured into the body
+    * - ``scipy.sparse.linalg.eigs(op, k, which="SR")``
+      - The same with ``hermitian=False``, and complex tensors when the eigenvalues may be complex
     * - ``scipy.sparse.linalg.cg(op, b)``, ``gmres(op, b)``
       - ``einsums.graph.add_cg(g, "solve", [r], [Ar], [b], [x])``, ``add_gmres``
     * - ``scipy.sparse.linalg.expm_multiply(-1j * dt * H, c)``

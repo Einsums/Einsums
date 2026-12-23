@@ -566,7 +566,8 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         if (desc.body == nullptr) {
             refuse(node, "body", "is null; a solve without an operator has nothing to record");
         }
-        bool const davidson = desc.method == SolveMethod::Davidson;
+        bool const general  = desc.method == SolveMethod::GeneralDavidson;
+        bool const davidson = general || desc.method == SolveMethod::Davidson;
         out.set("method", Value{std::string{solve_method_name(desc.method)}});
         out.set("parts", Value{desc.parts});
         if (!davidson) {
@@ -585,6 +586,10 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         out.set("correction", desc.correction != nullptr
                                   ? write_fragment(*desc.correction, root, &frame, fmt::format("correction({})", node.label))
                                   : Value{nullptr});
+        if (general) {
+            out.set("adjoint", desc.adjoint != nullptr ? write_fragment(*desc.adjoint, root, &frame, fmt::format("adjoint({})", node.label))
+                                                       : Value{nullptr});
+        }
         return Value{std::move(out)};
     }
     case OpKind::Setup: {

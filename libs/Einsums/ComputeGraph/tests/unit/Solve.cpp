@@ -636,6 +636,429 @@ TEST_CASE("Solve - a Lanczos node counts its storage, and only two vectors witho
     CHECK(held == std::vector<size_t>{13, 5, 23});
 }
 
+// ── Davidson without a Hermitian operator ───────────────────────────────────
+
+namespace {
+
+/// Couplings of a different size above and below a diagonal spread enough that its low end stays real.
+template <typename T>
+RuntimeTensor<T> lopsided(size_t n, unsigned seed) {
+    auto a = hermitian<T>(n, 0.05, seed);
+    for (size_t j = 0; j < n; ++j) {
+        a.data()[j + j * n] = static_cast<Real<T>>(1.0 + 0.6 * static_cast<double>(j));
+        if constexpr (IsComplexV<T>) {
+            a.data()[j + j * n] += T{0, static_cast<Real<T>>(0.1 * static_cast<double>(j % 3))};
+        }
+        for (size_t i = 0; i < j; ++i) {
+            a.data()[i + j * n] *= Real<T>{4};
+        }
+    }
+    return a;
+}
+
+/// Every eigenvalue by LAPACK, lowest real part first.
+template <typename T>
+std::vector<std::complex<double>> eigenvalues(RuntimeTensor<T> a) {
+    auto const                         n = static_cast<blas::int_t>(a.dim(0));
+    std::vector<std::complex<Real<T>>> w(a.dim(0));
+    T                                  unused{};
+    REQUIRE(blas::geev<T>('n', 'n', n, a.data(), n, w.data(), &unused, 1, &unused, 1) == 0);
+    std::vector<std::complex<double>> out(w.begin(), w.end());
+    std::ranges::sort(out, [](auto x, auto y) { return x.real() < y.real(); });
+    return out;
+}
+
+template <typename T>
+RuntimeTensor<T> adjoint_of(RuntimeTensor<T> const &a) {
+    size_t const n   = a.dim(0);
+    auto         out = zeros<T>("AH", {n, n});
+    for (size_t j = 0; j < n; ++j) {
+        for (size_t i = 0; i < n; ++i) {
+            out.data()[i + j * n] = conj_of(a.data()[j + i * n]);
+        }
+    }
+    return out;
+}
+
+/// A solve for both kinds of eigenvectors of a dense matrix.
+template <typename T>
+struct TwoSided {
+    RuntimeTensor<T>   a, ah, d, w, r, s, x, y;
+    cg::Graph          graph{"general"};
+    cg::IterativeSolve solve;
+
+    TwoSided(RuntimeTensor<T> matrix, size_t roots, bool left = true, size_t block = 0, cg::DavidsonOptions options = {})
+        : a(std::move(matrix)), ah(adjoint_of(a)), d(zeros<T>("d", {a.dim(0)})), w(zeros<T>("w", {roots})),
+          r(zeros<T>("r", Dense<T>::shape(a.dim(0), block))), s(zeros<T>("s", Dense<T>::shape(a.dim(0), block))),
+          x(zeros<T>("x", {a.dim(0), roots})), y(zeros<T>("y", {a.dim(0), roots})), solve([&] {
+              for (size_t i = 0; i < a.dim(0); ++i) {
+                  d.data()[i] = a.data()[i + i * a.dim(0)];
+              }
+              options.hermitian = false;
+              return cg::add_davidson(graph, "roots",
+                                      {.trials       = {r},
+                                       .images       = {s},
+                                       .values       = w,
+                                       .vectors      = {x},
+                                       .diagonal     = {d},
+                                       .left_vectors = left ? std::vector<cg::SolveTensor>{y} : std::vector<cg::SolveTensor>{}},
+                                      options);
+          }()) {
+        capture_dense(solve.body(), a, r, s);
+        if (left) {
+            capture_dense(solve.adjoint(), ah, r, s);
+        }
+    }
+
+    /// The largest element of A X - X w and, with the left vectors, of A^H Y - Y w* and Y^H X - 1. The left
+    /// residual is taken relative to the vector, whose norm the scaling decides.
+    [[nodiscard]] double defect(bool left = true) const {
+        size_t const n = a.dim(0), k = w.dim(0);
+        double       worst = 0.0;
+        for (size_t j = 0; j < k; ++j) {
+            double length = 0.0;
+            for (size_t i = 0; i < n; ++i) {
+                length += std::norm(std::complex<double>(y.data()[i + j * n]));
+            }
+            for (size_t i = 0; i < n; ++i) {
+                T right = -x.data()[i + j * n] * w.data()[j], other = -y.data()[i + j * n] * conj_of(w.data()[j]);
+                for (size_t l = 0; l < n; ++l) {
+                    right += a.data()[i + l * n] * x.data()[l + j * n];
+                    other += ah.data()[i + l * n] * y.data()[l + j * n];
+                }
+                worst = std::max(
+                    {worst, static_cast<double>(std::abs(right)), left ? static_cast<double>(std::abs(other)) / std::sqrt(length) : 0.0});
+            }
+            for (size_t i = 0; left && i < k; ++i) {
+                T sum = i == j ? T{-1} : T{0};
+                for (size_t l = 0; l < n; ++l) {
+                    sum += conj_of(y.data()[l + i * n]) * x.data()[l + j * n];
+                }
+                worst = std::max(worst, static_cast<double>(std::abs(sum)));
+            }
+        }
+        return worst;
+    }
+};
+
+/// ``S D S^-1`` for a lower triangular S of ones and @p slant, and D the given values with @p upper just above
+/// its diagonal: a matrix with exactly those eigenvalues, and a Jordan block wherever @p upper is not zero
+/// beside a repeated one.
+RuntimeTensor<double> built(std::vector<double> const &values, std::vector<double> const &upper, double slant = 0.3) {
+    size_t const n = values.size();
+    auto         a = zeros<double>("A", {n, n});
+    for (size_t i = 0; i < n; ++i) {
+        a.data()[i + i * n] = values[i];
+        if (i + 1 < n) {
+            a.data()[i + (i + 1) * n] = upper[i];
+        }
+    }
+    // One elementary similarity after another, each exact but for round-off.
+    for (size_t k = 0; k + 1 < n; ++k) {
+        for (size_t j = 0; j < n; ++j) {
+            a.data()[k + 1 + j * n] += slant * a.data()[k + j * n];
+        }
+        for (size_t i = 0; i < n; ++i) {
+            a.data()[i + k * n] -= slant * a.data()[i + (k + 1) * n];
+        }
+    }
+    return a;
+}
+
+} // namespace
+
+TEMPLATE_LIST_TEST_CASE("Solve - Davidson finds both eigenvectors of an operator that is not Hermitian", "[ComputeGraph][Solve]",
+                        testing::AllScalarTypes) {
+    using T              = TestType;
+    bool const   single  = std::is_same_v<Real<T>, float>;
+    size_t const roots   = GENERATE(1, 4);
+    size_t const block   = GENERATE(0, 3);
+    bool const   left    = GENERATE(false, true);
+    auto const   a       = lopsided<T>(70, 11);
+    auto const   correct = eigenvalues(a);
+    TwoSided<T>  p(a, roots, left, block, {.tolerance = single ? 1e-4 : 1e-9});
+    if (GENERATE(false, true)) {
+        p.graph.optimize();
+    }
+    CHECK(p.graph.verify().empty());
+    for (int replay = 0; replay < 2; ++replay) {
+        p.graph.execute();
+        CHECK(p.solve.converged());
+        for (size_t j = 0; j < roots; ++j) {
+            CHECK(std::abs(std::complex<double>(p.w.data()[j]) - correct[j]) < (single ? 1e-3 : 1e-8));
+        }
+        CHECK(p.defect(left) < (single ? 1e-3 : 1e-7));
+    }
+}
+
+TEST_CASE("Solve - a general Davidson restarts in the smallest space it accepts", "[ComputeGraph][Solve]") {
+    auto const a = lopsided<double>(90, 4);
+    TwoSided   p(a, 3, true, 0, {.max_space = 10, .max_iterations = 2000});
+    p.graph.execute();
+    CHECK(p.solve.products() > 20);
+    CHECK(p.defect() < 1e-6);
+}
+
+// Nothing bounds an eigenvalue from above here as it does for a Hermitian operator, so a solve that follows
+// one vector can converge, correctly, to a neighbour of the root it was asked for.
+TEST_CASE("Solve - the lowest root of a crowded spectrum is not passed over", "[ComputeGraph][Solve]") {
+    using T        = std::complex<double>;
+    size_t const n = 40;
+    for (unsigned seed = 0; seed < 150; ++seed) {
+        std::mt19937                           engine(seed);
+        std::uniform_real_distribution<double> uniform(-1.0, 1.0);
+        auto                                   a = zeros<T>("A", {n, n});
+        for (size_t j = 0; j < n; ++j) {
+            for (size_t i = 0; i < n; ++i) {
+                double const re = uniform(engine), im = uniform(engine);
+                a.data()[i + j * n] = 0.1 * re * T{1.0, im};
+            }
+            a.data()[j + j * n] += 0.5 * static_cast<double>(j) + 0.2 * uniform(engine);
+        }
+        for (size_t j = 0; j + 1 < n; ++j) {
+            a.data()[j + (j + 1) * n] += 1.0;
+            a.data()[j + 1 + j * n] -= 1.0;
+        }
+        TwoSided p(a, 1, false);
+        p.graph.execute();
+        INFO("seed " << seed);
+        CHECK(std::abs(p.w.data()[0].real() - eigenvalues(a)[0].real()) < 1e-6);
+    }
+}
+
+TEST_CASE("Solve - left and right eigenvectors of equal eigenvalues are paired", "[ComputeGraph][Solve]") {
+    std::vector<double> values(20);
+    for (size_t i = 0; i < values.size(); ++i) {
+        values[i] = 2.0 + static_cast<double>(i);
+    }
+    // Three equal roots, of which two, all three, or those and one more are asked for.
+    values[3] = values[7] = values[12] = 1.0;
+    size_t const roots                 = GENERATE(1, 2, 3, 4);
+    TwoSided     p(built(values, std::vector<double>(20, 0.0)), roots);
+    p.graph.execute();
+    CHECK(p.w.data()[0] == Catch::Approx(1.0));
+    CHECK(p.w.data()[roots - 1] == Catch::Approx(roots == 4 ? 2.0 : 1.0));
+    CHECK(p.defect() < 1e-6);
+}
+
+TEST_CASE("Solve - a complex root of a real operator is named, and complex tensors hold it", "[ComputeGraph][Solve]") {
+    size_t const n = 30;
+    auto         a = lopsided<double>(n, 8);
+    // Couple the second and third states strongly and with opposite signs: 1.9 +- 0.9i or so.
+    a.data()[1 + 2 * n]  = 1.0;
+    a.data()[2 + 1 * n]  = -1.0;
+    auto const   correct = eigenvalues(a);
+    size_t const roots   = GENERATE(1, 2, 3, 4);
+    INFO("roots " << roots << ", second " << correct[1].real() << " " << correct[1].imag());
+    REQUIRE(correct[0].imag() == 0.0);
+    REQUIRE(std::abs(correct[1].imag()) > 0.5);
+
+    TwoSided p(a, roots);
+    if (roots == 1) {
+        p.graph.execute();
+        CHECK(p.defect() < 1e-6);
+    } else {
+        // Asking for two splits the pair, which is no reason to miss it.
+        CHECK_THROWS_WITH(p.graph.execute(), ContainsSubstring("root 1 is ") && ContainsSubstring("use complex tensors"));
+        CHECK_FALSE(p.solve.converged());
+        CHECK(p.w.data()[0] == Catch::Approx(correct[0].real()));
+    }
+
+    auto z = zeros<std::complex<double>>("A", {n, n});
+    std::copy_n(a.data(), a.size(), z.data());
+    TwoSided q(z, roots);
+    q.graph.execute();
+    CHECK(q.defect() < 1e-6);
+    if (roots >= 3) {
+        CHECK(std::abs(std::abs(q.w.data()[1].imag()) - std::abs(correct[1].imag())) < 1e-7);
+        CHECK(std::abs(q.w.data()[1] - std::conj(q.w.data()[2])) < 1e-7);
+    }
+}
+
+TEST_CASE("Solve - a Hermitian operator has the same roots either way", "[ComputeGraph][Solve]") {
+    auto const a = hermitian<std::complex<double>>(50, 0.1, 3);
+    TwoSided   p(a, 3);
+    p.graph.execute();
+    auto const correct = exact(a);
+    for (size_t j = 0; j < 3; ++j) {
+        CHECK(std::abs(p.w.data()[j] - correct[j]) < 1e-8);
+    }
+    // Its left eigenvectors are the right ones.
+    double apart = 0.0;
+    for (size_t i = 0; i < p.x.size(); ++i) {
+        apart = std::max(apart, std::abs(p.x.data()[i] - p.y.data()[i]));
+    }
+    CHECK(apart < 1e-6);
+}
+
+// A transpose has the same eigenvalues, so nothing but the products can show that the wrong one was captured.
+TEST_CASE("Solve - an adjoint body that is not the adjoint is refused", "[ComputeGraph][Solve]") {
+    size_t const roots = GENERATE(1, 3);
+    TwoSided     p(lopsided<double>(40, 6), roots);
+    std::copy_n(p.a.data(), p.a.size(), p.ah.data());
+    CHECK_THROWS_WITH(p.graph.execute(), ContainsSubstring("does not compute the adjoint"));
+}
+
+// A residual r lets both vectors be wrong by sqrt(r) here, so they do overlap, by nothing but their error.
+TEST_CASE("Solve - a defective root has a right eigenvector and no left one to pair", "[ComputeGraph][Solve]") {
+    size_t const        n         = GENERATE(15, 60);
+    double const        tolerance = GENERATE(1e-5, 1e-8, 1e-10, 1e-12);
+    std::vector<double> values(n), upper(n, 0.0);
+    for (size_t i = 0; i < n; ++i) {
+        values[i] = 1.0 + static_cast<double>(i);
+    }
+    values[1] = values[0]; // With a one above it, these two share a single eigenvector
+    upper[0]  = 1.0;
+    CAPTURE(n, tolerance);
+    TwoSided both(built(values, upper), 1, true, 0, {.tolerance = tolerance, .max_iterations = 400});
+    CHECK_THROWS_WITH(both.graph.execute(), ContainsSubstring("do not pair"));
+    CHECK_FALSE(both.solve.converged());
+
+    TwoSided right(built(values, upper), 1, false, 0, {.tolerance = tolerance, .max_iterations = 400});
+    right.graph.execute();
+    CHECK(std::abs(right.w.data()[0] - 1.0) < 10 * std::sqrt(tolerance));
+    CHECK(right.defect(false) < 10 * tolerance);
+}
+
+// Eight eigenvalues share the lowest real part, so "the lowest" names none of them. The left side has to go for
+// the one the right side found; one that takes what comes pairs up only by luck, a random vector at a time.
+TEST_CASE("Solve - the left side looks for the root the right side found", "[ComputeGraph][Solve]") {
+    using T            = std::complex<double>;
+    size_t const n     = 40;
+    size_t       extra = 0;
+    for (unsigned seed = 0; seed < 20; ++seed) {
+        std::vector<double> values(n);
+        for (size_t i = 0; i < n; ++i) {
+            values[i] = i < 8 ? 1.0 : 2.0 + static_cast<double>(i);
+        }
+        auto const real = built(values, std::vector<double>(n, 0.0), 0.2);
+        // The same similarity applied to the imaginary parts.
+        for (size_t i = 0; i < n; ++i) {
+            values[i] = i < 8 ? 0.5 * static_cast<double>((i * 3 + seed) % 8) - 2.0 : 0.0;
+        }
+        auto const imag = built(values, std::vector<double>(n, 0.0), 0.2);
+        auto       a    = zeros<T>("A", {n, n});
+        for (size_t i = 0; i < a.size(); ++i) {
+            a.data()[i] = T{real.data()[i], imag.data()[i]};
+        }
+        TwoSided right(a, 1, false), both(a, 1);
+        right.graph.execute();
+        both.graph.execute();
+        CHECK(both.defect() < 1e-6);
+        extra += both.solve.products() - right.solve.products();
+    }
+    // About 140 when it looks for its target, and about 600 when it does not.
+    INFO("products for the left side: " << extra);
+    CHECK(extra < 300);
+}
+
+TEST_CASE("Solve - roots that nearly coincide are still paired", "[ComputeGraph][Solve]") {
+    double const        gap = GENERATE(1e-2, 1e-4);
+    std::vector<double> values(15), upper(15, 0.0);
+    for (size_t i = 0; i < values.size(); ++i) {
+        values[i] = 1.0 + static_cast<double>(i);
+    }
+    values[1] = values[0] + gap;
+    upper[0]  = 1.0;
+    TwoSided p(built(values, upper), 1, true, 0, {.tolerance = 1e-10});
+    p.graph.execute();
+    CHECK(std::abs(p.w.data()[0] - 1.0) < 1e-8);
+    CHECK(p.defect() < 1e-7);
+}
+
+TEST_CASE("Solve - work both bodies share is hoisted only where they do not collide", "[ComputeGraph][Solve]") {
+    size_t const n     = 24;
+    auto         half  = lopsided<double>(n, 2);
+    bool const   share = GENERATE(false, true);
+    // The operator is half + half, and its adjoint the transpose of that; each body makes its matrix first.
+    auto half_t = adjoint_of(half);
+    auto first = zeros<double>("first", {n, n}), second = zeros<double>("second", {n, n});
+    auto r = zeros<double>("r", {n}), s = zeros<double>("s", {n}), w = zeros<double>("w", {2});
+    auto x = zeros<double>("x", {n, 2}), y = zeros<double>("y", {n, 2});
+
+    cg::Graph graph("hoist");
+    auto      solve = cg::add_davidson(graph, "roots", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {y}},
+                                       {.hermitian = false});
+    for (auto [body, matrix, out] :
+         {std::tuple{&solve.body(), &half, &first}, std::tuple{&solve.adjoint(), &half_t, share ? &first : &second}}) {
+        cg::CaptureGuard const guard(*body);
+        cg::elementwise("i,j <- m + m", out, {{"m", *matrix}});
+        cg::einsum("i <- i,j ; j", &s, *out, r);
+    }
+    cg::passes::LoopInvariantHoisting pass;
+    pass.run(graph);
+    CHECK(pass.num_hoisted() == (share ? 0 : 2));
+    graph.execute();
+
+    auto twice = half;
+    for (size_t i = 0; i < twice.size(); ++i) {
+        twice.data()[i] *= 2.0;
+    }
+    auto const correct = eigenvalues(twice);
+    CHECK(w.data()[0] == Catch::Approx(correct[0].real()));
+    CHECK(w.data()[1] == Catch::Approx(correct[1].real()));
+}
+
+TEST_CASE("Solve - a correction keeps both sides of a general solve in a symmetry", "[ComputeGraph][Solve]") {
+    size_t const n    = 40;
+    auto         a    = lopsided<double>(n, 12);
+    auto         keep = zeros<double>("keep", {n});
+    for (size_t i = 0; i < n; ++i) {
+        keep.data()[i] = i % 2 == 0 ? 0.0 : 1.0;
+        for (size_t j = 0; j < n; ++j) {
+            if ((i + j) % 2 != 0) {
+                a.data()[i + j * n] = 0.0;
+            }
+        }
+    }
+    TwoSided p(a, 2, true, 0, {.correction = true});
+    {
+        cg::CaptureGuard const guard(p.solve.correction());
+        cg::elementwise("i <- r * k", &p.r, {{"r", p.r}, {"k", keep}});
+    }
+    p.graph.execute();
+    CHECK(p.defect() < 1e-6);
+    CHECK(p.w.data()[0] > 1.3);
+    for (size_t i = 0; i < n; i += 2) {
+        CHECK(std::abs(p.x.data()[i]) + std::abs(p.y.data()[i]) == 0.0);
+    }
+}
+
+TEST_CASE("Solve - a general Davidson refuses what does not fit, and counts its storage", "[ComputeGraph][Solve]") {
+    size_t const n = 30;
+    using Z        = std::complex<double>;
+    auto       r = zeros<double>("r", {n}), s = zeros<double>("s", {n}), w = zeros<double>("w", {2});
+    auto       x = zeros<double>("x", {n, 2}), y = zeros<double>("y", {n, 2}), small = zeros<double>("small", {n, 1});
+    auto       rz = zeros<Z>("rz", {n}), sz = zeros<Z>("sz", {n}), xz = zeros<Z>("xz", {n, 2});
+    auto const refused = [](cg::DavidsonTensors const &tensors, cg::DavidsonOptions const &options, std::string const &message) {
+        cg::Graph graph("refused");
+        CHECK_THROWS_WITH(cg::add_davidson(graph, "roots", tensors, options), ContainsSubstring(message));
+        CHECK(graph.num_nodes() == 0);
+    };
+    refused({.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {y}}, {}, "set hermitian to false");
+    refused({.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {small}}, {.hermitian = false},
+            "must have the shape");
+    refused({.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {x}}, {.hermitian = false},
+            "both the left and the right");
+    refused({.trials = {rz}, .images = {sz}, .values = w, .vectors = {xz}}, {.hermitian = false}, "element type");
+    refused({.trials = {r}, .images = {s}, .values = w, .vectors = {x}}, {.max_space = 7, .hermitian = false}, "at least 8");
+
+    cg::Graph graph("sizes");
+    auto      right =
+        cg::add_davidson(graph, "a", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}}, {.max_space = 10, .hermitian = false});
+    auto both = cg::add_davidson(graph, "b", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {y}},
+                                 {.max_space = 10, .hermitian = false});
+    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[0]) == (20 + 4 + 2) * n * sizeof(double));
+    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[1]) == (20 + 4 + 4) * n * sizeof(double));
+    CHECK_THROWS_AS(right.adjoint(), std::logic_error);
+
+    cg::Graph empty("empty");
+    auto      solve = cg::add_davidson(empty, "b", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {y}},
+                                       {.hermitian = false});
+    capture_dense(solve.body(), lopsided<double>(n, 1), r, s);
+    CHECK_THROWS_WITH(empty.execute(), ContainsSubstring("adjoint body"));
+}
+
 // ── Linear solves ───────────────────────────────────────────────────────────
 
 namespace {

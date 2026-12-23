@@ -708,9 +708,9 @@ class DIISAccelerator:
         self._acc.step()
 
 
-def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, *, tolerance=1e-8, max_space=0,
-                 max_iterations=100, guess=False, correction=False, allow_unconverged=False):
-    """Add a node that finds the lowest eigenpairs of a Hermitian operator by Davidson's method.
+def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, *, hermitian=True,
+                 tolerance=1e-8, max_space=0, max_iterations=100, guess=False, correction=False, allow_unconverged=False):
+    """Add a node that finds the lowest eigenpairs of an operator by Davidson's method.
 
     The operator is whatever ``solve.body`` computes: it reads the trial tensors
     ``vectors`` and overwrites ``images`` with the operator times them::
@@ -723,9 +723,9 @@ def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=N
 
     A vector may be several tensors, singles and doubles say. ``eigenvectors`` has
     each one's shape and a last axis whose extent is the number of roots, and
-    ``values`` is a real vector of that length. When the trial and image tensors
-    have one axis more than a vector, the last one holds several vectors, and the
-    body is written for all of them at once.
+    ``values`` is a vector of that length, real for a Hermitian operator. When the
+    trial and image tensors have one axis more than a vector, the last one holds
+    several vectors, and the body is written for all of them at once.
 
     ``diagonal`` is the operator's diagonal, which preconditions the solve and
     chooses where it starts. ``guess=True`` starts from what ``eigenvectors``
@@ -738,7 +738,26 @@ def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=N
 
     ``g.execute()`` raises ``RuntimeError`` when the solve does not converge,
     unless ``allow_unconverged=True``. The best vectors are in the outputs either
-    way. The operator has to be Hermitian; that is not checked.
+    way. The operator has to be Hermitian unless ``hermitian=False``; that is not
+    checked.
+
+    With ``hermitian=False`` the roots are the eigenvalues with the smallest real
+    parts, ``values`` has the element type of the vectors, and ``max_space`` has to be
+    at least ``2 * (roots + 2)``. A real operator can
+    have complex eigenvalues; when one is among the roots and the tensors are real,
+    ``g.execute()`` raises ``RuntimeError`` and names it. Naming
+    ``left_eigenvectors``, shaped as ``eigenvectors``, asks for those too. The product
+    with the adjoint goes into a body of its own, over the same tensors::
+
+        solve = cg.add_davidson(g, "roots", [r], [s], w, [x], [d], [l], hermitian=False)
+        with cg.capture(solve.body):
+            einsums.einsum("ij;j->i", s, A, r)
+        with cg.capture(solve.adjoint):
+            einsums.einsum("ji;j->i", s, A, r)
+
+    The left vectors are paired with the right ones and scaled so that ``L^H R`` is
+    the identity. An adjoint body that does not compute the adjoint raises
+    ``RuntimeError`` when the graph runs.
     """
     core = _core()
 
@@ -746,7 +765,8 @@ def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=N
         return [core._solve_tensor_id(graph, t) for t in tensors]
 
     return core._add_davidson(graph, label, ids(vectors), ids(images), core._solve_tensor_id(graph, values), ids(eigenvectors),
-                              ids(diagonal or []), tolerance, max_space, max_iterations, guess, correction, allow_unconverged)
+                              ids(diagonal or []), ids(left_eigenvectors or []), tolerance, max_space, max_iterations, guess, correction,
+                              allow_unconverged, hermitian)
 
 
 def add_lanczos_exp(graph, label, vectors, images, start, result, factor, *, tolerance=1e-12, max_space=40, max_iterations=1000,

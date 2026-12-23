@@ -448,6 +448,9 @@ std::vector<LoadedTensor> build_frame(Graph &root, Graph &graph, std::vector<IrT
             if (spec.else_branch != nullptr) {
                 solve->correction = build_fragment(root, *spec.else_branch, loaded, gates, registry);
             }
+            if (spec.adjoint != nullptr) {
+                solve->adjoint = build_fragment(root, *spec.adjoint, loaded, gates, registry);
+            }
             solve->state = std::make_shared<SolveState>();
         }
         if (auto *setup = node.op_data.get_if<SetupDescriptor>()) {

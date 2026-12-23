@@ -2764,7 +2764,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      *   - ``OpKind::Conditional``  → ``ConditionalDescriptor::then_branch`` and
      *                                ``else_branch`` (when non-null)
      *   - ``OpKind::Setup``        → ``SetupDescriptor::body``
-     *   - ``OpKind::IterativeSolve`` → ``SolveDescriptor::body``, then ``correction`` (when non-null)
+     *   - ``OpKind::IterativeSolve`` → ``SolveDescriptor::body``, then ``correction`` and ``adjoint`` (when non-null)
      *
      * Does not recurse into nested control flow, visitor must do its own
      * descent if it wants the whole sub-tree. The order of visits is the node
@@ -3606,12 +3606,13 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      * @param[in] inputs     In the order @ref SolveDescriptor gives.
      * @param[in] outputs    Likewise.
      * @param[in] correction Whether to make a correction body.
+     * @param[in] adjoint    Whether to make a body for the operator's adjoint.
      * @return The node's descriptor, whose bodies and state are shared.
      * @throws std::invalid_argument When shapes, types or numbers do not fit together.
      * @versionadded{2.0.0}
      */
     SolveDescriptor add_solve(std::string label, SolveDescriptor descriptor, std::vector<TensorId> inputs, std::vector<TensorId> outputs,
-                              bool correction);
+                              bool correction, bool adjoint = false);
 
     /**
      * @brief Add a setup node at a chosen position rather than at the end.

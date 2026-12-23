@@ -801,10 +801,11 @@ class SolveVectors {
     bool                                            _columns;
 };
 
-/// The two things a solver asks of its bodies, over flat columns.
+/// What a solver asks of its bodies, over flat columns.
 template <typename T>
 struct SolveBodies {
     std::function<void(T const *, T *, std::size_t)> product;
+    std::function<void(T const *, T *, std::size_t)> adjoint; ///< Empty when there is no such body.
     std::function<void(T *, std::size_t)>            correct; ///< Empty when there is nothing to do.
 };
 
@@ -831,6 +832,12 @@ SolveBodies<T> solve_bodies(SolveDescriptor const &desc, SolveVectors<T> const &
         WAGGLE_ZONE("operator");
         batches(from, to, count, *body, image);
     };
+    if (desc.adjoint != nullptr) {
+        out.adjoint = [batches, &image, body = desc.adjoint](T const *from, T *to, std::size_t count) {
+            WAGGLE_ZONE("adjoint");
+            batches(from, to, count, *body, image);
+        };
+    }
     if (desc.correction != nullptr && desc.correction->num_nodes() > 0) {
         out.correct = [batches, &trial, body = desc.correction](T *columns, std::size_t count) {
             WAGGLE_ZONE("correction");
@@ -844,13 +851,19 @@ SolveBodies<T> solve_bodies(SolveDescriptor const &desc, SolveVectors<T> const &
 /// tensor holds, or 0 when it holds one with no axis for it.
 std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, packed_gemm::ScalarType dtype, std::span<TensorId const> inputs,
                            std::span<TensorId const> outputs) {
+    bool const        general  = desc.method == SolveMethod::GeneralDavidson;
+    bool const        left     = desc.adjoint != nullptr;
     std::size_t const parts    = desc.parts;
     std::size_t const expected = parts * (1 + (desc.has_diagonal ? 1 : 0) + (desc.guess ? 1 : 0));
+    std::size_t const results  = parts * (left ? 3 : 2) + 1;
+    if (left && !general) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: a Hermitian operator is its own adjoint and takes no body for it");
+    }
     // A pass may append inputs that only order the node.
-    if (parts == 0 || inputs.size() < expected || outputs.size() != 2 * parts + 1) {
+    if (parts == 0 || inputs.size() < expected || outputs.size() != results) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument,
                                 "davidson: {} input(s) and {} output(s) for vectors of {} part(s); expected {} and {}", inputs.size(),
-                                outputs.size(), parts, expected, 2 * parts + 1);
+                                outputs.size(), parts, expected, results);
     }
     auto const handle = [&](TensorId id, char const *role) -> TensorHandle const & {
         TensorHandle const *found = graph.find_tensor(id);
@@ -871,8 +884,9 @@ std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, pack
     };
 
     auto const &values = handle(outputs[2 * parts], "eigenvalue");
-    if (values.dims.size() != 1 || !real(values.dtype)) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: the eigenvalue tensor '{}' must be a real vector", values.name);
+    if (values.dims.size() != 1 || (general ? values.dtype != dtype : !real(values.dtype))) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: the eigenvalue tensor '{}' must be a vector {}", values.name,
+                                general ? "with the eigenvectors' element type" : "of real numbers");
     }
     std::size_t const roots = values.dims[0];
     std::size_t       size  = 0;
@@ -886,6 +900,19 @@ std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, pack
         }
         std::vector<std::size_t> const shape(x.dims.begin(), x.dims.end() - 1);
         size += std::accumulate(shape.begin(), shape.end(), std::size_t{1}, std::multiplies<>{});
+
+        if (left) {
+            auto const &y = handle(outputs[2 * parts + 1 + p], "left eigenvector");
+            same_type(y, "left eigenvector");
+            if (y.dims != x.dims) {
+                EINSUMS_THROW_EXCEPTION(DimensionError, "davidson: left eigenvector tensor '{}' must have the shape [{}] of '{}'", y.name,
+                                        fmt::join(x.dims, ","), x.name);
+            }
+            if (graph.buffer_of(outputs[2 * parts + 1 + p]) == graph.buffer_of(outputs[p])) {
+                EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: '{}' cannot hold both the left and the right eigenvectors",
+                                        x.name);
+            }
+        }
 
         auto const &trial = handle(outputs[parts + p], "trial");
         auto const &image = handle(inputs[p], "image");
@@ -917,10 +944,12 @@ std::size_t check_davidson(Graph const &graph, SolveDescriptor const &desc, pack
     if (roots == 0 || roots > size) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: {} root(s) of an operator on vectors of length {}", roots, size);
     }
-    // Two blocks of roots: the restarted basis, and what a step adds to it.
-    if (desc.max_space != 0 && desc.max_space < std::min(size, 2 * roots)) {
+    // Two blocks of roots: the restarted basis, and what a step adds to it. Without a Hermitian operator a
+    // guard root needs room too, and it may be a complex pair.
+    std::size_t const least = std::min(size, 2 * (roots + (general ? 2 : 0)));
+    if (desc.max_space != 0 && desc.max_space < least) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: a space of {} vectors is too small for {} root(s); it needs at least {}",
-                                desc.max_space, roots, std::min(size, 2 * roots));
+                                desc.max_space, roots, least);
     }
     if (desc.max_iterations == 0 || !(desc.tolerance >= 0.0)) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson: needs at least one iteration and a tolerance that is not negative");
@@ -949,15 +978,22 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
     auto const vectors  = list(outputs.subspan(0, parts), "eigenvectors");
     auto const trials   = list(outputs.subspan(parts, parts), "trial");
     auto const values   = resolve_operand(graph, outputs[2 * parts], OpKind::IterativeSolve, "eigenvalues");
+    auto const lefts    = list(outputs.subspan(2 * parts + 1), "left eigenvectors");
     auto       state    = desc.state != nullptr ? desc.state : std::make_shared<SolveState>();
     // By value: the graph moves its nodes, and the descriptor with them.
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
         using Real = RemoveComplexT<T>;
-        return [=, desc = desc, solver = std::make_shared<detail::Davidson<T>>()]() {
+        // Whichever the method needs; the other stays empty.
+        return [=, desc = desc, solver = std::make_shared<detail::Davidson<T>>(),
+                general = std::make_shared<detail::GeneralDavidson<T>>()]() {
             WAGGLE_ZONE("davidson execute");
             *state = {};
             if (desc.body->num_nodes() == 0) {
                 EINSUMS_THROW_EXCEPTION(std::logic_error, "davidson: nothing was captured into the solve's body");
+            }
+            if (desc.adjoint != nullptr && desc.adjoint->num_nodes() == 0) {
+                EINSUMS_THROW_EXCEPTION(std::logic_error, "davidson: nothing was captured into the solve's adjoint body, which the left "
+                                                          "eigenvectors need");
             }
             auto const impls = []<typename U>(std::vector<OperandAccessor> const &from, U) {
                 std::vector<::einsums::detail::TensorImpl<U> *> out;
@@ -970,9 +1006,8 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
             SolveVectors<T> const trial(impls(trials, T{}), block != 0);
             SolveVectors<T> const image(impls(images, T{}), block != 0);
 
-            auto                   *w = values.impl<Real>();
             detail::DavidsonProblem problem;
-            problem.roots = w->dim(0);
+            problem.roots = impls(vectors, T{}).front()->dim(-1);
             for (auto const *part : impls(vectors, T{})) {
                 problem.size += part->size() / problem.roots;
             }
@@ -980,13 +1015,16 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
             problem.max_iterations = desc.max_iterations;
             problem.tolerance      = desc.tolerance;
 
+            // As given, and what a Hermitian operator's has to be, real.
+            std::vector<T>    full;
             std::vector<Real> d;
             if (!diagonal.empty()) {
+                full.resize(problem.size);
                 d.resize(problem.size);
                 if (diagonal.front().dtype() == packed_gemm::get_scalar_type<Real>()) {
                     SolveVectors<Real>(impls(diagonal, Real{}), false).gather(0, d.data());
+                    std::ranges::transform(d, full.begin(), [](Real value) { return T{value}; });
                 } else {
-                    std::vector<T> full(problem.size);
                     SolveVectors<T>(impls(diagonal, T{}), false).gather(0, full.data());
                     std::ranges::transform(full, d.begin(), [](T value) { return std::real(value); });
                 }
@@ -1002,6 +1040,48 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
             std::size_t const n      = problem.size;
             auto const        bodies = solve_bodies<T>(desc, trial, image, n, std::max<std::size_t>(1, block));
 
+            if (desc.method == SolveMethod::GeneralDavidson) {
+                auto  outcome = general->solve(problem, full.empty() ? nullptr : full.data(), start.empty() ? nullptr : start.data(),
+                                               bodies.product, bodies.adjoint, bodies.correct, desc.allow_unconverged);
+                auto *w       = values.impl<T>();
+                for (std::size_t j = 0; j < problem.roots; ++j) {
+                    if constexpr (IsComplexV<T>) {
+                        w->data()[j * w->stride(0)] = static_cast<T>(outcome.values[j]);
+                    } else {
+                        w->data()[j * w->stride(0)] = static_cast<T>(outcome.values[j].real());
+                    }
+                    x.scatter(j, general->vectors() + j * n);
+                }
+                if (!lefts.empty()) {
+                    SolveVectors<T> const y(impls(lefts, T{}), true);
+                    for (std::size_t j = 0; j < problem.roots; ++j) {
+                        y.scatter(j, general->left_vectors() + j * n);
+                    }
+                }
+                *state = {.iterations = outcome.iterations,
+                          .products   = outcome.products,
+                          .residuals  = std::move(outcome.residuals),
+                          .converged  = outcome.converged && !outcome.complex_root};
+                if (outcome.converged && outcome.complex_root) {
+                    auto const root = std::ranges::find_if(outcome.values, [](std::complex<double> value) { return value.imag() != 0.0; });
+                    EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                            "davidson: root {} is {:.10g}{:+.10g}i, and real tensors cannot hold a complex eigenvalue; use "
+                                            "complex tensors for this operator",
+                                            root - outcome.values.begin(), root->real(), root->imag());
+                }
+                if (!state->converged && !desc.allow_unconverged) {
+                    EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                            "davidson: not converged after {} iteration(s); the residual norms are [{:.3e}] and the "
+                                            "tolerance is {:.3e}.{} The best vectors are in the outputs",
+                                            state->iterations, fmt::join(state->residuals, ", "), desc.tolerance,
+                                            outcome.unpaired ? " The left eigenvectors do not pair with the right ones: the operator is "
+                                                               "defective, or so nearly that only a smaller tolerance can tell."
+                                                             : "");
+                }
+                return;
+            }
+
+            auto             *w = values.impl<Real>();
             std::vector<Real> found(problem.roots);
             auto outcome = solver->solve(problem, d.empty() ? nullptr : d.data(), start.empty() ? nullptr : start.data(), bodies.product,
                                          bodies.correct, found.data());
@@ -1320,6 +1400,7 @@ std::function<void()> build_solve(packed_gemm::ScalarType dtype, SolveDescriptor
     }
     switch (desc.method) {
     case SolveMethod::Davidson:
+    case SolveMethod::GeneralDavidson:
         return build_davidson(dtype, desc, graph, inputs, outputs);
     case SolveMethod::LanczosExponential:
     case SolveMethod::Lanczos:
@@ -2798,6 +2879,7 @@ void collect_blockers(Graph const &graph, std::string const &path, std::vector<S
         } else if (auto const *solve = node.op_data.get_if<SolveDescriptor>()) {
             descend(solve->body.get(), fmt::format("solve({})", node.label));
             descend(solve->correction.get(), fmt::format("correction({})", node.label));
+            descend(solve->adjoint.get(), fmt::format("adjoint({})", node.label));
         }
     }
 }
@@ -2809,7 +2891,7 @@ std::size_t detail::solve_workspace_bytes(Graph const &graph, Node const &node) 
     if (desc == nullptr || node.outputs.size() < desc->parts) {
         return 0;
     }
-    if (desc->method != SolveMethod::Davidson) {
+    if (desc->method != SolveMethod::Davidson && desc->method != SolveMethod::GeneralDavidson) {
         TensorHandle const *first = graph.find_tensor(node.outputs.front());
         if (first == nullptr) {
             return 0;
@@ -2830,7 +2912,10 @@ std::size_t detail::solve_workspace_bytes(Graph const &graph, Node const &node) 
         size += std::accumulate(x->dims.begin(), x->dims.end(), std::size_t{1}, std::multiplies<>{}) / roots;
         bytes = x->element_size;
     }
-    return bytes * detail::davidson_workspace(size, detail::davidson_space(desc->max_space, roots, size), roots);
+    std::size_t const space = detail::davidson_space(desc->max_space, roots, size);
+    return bytes * (desc->method == SolveMethod::GeneralDavidson
+                        ? detail::general_davidson_workspace(size, space, roots, desc->adjoint != nullptr)
+                        : detail::davidson_workspace(size, space, roots));
 }
 
 std::vector<SerializabilityBlocker> Graph::serializability_report() const {

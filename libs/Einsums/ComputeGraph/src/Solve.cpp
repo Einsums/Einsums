@@ -23,7 +23,18 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
 IterativeSolve detail::add_davidson(Graph &graph, std::string label, std::vector<TensorId> const &trials,
                                     std::vector<TensorId> const &images, TensorId values, std::vector<TensorId> const &vectors,
-                                    std::vector<TensorId> const &diagonal, DavidsonOptions const &options) {
+                                    std::vector<TensorId> const &diagonal, std::vector<TensorId> const &left,
+                                    DavidsonOptions const &options) {
+    if (options.hermitian && !left.empty()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "davidson '{}': the left eigenvectors of a Hermitian operator are the right ones; leave them out, or set "
+                                "hermitian to false",
+                                label);
+    }
+    if (!left.empty() && left.size() != trials.size()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "davidson '{}': {} left eigenvector tensor(s) for vectors of {} part(s)", label,
+                                left.size(), trials.size());
+    }
     if (trials.empty() || images.size() != trials.size() || vectors.size() != trials.size() ||
         (!diagonal.empty() && diagonal.size() != trials.size())) {
         EINSUMS_THROW_EXCEPTION(
@@ -33,7 +44,7 @@ IterativeSolve detail::add_davidson(Graph &graph, std::string label, std::vector
             label, trials.size(), images.size(), vectors.size(), diagonal.size());
     }
     SolveDescriptor desc;
-    desc.method            = SolveMethod::Davidson;
+    desc.method            = options.hermitian ? SolveMethod::Davidson : SolveMethod::GeneralDavidson;
     desc.parts             = trials.size();
     desc.has_diagonal      = !diagonal.empty();
     desc.guess             = options.guess;
@@ -50,11 +61,13 @@ IterativeSolve detail::add_davidson(Graph &graph, std::string label, std::vector
     std::vector<TensorId> outputs(vectors);
     outputs.insert(outputs.end(), trials.begin(), trials.end());
     outputs.push_back(values);
-    return IterativeSolve(graph.add_solve(std::move(label), std::move(desc), std::move(inputs), std::move(outputs), options.correction));
+    outputs.insert(outputs.end(), left.begin(), left.end());
+    return IterativeSolve(
+        graph.add_solve(std::move(label), std::move(desc), std::move(inputs), std::move(outputs), options.correction, !left.empty()));
 }
 
 IterativeSolve add_davidson(Graph &graph, std::string label, DavidsonTensors const &tensors, DavidsonOptions const &options) {
-    std::vector<TensorId> trials, images, vectors, diagonal;
+    std::vector<TensorId> trials, images, vectors, diagonal, left;
     TensorId              values{};
     {
         CaptureGuard const guard(graph);
@@ -70,16 +83,18 @@ IterativeSolve add_davidson(Graph &graph, std::string label, DavidsonTensors con
         images   = ids(tensors.images);
         vectors  = ids(tensors.vectors);
         diagonal = ids(tensors.diagonal);
+        left     = ids(tensors.left_vectors);
         values   = tensors.values.id(ctx);
     }
-    return detail::add_davidson(graph, std::move(label), trials, images, values, vectors, diagonal, options);
+    return detail::add_davidson(graph, std::move(label), trials, images, values, vectors, diagonal, left, options);
 }
 
 std::shared_ptr<IterativeSolve> add_davidson_python(Graph &graph, std::string label, std::vector<std::size_t> const &trials,
                                                     std::vector<std::size_t> const &images, std::size_t values,
                                                     std::vector<std::size_t> const &vectors, std::vector<std::size_t> const &diagonal,
-                                                    double tolerance, std::size_t max_space, std::size_t max_iterations, bool guess,
-                                                    bool correction, bool allow_unconverged) {
+                                                    std::vector<std::size_t> const &left, double tolerance, std::size_t max_space,
+                                                    std::size_t max_iterations, bool guess, bool correction, bool allow_unconverged,
+                                                    bool hermitian) {
     auto const ids = [](std::vector<std::size_t> const &from) {
         std::vector<TensorId> out;
         for (std::size_t const id : from) {
@@ -92,9 +107,10 @@ std::shared_ptr<IterativeSolve> add_davidson_python(Graph &graph, std::string la
                                   .max_iterations    = max_iterations,
                                   .guess             = guess,
                                   .correction        = correction,
-                                  .allow_unconverged = allow_unconverged};
-    return std::make_shared<IterativeSolve>(detail::add_davidson(graph, std::move(label), ids(trials), ids(images),
-                                                                 static_cast<TensorId>(values), ids(vectors), ids(diagonal), options));
+                                  .allow_unconverged = allow_unconverged,
+                                  .hermitian         = hermitian};
+    return std::make_shared<IterativeSolve>(detail::add_davidson(
+        graph, std::move(label), ids(trials), ids(images), static_cast<TensorId>(values), ids(vectors), ids(diagonal), ids(left), options));
 }
 
 IterativeSolve detail::add_lanczos(Graph &graph, std::string label, SolveDescriptor desc, std::vector<TensorId> const &trials,

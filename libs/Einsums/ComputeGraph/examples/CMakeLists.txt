@@ -99,6 +99,7 @@ if(EINSUMS_BUILD_PYTHON
       out_of_core.py
       scf_simulation.py
       solver_davidson.py
+      solver_general.py
       solver_lanczos.py
       solver_linear.py
   )

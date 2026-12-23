@@ -734,6 +734,37 @@ TEST_CASE("doc snippets - iterative solvers", "[Docs]") {
         }
     }
 
+    SECTION("davidson for an operator that is not Hermitian") {
+        A(0, n - 1) += 0.1;
+        RuntimeTensor<double> w("w", {3}), R("R", {n, 3}), L("L", {n, 3});
+        cg::Graph             graph("not hermitian");
+        auto solve = cg::add_davidson(graph, "roots",
+                                      {.trials = {r}, .images = {Ar}, .values = w, .vectors = {R}, .diagonal = {d}, .left_vectors = {L}},
+                                      {.hermitian = false});
+        {
+            cg::CaptureGuard guard(solve.body());
+            cg::einsum("i <- i,j ; j", &Ar, A, r);
+        }
+        {
+            cg::CaptureGuard guard(solve.adjoint());
+            cg::einsum("i <- j,i ; j", &Ar, A, r);
+        }
+        graph.execute();
+        for (size_t a = 0; a < 3; ++a) {
+            for (size_t b = 0; b < 3; ++b) {
+                double overlap = 0.0, element = 0.0;
+                for (size_t i = 0; i < n; ++i) {
+                    overlap += L(i, a) * R(i, b);
+                    for (size_t j = 0; j < n; ++j) {
+                        element += L(i, a) * A(i, j) * R(j, b);
+                    }
+                }
+                CHECK(std::abs(overlap - (a == b ? 1.0 : 0.0)) < 1e-8);
+                CHECK(std::abs(element - (a == b ? w(a) : 0.0)) < 1e-7);
+            }
+        }
+    }
+
     SECTION("a propagation returns to its start when it runs backwards") {
         using Complex             = std::complex<double>;
         double const           dt = 0.2;

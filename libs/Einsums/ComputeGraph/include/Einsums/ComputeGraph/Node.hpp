@@ -1311,6 +1311,7 @@ enum class SolveMethod : std::uint8_t {
     Lanczos,            ///< The coefficients of the Lanczos recurrence.
     ConjugateGradient,  ///< A linear solve with a Hermitian positive definite operator.
     Gmres,              ///< A linear solve with any operator.
+    GeneralDavidson,    ///< The eigenpairs with the lowest real parts, of any operator.
 };
 
 /// The name of a method, as errors and saved graphs spell it.
@@ -1327,6 +1328,8 @@ enum class SolveMethod : std::uint8_t {
         return "cg";
     case SolveMethod::Gmres:
         return "gmres";
+    case SolveMethod::GeneralDavidson:
+        return "davidson_general";
     }
     return "";
 }
@@ -1349,7 +1352,8 @@ struct SolveState {
  * from the image tensors. A vector is @ref parts tensors.
  *
  * A Davidson node's inputs are the images, the diagonal when there is one, and the eigenvectors when they
- * hold the guess. Its outputs are the eigenvectors, the trials and the eigenvalues. Both Lanczos methods
+ * hold the guess. Its outputs are the eigenvectors, the trials and the eigenvalues, and for an operator that
+ * is not Hermitian the left eigenvectors when there is an adjoint body. Both Lanczos methods
  * take the images and the starting vectors. The exponential's outputs are the results and the trials, the
  * coefficients' are the trials, the diagonal and the couplings. A linear solve takes the images, the
  * right-hand sides, the diagonal when there is one, and the solutions when they hold the guess; its outputs
@@ -1376,6 +1380,7 @@ struct SolveDescriptor {
     std::size_t                       max_iterations{100};      ///< Before giving up.
     std::shared_ptr<Graph>            body;                     ///< The operator.
     std::shared_ptr<Graph>            correction;               ///< Edits a new direction in place; may be null.
+    std::shared_ptr<Graph>            adjoint;                  ///< General Davidson: the operator's adjoint; may be null.
     std::shared_ptr<SolveState>       state;                    ///< How the last run went.
 };
 
@@ -2362,6 +2367,7 @@ void for_each_child_graph(NodeT &node, F &&visit, bool include_setup = true) {
     } else if (auto *solve = node.op_data.template get_if<SolveDescriptor>(); solve != nullptr) {
         step(solve->body);
         step(solve->correction);
+        step(solve->adjoint);
     } else if (include_setup) {
         if (auto *setup = node.op_data.template get_if<SetupDescriptor>(); setup != nullptr) {
             step(setup->body);

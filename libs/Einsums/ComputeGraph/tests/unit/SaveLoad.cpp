@@ -1479,6 +1479,59 @@ TEST_CASE("SaveLoad - the kinds that joined at 1.27.0 write a golden and refuse 
     }
 }
 
+// The Davidson for operators that are not Hermitian joined the iterative solve at 1.32.0, with a third body.
+TEST_CASE("SaveLoad - the solve method that joined at 1.32.0 writes a golden and loads", "[ComputeGraph][SaveLoad]") {
+    size_t const              n = 8;
+    std::vector<size_t> const shape{n}, wide{n, 2};
+    RuntimeTensor<double> A("A", std::vector<size_t>{n, n}), d("d", shape), r("r", shape), s("s", shape), w("w", std::vector<size_t>{2});
+    RuntimeTensor<double> x("x", wide), y("y", wide), z("z", wide), e("e", std::vector<size_t>{2});
+    for (size_t j = 0; j < n; ++j) {
+        d.data()[j] = 2.0 + static_cast<double>(j);
+        for (size_t i = 0; i < n; ++i) {
+            A.data()[i + j * n] = i == j ? d.data()[j] : i < j ? 0.2 : 0.05;
+        }
+    }
+    cg::Graph graph("general_golden");
+    auto      both =
+        cg::add_davidson(graph, "both", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .diagonal = {d}, .left_vectors = {y}},
+                         {.max_space = 8, .hermitian = false});
+    auto one = cg::add_davidson(graph, "one", {.trials = {r}, .images = {s}, .values = e, .vectors = {z}}, {.hermitian = false});
+    for (cg::Graph *body : {&both.body(), &one.body()}) {
+        cg::CaptureGuard const guard(*body);
+        cg::einsum("i <- i,j ; j", &s, A, r);
+    }
+    {
+        cg::CaptureGuard const guard(both.adjoint());
+        cg::einsum("i <- j,i ; j", &s, A, r);
+    }
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_32_0_general_davidson.eig.json", std::ios::binary);
+        file << saved;
+    }
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    for (auto [name, tensor] : {std::pair{"A", &A}, std::pair{"d", &d}, std::pair{"r", &r}, std::pair{"s", &s}, std::pair{"w", &w},
+                                std::pair{"x", &x}, std::pair{"y", &y}, std::pair{"z", &z}, std::pair{"e", &e}}) {
+        loaded.bind(name, *tensor);
+    }
+    loaded.execute();
+    for (size_t k = 0; k < 2; ++k) {
+        CHECK(std::abs(w.data()[k] - e.data()[k]) < 1e-8);
+        for (size_t l = 0; l < 2; ++l) {
+            double overlap = 0.0, element = 0.0;
+            for (size_t i = 0; i < n; ++i) {
+                overlap += y.data()[i + k * n] * x.data()[i + l * n];
+                for (size_t j = 0; j < n; ++j) {
+                    element += y.data()[i + k * n] * A.data()[i + j * n] * x.data()[j + l * n];
+                }
+            }
+            CHECK(std::abs(overlap - (k == l ? 1.0 : 0.0)) < 1e-8);
+            CHECK(std::abs(element - (k == l ? w.data()[k] : 0.0)) < 1e-7);
+        }
+    }
+}
+
 // The linear solves joined the iterative solve at 1.31.0.
 TEST_CASE("SaveLoad - the solve methods that joined at 1.31.0 write a golden and load", "[ComputeGraph][SaveLoad]") {
     size_t const              n = 8;

@@ -24,25 +24,34 @@
 EINSUMS_NAMESPACE_BEGIN(compute_graph::passes)
 
 namespace {
-/// The sub-graph a node replays again and again within one of its own runs: a loop's body or a solve's
-/// operator. A solve's correction body is left alone. Null for any other node.
-Graph *repeated_body(Node const &node) {
+/// The sub-graphs a node replays again and again within one of its own runs: a loop's body, or a solve's
+/// operator and its adjoint. A solve's correction body is left alone. Empty for any other node.
+std::vector<Graph *> repeated_bodies(Node const &node) {
+    std::vector<Graph *> out;
     if (auto const *loop = node.op_data.get_if<LoopDescriptor>(); loop != nullptr) {
-        return loop->body.get();
+        out.push_back(loop->body.get());
     }
     if (auto const *solve = node.op_data.get_if<SolveDescriptor>(); solve != nullptr) {
-        return solve->body.get();
+        out.push_back(solve->body.get());
+        out.push_back(solve->adjoint.get());
     }
-    return nullptr;
+    std::erase(out, nullptr);
+    return out;
 }
 
-/// The tensors a solver writes outside its operator's body: its own outputs, and what its correction
-/// body writes. Empty for a loop, whose body is all that runs between two replays of it.
-std::vector<TensorHandle> written_between_replays(Graph const &graph, Node const &node) {
-    std::vector<TensorHandle> out;
-    auto const                add = [&out](Graph const &owner, TensorId tid) {
+/// What touches memory between two replays of one of a node's bodies.
+struct Between {
+    std::vector<TensorHandle> written;
+    std::vector<TensorHandle> read; ///< By the solve's other bodies.
+};
+
+/// For @p body of a solve: the solver's own outputs, and what the solve's other bodies read and write. Empty
+/// for a loop, whose body is all that runs between two replays of it.
+Between touched_between_replays(Graph const &graph, Node const &node, Graph const &body) {
+    Between    out;
+    auto const add = [](std::vector<TensorHandle> &to, Graph const &owner, TensorId tid) {
         if (TensorHandle const *handle = owner.find_tensor(tid); handle != nullptr) {
-            out.push_back(*handle);
+            to.push_back(*handle);
         }
     };
     auto const *solve = node.op_data.get_if<SolveDescriptor>();
@@ -50,12 +59,19 @@ std::vector<TensorHandle> written_between_replays(Graph const &graph, Node const
         return out;
     }
     for (TensorId const tid : node.outputs) {
-        add(graph, tid);
+        add(out.written, graph, tid);
     }
-    if (solve->correction != nullptr) {
-        for (Node const &step : solve->correction->nodes()) {
-            for (TensorId const tid : buffer_io(*solve->correction, step).writes) {
-                add(*solve->correction, tid);
+    for (Graph *other : {solve->body.get(), solve->correction.get(), solve->adjoint.get()}) {
+        if (other == nullptr || other == &body) {
+            continue;
+        }
+        for (Node const &step : other->nodes()) {
+            BufferIo const io = buffer_io(*other, step);
+            for (TensorId const tid : io.writes) {
+                add(out.written, *other, tid);
+            }
+            for (TensorId const tid : io.reads) {
+                add(out.read, *other, tid);
             }
         }
     }
@@ -96,7 +112,7 @@ void LoopInvariantHoisting::run_recursive(Graph &graph) {
     // conditional subtree, so nothing crosses a branch boundary in either
     // direction.
     for (auto &node : graph.nodes()) {
-        if (Graph *body = repeated_body(node); body != nullptr) {
+        for (Graph *body : repeated_bodies(node)) {
             run_recursive(*body);
         }
     }
@@ -114,10 +130,16 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
     // memory than it saves in recomputation. A future cost model belongs here.
 
     // Find all Loop nodes
-    for (size_t loop_idx = 0; loop_idx < nodes.size(); loop_idx++) {
-        Graph *const repeated = repeated_body(nodes[loop_idx]);
-        if (repeated == nullptr)
-            continue;
+    std::vector<std::pair<NodeId, Graph *>> repeats;
+    for (Node const &node : nodes) {
+        for (Graph *body : repeated_bodies(node)) {
+            repeats.emplace_back(node.id, body);
+        }
+    }
+    for (auto const &[owner, repeated] : repeats) {
+        // Hoisting out of an earlier body moves the later nodes along.
+        size_t loop_idx =
+            static_cast<size_t>(std::ranges::find_if(nodes, [&, id = owner](Node const &node) { return node.id == id; }) - nodes.begin());
 
         auto &body_nodes = repeated->nodes();
         if (body_nodes.empty())
@@ -130,16 +152,17 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
                 body_writes.insert(tid);
             }
         }
-        // What is written between two replays of the body, which no body node shows.
-        std::vector<TensorHandle> const between       = written_between_replays(graph, nodes[loop_idx]);
-        auto const                      between_calls = [&](TensorId tid) {
-            if (between.empty()) {
+        // What happens between two replays of the body, which no body node shows.
+        Between const between = touched_between_replays(graph, nodes[loop_idx], *repeated);
+        auto const    among   = [&, body = repeated](std::vector<TensorHandle> const &touched, TensorId tid) {
+            if (touched.empty()) {
                 return false;
             }
-            TensorHandle const *handle = repeated->find_tensor(tid);
+            TensorHandle const *handle = body->find_tensor(tid);
             return handle == nullptr ||
-                   std::ranges::any_of(between, [&](TensorHandle const &other) { return share_storage(*handle, other); });
+                   std::ranges::any_of(touched, [&](TensorHandle const &other) { return share_storage(*handle, other); });
         };
+        auto const between_calls = [&](TensorId tid) { return among(between.written, tid); };
 
         // Real value-writer count per underlying buffer across the loop subtree.
         // Used to refuse hoisting a producer whose output is also written by
@@ -231,9 +254,11 @@ void LoopInvariantHoisting::hoist_one_level(Graph &graph) {
             if (reads_destination(bnode) || std::ranges::find_first_of(bnode.outputs, bnode.inputs) != bnode.outputs.end())
                 continue;
 
-            // Written once before the solve, its output would be overwritten by the solver.
-            if (std::ranges::any_of(bnode.outputs, between_calls)) {
-                note_skip("the solver writes the node's output between two replays", fmt::format("body node '{}'", bnode.label));
+            // Written once before the solve, its output would be overwritten by the solver or by another of
+            // its bodies, or seen by one that ran before this node did.
+            if (std::ranges::any_of(bnode.outputs, [&](TensorId tid) { return between_calls(tid) || among(between.read, tid); })) {
+                note_skip("the solver or another of its bodies uses the node's output between two replays",
+                          fmt::format("body node '{}'", bnode.label));
                 continue;
             }
 

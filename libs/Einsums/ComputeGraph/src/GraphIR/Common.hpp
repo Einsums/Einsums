@@ -175,6 +175,7 @@ struct IrNode {
     std::shared_ptr<IrFragment> then_branch;
     std::shared_ptr<IrFragment> else_branch; ///< Also a solve's correction body.
     std::shared_ptr<IrFragment> body;
+    std::shared_ptr<IrFragment> adjoint; ///< A solve's third body.
 };
 
 struct IrFragment {

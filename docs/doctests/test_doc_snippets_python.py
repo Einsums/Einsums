@@ -431,6 +431,28 @@ def test_davidson_stays_where_its_correction_keeps_it(operator):
     assert np.asarray(w)[0] == pytest.approx(np.linalg.eigvalsh(a[1:, 1:])[0])
 
 
+def test_davidson_for_an_operator_that_is_not_hermitian(operator):
+    n = len(operator)
+    a = operator + np.triu(np.full((n, n), 0.05), 1)
+    A, d = einsums.asarray(a), einsums.asarray(np.diag(a).copy())
+    r, s = _vectors([n], 2)
+    w, R, L = einsums.zeros([3]), einsums.zeros([n, 3]), einsums.zeros([n, 3])
+    g = cg.Graph("not hermitian")
+    solve = cg.add_davidson(g, "roots", [r], [s], w, [R], [d], [L], hermitian=False)
+    with cg.capture(solve.body):
+        einsums.einsum("ij;j->i", s, A, r)
+    with cg.capture(solve.adjoint):
+        einsums.einsum("ji;j->i", s, A, r)
+    g.execute()
+    values = np.linalg.eigvals(a)
+    values = values[np.argsort(values.real)][:3]
+    assert np.allclose(values.imag, 0.0)
+    assert np.allclose(np.asarray(w), values.real)
+    left, right = np.asarray(L), np.asarray(R)
+    assert np.allclose(left.T @ right, np.eye(3))
+    assert np.allclose(left.T @ a, np.asarray(w)[:, None] * left.T, atol=1e-6)
+
+
 def test_lanczos_step_and_spectrum(operator):
     n, dt = len(operator), 0.05
     values, vectors = np.linalg.eigh(operator)

@@ -150,9 +150,10 @@ exist on the Python side.
     form: one graph node, reading every amplitude and step tensor and writing
     every amplitude, so the hazard scan orders it inside a loop body.
 
-``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, ...)``
-    A node that finds the lowest eigenpairs of a Hermitian operator, whose
-    product with a vector is captured into ``solve.body``. The object it returns
+``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
+    A node that finds the lowest eigenpairs of an operator, whose product with a
+    vector is captured into ``solve.body``. With ``hermitian=False`` the operator
+    may be any, and its left eigenvectors are found too when named. The object it returns
     also reports ``iterations``, ``products``, ``residuals`` and ``converged``
     for the last run. The ComputeGraph page on iterative solvers has the details.
 ``cg.add_lanczos_exp(graph, label, vectors, images, start, result, factor, ...)``

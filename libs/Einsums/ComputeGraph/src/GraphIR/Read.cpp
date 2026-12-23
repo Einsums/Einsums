@@ -1193,7 +1193,7 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         std::string const method = fields.str("method");
         bool              known  = false;
         for (SolveMethod const candidate : {SolveMethod::Davidson, SolveMethod::LanczosExponential, SolveMethod::Lanczos,
-                                            SolveMethod::ConjugateGradient, SolveMethod::Gmres}) {
+                                            SolveMethod::ConjugateGradient, SolveMethod::Gmres, SolveMethod::GeneralDavidson}) {
             if (method == solve_method_name(candidate)) {
                 desc.method = candidate;
                 known       = true;
@@ -1201,10 +1201,10 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         }
         if (!known) {
             fields.note("method", fields.position(),
-                        fmt::format("'{}' is not a method this version knows; it knows 'davidson', 'lanczos_exp', 'lanczos', 'cg' and "
-                                    "'gmres'",
+                        fmt::format("'{}' is not a method this version knows; it knows 'davidson', 'lanczos_exp', 'lanczos', 'cg', "
+                                    "'gmres' and 'davidson_general'",
                                     method));
-        } else if (desc.method != SolveMethod::Davidson) {
+        } else if (desc.method != SolveMethod::Davidson && desc.method != SolveMethod::GeneralDavidson) {
             desc.several       = fields.flag("several");
             desc.orthogonalize = fields.flag("orthogonalize");
             desc.factor        = {fields.number("factor_re").value_or(0.0), fields.number("factor_im").value_or(0.0)};
@@ -1221,6 +1221,11 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         }
         if (Value const *correction = fields.required("correction"); correction != nullptr && !correction->is_null()) {
             node.else_branch = read_child_fragment(*correction, fields.child("correction"), problems, gates, registry);
+        }
+        if (desc.method == SolveMethod::GeneralDavidson) {
+            if (Value const *adjoint = fields.required("adjoint"); adjoint != nullptr && !adjoint->is_null()) {
+                node.adjoint = read_child_fragment(*adjoint, fields.child("adjoint"), problems, gates, registry);
+            }
         }
         node.descriptor = std::move(desc);
         return;

@@ -158,7 +158,7 @@ void Graph::add_loop(std::string label, size_t max_iterations, std::function<boo
 }
 
 SolveDescriptor Graph::add_solve(std::string label, SolveDescriptor desc, std::vector<TensorId> inputs, std::vector<TensorId> outputs,
-                                 bool correction) {
+                                 bool correction, bool adjoint) {
     auto const child = [&](char const *name) {
         auto body = std::make_shared<Graph>(label + name);
         // One parameter table with the parent, for the reason add_loop_at gives.
@@ -168,6 +168,7 @@ SolveDescriptor Graph::add_solve(std::string label, SolveDescriptor desc, std::v
     };
     desc.body       = child("/body");
     desc.correction = correction ? child("/correction") : nullptr;
+    desc.adjoint    = adjoint ? child("/adjoint") : nullptr;
     desc.state      = std::make_shared<SolveState>();
 
     TensorHandle const *first = outputs.empty() ? nullptr : find_tensor(outputs.front());

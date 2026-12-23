@@ -24,7 +24,8 @@ The programs are in ``libs/Einsums/ComputeGraph/examples``, and the tests run th
 Davidson
 ========
 
-``add_davidson`` finds the lowest eigenpairs of a Hermitian operator.
+``add_davidson`` finds the lowest eigenpairs of a Hermitian operator, and of any other one when it is told so
+(see `Operators that are not Hermitian`_).
 
 .. code-block:: cpp
 
@@ -61,7 +62,7 @@ A complete program, ``solver_davidson.py``:
 The body reads the trial tensors and overwrites the images.
 Both belong to the solver while it runs, and hold nothing useful afterwards.
 The number of roots is the extent of the eigenvalue tensor, and the last extent of the eigenvector tensors.
-The operator has to be Hermitian, which is not checked.
+The operator has to be Hermitian unless ``hermitian`` is false, which is not checked.
 
 Vectors of several tensors
 --------------------------
@@ -134,6 +135,67 @@ The best vectors are in the outputs either way.
 
 The smallest basis without a diagonal can take tens of thousands of iterations when two eigenvalues are close.
 
+Operators that are not Hermitian
+--------------------------------
+
+With ``hermitian`` set to false the operator may be any, such as the similarity-transformed Hamiltonian of
+equation-of-motion coupled cluster.
+The roots are the eigenvalues with the smallest real parts, in that order.
+The eigenvalue tensor then has the element type of the vectors, and each right eigenvector has norm one.
+A small residual proves that a root is one, and not that no other lies lower, so the solver also follows the root
+after the last one you ask for, loosely.
+That makes a missed root rare, not impossible.
+
+Such an operator has left eigenvectors too, :math:`L^\dagger A = \lambda L^\dagger`, which properties and
+transition moments need.
+Name tensors for them, shaped like the right ones, and capture the product with the adjoint of the operator
+into a body of its own, over the same trial and image tensors:
+
+.. code-block:: python
+
+   solve = cg.add_davidson(g, "roots", [r], [s], w, [R], [d], [L], hermitian=False)
+   with cg.capture(solve.body):
+       einsums.einsum("ij;j->i", s, A, r)
+   with cg.capture(solve.adjoint):
+       einsums.einsum("ji;j->i", s, A, r)    # For complex tensors, conjugate A as well
+
+.. code-block:: cpp
+
+   auto solve = cg::add_davidson(
+       graph, "roots",
+       {.trials = {r}, .images = {Ar}, .values = w, .vectors = {R}, .diagonal = {d}, .left_vectors = {L}},
+       {.hermitian = false});
+   {
+       cg::CaptureGuard guard(solve.body());
+       cg::einsum("i <- i,j ; j", &Ar, A, r);
+   }
+   {
+       cg::CaptureGuard guard(solve.adjoint());
+       cg::einsum("i <- j,i ; j", &Ar, A, r);
+   }
+
+The left vectors come after the right ones have converged, and start from them.
+They are paired with the right ones, equal eigenvalues included, and scaled so that :math:`L^\dagger R` is the
+identity.
+``residuals()`` gives the larger one of the two sides for each root, ``max_iterations`` holds for each side, and
+a correction body is applied to both.
+An adjoint body that does not compute the adjoint is refused when the graph runs.
+An operator can also have fewer eigenvectors than eigenvalues; a root where that happens has no left vector to
+pair, and the solve throws.
+When it nearly happens, a smaller ``tolerance`` can tell the roots apart.
+
+A real operator can have complex eigenvalues.
+When one is among the roots asked for and the tensors are real, the solve throws and names the root, whatever
+``allow_unconverged`` says.
+Complex tensors hold it.
+
+A complete program, ``solver_general.py``, moves the repulsion's effect on the wave function into the
+Hamiltonian, which leaves the energies as they were and the operator not Hermitian:
+
+.. literalinclude:: /examples/solvers/solver_general.py
+   :language: python
+   :start-at: import numpy
+
 Memory
 ------
 
@@ -143,6 +205,8 @@ When the basis is full it is replaced by the best vectors in it.
 This storage is allocated by the first run and kept for the next one.
 ``Graph::resident_bytes`` and memory planning count it.
 A smaller ``max_space`` saves memory and can cost iterations; it has to be at least twice the number of roots.
+For an operator that is not Hermitian it has to be at least twice two more than the number of roots.
+Its solve keeps two more vectors, and a copy of the eigenvectors it found, on both sides when there are two.
 
 The exponential
 ===============
