@@ -1038,10 +1038,8 @@ std::function<void()> build_heev(packed_gemm::ScalarType dtype, HeevDescriptor c
  * @brief Solve ``A X = B`` in place: ``B`` becomes ``X``, ``A`` its LU factors.
  *        Rank-erased; the kernel is ``linear_algebra::detail::gesv``.
  *
- * LAPACK's info code is discarded, as the capture-baked executor discarded it:
- * the capturing ``cg::gesv`` returns 0 before anything has run, and a replay has
- * no caller to hand the code to. A singular ``A`` therefore leaves ``B`` holding
- * whatever the factorization reached, exactly as before.
+ * The returned code is always zero: the kernel throws on a singular ``A``, eagerly
+ * and here alike.
  */
 std::function<void()> build_gesv(packed_gemm::ScalarType dtype, OperandAccessor const &a, OperandAccessor const &b) {
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {

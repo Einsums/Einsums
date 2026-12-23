@@ -187,9 +187,11 @@ symm_gemm
 LinearAlgebra - LAPACK Level
 =============================
 
-The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``invert``)
-are recorded during capture and run at execute time; ``gesv`` returns 0 while
-capturing, since the solve has not happened yet. The returning forms
+The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``getrf``,
+``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``invert``) are recorded
+during capture and run at execute time. The solves and factorizations return 0
+while capturing, since nothing has been solved yet; a matrix they cannot handle
+throws when the graph executes. The returning forms
 (``syev(A)``, ``svd``, ``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, ``det``)
 are eager only and throw ``std::logic_error`` during capture. ``svd``,
 ``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, and ``det`` have no recorded
@@ -218,7 +220,59 @@ gesv
 
 .. code-block:: cpp
 
-   int status = cg::gesv(&A, &B);   // Solve AX = B
+   cg::gesv(&A, &B);   // Solve AX = B: B becomes X, A its LU factors
+
+A singular ``A`` throws. ``B`` may be a matrix or a single vector.
+
+getrf / getrs
+-------------
+
+.. code-block:: cpp
+
+   cg::LuPivots pivots;
+   cg::getrf(&A, &pivots);      // A becomes its LU factors
+   cg::getrs(A, pivots, &B);    // Solve against them, as often as needed
+
+An eager ``getrf`` returns a positive code for a singular matrix; a replay throws.
+
+posv
+----
+
+.. code-block:: cpp
+
+   cg::posv(&A, &B);   // Solve AX = B for a positive-definite A
+
+The counterpart of ``gesv`` for a symmetric or Hermitian positive-definite
+matrix, at about half the arithmetic. Only the lower triangle of ``A`` is read,
+and ``A`` becomes its Cholesky factor. A matrix that is not positive definite
+throws, naming the tensor, and leaves ``B`` alone.
+
+potrf / potrs
+-------------
+
+.. code-block:: cpp
+
+   int info = cg::potrf(&A);   // A = L L^H; A becomes L
+   cg::potrs(A, &B);           // Solve against L, as often as needed
+
+``potrf`` reads the lower triangle and sets the strict upper triangle to zero,
+so ``A`` holds ``L`` itself and a later contraction may read it. An eager call
+returns the order of the first leading minor that is not positive, or 0; a
+replay throws instead. A symmetry declared on ``A`` is dropped, because the
+factor does not have it.
+
+trtrs
+-----
+
+.. code-block:: cpp
+
+   using linear_algebra::Transpose;
+   cg::trtrs(L, &B);                                // L X = B, L lower triangular
+   cg::trtrs(L, &B, /*lower=*/true, Transpose::C);  // L^H X = B
+   cg::trtrs(U, &B, /*lower=*/false);               // U X = B, U upper triangular
+
+A fifth argument takes the diagonal to be one without reading it. The other
+triangle is never read. A zero on the diagonal throws.
 
 invert
 ------

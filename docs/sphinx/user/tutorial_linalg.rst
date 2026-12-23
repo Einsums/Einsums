@@ -236,7 +236,7 @@ and :math:`\mathbf{B}` will be overwritten with the value of :math:`\mathbf{X}`:
             B(1, 0) = 3.0; B(1, 1) = 4.0;
             B(2, 0) = 5.0; B(2, 1) = 6.0;
 
-            int info = gesv(&A, &B);   // 0 on success
+            gesv(&A, &B);              // throws if A is singular
             // B now contains the solution X
             // A is overwritten with LU factors
 

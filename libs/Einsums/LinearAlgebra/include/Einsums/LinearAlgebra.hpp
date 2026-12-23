@@ -669,13 +669,13 @@ void heev(AType *A, WType *W) {
  * lower-triangular matrix are all 1, and are not stored.
  * @param[inout] B The right-hand side matrix. On exit, it will contain the values of the variables that satisfy the system of equations.
  *
- * @return 0 on success. If positive, then the coefficient matrix was singular. The decomposition was performed, but the system was unable
- * to be solved. If negative, then one of the parameters in the underlying LAPACK call was invalid. The absolute value gives which parameter
- * was invalid.
+ * @return 0. Every failure throws.
  *
+ * @throws std::runtime_error If the coefficient matrix is singular.
+ * @throws std::invalid_argument If the underlying LAPACK call rejects one of its parameters.
  * @throws RankError If the coefficient matrix is not rank-2 or the result matrix is not rank-1 or rank-2.
- * @throws DimensionError If the coefficient matrix is not square, or the number of rows of the result matrix is not the same as the number
- * of rows of the coefficient matrix.
+ * @throws TensorCompatError If the coefficient matrix is not square, or the number of rows of the result matrix is not the same as the
+ * number of rows of the coefficient matrix.
  *
  * @versionadded{1.0.0}
  * @versionchangeddesc{2.0.0}

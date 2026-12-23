@@ -5566,8 +5566,8 @@ void heev_python(AType *A, WType *W) {
 ///
 /// On return ``B`` holds ``X`` and ``A`` holds its LU factorization.
 /// ``B`` may be rank 1 (single right-hand side) or rank 2 (multiple
-/// right-hand-side columns). Returns the LAPACK info code: 0 on
-/// success, positive ``i`` if ``A`` is singular at row ``i``.
+/// right-hand-side columns). Returns 0; a singular ``A`` throws, both
+/// here and when a captured graph replays.
 template <MatrixOperand AType, MatrixOrVectorOperand BType>
     requires SameUnderlying<AType, BType>
 // clang-format off

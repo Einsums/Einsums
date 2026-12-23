@@ -73,7 +73,8 @@ it lazily, so the first attribute access is what brings the runtime up and
     ``einsum``, ``permute``, and the configuration entry points.
 ``einsums.linalg``
     :ref:`LinearAlgebra <modules_Einsums_LinearAlgebra>`: ``gemm``, ``gemv``,
-    ``syev``/``heev``, ``svd``, ``axpy``/``axpby``, ``direct_product``,
+    ``syev``/``heev``, ``svd``, ``gesv``, ``posv``, ``potrf``/``potrs``, the
+    SciPy-named ``cholesky`` family, ``axpy``/``axpby``, ``direct_product``,
     ``direct_division``, ``element_transform``, the norms, and the rest.
 ``einsums.graph``
     :ref:`ComputeGraph <modules_Einsums_ComputeGraph>`: ``Graph``, ``Pipeline``,

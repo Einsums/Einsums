@@ -140,6 +140,26 @@ parent carries its own handle and its own check.
    corruption, and renaming such a tensor after capture reads as its
    destruction.
 
+Refilling a Tensor Between Replays
+==================================
+
+A graph holds on to the storage a tensor had when it was captured.
+Write new values into that storage: assign elements, or copy-assign from a
+tensor of the same shape.
+Move-assigning, which includes assigning the result of a function, gives the
+tensor different storage that the graph does not see, and the next replay keeps
+working on the old one without an error:
+
+.. code-block:: cpp
+
+   auto const fresh = create_random_tensor<double>("B", N, 2);
+   B = fresh;                                          // Copied in: the replay sees it
+   graph.execute();
+
+   B = create_random_tensor<double>("B", N, 2);        // Moved: the replay does NOT see it
+
+To run a graph on a different tensor, use the rebind API described in :doc:`rebind`.
+
 When to Use What
 =================
 

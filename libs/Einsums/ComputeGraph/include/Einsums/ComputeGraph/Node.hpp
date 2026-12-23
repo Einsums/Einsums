@@ -550,8 +550,8 @@ struct HeevDescriptor {
  * Deliberately EMPTY, as @ref TraceDescriptor is. A solve has no prefactor, no
  * transpose and no variant to choose between: ``B`` is overwritten with ``X``
  * and ``A`` with its LU factors, so the kind, dtype and operand ids carry the
- * whole operation. LAPACK's info code is not recorded either: the capturing
- * call returns 0 before anything has run, and a replay discards the code.
+ * whole operation. There is no info code to record either: a singular ``A``
+ * throws at replay.
  *
  * What the empty type buys is that the node HOLDS a descriptor: a node with
  * none is one whose executor is an opaque closure, and @ref reconstruction_blocker
