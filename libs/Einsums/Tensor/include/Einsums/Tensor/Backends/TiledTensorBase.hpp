@@ -525,6 +525,11 @@ void TiledTensor<T, rank, TensorType>::set_all_existing(T value) {
 
 template <typename T, size_t rank, typename TensorType>
 TiledTensor<T, rank, TensorType> &TiledTensor<T, rank, TensorType>::operator=(TiledTensor<T, rank, TensorType> const &copy) {
+    // zero() empties the tiles the loop below reads, so assigning a tensor to itself erased it.
+    if (this == &copy) {
+        return *this;
+    }
+
     zero();
     _tile_sizes   = copy._tile_sizes;
     _tile_offsets = copy._tile_offsets;
