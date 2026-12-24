@@ -78,6 +78,11 @@ other system-level dependencies to build it on your system.
       `Netlib <https://www.netlib.org/lapack/>`__ ( or "Reference")
       BLAS and LAPACK.
 
+      With MKL and the Python module, Einsums links MKL's 32-bit integer
+      interface (``lp64``), because NumPy loads that one into the same process.
+      A C++-only build takes MKL's own default, ``ilp64``. Set
+      ``-DMKL_INTERFACE=lp64`` or ``-DMKL_INTERFACE=ilp64`` to choose.
+
     * CMake
 
     * Ninja for building. Since cpptrace 1.0, Unix Makefiles are no longer supported.

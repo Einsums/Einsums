@@ -533,6 +533,22 @@ einsums_option(
 
 # ##################################################################################################
 # Detect BLAS/LAPACK
+#
+# NumPy loads MKL through libmkl_rt, whose integers are 32-bit unless told otherwise and which makes
+# its symbols visible to the whole process. An Einsums linked to the 64-bit interface can then have
+# its LAPACK calls answered by the 32-bit one, and read the pivots wrong. MKL's own default is ilp64.
+if(EINSUMS_BUILD_PYTHON)
+  if(NOT MKL_INTERFACE)
+    set(MKL_INTERFACE lp64)
+  elseif(MKL_INTERFACE STREQUAL "ilp64")
+    message(
+      WARNING
+        "MKL_INTERFACE=ilp64 with the Python bindings on: a NumPy that uses MKL loads the lp64 interface into the "
+        "same process, and results that return integers, such as the sign of a determinant, can be wrong. Use "
+        "MKL_INTERFACE=lp64 or EINSUMS_BUILD_PYTHON=OFF."
+    )
+  endif()
+endif()
 find_package(TargetLAPACK REQUIRED)
 get_property(
   EINSUMS_LINALG_VENDOR

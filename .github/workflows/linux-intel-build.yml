@@ -33,7 +33,7 @@ jobs:
         compiler: [ intel ]
         blas: [ mkl ]
         build_type: [ Debug ]
-        # No leg without MKL_INTERFACE: MKL's config then picks ilp64, which the ilp64 leg covers.
+        # No leg without MKL_INTERFACE: Einsums then picks lp64 with the bindings on, which the lp64 leg covers.
         variant: [ lp64, ilp64 ]
         include:
           - variant: lp64
@@ -43,11 +43,13 @@ jobs:
               -DMKL_INTERFACE=lp64
               -DCMAKE_CXX_FLAGS="--gcc-toolchain=${CONDA_PREFIX} --sysroot=${CONDA_PREFIX}/${HOST}/sysroot -target ${HOST}"
               -DOpenMP_CXX_INCLUDE_DIR="${CONDA_PREFIX}/include"
+          # No bindings: conda's NumPy brings the lp64 MKL into the same process.
           - variant: ilp64
             cmake_extra: >
               -DCMAKE_C_COMPILER=icx
               -DCMAKE_CXX_COMPILER=icpx
               -DMKL_INTERFACE=ilp64
+              -DEINSUMS_BUILD_PYTHON=OFF
               -DCMAKE_CXX_FLAGS="--gcc-toolchain=${CONDA_PREFIX} --sysroot=${CONDA_PREFIX}/${HOST}/sysroot -target ${HOST}"
 
     name: "${{ matrix.compiler }} • ${{ matrix.blas }} • ${{ matrix.build_type }} • ${{ matrix.variant }}"
