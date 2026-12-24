@@ -20,6 +20,14 @@ extern float  FC_GLOBAL(clange, CLANGE)(char const *, int_t *, int_t *, std::com
 extern double FC_GLOBAL(zlange, ZLANGE)(char const *, int_t *, int_t *, std::complex<double> const *, int_t *, double *);
 }
 
+namespace {
+/// The Frobenius norm of a complex matrix is that of its real and imaginary parts, a real matrix of twice the rows.
+/// It is taken from the real routine, since Accelerate's zlange on macOS 26 gets it right to only about 1e-8.
+bool is_frobenius(char norm_type) {
+    return lsame(norm_type, 'f') || lsame(norm_type, 'e');
+}
+} // namespace
+
 auto slange(char norm_type, int_t m, int_t n, float const *A, int_t lda, float *work) -> float {
     WAGGLE_ZONE_FUNC();
 
@@ -35,12 +43,18 @@ auto dlange(char norm_type, int_t m, int_t n, double const *A, int_t lda, double
 auto clange(char norm_type, int_t m, int_t n, std::complex<float> const *A, int_t lda, float *work) -> float {
     WAGGLE_ZONE_FUNC();
 
+    if (is_frobenius(norm_type)) {
+        return slange(norm_type, 2 * m, n, reinterpret_cast<float const *>(A), 2 * lda, work);
+    }
     return FC_GLOBAL(clange, CLANGE)(&norm_type, &m, &n, A, &lda, work);
 }
 
 auto zlange(char norm_type, int_t m, int_t n, std::complex<double> const *A, int_t lda, double *work) -> double {
     WAGGLE_ZONE_FUNC();
 
+    if (is_frobenius(norm_type)) {
+        return dlange(norm_type, 2 * m, n, reinterpret_cast<double const *>(A), 2 * lda, work);
+    }
     return FC_GLOBAL(zlange, ZLANGE)(&norm_type, &m, &n, A, &lda, work);
 }
 

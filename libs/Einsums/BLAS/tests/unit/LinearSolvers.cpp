@@ -272,6 +272,14 @@ BLAS_TEST_CASE("lange computes each norm", "[blas][lange]") {
     CHECK(std::abs(norm('1') - column) <= tolerance<T>(m));
     CHECK(std::abs(norm('i') - row) <= tolerance<T>(n));
     CHECK(std::abs(norm('f') - std::sqrt(squares)) <= tolerance<T>(m));
+    CHECK(std::abs(norm('e') - std::sqrt(squares)) <= tolerance<T>(m));
+    // Some of the rows of a longer matrix.
+    double part = 0.0;
+    for (int_t j = 0; j < n; j++) {
+        part += std::norm(a(1, j)) + std::norm(a(2, j));
+    }
+    CHECK(std::abs(static_cast<double>(blas::lange('f', int_t{2}, n, a.data.data() + 1, a.ld, work.data())) - std::sqrt(part)) <=
+          tolerance<T>(m));
 }
 
 REAL_BLAS_TEST_CASE("lascl scales a matrix by a ratio", "[blas][lascl]") {
