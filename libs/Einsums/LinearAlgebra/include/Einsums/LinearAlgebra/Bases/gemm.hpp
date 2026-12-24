@@ -162,14 +162,14 @@ void impl_gemm(char transA, char transB, AlphaType alpha, einsums::detail::Tenso
                einsums::detail::TensorImpl<BType> const &B, BetaType beta, einsums::detail::TensorImpl<CType> *C) {
     if constexpr (!std::is_same_v<AType, BType> || !std::is_same_v<AType, CType>) {
         impl_gemm_noncontiguous(transA, transB, einsums::detail::convert<AlphaType, CType>(alpha), A, B,
-                                einsums::detail::convert<AlphaType, CType>(beta), C);
+                                einsums::detail::convert<BetaType, CType>(beta), C);
     } else {
         if (A.is_gemmable() && B.is_gemmable() && C->is_gemmable()) {
             impl_gemm_contiguous(transA, transB, einsums::detail::convert<AlphaType, CType>(alpha), A, B,
-                                 einsums::detail::convert<AlphaType, CType>(beta), C);
+                                 einsums::detail::convert<BetaType, CType>(beta), C);
         } else {
             impl_gemm_noncontiguous(transA, transB, einsums::detail::convert<AlphaType, CType>(alpha), A, B,
-                                    einsums::detail::convert<AlphaType, CType>(beta), C);
+                                    einsums::detail::convert<BetaType, CType>(beta), C);
         }
     }
 }

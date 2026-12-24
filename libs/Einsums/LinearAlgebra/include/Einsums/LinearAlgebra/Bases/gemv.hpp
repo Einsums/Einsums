@@ -121,14 +121,14 @@ void impl_gemv(char transA, AlphaType alpha, einsums::detail::TensorImpl<AType> 
     }
     if constexpr (!std::is_same_v<AType, XType> || !std::is_same_v<AType, YType>) {
         impl_gemv_noncontiguous(transA, einsums::detail::convert<AlphaType, YType>(alpha), A, X,
-                                einsums::detail::convert<AlphaType, YType>(beta), Y);
+                                einsums::detail::convert<BetaType, YType>(beta), Y);
     } else {
         if (A.is_gemmable()) {
             impl_gemv_contiguous(transA, einsums::detail::convert<AlphaType, YType>(alpha), A, X,
-                                 einsums::detail::convert<AlphaType, YType>(beta), Y);
+                                 einsums::detail::convert<BetaType, YType>(beta), Y);
         } else {
             impl_gemv_noncontiguous(transA, einsums::detail::convert<AlphaType, YType>(alpha), A, X,
-                                    einsums::detail::convert<AlphaType, YType>(beta), Y);
+                                    einsums::detail::convert<BetaType, YType>(beta), Y);
         }
     }
 }

@@ -22,9 +22,9 @@
 #include <Einsums/LinearAlgebra/Bases/ger.hpp>
 #include <Einsums/LinearAlgebra/Bases/norm.hpp>
 #include <Einsums/LinearAlgebra/Bases/sum_square.hpp>
-#include <Einsums/LinearAlgebra/Bases/syev.hpp>
 #include <Einsums/LinearAlgebra/Bases/triangular.hpp>
 #include <Einsums/LinearAlgebra/SymmetryDispatch.hpp>
+#include <Einsums/Print.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorBase/IndexUtilities.hpp>
@@ -340,21 +340,13 @@ void syev(einsums::detail::TensorImpl<AType> *A, einsums::detail::TensorImpl<Rem
                 }
             }
         } else {
-            // We can't use LAPACK, so use our own version. Note that the eigenvectors may be off by some complex phase factor.
-            // They are still eigenvectors, they just don't match when directly compared with the results of LAPACK.
-            // Also, the sizes of the buffers are different.
-
-            if (jobz == 'v' && std::is_same_v<std::complex<float>, AType>) {
-                EINSUMS_LOG_WARN("Computing eigenvectors of single-precision matrices with non-unit smallest stride is not fully stable. "
-                                 "It works, but there may be some deviation from LAPACK. The stability is likely to improve in the future. "
-                                 "Consider copying the data into a freshly constructed Tensor<std::complex<float>,2> instead.");
+            // LAPACK takes only matrices whose smallest stride is one, so work on a copy.
+            Tensor<AType, 2> temp{false, "Temporary", A->dim(0), A->dim(1)};
+            einsums::detail::copy_to(*A, temp.impl());
+            syev<ComputeEigenvectors>(&temp.impl(), W);
+            if constexpr (ComputeEigenvectors) {
+                einsums::detail::copy_to(temp.impl(), *A);
             }
-            lwork = impl_heev_get_work_length(jobz, A, W);
-
-            work.resize(lwork);
-            BufferVector<RemoveComplexT<AType>> rwork(std::max((ptrdiff_t)1, 2 * (ptrdiff_t)n - 1));
-
-            impl_strided_heev(jobz, A, W, work.data(), rwork.data());
         }
     } else {
         // Check if we can use LAPACK.
@@ -420,18 +412,13 @@ void syev(einsums::detail::TensorImpl<AType> *A, einsums::detail::TensorImpl<Rem
                 }
             }
         } else {
-            // We can't use LAPACK, so use our own version. Note that the eigenvectors may be off by some complex phase factor.
-            // They are still eigenvectors, they just don't match when directly compared with the results of LAPACK.
-            // Also, the sizes of the buffers are different.
-            if (jobz == 'v' && std::is_same_v<float, AType>) {
-                EINSUMS_LOG_WARN("Computing eigenvectors of single-precision matrices with non-unit smallest stride is not fully stable. "
-                                 "It works, but there may be some deviation from LAPACK. The stability is likely to improve in the future. "
-                                 "Consider copying the data into a freshly constructed Tensor<float,2> instead.");
+            // LAPACK takes only matrices whose smallest stride is one, so work on a copy.
+            Tensor<AType, 2> temp{false, "Temporary", A->dim(0), A->dim(1)};
+            einsums::detail::copy_to(*A, temp.impl());
+            syev<ComputeEigenvectors>(&temp.impl(), W);
+            if constexpr (ComputeEigenvectors) {
+                einsums::detail::copy_to(temp.impl(), *A);
             }
-            lwork = impl_syev_get_work_length(jobz, A, W);
-
-            work.resize(lwork);
-            impl_strided_syev(jobz, A, W, work.data());
         }
     }
 }
@@ -519,6 +506,15 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
     Tensor<T, 2> A_temp{false, "Temporary", A->dim(0), A->dim(1)};
     einsums::detail::copy_to(*A, A_temp.impl());
 
+    // LAPACK writes the eigenvalues next to each other.
+    BufferVector<AddComplexT<T>> w_temp(W->get_incx() == 1 ? 0 : A->dim(0));
+    AddComplexT<T>              *w_data        = W->get_incx() == 1 ? W->data() : w_temp.data();
+    auto const                   store_strided = [&] {
+        for (size_t i = 0; i < w_temp.size(); i++) {
+            W->subscript_no_check(i) = w_temp[i];
+        }
+    };
+
     if constexpr (!IsComplexV<T>) {
         Tensor<T, 2> lvecs_temp, rvecs_temp;
         blas::int_t  ldvl = 1, ldvr = 1;
@@ -533,7 +529,7 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
             ldvr       = rvecs_temp.impl().get_lda();
         }
 
-        auto status = blas::geev(jobvl, jobvr, A_temp.dim(0), A_temp.data(), A_temp.impl().get_lda(), W->data(), lvecs_temp.data(), ldvl,
+        auto status = blas::geev(jobvl, jobvr, A_temp.dim(0), A_temp.data(), A_temp.impl().get_lda(), w_data, lvecs_temp.data(), ldvl,
                                  rvecs_temp.data(), ldvr);
 
         if (status < 0) {
@@ -544,6 +540,8 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
         } else if (status > 0) {
             EINSUMS_THROW_EXCEPTION(std::runtime_error, "The eigenvalue algorithm did not converge!");
         }
+
+        store_strided();
 
         // Process the eigenvectors.
         if (jobvl == 'v') {
@@ -578,8 +576,8 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
             }
         }
     } else {
-        Tensor<T, 2> *lvecs_temp = nullptr, *rvecs_temp = nullptr;
-        blas::int_t   ldvl = 1, ldvr = 1;
+        std::optional<Tensor<T, 2>> lvecs_temp, rvecs_temp;
+        blas::int_t                 ldvl = 1, ldvr = 1;
 
         T *lvecs_data = nullptr, *rvecs_data = nullptr;
 
@@ -588,7 +586,7 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
                 lvecs_data = lvecs->data();
                 ldvl       = lvecs->get_lda();
             } else {
-                lvecs_temp = new Tensor<T, 2>{false, "Temporary lvecs", A->dim(0), A->dim(1)};
+                lvecs_temp.emplace(false, "Temporary lvecs", A->dim(0), A->dim(1));
                 ldvl       = lvecs_temp->impl().get_lda();
                 lvecs_data = lvecs_temp->data();
             }
@@ -599,14 +597,14 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
                 rvecs_data = rvecs->data();
                 ldvr       = rvecs->get_lda();
             } else {
-                rvecs_temp = new Tensor<T, 2>{false, "Temporary rvecs", A->dim(0), A->dim(1)};
+                rvecs_temp.emplace(false, "Temporary rvecs", A->dim(0), A->dim(1));
                 ldvr       = rvecs_temp->impl().get_lda();
                 rvecs_data = rvecs_temp->data();
             }
         }
 
         auto status =
-            blas::geev(jobvl, jobvr, A->dim(0), A_temp.data(), A_temp.impl().get_lda(), W->data(), lvecs_data, ldvl, rvecs_data, ldvr);
+            blas::geev(jobvl, jobvr, A->dim(0), A_temp.data(), A_temp.impl().get_lda(), w_data, lvecs_data, ldvl, rvecs_data, ldvr);
 
         if (status < 0) {
             EINSUMS_THROW_EXCEPTION(
@@ -617,9 +615,10 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
             EINSUMS_THROW_EXCEPTION(std::runtime_error, "The eigenvalue algorithm did not converge!");
         }
 
-        if (lvecs_temp != nullptr) {
+        store_strided();
+
+        if (lvecs_temp) {
             einsums::detail::copy_to(lvecs_temp->impl(), *lvecs);
-            delete lvecs_temp;
         } else if (jobvl == 'v' && lvecs->is_row_major()) {
             for (size_t i = 0; i < A->dim(0); i++) {
                 for (size_t j = 0; j < i; j++) {
@@ -628,9 +627,8 @@ void geev(einsums::detail::TensorImpl<T> *A, einsums::detail::TensorImpl<AddComp
             }
         }
 
-        if (rvecs_temp != nullptr) {
+        if (rvecs_temp) {
             einsums::detail::copy_to(rvecs_temp->impl(), *rvecs);
-            delete rvecs_temp;
         } else if (jobvr == 'v' && rvecs->is_row_major()) {
             for (size_t i = 0; i < A->dim(0); i++) {
                 for (size_t j = 0; j < i; j++) {

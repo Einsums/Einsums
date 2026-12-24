@@ -1534,9 +1534,13 @@ auto svd_nullspace(AType const &_A) -> Tensor<typename AType::ValueType, 2> {
     }
 
     // Determine the rank of the nullspace matrix
-    int rank = 0;
+    // Relative to the largest singular value and to the precision, as rounding leaves a zero one at about this size.
+    int        rank   = 0;
+    auto const cutoff = S.dim(0) == 0
+                            ? RemoveComplexT<T>{0}
+                            : S(0) * static_cast<RemoveComplexT<T>>(std::max(m, n)) * std::numeric_limits<RemoveComplexT<T>>::epsilon();
     for (int i = 0; i < std::min(n, m); i++) {
-        if (S(i) > 1e-12) {
+        if (S(i) > cutoff) {
             rank++;
         }
     }
@@ -1840,9 +1844,9 @@ template <MatrixConcept AType>
  * @tparam AType The type of the matrix.
  * @tparam T The type for the tolerance.
  * @param[in] A The matrix to invert.
- * @param[in] tol The zero cutoff.
+ * @param[in] tol The zero cutoff. Singular values no larger than this are treated as zero.
  *
- * @return The pseudoinverse of a matrix.
+ * @return The pseudoinverse, whose shape is that of the transpose of A.
  *
  * @throws RankError If the tensor being decomposed is not rank-2.
  * @throws std::invalid_argument If one of the parameters passed to the internal functions is invalid.
@@ -1853,29 +1857,31 @@ template <MatrixConcept AType>
 template <MatrixConcept AType, typename T>
     requires requires {
         requires CoreTensorConcept<AType>;
-        requires std::is_same_v<typename AType::ValueType, T>;
+        requires std::is_same_v<RemoveComplexT<typename AType::ValueType>, T>;
     }
-inline auto pseudoinverse(AType const &A, T tol) -> Tensor<T, 2> {
+inline auto pseudoinverse(AType const &A, T tol) -> Tensor<typename AType::ValueType, 2> {
+    using ValueType = typename AType::ValueType;
     WAGGLE_ZONE_FUNC();
 
     auto [U, S, Vh] = svd_dd(A);
 
-    size_t new_dim{0};
-    for (size_t v = 0; v < S.dim(0); v++) {
-        T val = S(v);
-        if (val > tol)
-            scale_column(v, T{1.0} / val, &U.value());
-        else {
-            new_dim = v;
-            break;
-        }
+    // The values are in descending order, so those kept are the first ones.
+    size_t kept = 0;
+    while (kept < S.dim(0) && S(kept) > tol) {
+        scale_column(kept, ValueType{T{1.0} / S(kept)}, &U.value());
+        kept++;
     }
 
-    TensorView<T, 2> U_view = U.value()(All, Range{0, new_dim});
-    TensorView<T, 2> V_view = Vh.value()(Range{0, new_dim}, All);
+    Tensor<ValueType, 2> pinv("pinv", A.dim(1), A.dim(0));
+    pinv.zero();
+    if (kept == 0) {
+        return pinv;
+    }
 
-    Tensor<T, 2> pinv("pinv", A.dim(0), A.dim(1));
-    gemm<false, false>(1.0, U_view, V_view, 0.0, &pinv);
+    // A = U S V^H, so the pseudoinverse is V S^-1 U^H.
+    TensorView<ValueType, 2> U_view = U.value()(All, Range{0, kept});
+    TensorView<ValueType, 2> V_view = Vh.value()(Range{0, kept}, All);
+    gemm('c', 'c', ValueType{1.0}, V_view, U_view, ValueType{0.0}, &pinv);
 
     return pinv;
 }
@@ -1884,7 +1890,7 @@ inline auto pseudoinverse(AType const &A, T tol) -> Tensor<T, 2> {
  * Solves a continuous Lyapunov equation.
  *
  * @f[
- *  \mathbf{AX} + \mathbf{XA}^H + \mathbf{Q} = 0
+ *  \mathbf{AX} + \mathbf{XA}^H = \mathbf{Q}
  * @f]
  *
  * @tparam AType The type of the A matrix.
@@ -1939,10 +1945,11 @@ inline auto solve_continuous_lyapunov(AType const &A, QType const &Q) -> Tensor<
 
     // Call the Sylvester Solve
     BufferVector<T> scale(1);
-    blas::trsyl('N', 'N', 1, n, n, const_cast<T const *>(R.data()), R.impl().get_lda(), const_cast<T const *>(R.data()), R.impl().get_lda(),
+    blas::trsyl('N', 'T', 1, n, n, const_cast<T const *>(R.data()), R.impl().get_lda(), const_cast<T const *>(R.data()), R.impl().get_lda(),
                 F.data(), F.impl().get_lda(), scale.data());
 
-    Tensor<T, 2> Xbuff = gemm<false, false>(scale[0], U, F);
+    // The solver scales the right-hand side down where the solution would overflow.
+    Tensor<T, 2> Xbuff = gemm<false, false>(T{1.0} / scale[0], U, F);
     Tensor<T, 2> X     = gemm<false, true>(1.0, Xbuff, U);
 
     return X;

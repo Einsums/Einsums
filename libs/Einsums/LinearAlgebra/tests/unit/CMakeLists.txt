@@ -44,6 +44,7 @@ set(linear_algebra_tests
     syr2k.cpp
     trtrs.cpp
     trtri.cpp
+    OperandLayouts.cpp
 )
 
 foreach(test ${linear_algebra_tests})

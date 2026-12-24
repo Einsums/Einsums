@@ -10,7 +10,6 @@ set(LinearAlgebraHeaders
     Einsums/LinearAlgebra/TiledTensor.hpp Einsums/LinearAlgebra/Bases/dot.hpp
     Einsums/LinearAlgebra/Bases/direct_product.hpp Einsums/LinearAlgebra/Bases/gemm.hpp Einsums/LinearAlgebra/Bases/gemv.hpp
     Einsums/LinearAlgebra/Bases/ger.hpp Einsums/LinearAlgebra/Bases/compensated_sum.hpp Einsums/LinearAlgebra/Bases/norm.hpp Einsums/LinearAlgebra/Bases/sum_square.hpp
-    Einsums/LinearAlgebra/Bases/syev.hpp
     Einsums/LinearAlgebra/Bases/cholesky.hpp
     Einsums/LinearAlgebra/Bases/decompositions.hpp
     Einsums/LinearAlgebra/Bases/direct_division.hpp
