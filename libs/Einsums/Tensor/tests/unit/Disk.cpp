@@ -497,3 +497,23 @@ TEST_CASE("a disk tensor grows, shrinks and may be empty", "[disktensor]") {
     empty = a;
     CHECK(empty.get()(0, 1) == data(0, 1));
 }
+
+// Any dimensions were accepted, and the elements then came back in the wrong places.
+TEST_CASE("a stored disk tensor opens only with its own dimensions", "[disktensor]") {
+    using namespace einsums;
+    auto const data = numbered<double>(2, 3);
+    {
+        DiskTensor<double, 2> a("/reopen/a", 2, 3);
+        a.write(data);
+    }
+    CHECK_THROWS_AS((DiskTensor<double, 2>("/reopen/a", 3, 3)), DimensionError);
+    CHECK_THROWS_AS((DiskTensor<double, 2>("/reopen/a", 3, 2)), DimensionError);
+    CHECK_THROWS_AS((DiskTensor<double, 1>("/reopen/a", 6)), DimensionError);
+
+    DiskTensor<double, 2> a("/reopen/a", 2, 3);
+    check_equal(a, data);
+    a.resize(4, 3);
+    a.put();
+    DiskTensor<double, 2> grown("/reopen/a", 4, 3);
+    CHECK(grown.get()(1, 2) == data(1, 2));
+}

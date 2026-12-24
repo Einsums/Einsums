@@ -20,6 +20,8 @@
 #include <Einsums/TypeSupport/Lockable.hpp>
 #include <Einsums/Utilities.hpp>
 
+#include <fmt/ranges.h>
+
 #include <H5Dpublic.h>
 #include <H5Ipublic.h>
 #include <H5Ppublic.h>
@@ -115,13 +117,15 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     }
 
     /**
-     * Create a new disk tensor bound to a file.
+     * Create a new disk tensor bound to a file, or open the one already stored there under this name.
      *
      * @param file The file to use for the storage. Can also be a parent object.
      * @param name The name for the tensor.
-     * @param dims The dimensions of the tensor.
+     * @param dims The dimensions of the tensor. Those of a stored tensor have to match; resize() changes them.
      * @param deflate_level The gzip compression level for a newly created dataset, 0 for none. A negative value, the
      *                      default, compresses at level 1 only when the tensor has more than 2^32 - 1 elements.
+     *
+     * @throws DimensionError If the stored tensor has other dimensions.
      */
     explicit DiskTensor(hid_t file, std::string name, Dim<Rank> dims, int deflate_level = -1)
         : _file{file}, _name{std::move(name)}, _dims{dims} {
@@ -151,6 +155,7 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         if (detail::verify_exists(file, _name, H5P_DEFAULT)) {
             _existed = true;
             _dataset = H5Dopen(file, _name.c_str(), H5P_DEFAULT);
+            check_stored_dims();
         } else {
             _existed        = false;
             _creation_props = H5Pcreate(H5P_DATASET_CREATE);
@@ -724,6 +729,26 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     }
 
     void unlink() const { H5Ldelete(_file, _name.c_str(), H5P_DEFAULT); }
+
+    /// Throws, with the handles closed, if the dataset just opened does not have this tensor's dimensions.
+    void check_stored_dims() {
+        if (_dataset == H5I_INVALID_HID) { // reported by the caller
+            return;
+        }
+        hid_t const          space = H5Dget_space(_dataset);
+        int const            axes  = H5Sget_simple_extent_ndims(space);
+        std::vector<hsize_t> stored(std::max(axes, 0));
+        H5Sget_simple_extent_dims(space, stored.data(), nullptr);
+        H5Sclose(space);
+        if (std::ranges::equal(stored, _dims, [](hsize_t a, auto b) { return std::cmp_equal(a, b); })) {
+            return;
+        }
+        // The destructor does not run when a constructor throws.
+        H5Dclose(_dataset);
+        H5Sclose(_dataspace);
+        EINSUMS_THROW_EXCEPTION(DimensionError, "The tensor \"{}\" is stored with dimensions ({}), and was opened with ({}).", _name,
+                                fmt::join(stored, ", "), fmt::join(_dims, ", "));
+    }
 
   private:
     /// Make this tensor, which holds no dataset, a nameless copy of @p other.
