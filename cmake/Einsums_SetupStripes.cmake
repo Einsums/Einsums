@@ -50,6 +50,9 @@ set(STRIPES_TARGET_CPU "${EINSUMS_SIMD_TARGET_CPU}")
 set(STRIPES_SHARED OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# The versions Einsums accepts, here and in the installed EinsumsConfig.cmake.
+set(EINSUMS_STRIPES_VERSION 1)
+
 fetchcontent_declare(
   Stripes
   GIT_REPOSITORY https://github.com/Einsums/Stripes.git
@@ -57,7 +60,7 @@ fetchcontent_declare(
   # Its headers are compiled at Stripes' own warning level, not Einsums'.
   SYSTEM
   FIND_PACKAGE_ARGS
-  1
+  ${EINSUMS_STRIPES_VERSION}
   CONFIG
 )
 fetchcontent_makeavailable(Stripes)

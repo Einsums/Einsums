@@ -22,12 +22,16 @@ if(EINSUMS_BUILD_PYTHON)
   set(WAGGLE_BUILD_PYTHON ON)
 endif()
 
+# The oldest Waggle Einsums accepts, here and in the installed EinsumsConfig.cmake. The pinned commit
+# below is what is built when none is installed, and may be newer.
+set(EINSUMS_WAGGLE_VERSION 1.2)
+
 fetchcontent_declare(
   Waggle
   GIT_REPOSITORY https://github.com/Einsums/Waggle.git
   GIT_TAG 442c55c44bd1cc6f6fba03796681800a8f10326e # v1.3.0
   FIND_PACKAGE_ARGS
-  1.2
+  ${EINSUMS_WAGGLE_VERSION}
   CONFIG
 )
 fetchcontent_makeavailable(Waggle)

@@ -7,6 +7,9 @@ include(FetchContent)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# The versions Einsums accepts, here and in the installed EinsumsConfig.cmake.
+set(EINSUMS_FMT_VERSION 12...<13)
+
 fetchcontent_declare(
   fmt
   URL https://github.com/fmtlib/fmt/archive/refs/tags/12.2.0.tar.gz
@@ -24,7 +27,7 @@ fetchcontent_declare(
   # An fmt found through find_package is an imported target and already system.
   SYSTEM
   FIND_PACKAGE_ARGS
-  12...<13
+  ${EINSUMS_FMT_VERSION}
 )
 
 fetchcontent_makeavailable(fmt)

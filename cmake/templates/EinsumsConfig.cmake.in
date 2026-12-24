@@ -97,11 +97,11 @@ set(EINSUMS_CXX_COMPILER_VERSION
     CACHE STRING "CXX compiler version for einsums" FORCE
 )
 
-# Bounded on both sides, and matching Einsums_SetupFmt exactly. The old floor of
+# Bounded on both sides, by the range Einsums_SetupFmt sets. The old floor of
 # 11 admitted the two releases that setup file exists to avoid: fmt 11.0.x trips
 # a consteval FMT_STRING error under clang 22, and 11.1-11.2 call a bare
 # malloc/free that macOS libc++ no longer exposes through <cstdlib>.
-einsums_find_package(fmt 12...<13 REQUIRED)
+einsums_find_package(fmt @EINSUMS_FMT_VERSION@ REQUIRED)
 
 # Stripes, the SIMD library: public Einsums headers (HPTT, PackedGemm) include its headers. A
 # fetched Stripes is installed with Einsums, under the Einsums root; in a build tree it is in
@@ -114,11 +114,11 @@ else()
   set(Stripes_ROOT "${_einsums_root_dir}")
 endif()
 unset(_einsums_stripes_dir)
-einsums_find_package(Stripes 1 REQUIRED)
+einsums_find_package(Stripes @EINSUMS_STRIPES_VERSION@ REQUIRED)
 
 # Waggle, the profiler: Einsums links it and its public headers include Waggle's. It is installed
-# with Einsums, under the Einsums root; in a build tree its config is in its own binary directory,
-# which the build-tree variant of this file substitutes.
+# with Einsums, under the Einsums root; in a build tree its config is in its own binary directory
+# (or wherever an installed Waggle was found), which the build-tree variant of this file substitutes.
 set(_einsums_waggle_dir "@EINSUMS_BUILD_TREE_WAGGLE_DIR@")
 if(_einsums_waggle_dir)
   set(Waggle_DIR "${_einsums_waggle_dir}")
@@ -126,7 +126,7 @@ else()
   set(Waggle_ROOT "${_einsums_root_dir}")
 endif()
 unset(_einsums_waggle_dir)
-einsums_find_package(Waggle 1.0 REQUIRED)
+einsums_find_package(Waggle @EINSUMS_WAGGLE_VERSION@ REQUIRED)
 
 # Einsums/Logging.hpp is a PUBLIC header that includes <spdlog/...>, so a
 # consumer compiles spdlog calls of its own - and those have to be compiled
@@ -157,7 +157,7 @@ einsums_find_package(spdlog @EINSUMS_SPDLOG_VERSION@ EXACT REQUIRED)
 # <apiary/Annotations.hpp>, and it is reached transitively from Logging.hpp. So
 # this is needed even by a consumer that never touches Python. Header-only, and
 # satisfied by an Apiary installed without the codegen tool.
-einsums_find_package(Apiary 2...<3 REQUIRED CONFIG)
+einsums_find_package(Apiary @EINSUMS_APIARY_VERSION@ REQUIRED CONFIG)
 # mimalloc is a hard requirement of the allocation layer, and the exported
 # internal targets name its target directly. Nothing here defines that target -
 # a consumer never runs Einsums_SetupAllocator - so without this find_package

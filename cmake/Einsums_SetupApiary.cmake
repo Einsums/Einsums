@@ -40,7 +40,9 @@ include(FetchContent)
 # keeps a small einsum from Python cheap (1.5), apiary_find_backend and <apiary/Python.hpp> (1.4),
 # the tool component and the annotations-only package (1.3.1), and LLVM 22 and 23 support with the
 # C++ docs driver's --exclude-header (1.2).
-set(_einsums_apiary_find_args 2.0.0...<3 CONFIG)
+# EinsumsConfig.cmake asks for the same range.
+set(EINSUMS_APIARY_VERSION 2.0.0...<3)
+set(_einsums_apiary_find_args ${EINSUMS_APIARY_VERSION} CONFIG)
 if(EINSUMS_BUILD_PYTHON OR EINSUMS_WITH_DOCUMENTATION)
   set(APIARY_BUILD_TOOL ON)
   list(APPEND _einsums_apiary_find_args COMPONENTS tool)
