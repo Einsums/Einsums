@@ -1605,9 +1605,10 @@ template <MatrixConcept AType>
  *
  * @tparam AType The type of the matrix.
  * @param[in] _A The matrix to decompose. Must have ``_A.dim(0) >= k + 5``.
- * @param[in] k The number of singular values to use.
+ * @param[in] k The number of singular values to keep.
  *
- * @return A tuple containing the vectors and singular values.
+ * @return ``U``, ``S`` and ``V^H`` for the ``k`` largest singular values, or for all of them when A has fewer than ``k``
+ *         columns. ``U`` is ``m x k`` and ``V^H`` is ``k x n``.
  *
  * @throws std::invalid_argument If a parameter passed to one of the internal calls is invalid.
  *
@@ -1698,7 +1699,10 @@ template <MatrixConcept AType>
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "An unknown error has occurred in ormqr/unmqr.");
     }
 
-    return std::make_tuple(U, S, Vt.value());
+    // The oversampling only sharpens the leading triples, so drop what it added.
+    size_t const kept = std::min(k, n);
+    return std::make_tuple(Tensor<T, 2>(U(All, Range{0, kept})), Tensor<RemoveComplexT<T>, 1>(S(Range{0, kept})),
+                           Tensor<T, 2>(Vt.value()(Range{0, kept}, All)));
 }
 
 /**
@@ -1712,9 +1716,9 @@ template <MatrixConcept AType>
  *
  * @tparam AType The type of the matrix.
  * @param[in] A The matrix to decompose. Must have ``A.dim(0) >= k + 5``.
- * @param[in] k The number of eigenvalues to use.
+ * @param[in] k The number of eigenvalues to keep.
  *
- * @return A tuple containing the eigenvectors and eigenvalues.
+ * @return The eigenvectors, ``n x k``, and the ``k`` eigenvalues of largest magnitude, in ascending order.
  *
  * @versionadded{1.0.0}
  */
@@ -1835,7 +1839,26 @@ template <MatrixConcept AType>
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "An unknown error has occurred in ormqr/unmqr.");
     }
 
-    return std::make_tuple(U, w);
+    // The oversampling only sharpens the leading pairs, so drop what it added. The values are in ascending order, so
+    // the k of largest magnitude are some from each end.
+    // [low, high) is what gets dropped: shrink it from whichever end is larger until only the oversampling is left.
+    size_t low = 0, high = k + 5;
+    while (high - low > 5) {
+        if (std::abs(w(low)) > std::abs(w(high - 1))) {
+            low++;
+        } else {
+            high--;
+        }
+    }
+    Tensor<T, 2> vectors("eigenvectors", n, k);
+    Tensor<T, 1> values("eigenvalues", k);
+    for (size_t i = 0; i < k; i++) {
+        size_t const from = i < low ? i : i + (high - low);
+        values(i)         = w(from);
+        vectors(All, i)   = U(All, from);
+    }
+
+    return std::make_tuple(vectors, values);
 }
 
 /**

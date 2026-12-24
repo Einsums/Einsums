@@ -436,6 +436,50 @@ TEMPLATE_TEST_CASE("the Lyapunov solver takes a nonsymmetric matrix", "[linear-a
     check_close(sum, q, 10);
 }
 
+// These returned the oversampled k + 5. A matrix of rank k is recovered whole from its k leading triples.
+TEMPLATE_TEST_CASE("truncated_svd returns the k leading triples", "[linear-algebra]", EVERY_TYPE) {
+    for (auto const &[m, n] : {std::pair<size_t, size_t>{12, 9}, {9, 12}, {12, 4}}) {
+        for (size_t const k : {1, 3, 4}) {
+            CAPTURE(m, n, k);
+            auto const a          = product(random_matrix<TestType>(m, k), random_matrix<TestType>(k, n));
+            auto const [u, s, vh] = la::truncated_svd(a, k);
+            REQUIRE(s.dim(0) == k);
+            check_close(product(adjoint(u), u), identity<TestType>(k));
+            check_close(product(vh, adjoint(vh)), identity<TestType>(k));
+            check_close(product(scale_columns(u, s), vh), a, 10);
+        }
+    }
+    // Fewer columns than asked for: all there are.
+    auto const [u, s, vh] = la::truncated_svd(random_matrix<TestType>(9, 2), 4);
+    CHECK(u.dim(1) == 2);
+    CHECK(s.dim(0) == 2);
+    CHECK(vh.dim(0) == 2);
+}
+
+TEMPLATE_TEST_CASE("truncated_syev returns the k pairs of largest magnitude", "[linear-algebra]", float, double) {
+    size_t const                n = 14;
+    Tensor<TestType, 2>         v = hermitian_matrix<TestType>(n);
+    Tensor<TestType, 1>         ignored("w", n), spectrum("w", n);
+    std::vector<TestType> const leading{-7, -4, 3, 5, 6};
+    la::syev<true>(&v, &ignored);
+    spectrum.zero();
+    for (size_t i = 0; i < leading.size(); i++) {
+        spectrum(2 * i) = leading[i];
+    }
+    auto const a = product(scale_columns(v, spectrum), adjoint(v));
+    for (auto const &want : {std::vector<TestType>{-7}, {-7, 6}, {-7, -4, 5, 6}, {-7, -4, 3, 5, 6}}) {
+        size_t const k = want.size();
+        CAPTURE(k);
+        auto const [vectors, values] = la::truncated_syev(a, k);
+        REQUIRE(values.dim(0) == k);
+        for (size_t i = 0; i < k; i++) {
+            CHECK(std::abs(values(i) - want[i]) <= 5000.0 * std::numeric_limits<TestType>::epsilon());
+        }
+        check_close(product(adjoint(vectors), vectors), identity<TestType>(k), 5);
+        check_close(product(a, vectors), scale_columns(vectors, values), 10);
+    }
+}
+
 TEMPLATE_TEST_CASE("the determinant matches an expansion", "[linear-algebra]", EVERY_TYPE) {
     auto const a    = random_matrix<TestType>(3, 3);
     auto const want = a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1)) - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0)) +

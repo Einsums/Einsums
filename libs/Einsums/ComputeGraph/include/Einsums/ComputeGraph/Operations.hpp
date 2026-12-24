@@ -6749,9 +6749,9 @@ auto truncated_syev(AType const &A, size_t k) {
 }
 
 /// Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the
-/// top ``k`` eigenpairs of a real symmetric ``A``. Returns
-/// ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)``
-/// and eigenvalues has shape ``(k,)``.
+/// ``k`` eigenpairs of a real symmetric ``A`` whose eigenvalues are largest in
+/// magnitude. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has
+/// shape ``(n, k)`` and eigenvalues, in ascending order, has shape ``(k,)``.
 ///
 /// Randomized algorithm with over-sampling factor 5, which requires
 /// ``A.dim(0) >= k + 5``. Smaller inputs raise ``IndexError`` from the

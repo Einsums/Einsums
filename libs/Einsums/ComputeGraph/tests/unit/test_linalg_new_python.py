@@ -334,8 +334,9 @@ def test_truncated_svd_top_k_matches_numpy(dtype):
     """
     m, k = 40, 3
     A = einsums.create_random_tensor("A", [m, m], dtype=dtype)
-    _, S, _ = einsums.linalg.truncated_svd(A, k)
-    got = sorted(np.asarray(S), reverse=True)[:k]
+    U, S, Vt = einsums.linalg.truncated_svd(A, k)
+    assert (np.asarray(U).shape, np.asarray(S).shape, np.asarray(Vt).shape) == ((m, k), (k,), (k, m))
+    got = sorted(np.asarray(S), reverse=True)
     expected = sorted(np.linalg.svd(np.asarray(A), compute_uv=False), reverse=True)[:k]
     # 25% is loose for f64 but accommodates f32 + the randomized algorithm's
     # spread, the goal here is a sanity check that the binding produces
@@ -381,8 +382,9 @@ def test_truncated_syev_runs_and_returns_finite(dtype):
     A_sym = np.asarray(A) + np.asarray(A).T
     np.copyto(np.asarray(A), A_sym)
 
-    _, W = einsums.linalg.truncated_syev(A, k)
+    V, W = einsums.linalg.truncated_syev(A, k)
     got = np.asarray(W)
+    assert (np.asarray(V).shape, got.shape) == ((n, k), (k,))
     assert np.all(np.isfinite(got)), "truncated_syev returned non-finite eigenvalues"
     spectral_radius = np.max(np.abs(np.linalg.eigvalsh(A_sym)))
     assert np.max(np.abs(got)) <= 2.0 * spectral_radius, "returned eigvals exceed twice the spectral radius, likely garbage"

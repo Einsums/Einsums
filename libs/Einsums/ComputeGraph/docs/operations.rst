@@ -443,7 +443,8 @@ svd / svd_dd / truncated_svd
 For an ``m`` by ``n`` matrix and ``k = min(m, n)``, ``S`` has ``k`` elements and
 is real. ``U`` is ``m`` by ``k`` or ``m`` by ``m``, and ``Vt`` is ``k`` by ``n``
 or ``n`` by ``n``: the shape you pass chooses the thin or the full form. The
-returning ``svd`` gives the full one. ``A`` is not modified.
+returning ``svd`` gives the full one. ``truncated_svd`` keeps the ``k`` you ask
+for, approximately, and needs at least ``k + 5`` rows. ``A`` is not modified.
 
 qr
 --
