@@ -31,7 +31,11 @@
 #if defined(EINSUMS_WINDOWS)
 #    include <Windows.h>
 #else
+#    include <pthread.h>
 #    include <unistd.h>
+#    if defined(__APPLE__)
+#        include <sys/sysctl.h>
+#    endif
 #endif
 
 EINSUMS_NAMESPACE_BEGIN()
@@ -44,7 +48,7 @@ EINSUMS_SINGLETON_IMPL(RuntimeVars)
 void handle_termination(char const *reason) {
     // A descriptor read cannot throw a lookup error, but a handler running on
     // the way down should not be the thing that adds one either.
-    bool attach      = true;
+    bool attach      = false;
     bool diagnostics = true;
     try {
         attach      = config::get(option::AttachDebugger);
@@ -135,25 +139,55 @@ void backtrace_timeout_handler(int) {
 /// How long a backtrace may take. Generous: cold symbolization of a large binary is slow.
 constexpr unsigned int backtrace_timeout_seconds = 10;
 
+#    if defined(__APPLE__) && defined(__aarch64__)
+/// Whether the processor has SME. Read when the handlers are installed, as sysctl is not for a handler.
+bool has_sme = false;
+#    endif
+
+/// Leave SME streaming mode, if the signal arrived in it.
+///
+/// Accelerate runs its kernels in streaming mode on processors that have it, and macOS enters a
+/// handler in the mode the fault left. Ordinary NEON code is illegal there, strlen included, so the
+/// handler would raise SIGILL before it had reported anything. Linux clears the mode itself.
+[[gnu::noinline]] void leave_streaming_mode() {
+#    if defined(__APPLE__) && defined(__aarch64__)
+    if (has_sme) {
+        // smstop, spelled as its encoding so that it assembles without the SME extension.
+        asm volatile(".inst 0xd503467f" ::
+                         : "memory", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15",
+                           "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31");
+    }
+#    endif
+}
+
 } // namespace
 
 [[noreturn]] EINSUMS_EXPORT void termination_handler(int signum) {
-    // One reporter at a time, as the symbolizer is not reentrant; a late arrival parks.
-    static std::atomic_flag reporting;
+    leave_streaming_mode();
+
+    // One reporter at a time, as the symbolizer is not reentrant; a late arrival parks until the
+    // reporter ends the process. A second fault on the reporting thread itself has nothing to wait for.
+    static std::atomic_flag       reporting;
+    static std::atomic<pthread_t> reporter;
     if (reporting.test_and_set()) {
+        if (pthread_equal(reporter.load(), pthread_self()) != 0) {
+            static char const     message[] = "\neinsums: a second fatal signal while reporting the first; giving up\n";
+            [[maybe_unused]] auto ignored   = write(STDERR_FILENO, message, sizeof(message) - 1);
+            std::abort();
+        }
         while (true) {
             pause();
         }
     }
+    reporter.store(pthread_self());
 
-    bool attach      = true;
+    bool attach      = false;
     bool diagnostics = true;
 
     try {
         attach      = config::get(option::AttachDebugger);
         diagnostics = config::get(option::DiagnosticsOnTerminate);
-    } catch (...) {
-        attach = true;
+    } catch (...) { // NOLINT(bugprone-empty-catch): the defaults above stand
     }
 
     // Report before offering the debugger, which spins until someone attaches.
@@ -201,6 +235,12 @@ void set_signal_handlers() {
 #if defined(EINSUMS_WINDOWS)
     SetConsoleCtrlHandler(termination_handler, TRUE);
 #else
+#    if defined(__APPLE__) && defined(__aarch64__)
+    int    value = 0;
+    size_t size  = sizeof(value);
+    has_sme      = sysctlbyname("hw.optional.arm.FEAT_SME", &value, &size, nullptr, 0) == 0 && value != 0;
+#    endif
+
     struct sigaction new_action;
     new_action.sa_handler = termination_handler;
     sigemptyset(&new_action.sa_mask);

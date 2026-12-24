@@ -45,9 +45,7 @@ from .rc import LogLevel  # noqa: F401  (exposed as einsums.LogLevel)
 # A C++ program forwards its argv to einsums::initialize, so ``--einsums:*``
 # flags work out of the box. A Python process has no such handoff: the runtime
 # is started from einsums.rc (see PyEinsumsMain.cpp::argv_from_rc), so a flag
-# typed on the python command line used to be silently ignored -- including
-# ``--einsums:debug:no-attach-debugger``, whose absence turns a crash into a
-# process that hangs forever waiting for a debugger.
+# typed on the python command line used to be silently ignored.
 #
 # Claim the ``--einsums:`` namespace here, at IMPORT time, and hand the flags to
 # the runtime at init. Import time is deliberate: it is deterministic and

@@ -5,13 +5,21 @@
 
 #include <Einsums/Config.hpp>
 
+#include <Einsums/Runtime/Runtime.hpp>
+
 #include <Einsums/Testing.hpp>
 
 #if !defined(EINSUMS_WINDOWS)
 #    include <array>
 #    include <cerrno>
 #    include <csignal>
+#    include <cstdint>
+#    include <string>
+#    include <sys/wait.h>
 #    include <unistd.h>
+#    if defined(__APPLE__)
+#        include <sys/sysctl.h>
+#    endif
 
 /// A consumer that stops reading early is ordinary use, not a crash.
 ///
@@ -44,6 +52,60 @@ EINSUMS_TEST_CASE("a write to a pipe with no reader returns EPIPE", "[runtime][s
 
     close(fds[1]);
 }
+
+#    if defined(__APPLE__) && defined(__aarch64__)
+/// macOS enters a handler in SME streaming mode when the fault happened in it, as one inside an
+/// Accelerate kernel does. NEON is illegal there, so the handler raised a second signal on its own
+/// thread and waited forever for itself, having said nothing about the first.
+EINSUMS_TEST_CASE("a fault in SME streaming mode is reported and ends the process", "[runtime][signals]") {
+    int         has_sme = 0;
+    std::size_t size    = sizeof(has_sme);
+    if (sysctlbyname("hw.optional.arm.FEAT_SME", &has_sme, &size, nullptr, 0) != 0 || has_sme == 0) {
+        SKIP("this processor has no SME");
+    }
+
+    std::array<int, 2> fds{-1, -1};
+    REQUIRE(pipe(fds.data()) == 0);
+    pid_t const child = fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        dup2(fds[1], STDERR_FILENO);
+        close(fds[0]);
+        signal(SIGABRT, SIG_DFL); // the handler ends in abort, which the test framework would report
+        einsums::detail::set_signal_handlers();
+        // smstart sm, then a load from address zero.
+        asm volatile(".inst 0xd503437f\n"
+                     "mov x10, #0\n"
+                     "ldr x11, [x10]\n" ::
+                         : "x10", "x11", "memory");
+        _exit(0);
+    }
+    close(fds[1]);
+
+    // Bounded, so that a handler waiting for itself fails this test instead of hanging it.
+    int   status = 0;
+    pid_t done   = 0;
+    for (int tenths = 0; tenths < 300 && done == 0; ++tenths) {
+        done = waitpid(child, &status, WNOHANG);
+        if (done == 0) {
+            usleep(100000);
+        }
+    }
+    if (done == 0) {
+        kill(child, SIGKILL);
+        waitpid(child, &status, 0);
+    }
+    std::string           report;
+    std::array<char, 512> chunk{};
+    for (ssize_t n = 0; (n = read(fds[0], chunk.data(), chunk.size())) > 0;) {
+        report.append(chunk.data(), static_cast<std::size_t>(n));
+    }
+    close(fds[0]);
+
+    CHECK(done == child);
+    CHECK(report.find("SIGSEGV") != std::string::npos);
+}
+#    endif
 
 #else
 

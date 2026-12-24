@@ -127,13 +127,9 @@ if(EINSUMS_BUILD_PYTHON
     # Build the test ENVIRONMENT string. PYTHONPATH always; the sanitizer
     # runtime preload only under a sanitizer build (see comment above).
     #
-    # EINSUMS_DEBUG_NO_ATTACH_DEBUGGER is not optional here. Without it a
-    # crashing example prints "ready for attaching debugger. Once attached set
-    # i = 1 and continue" and WAITS - forever, on a runner with no debugger and
-    # nobody to attach one. One segfault then burns the job's entire time
-    # budget and reports as a timeout rather than as the crash it is.
-    # einsums_add_python_unit_test sets both of these for exactly this reason;
-    # the Python examples are registered here by hand and never got them.
+    # The debugger wait is off by default and turned off here too, so a crash is
+    # never a timeout, and the signals are left to the interpreter's faulthandler.
+    # einsums_add_python_unit_test sets both for the same reasons.
     set(_example_env "PYTHONPATH=${CMAKE_BINARY_DIR}/lib")
     set(_example_env "${_example_env};EINSUMS_DEBUG_NO_ATTACH_DEBUGGER=1")
     set(_example_env "${_example_env};EINSUMS_DEBUG_NO_INSTALL_SIGNAL_HANDLERS=1")

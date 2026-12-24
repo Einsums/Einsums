@@ -8,9 +8,7 @@
 A C++ program hands its argv to ``einsums::initialize``, so ``--einsums:*`` flags
 work directly. A Python process has no such handoff -- the runtime is started
 from ``einsums.rc`` (see ``PyEinsumsMain.cpp::argv_from_rc``) -- so flags typed
-on the python command line were silently ignored. That was worst for
-``--einsums:debug:no-attach-debugger``, whose absence turns a crash into a
-process that hangs forever inside ``util::attach_debugger()``.
+on the python command line were silently ignored.
 
 ``einsums/__init__.py`` now claims the ``--einsums:`` namespace out of
 ``sys.argv`` at import time and forwards it to ``_initialize_from_rc``.

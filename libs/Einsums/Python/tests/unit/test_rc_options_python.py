@@ -257,12 +257,7 @@ einsums._core._initialize_from_rc()
 def test_settings_reach_the_runtime():
     """The whole chain, in one child: an rc field becomes a flag, the parser
     takes it, and the value lands in the option's slot. The runtime logs every
-    option at INFO on the way up, which is what makes that observable.
-
-    ``debug_attach_debugger`` is the one worth naming: it defaults to on, so
-    turning it off is only expressible as the generated negation, and a
-    Python process that fails to turn it off hangs inside
-    ``attach_debugger()`` instead of reporting a crash."""
+    option at INFO on the way up, which is what makes that observable."""
     result = subprocess.run(
         [sys.executable, "-c", _SETTINGS_CHILD],
         capture_output=True,
