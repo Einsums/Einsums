@@ -22,10 +22,7 @@ EINSUMS_NAMESPACE_BEGIN(string_util)
  * @versionadded{1.0.0}
  */
 static inline void ltrim(std::string &s) {
-    auto first_nospace = std::ranges::find_if(s, [](unsigned char ch) { return !std::isspace(ch); });
-    if (first_nospace != s.cend()) {
-        s.erase(s.begin(), first_nospace);
-    }
+    s.erase(s.begin(), std::ranges::find_if(s, [](unsigned char ch) { return !std::isspace(ch); }));
 }
 
 /**

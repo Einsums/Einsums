@@ -12,7 +12,7 @@
 # set(Example1_cpp_FLAGS DEPENDENCIES SomeOtherGreatLibrary) set(Example2_cu_PARAMETERS THREADS 1)
 
 # Name of test file. Include .cpp, .cu, etc. extension.
-set(StringUtilTests MemoryString.cpp StringOps.cpp)
+set(StringUtilTests MemoryString.cpp StringOps.cpp Conversions.cpp)
 
 foreach(test ${StringUtilTests})
   # Extract base name of test Example1.cpp -> Example1, Example.2.cu -> Example

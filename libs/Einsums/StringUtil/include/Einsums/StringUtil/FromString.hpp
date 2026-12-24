@@ -197,7 +197,7 @@ T from_string(std::basic_string<Char> const &v) {
     try {
         FromStringImpl<T>::call(v, target);
     } catch (...) {
-        return bad_lexical_cast();
+        throw bad_lexical_cast();
     }
     return target;
 }

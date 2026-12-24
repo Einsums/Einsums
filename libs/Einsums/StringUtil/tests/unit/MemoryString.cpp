@@ -19,6 +19,9 @@ TEST_CASE("Memory specifications") {
         REQUIRE(memory_string("5To") == 5ULL * 1024 * 1024 * 1024 * 1024);
         REQUIRE(memory_string("6kw") == 6 * 1024 / sizeof(size_t));
         REQUIRE(memory_string("7.8Mb") == 8178892);
+        REQUIRE(memory_string("1.5 kb ") == 1536);
+        REQUIRE(memory_string("2,5k") == 2560);
+        REQUIRE(memory_string("9.9b") == 9);
     }
 
     SECTION("Weird strings") {
@@ -34,5 +37,11 @@ TEST_CASE("Memory specifications") {
         REQUIRE_THROWS(memory_string("7 bbbb"));
         REQUIRE_THROWS(memory_string("8 o1234"));
         REQUIRE_THROWS(memory_string("9.,.,.,"));
+        REQUIRE_THROWS(memory_string("1x"));
+        REQUIRE_THROWS(memory_string("1.5x"));
+        REQUIRE_THROWS(memory_string("1 x"));
+        REQUIRE_THROWS(memory_string("1 kx"));
+        REQUIRE_THROWS(memory_string("1 -"));
+        REQUIRE_THROWS(memory_string("1k-"));
     }
 }
