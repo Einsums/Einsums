@@ -28,8 +28,10 @@ wrote. The user guide's optimizer page is the narrative.
 import contextlib as _contextlib
 import functools as _functools
 import importlib as _importlib
+import threading as _threading
 
 _graph_patched = False
+_graph_patch_lock = _threading.Lock()
 
 
 def _dtype_from_backing(declare):
@@ -57,13 +59,17 @@ def _dtype_from_backing(declare):
 
 
 def _patch_graph(core):
-    """Install the Python-side conveniences on ``Graph`` once. Idempotent."""
+    """Install the Python-side conveniences on ``Graph`` once. Idempotent and thread-safe."""
     global _graph_patched
     if _graph_patched:
         return
-    _graph_patched = True
-    for method in ("declare_tensor", "declare_tensor_over"):
-        setattr(core.Graph, method, _dtype_from_backing(getattr(core.Graph, method)))
+    with _graph_patch_lock:
+        if _graph_patched:
+            return
+        for method in ("declare_tensor", "declare_tensor_over"):
+            setattr(core.Graph, method, _dtype_from_backing(getattr(core.Graph, method)))
+        # Last: a thread that sees it set uses Graph without taking the lock.
+        _graph_patched = True
 
 
 def _core():

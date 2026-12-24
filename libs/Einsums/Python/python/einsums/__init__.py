@@ -35,6 +35,7 @@ import itertools as _itertools
 import numbers as _numbers
 import os as _os
 import sys as _sys
+import threading as _threading
 
 from . import rc  # noqa: F401  (exposed as einsums.rc)
 from .rc import LogLevel  # noqa: F401  (exposed as einsums.LogLevel)
@@ -119,6 +120,13 @@ if _sys.platform == "win32":
 from . import _core as _core  # noqa: F401
 
 
+# Held while the runtime starts and the classes are patched, so threads that make their first call
+# together start it once and none of them uses a half-patched class. Re-entrant because _bootstrap
+# holds it across _ensure_initialized. The modules _bootstrap imports must not touch a compiled
+# symbol at import time: that would wait here while holding the import lock _bootstrap needs.
+_startup_lock = _threading.RLock()
+
+
 def _ensure_initialized() -> None:
     """Start the einsums runtime from ``einsums.rc`` on first real use.
 
@@ -131,7 +139,8 @@ def _ensure_initialized() -> None:
     (:data:`cli_options`) are appended after the rc-derived flags, so an
     explicit command-line flag overrides the same setting made through rc.
     """
-    _core._initialize_from_rc(cli_options)
+    with _startup_lock:
+        _core._initialize_from_rc(cli_options)
 
 
 # ----------------------------------------------------------------------
@@ -1213,7 +1222,7 @@ _bootstrapped = False
 def _bootstrap():
     """Start the runtime and install the Python-side patches.
 
-    Idempotent. Called from ``__getattr__`` on the first compiled-symbol
+    Idempotent and thread-safe. Called from ``__getattr__`` on the first compiled-symbol
     touch, and from the Tier-3 constructor aliases below. Those aliases are
     real module attributes, so they bypass ``__getattr__`` and must bootstrap
     themselves to guarantee the runtime is up and the numpy-ergonomics
@@ -1226,19 +1235,22 @@ def _bootstrap():
     global _bootstrapped
     if _bootstrapped:
         return
-    _ensure_initialized()
-    _patch_runtime_tensor_getitem(_core)
-    _patch_runtime_tensor_setitem(_core)
-    _patch_runtime_tensor_borrow(_core)
-    _patch_tiled_tensor_getitem(_core)
-    _patch_numpy_ergonomics(_core)
-    _patch_memory_pool(_core)
-    _importlib.import_module("einsums._scipy_names").install(_core.linalg)
-    _importlib.import_module("einsums._elementwise").install(_core.linalg)
-    # Graph's conveniences live with the rest of the graph shell, and patch the class itself, so a
-    # Graph reached through the compiled module has them too.
-    _importlib.import_module("einsums.graph")._core()
-    _bootstrapped = True
+    with _startup_lock:
+        if _bootstrapped:
+            return
+        _ensure_initialized()
+        _patch_runtime_tensor_getitem(_core)
+        _patch_runtime_tensor_setitem(_core)
+        _patch_runtime_tensor_borrow(_core)
+        _patch_tiled_tensor_getitem(_core)
+        _patch_numpy_ergonomics(_core)
+        _patch_memory_pool(_core)
+        _importlib.import_module("einsums._scipy_names").install(_core.linalg)
+        _importlib.import_module("einsums._elementwise").install(_core.linalg)
+        # Graph's conveniences live with the rest of the graph shell, and patch the class itself, so
+        # a Graph reached through the compiled module has them too.
+        _importlib.import_module("einsums.graph")._core()
+        _bootstrapped = True
 
 
 # ----------------------------------------------------------------------
