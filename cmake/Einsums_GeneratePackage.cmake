@@ -84,8 +84,12 @@ if(stripes_BINARY_DIR)
 else()
   set(EINSUMS_BUILD_TREE_STRIPES_DIR "${Stripes_DIR}")
 endif()
-# Waggle is built here, and configures its package files in its binary directory.
-set(EINSUMS_BUILD_TREE_WAGGLE_DIR "${Waggle_BINARY_DIR}")
+# And Waggle.
+if(waggle_BINARY_DIR)
+  set(EINSUMS_BUILD_TREE_WAGGLE_DIR "${waggle_BINARY_DIR}")
+else()
+  set(EINSUMS_BUILD_TREE_WAGGLE_DIR "${Waggle_DIR}")
+endif()
 configure_file(
   cmake/templates/EinsumsConfig.cmake.in
   "${CMAKE_CURRENT_BINARY_DIR}/lib/cmake/${EINSUMS_PACKAGE_NAME}/EinsumsConfig.cmake" ESCAPE_QUOTES
