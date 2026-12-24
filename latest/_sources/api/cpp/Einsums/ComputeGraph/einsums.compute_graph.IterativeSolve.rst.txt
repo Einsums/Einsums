@@ -1,0 +1,73 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.IterativeSolve:
+
+======================================
+einsums::compute_graph::IterativeSolve
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: IterativeSolve
+
+   A solve recorded in a graph: where to capture its operator, and how its last run went.
+
+   Refers to the node's own bodies and state, so it stays valid while passes rewrite the graph.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: explicit IterativeSolve(const SolveDescriptor &descriptor)
+
+
+      :param descriptor: The node's descriptor, whose bodies and state are shared.
+
+
+   .. cpp:function:: Graph & body() const
+
+      Capture the product here: read every trial tensor, overwrite every image tensor.
+
+
+   .. cpp:function:: Graph & correction() const
+
+      Capture here what a correction goes through before it is used: a projection onto a symmetry, or a
+      preconditioner the diagonal does not cover. It edits the trial tensors in place.
+
+      :throws std::logic_error: When the solve was added without one.
+
+
+   .. cpp:function:: Graph & adjoint() const
+
+      Capture the product with the operator's adjoint here, over the same trial and image tensors.
+
+      :throws std::logic_error: When the solve was added without left eigenvectors.
+
+
+   .. cpp:function:: std::size_t iterations() const
+
+      Iterations the last run took. An exponential counts the parts it split its factor into.
+
+
+   .. cpp:function:: std::size_t products() const
+
+      Vectors the last run applied the operator to.
+
+
+   .. cpp:function:: std::vector<double> residuals() const
+
+      The norm of each root's residual at the end of the last run, or each vector's error estimate.
+
+
+   .. cpp:function:: bool converged() const
+
+      Whether the last run converged. False before the first.

@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.lists_restate_body:
+
+==========================================
+einsums::compute_graph::lists_restate_body
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraphTypes/Enums.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: bool lists_restate_body(OpKind kind)
+
+   Control-flow kinds whose own operand lists say nothing their bodies do not.
+
+   A solve is the exception: the solver itself writes the trial tensors and the results and reads the
+   images, outside any body. A walk that skips a node's lists because it will visit the body has to
+   ask this and not ``is_control_flow``.

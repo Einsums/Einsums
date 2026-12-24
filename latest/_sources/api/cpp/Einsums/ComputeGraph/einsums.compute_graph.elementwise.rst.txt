@@ -1,0 +1,55 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.elementwise:
+
+===================================
+einsums::compute_graph::elementwise
+===================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept CType> requires (!TiledTensorConcept<CType>) void elementwise(std::string_view spec, CType *C, const std::vector<ElementwiseOperand<typename CType::ValueType>> &operands, const std::vector<ElementwiseScalar> &scalars)
+
+   Graph-aware element-wise formula: compute ``spec`` for each element of ``C``.
+
+   .. code-block:: text
+
+      // Regularized amplitudes, with the denominator already formed.
+      cg::elementwise("i,j,a,b <- -g * expm1(-s * D^2) / D", &T, {{"g", G}, {"D", D}}, {{"s", 0.5}});
+
+      // The same denominator from the energies, never stored.
+      cg::elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", &T, {{"g", G}, {"e", eps_occ}, {"v", eps_vir}});
+
+   The text left of the arrow names the output's indices, and right of it is the formula:
+
+   - A name stands for an operand. Bare, the operand has the output's shape. With brackets it states its indices, and is repeated along the output's other axes; ``t[]`` reads a rank-0 tensor. Every index is one of the output's, since nothing is summed.
+   - ``+ - * /``, and ``^`` with a real constant exponent. ``-x^2`` is ``-(x^2)``, and ``x^2^3`` is ``x^(2^3)``.
+   - ``min(a, b)``, ``max(a, b)`` and ``conj(a)``, and any operation in the element-op registry by name, with its number second when it takes one: ``exp(x)``, ``clip_min(x, 0)``. See ``element_transform``.
+   - ``< <= > >= == !=`` give 1 or 0, and ``where(condition, a, b)`` is ``a`` where the condition is not zero and ``b`` elsewhere. Both are computed for every element. Multiply conditions to require both. Comparisons, ``min``, ``max`` and ``where`` are for real element types only.
+
+   Every value has the element type of ``C``. Everything is computed a small block of elements at a time,
+   so the operands are read once and no intermediate tensor is stored; threads divide the blocks and the
+   result does not depend on their number.
+
+   The output is overwritten. It may be an operand too when it is read with its own indices; any other
+   provable overlap is refused. A zero extent makes the call a no-op.
+
+   .. versionadded:: 2.0.0
+
+   :param spec: ``"<output indices> <- <formula>"``.
+   :param C: The output.
+   :param operands: The tensors, by name. Each has to appear in the formula.
+   :param scalars: Numbers, by name. A capture records their values, so changing one later needs a new capture; a number that has to change between replays can be a rank-0 tensor.
+   :throws std::invalid_argument: When the formula is malformed, uses something that is not defined for the element type, or when the output overlaps an operand in a way it cannot be computed in place.
+   :throws RankError: When an operand's rank differs from the number of its indices.
+   :throws DimensionError: When an axis and its index disagree on the extent.

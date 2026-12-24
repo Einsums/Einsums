@@ -14,7 +14,7 @@ Enumerations
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/ComputeGraph/BisectDriver.hpp``, ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGraph/Decision.hpp``, ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/EinsumSpec.hpp``, ``Einsums/ComputeGraph/ElementOps.hpp``, ``Einsums/ComputeGraph/EscapeAnalysis.hpp``, ``Einsums/ComputeGraph/Graph.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/NodeFeatures.hpp``, ``Einsums/ComputeGraph/Observer.hpp``, ``Einsums/ComputeGraph/Optimizer.hpp``, ``Einsums/ComputeGraph/Passes/ContractionPlanning.hpp``, ``Einsums/ComputeGraph/Passes/CrossSpaceValidation.hpp``, ``Einsums/ComputeGraph/Passes/DistributiveFactoring.hpp``, ``Einsums/ComputeGraph/Passes/PassUtil.hpp``, ``Einsums/ComputeGraph/Passes/TiledExpansion.hpp``, ``Einsums/ComputeGraph/PlacementPolicy.hpp``, ``Einsums/ComputeGraph/PredExpr.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``.
+Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/ComputeGraph/BisectDriver.hpp``, ``Einsums/ComputeGraph/CostModel.hpp``, ``Einsums/ComputeGraph/Decision.hpp``, ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/EinsumSpec.hpp``, ``Einsums/ComputeGraph/ElementExpr.hpp``, ``Einsums/ComputeGraph/ElementOps.hpp``, ``Einsums/ComputeGraph/EscapeAnalysis.hpp``, ``Einsums/ComputeGraph/Graph.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/NodeFeatures.hpp``, ``Einsums/ComputeGraph/Observer.hpp``, ``Einsums/ComputeGraph/Optimizer.hpp``, ``Einsums/ComputeGraph/Passes/ContractionPlanning.hpp``, ``Einsums/ComputeGraph/Passes/CrossSpaceValidation.hpp``, ``Einsums/ComputeGraph/Passes/DistributiveFactoring.hpp``, ``Einsums/ComputeGraph/Passes/PassUtil.hpp``, ``Einsums/ComputeGraph/Passes/TiledExpansion.hpp``, ``Einsums/ComputeGraph/PlacementPolicy.hpp``, ``Einsums/ComputeGraph/PredExpr.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
@@ -188,6 +188,20 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: B
 
 
+.. cpp:enum-class:: ElementExprKind
+
+   What one step of an ``ElementExpr`` is.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:enumerator:: Literal
+
+   .. cpp:enumerator:: Operand
+
+   .. cpp:enumerator:: Call
+
+
 .. cpp:enum-class:: Escape
 
    Why a tensor may or may not be dissolved into a region rewrite.
@@ -356,6 +370,8 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
 
    .. cpp:enumerator:: WritesView
 
+   .. cpp:enumerator:: Folded
+
 
 .. cpp:enum-class:: OptLevel
 
@@ -514,6 +530,24 @@ Defined in headers ``Einsums/ComputeGraph/Approximation.hpp``, ``Einsums/Compute
    .. cpp:enumerator:: LLCResident
 
    .. cpp:enumerator:: Streaming
+
+
+.. cpp:enum-class:: SolveMethod
+
+   The method an ``OpKind::IterativeSolve`` node runs.
+
+
+   .. cpp:enumerator:: Davidson
+
+   .. cpp:enumerator:: LanczosExponential
+
+   .. cpp:enumerator:: Lanczos
+
+   .. cpp:enumerator:: ConjugateGradient
+
+   .. cpp:enumerator:: Gmres
+
+   .. cpp:enumerator:: GeneralDavidson
 
 
 .. cpp:enum-class:: SymmetryReach

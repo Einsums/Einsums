@@ -20,6 +20,6 @@ Defined in header ``Einsums/ComputeGraphTypes/Enums.hpp``.
 
 .. cpp:function:: bool is_control_flow(OpKind kind)
 
-   Control-flow kinds carrying subgraphs (Conditional, Loop, Setup).
+   Control-flow kinds carrying subgraphs (Conditional, Loop, Setup, IterativeSolve).
 
    About structure (owning a sub-graph), not how often a body runs.

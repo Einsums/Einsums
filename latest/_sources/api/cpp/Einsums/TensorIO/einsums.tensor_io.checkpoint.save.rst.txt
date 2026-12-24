@@ -25,9 +25,13 @@ Defined in header ``Einsums/TensorIO/Checkpoint.hpp``.
    A tiled tensor is written as a tiled entry, its grid and every tile it stores, once all of
    them are allocated; one with a freed tile is passed over, as a dense tensor with no storage is.
    The tiles a graph lowered to dense tensors of their own are written only inside their tiled
-   tensor's entry.
+   tensor's entry, and a view only inside its parent's when the parent is written.
+
+   :throws std::invalid_argument: when two different tensors to be written share a name.
 
 
 .. cpp:function:: void save(const std::string &path, const compute_graph::Workspace &workspace, const std::vector<std::string> &tensor_names)
 
    Save all tensors from a Workspace.
+
+   :throws std::invalid_argument: when two different tensors to be written share a name.

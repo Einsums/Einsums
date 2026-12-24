@@ -18,7 +18,7 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: template <CoreBasicTensorConcept TensorType> void element_transform_named_python(TensorType *C, const std::string &op_name)
+.. cpp:function:: template <CoreBasicTensorConcept TensorType> void element_transform_named_python(TensorType *C, const std::string &op_name, std::optional<double> param)
 
    Python-friendly NAMED element_transform: the registry's kernel, chosen by name.
 
@@ -30,15 +30,17 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    `LaplaceTransform` is one, so a caller who wants their denominator
    recognized needs this spelling rather than a lambda.
 
-   The library registers ``recip``, ``square``, ``negate``, ``exp`` and ``log``
-   for every dtype, and ``sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1`` and
-   ``sign`` for real dtypes only. ``log`` is unguarded (a negative real gives NaN,
-   zero gives ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN
-   stays NaN.
+   The library registers ``recip``, ``square``, ``negate``, ``sqrt``, ``exp``,
+   ``log``, ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and
+   ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``, ``abs``, ``log1p``,
+   ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and ``clip_max`` for real
+   dtypes only. ``sqrt`` and ``log`` are unguarded (a negative real gives NaN, and
+   the log of zero is ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN stays NaN.
 
-   Parameterized ops are not reachable here yet; nothing in the Python surface
-   needs one, and adding the policy number is a second overload rather than a
-   default argument.
+   ``power``, ``clip_min`` and ``clip_max`` need ``param``: the real exponent or
+   the bound. ``inv_sqrt_or_zero`` takes the threshold at or below which it gives
+   zero, 0 unless given. The others take none.
 
    :param C: The tensor to transform in place.
    :param op_name: Name of the kernel in the process's element-op registry.
+   :param param: The number a parameterized op is applied with.

@@ -26,6 +26,10 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
    `blas::gemm_batch` call. The node holds the 2N inputs (A_0, B_0, A_1, ...) and N outputs in
    order; this holds the shared parameters.
 
+   It describes the product as it was written, whatever order the operands are stored in. The
+   executor reads storage orders and leading dimensions from the live operands and works out the
+   column-major call from them; the ones here are a planning record.
+
 
    .. cpp:member:: static constexpr std::string_view descriptor_name
 
@@ -49,7 +53,7 @@ Defined in header ``Einsums/ComputeGraphTypes/Descriptors.hpp``.
 
    .. cpp:member:: int lda
 
-      Leading dim of each A (row-major stride).
+      Leading dim of each A when the node was built.
 
 
    .. cpp:member:: int ldb

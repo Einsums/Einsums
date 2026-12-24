@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.posv:
+
+============================
+einsums::compute_graph::posv
+============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOrVectorOperand BType> requires SameUnderlying<AType, BType> int posv(AType *A, BType *B)
+
+   Solve ``A * X = B`` in place for a positive-definite ``A``.
+
+   The positive-definite counterpart of ``gesv``, at about half the
+   arithmetic. ``A`` is symmetric, or Hermitian for a complex type, and only
+   its lower triangle is read. On return ``B`` holds ``X`` and ``A`` holds its
+   lower Cholesky factor, as ``potrf`` leaves it. ``B`` may be rank 1 (a
+   single right-hand side) or rank 2 (one per column).
+
+   Returns 0. An ``A`` that is not numerically positive definite throws and
+   leaves ``B`` untouched, both here and when a captured graph replays.

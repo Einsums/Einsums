@@ -46,14 +46,14 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
       Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
 
 
-   .. cpp:function:: DiskView(const DiskView<T, rank> &) = default
+   .. cpp:function:: DiskView(const DiskView<T, rank> &other)
 
-      Default copy constructor
+      Copy constructor. Each view closes its own dataspaces, so the copy gets its own.
 
 
-   .. cpp:function:: DiskView(DiskView<T, rank> &&) noexcept = default
+   .. cpp:function:: DiskView(DiskView<T, rank> &&other) noexcept
 
-      Default move constructor
+      Move constructor. The moved-from view has nothing left to write or close.
 
 
    .. cpp:function:: ~DiskView()

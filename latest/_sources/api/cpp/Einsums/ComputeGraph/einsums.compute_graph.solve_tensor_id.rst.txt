@@ -1,0 +1,25 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.solve_tensor_id:
+
+=======================================
+einsums::compute_graph::solve_tensor_id
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept TensorType> std::size_t solve_tensor_id(Graph &graph, const TensorType &tensor)
+
+   The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
+
+   .. versionadded:: 2.0.0

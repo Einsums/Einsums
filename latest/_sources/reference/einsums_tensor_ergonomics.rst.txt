@@ -73,7 +73,9 @@ Array attributes
 
         NumPy array protocol. Zero-copy via the buffer protocol unless a
         ``dtype`` cast or ``copy=True`` forces a copy, so ``np.asarray(t)``
-        and ``np.array(t)`` work directly.
+        and ``np.array(t)`` work directly. Inside ``cg.capture`` it raises for a
+        tensor that a captured operation writes, which does not hold its values
+        until the graph runs.
 
     Views and copies
     ^^^^^^^^^^^^^^^^

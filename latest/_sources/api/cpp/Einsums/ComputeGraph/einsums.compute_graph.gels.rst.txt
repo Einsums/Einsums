@@ -1,0 +1,37 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.gels:
+
+============================
+einsums::compute_graph::gels
+============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOrVectorOperand BType> requires SameUnderlying<AType, BType> void gels(AType *A, BType *B)
+
+   Solve ``A * X = B`` in the least-squares sense, or with the smallest solution.
+
+   ``A`` is ``m`` by ``n`` with full rank. When ``m >= n`` each column of
+   ``X`` minimizes the norm of ``A * x - b``; when ``m < n`` it is the exact
+   solution of smallest norm.
+
+   As in LAPACK, ``B`` holds both the right-hand sides and the solutions, so it
+   has ``max(m, n)`` rows: the first ``m`` are the right-hand sides, and on
+   return the first ``n`` are ``X``. When ``m > n`` the squares of the
+   remaining rows sum, column by column, to the squared residual. ``B`` may be
+   rank 1 (a single right-hand side) or rank 2 (one per column). ``A`` is
+   overwritten with its factorization.
+
+   An ``A`` found rank deficient throws and leaves ``B`` untouched, both here
+   and when a captured graph replays. Only an exactly zero pivot is found.

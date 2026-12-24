@@ -58,13 +58,13 @@
     <link rel="canonical" href="https://einsums.github.io/Einsums/latest/libs/Einsums/ComputeGraph/docs/control_flow.html" />
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
-    <link rel="next" title="Executor" href="executor.html" />
+    <link rel="next" title="Iterative Solvers" href="solvers.html" />
     <link rel="prev" title="Pipeline" href="pipeline.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -588,10 +589,11 @@
                   
   <section id="control-flow">
 <h1>Control Flow<a class="headerlink" href="#control-flow" title="Link to this heading">#</a></h1>
-<p>The ComputeGraph supports two kinds of control flow nodes within a flat Graph:</p>
+<p>The ComputeGraph supports these control flow nodes within a flat Graph:</p>
 <ul class="simple">
 <li><p><strong>Conditional nodes</strong>: If-then-else based on a runtime predicate</p></li>
 <li><p><strong>Loop nodes</strong>: While loop with convergence-based early exit</p></li>
+<li><p><strong>Solver nodes</strong>: An iterative solver whose operator is a captured body, see <a class="reference internal" href="solvers.html"><span class="doc">Iterative Solvers</span></a></p></li>
 </ul>
 <p>These are nodes IN the graph, not Pipeline stages. They coexist with regular
 operations and respect data dependencies.</p>
@@ -717,7 +719,7 @@ it.</p>
 </section>
 <section id="executors">
 <h2>Executors<a class="headerlink" href="#executors" title="Link to this heading">#</a></h2>
-<p>A loop body, a branch and a setup body run under the executor running the graph
+<p>A loop body, a solver’s bodies, a branch and a setup body run under the executor running the graph
 that holds them, at every depth, unless the body has an executor of its own:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">DataflowExecutor</span><span class="w"> </span><span class="n">dataflow</span><span class="p">;</span>
 <span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">(</span><span class="n">dataflow</span><span class="p">);</span><span class="w">   </span><span class="c1">// the loop body's nodes run under dataflow too</span>
@@ -751,11 +753,11 @@ walk.</p>
       </div>
     </a>
     <a class="right-next"
-       href="executor.html"
+       href="solvers.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Executor</p>
+        <p class="prev-next-title">Iterative Solvers</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

@@ -1,0 +1,56 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ElementwiseOperand:
+
+==========================================
+einsums::compute_graph::ElementwiseOperand
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: template <typename T> ElementwiseOperand
+
+   A tensor and the name a formula calls it by; see ``elementwise``.
+
+   Refers to the tensor, which must outlive the call.
+
+   .. versionadded:: 2.0.0
+
+   :tparam T: The element type.
+
+
+   .. cpp:function:: template <CoreBasicTensorConcept TensorType> requires (std::is_same_v<typename TensorType::ValueType, T> && !TiledTensorConcept<TensorType>) ElementwiseOperand(std::string name, const TensorType &tensor)
+
+
+      :param name: A letter or underscore, then letters, digits and underscores.
+      :param tensor: The tensor it stands for.
+
+
+   .. cpp:function:: const std::string & name() const
+
+      The name.
+
+
+   .. cpp:function:: const detail::TensorImpl<T> * impl() const
+
+      The tensor's elements.
+
+
+   .. cpp:function:: TensorId id(CaptureContext &ctx) const
+
+      The tensor's id in the graph being captured, registering it when it is new.
+
+
+   .. cpp:function:: void refuse_scratch(const char *op) const
+
+      Throw when the tensor is a graph's intermediate and that graph is not running.

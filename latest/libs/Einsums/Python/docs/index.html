@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/distributed.html">Distributed Computing</a></li>
@@ -641,13 +642,16 @@ it lazily, so the first attribute access is what brings the runtime up and
 <code class="docutils literal notranslate"><span class="pre">einsum</span></code>, <code class="docutils literal notranslate"><span class="pre">permute</span></code>, and the configuration entry points.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">einsums.linalg</span></code></dt><dd><p><a class="reference internal" href="../../LinearAlgebra/docs/index.html#modules-einsums-linearalgebra"><span class="std std-ref">LinearAlgebra</span></a>: <code class="docutils literal notranslate"><span class="pre">gemm</span></code>, <code class="docutils literal notranslate"><span class="pre">gemv</span></code>,
-<code class="docutils literal notranslate"><span class="pre">syev</span></code>/<code class="docutils literal notranslate"><span class="pre">heev</span></code>, <code class="docutils literal notranslate"><span class="pre">svd</span></code>, <code class="docutils literal notranslate"><span class="pre">axpy</span></code>/<code class="docutils literal notranslate"><span class="pre">axpby</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_product</span></code>,
-<code class="docutils literal notranslate"><span class="pre">direct_division</span></code>, <code class="docutils literal notranslate"><span class="pre">element_transform</span></code>, the norms, and the rest.</p>
+<code class="docutils literal notranslate"><span class="pre">syev</span></code>/<code class="docutils literal notranslate"><span class="pre">heev</span></code>, <code class="docutils literal notranslate"><span class="pre">sygv</span></code>/<code class="docutils literal notranslate"><span class="pre">hegv</span></code>, <code class="docutils literal notranslate"><span class="pre">svd</span></code>, <code class="docutils literal notranslate"><span class="pre">qr</span></code>, <code class="docutils literal notranslate"><span class="pre">pow</span></code>, <code class="docutils literal notranslate"><span class="pre">det</span></code>,
+<code class="docutils literal notranslate"><span class="pre">gesv</span></code>, <code class="docutils literal notranslate"><span class="pre">posv</span></code>, <code class="docutils literal notranslate"><span class="pre">potrf</span></code>/<code class="docutils literal notranslate"><span class="pre">potrs</span></code>, <code class="docutils literal notranslate"><span class="pre">gels</span></code>, the SciPy-named <code class="docutils literal notranslate"><span class="pre">cholesky</span></code> family, <code class="docutils literal notranslate"><span class="pre">axpy</span></code>/<code class="docutils literal notranslate"><span class="pre">axpby</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_product</span></code>,
+<code class="docutils literal notranslate"><span class="pre">direct_division</span></code>, <code class="docutils literal notranslate"><span class="pre">element_transform</span></code>, <code class="docutils literal notranslate"><span class="pre">clip</span></code>, <code class="docutils literal notranslate"><span class="pre">elementwise</span></code>,
+the norms, and the rest.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">einsums.graph</span></code></dt><dd><p><a class="reference internal" href="../../ComputeGraph/docs/index.html#modules-einsums-computegraph"><span class="std std-ref">ComputeGraph</span></a>: <code class="docutils literal notranslate"><span class="pre">Graph</span></code>, <code class="docutils literal notranslate"><span class="pre">Pipeline</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Workspace</span></code>, <code class="docutils literal notranslate"><span class="pre">CaptureContext</span></code>, the executors, the bound optimization
 passes, and the Python-side <code class="docutils literal notranslate"><span class="pre">capture</span></code> / <code class="docutils literal notranslate"><span class="pre">default_pass_manager</span></code> /
-<code class="docutils literal notranslate"><span class="pre">diis</span></code> helpers.</p>
+<code class="docutils literal notranslate"><span class="pre">diis</span></code> / <code class="docutils literal notranslate"><span class="pre">add_davidson</span></code> / <code class="docutils literal notranslate"><span class="pre">add_lanczos_exp</span></code> / <code class="docutils literal notranslate"><span class="pre">add_lanczos</span></code> / <code class="docutils literal notranslate"><span class="pre">add_cg</span></code> /
+<code class="docutils literal notranslate"><span class="pre">add_gmres</span></code> helpers.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">einsums.io</span></code></dt><dd><p><a class="reference internal" href="../../TensorIO/docs/index.html#modules-einsums-tensorio"><span class="std std-ref">TensorIO</span></a>: <code class="docutils literal notranslate"><span class="pre">TensorFile</span></code>, <code class="docutils literal notranslate"><span class="pre">Slab</span></code>,
 <code class="docutils literal notranslate"><span class="pre">read</span></code> / <code class="docutils literal notranslate"><span class="pre">write</span></code> and the slab-granular <code class="docutils literal notranslate"><span class="pre">read_slice</span></code> / <code class="docutils literal notranslate"><span class="pre">write_slice</span></code>.</p>
@@ -712,6 +716,18 @@ runtime tensors sharing one dtype, and falls back to the Python
 amplitudes or mixed dtypes. <code class="docutils literal notranslate"><span class="pre">cg.diis_step(accelerator)</span></code> is the captured
 form: one graph node, reading every amplitude and step tensor and writing
 every amplitude, so the hazard scan orders it inside a loop body.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cg.add_davidson(graph,</span> <span class="pre">label,</span> <span class="pre">vectors,</span> <span class="pre">images,</span> <span class="pre">values,</span> <span class="pre">eigenvectors,</span> <span class="pre">diagonal=None,</span> <span class="pre">left_eigenvectors=None,</span> <span class="pre">...)</span></code></dt><dd><p>A node that finds the lowest eigenpairs of an operator, whose product with a
+vector is captured into <code class="docutils literal notranslate"><span class="pre">solve.body</span></code>. With <code class="docutils literal notranslate"><span class="pre">hermitian=False</span></code> the operator
+may be any, and its left eigenvectors are found too when named. The object it returns
+also reports <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">products</span></code>, <code class="docutils literal notranslate"><span class="pre">residuals</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code>
+for the last run. The ComputeGraph page on iterative solvers has the details.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cg.add_lanczos_exp(graph,</span> <span class="pre">label,</span> <span class="pre">vectors,</span> <span class="pre">images,</span> <span class="pre">start,</span> <span class="pre">result,</span> <span class="pre">factor,</span> <span class="pre">...)</span></code></dt><dd><p>A node that applies <code class="docutils literal notranslate"><span class="pre">exp(factor</span> <span class="pre">*</span> <span class="pre">A)</span></code> to vectors, for time propagation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cg.add_lanczos(graph,</span> <span class="pre">label,</span> <span class="pre">vectors,</span> <span class="pre">images,</span> <span class="pre">start,</span> <span class="pre">alphas,</span> <span class="pre">betas,</span> <span class="pre">...)</span></code></dt><dd><p>A node that computes the Lanczos coefficients of <code class="docutils literal notranslate"><span class="pre">A</span></code>, for a spectrum.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cg.add_cg(graph,</span> <span class="pre">label,</span> <span class="pre">vectors,</span> <span class="pre">images,</span> <span class="pre">rhs,</span> <span class="pre">solution,</span> <span class="pre">diagonal=None,</span> <span class="pre">...)</span></code> / <code class="docutils literal notranslate"><span class="pre">cg.add_gmres(...)</span></code></dt><dd><p>A node that solves <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">x</span> <span class="pre">=</span> <span class="pre">b</span></code>, for a Hermitian positive definite <code class="docutils literal notranslate"><span class="pre">A</span></code> or for any.</p>
 </dd>
 </dl>
 <p>These optimization passes are bound as Python classes:

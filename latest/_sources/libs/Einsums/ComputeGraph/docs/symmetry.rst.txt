@@ -150,6 +150,12 @@ the symmetric product, plus the cache-friendly layout ``symm`` uses. The
 dispatch happens at the user-facing ``gemm()`` entry, so callers do not need
 to know which kernel fires.
 
+The declaration is a promise about the data, and an operation that writes the
+tensor does not check it. ``cg::potrf`` and ``cg::posv`` replace a symmetric
+matrix by a triangular factor, so they drop the declaration themselves, as do
+``cg::sygv``, ``cg::hegv`` and ``cg::gels``. After
+any other operation that breaks the symmetry, call ``clear_symmetry()``.
+
 Coverage today: the ``symm`` / ``hemm`` dispatch is CPU vendor BLAS only. The
 GPU backends have no ``symm``, ``hemm``, ``syrk``, or ``potrf``; their solver
 set is ``syev``, ``heev``, ``gesv``, ``getrf``, ``getri``, and ``gesvd``. Packed

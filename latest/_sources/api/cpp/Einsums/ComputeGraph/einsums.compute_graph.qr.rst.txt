@@ -18,6 +18,16 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
+.. cpp:function:: template <MatrixOperand QType, MatrixOperand RType, MatrixOperand AType> requires SameUnderlying<QType, RType, AType> void qr(QType *Q, RType *R, const AType &A)
+
+   QR decomposition into ``Q`` and ``R``: ``A = Q * R``.
+
+   The recordable form of ``qr(A)``. For an ``m`` by ``n`` matrix the shapes
+   choose the form: the thin one has ``Q`` ``m`` by ``k`` and ``R`` ``k`` by
+   ``n`` with ``k = min(m, n)``, and the full one ``Q`` ``m`` by ``m`` and
+   ``R`` ``m`` by ``n``. ``A`` is left unmodified.
+
+
 .. cpp:function:: template <RuntimeRankTensorConcept AType> std::tuple<GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>, GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>> qr(const AType &A)
 
    QR decomposition (returning): ``A = Q * R``.

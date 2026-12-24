@@ -46,8 +46,9 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    roundoff rather than bitwise, because the two block their reductions
    differently.
 
-   Operand shapes per member, all column-major: ``src`` is ``(NQ, NU, NU)`` with
-   the auxiliary axis fastest, ``X_i`` is ``(nu_i, nt_i)`` and column-contiguous,
+   Operand shapes per member: ``src`` is ``(NQ, NU, NU)``, fastest to read when
+   the auxiliary axis has the unit stride, ``X_i`` is ``(nu_i, nt_i)``, column- or
+   row-major with the unit stride BLAS needs along one axis,
    and ``C_i`` is ``(nq_i, nt_i, nt_i)`` where ``nq_i`` and ``nu_i`` are the
    lengths of the member's index lists. A member with any extent zero is a quick
    return, except that an empty ``u`` selection writes its destination's zeros.

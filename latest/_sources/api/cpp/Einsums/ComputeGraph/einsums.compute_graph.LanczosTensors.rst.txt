@@ -1,0 +1,40 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LanczosTensors:
+
+======================================
+einsums::compute_graph::LanczosTensors
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: LanczosTensors
+
+   The tensors both Lanczos methods work with.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::vector<SolveTensor> trials
+
+      The parts of a vector, which the body reads.
+
+
+   .. cpp:member:: std::vector<SolveTensor> images
+
+      The operator times it, which the body writes.
+
+
+   .. cpp:member:: std::vector<SolveTensor> start
+
+      Where to start, shaped as the trials.

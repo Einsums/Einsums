@@ -1,0 +1,35 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.elementwise_python:
+
+==========================================
+einsums::compute_graph::elementwise_python
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <CoreBasicTensorConcept CType> void elementwise_python(const std::string &spec, CType *C, const std::vector<std::string> &tensor_names, std::vector<const GeneralRuntimeTensor<typename CType::ValueType, std::allocator<typename CType::ValueType>> *> tensors, const std::vector<std::string> &view_names, std::vector<const RuntimeTensorView<typename CType::ValueType> *> views, const std::vector<std::string> &scalar_names, const std::vector<std::complex<double>> &scalars)
+
+   The compiled half of ``einsums.linalg.elementwise``, which sorts its keyword arguments into these
+   lists: owning tensors, views, and numbers, each with its names.
+
+   .. versionadded:: 2.0.0
+
+   :param spec: The formula, as ``elementwise`` takes it.
+   :param C: The output.
+   :param tensor_names: The names of ``tensors``.
+   :param tensors: The operands that own their storage.
+   :param view_names: The names of ``views``.
+   :param views: The operands that are views.
+   :param scalar_names: The names of ``scalars``.
+   :param scalars: The numbers.

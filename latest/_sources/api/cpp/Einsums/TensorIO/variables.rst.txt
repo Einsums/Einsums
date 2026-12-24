@@ -18,6 +18,12 @@ Defined in headers ``Einsums/TensorIO/Backing.hpp``, ``Einsums/TensorIO/Format.h
 
 .. cpp:namespace:: einsums::option
 
+.. cpp:var:: inline cl::ConfigOption<double> IoLockTimeout
+
+   How long a writer of an .etn file waits for another process that holds it. A process writing one
+   large entry looks the same from outside as one that left a handle open, so the wait has an end.
+
+
 .. cpp:var:: inline cl::ConfigOption<bool> IoSync
 
    Sync an .etn file to disk before and after each commit rewrites its header, so that a power

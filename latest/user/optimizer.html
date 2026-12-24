@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -841,7 +841,8 @@ against those nodes, and the chain is then dissolved along with the tensor, so
 the four-index denominator is never allocated. An anonymous Python callable in
 place of <code class="docutils literal notranslate"><span class="pre">recip</span></code> says only that something is applied to every element, so the
 pass cannot verify that writer and declines, naming it as not the <code class="docutils literal notranslate"><span class="pre">recip</span></code>
-element transform.</p>
+element transform. A denominator written inside an <code class="docutils literal notranslate"><span class="pre">einsums.linalg.elementwise</span></code>
+formula is not read either.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">g</span><span class="p">):</span>
     <span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">outer_sum</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="p">[</span><span class="n">eps_o</span><span class="p">,</span> <span class="n">eps_v</span><span class="p">,</span> <span class="n">eps_o</span><span class="p">,</span> <span class="n">eps_v</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">])</span>
     <span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">element_transform</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="s2">"recip"</span><span class="p">)</span>     <span class="c1"># the registered op, not a lambda</span>

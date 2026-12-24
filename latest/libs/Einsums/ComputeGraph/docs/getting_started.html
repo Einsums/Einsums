@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -670,8 +671,8 @@ that execution honors the recorded dependencies.</p>
 recorded node has no value to return until the graph runs. During capture they
 throw <code class="docutils literal notranslate"><span class="pre">std::logic_error</span></code>. Use the output-argument forms instead, such as
 <code class="docutils literal notranslate"><span class="pre">syev(&amp;A,</span> <span class="pre">&amp;W)</span></code> or <code class="docutils literal notranslate"><span class="pre">dot(&amp;result,</span> <span class="pre">A,</span> <span class="pre">B)</span></code>, which are recorded and run at
-execute time. <code class="docutils literal notranslate"><span class="pre">svd</span></code>, <code class="docutils literal notranslate"><span class="pre">qr</span></code>, <code class="docutils literal notranslate"><span class="pre">pow</span></code>, and <code class="docutils literal notranslate"><span class="pre">det</span></code> have no output-argument
-form yet, so call them outside the capture.</p>
+execute time. <code class="docutils literal notranslate"><span class="pre">svd_dd</span></code> and the truncated decompositions have no
+output-argument form, so call them outside the capture.</p>
 </section>
 <section id="graph-inspection">
 <h2>Graph Inspection<a class="headerlink" href="#graph-inspection" title="Link to this heading">#</a></h2>

@@ -1,0 +1,39 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.add_lanczos:
+
+===================================
+einsums::compute_graph::add_lanczos
+===================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: IterativeSolve add_lanczos(Graph &graph, std::string label, const LanczosTensors &tensors, const SolveTensor &alphas, const SolveTensor &betas, const LanczosOptions &options)
+
+   Add a node that computes the Lanczos coefficients of a Hermitian operator.
+
+   They are the tridiagonal matrix the operator becomes in the basis grown from the start: ``alphas`` is its
+   diagonal and ``betas[1:]`` its off-diagonal. ``betas[0]`` is the norm of the start. When the space is
+   exhausted early the rest is zero, which leaves the matrix valid. Its eigenvalues, and the squared first
+   components of its eigenvectors times ``betas[0]^2``, are the spectrum of the start.
+
+   .. versionadded:: 2.0.0
+
+   :param graph: Where the node is added, at the end.
+   :param label: A name for reports and errors.
+   :param tensors: The operands, of one element type.
+   :param alphas: Real, one per step; with several vectors a second axis counts them.
+   :param betas: Likewise.
+   :param options: See ``LanczosOptions``.
+   :throws std::invalid_argument: When shapes or types do not fit together.
+   :returns: Where to capture the operator, and how the last run went.

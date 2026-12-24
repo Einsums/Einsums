@@ -32,6 +32,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
 
    :tparam AType: The type of the matrix.
    :param _A: The matrix to decompose. Must have ``_A.dim(0) >= k + 5``.
-   :param k: The number of singular values to use.
+   :param k: The number of singular values to keep.
    :throws std::invalid_argument: If a parameter passed to one of the internal calls is invalid.
-   :returns: A tuple containing the vectors and singular values.
+   :returns: ``U``, ``S`` and ``V^H`` for the ``k`` largest singular values, or for all of them when A has fewer than ``k`` columns. ``U`` is ``m x k`` and ``V^H`` is ``k x n``.

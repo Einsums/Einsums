@@ -95,11 +95,11 @@ Defined in header ``Einsums/Tensor/FunctionTensor.hpp``.
       :param inds: The index to use for the subscript.
 
 
-   .. cpp:function:: template <typename... MultiIndex> requires ((sizeof...(MultiIndex) == Rank) && (AtLeastOneOfType<AllT, MultiIndex...>) && (NoneOfType<std::array<int, Rank>, MultiIndex...>)) FunctionTensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>(), Rank> operator()(MultiIndex... inds) const
+   .. cpp:function:: template <typename... MultiIndex> requires ((sizeof...(MultiIndex) == Rank) && (AtLeastOneOfType<AllT, MultiIndex...> || (AtLeastOneOfType<Range, MultiIndex...> && !NumOfType<Range, Rank, MultiIndex...>)) && (NoneOfType<std::array<int, Rank>, MultiIndex...>)) FunctionTensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>(), Rank> operator()(MultiIndex... inds) const
 
       Subscript into the function tensor, wrapping negative indices and performing bounds checks.
 
-      Creates a view when one of the indices is All.
+      Creates a view when one of the indices is All, or when ranges are mixed with single values.
 
       :param inds: The index to use for the subscript.
 

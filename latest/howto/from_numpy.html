@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -565,22 +565,37 @@ This page gives the mapping and then the four places where the semantics genuine
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code>, <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">*</span> <span class="pre">B</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code>, <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">*</span> <span class="pre">B</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">A.T</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">*</span> <span class="pre">np.exp(-B)</span> <span class="pre">+</span> <span class="pre">v[:,</span> <span class="pre">None]</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">einsums.linalg.elementwise(&quot;i,j</span> <span class="pre">&lt;-</span> <span class="pre">a</span> <span class="pre">*</span> <span class="pre">exp(-b)</span> <span class="pre">+</span> <span class="pre">v[i]&quot;,</span> <span class="pre">C,</span> <span class="pre">a=A,</span> <span class="pre">b=B,</span> <span class="pre">v=v)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">A.T</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A.T</span></code> (a zero-copy view), or <code class="docutils literal notranslate"><span class="pre">einsums.permute(&quot;ij-&gt;ji&quot;,</span> <span class="pre">T,</span> <span class="pre">A)</span></code> into a dense <code class="docutils literal notranslate"><span class="pre">T</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">np.sum(A</span> <span class="pre">*</span> <span class="pre">B)</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">np.sum(A</span> <span class="pre">*</span> <span class="pre">B)</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">einsums.linalg.dot(A,</span> <span class="pre">B)</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">np.zeros((m,</span> <span class="pre">n))</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scipy.sparse.linalg.eigsh(op,</span> <span class="pre">k,</span> <span class="pre">which=&quot;SA&quot;)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">einsums.graph.add_davidson(g,</span> <span class="pre">&quot;roots&quot;,</span> <span class="pre">[r],</span> <span class="pre">[Ar],</span> <span class="pre">w,</span> <span class="pre">[X])</span></code>, with the product captured into the body</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scipy.sparse.linalg.eigs(op,</span> <span class="pre">k,</span> <span class="pre">which=&quot;SR&quot;)</span></code></p></td>
+<td><p>The same with <code class="docutils literal notranslate"><span class="pre">hermitian=False</span></code>, and complex tensors when the eigenvalues may be complex</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scipy.sparse.linalg.cg(op,</span> <span class="pre">b)</span></code>, <code class="docutils literal notranslate"><span class="pre">gmres(op,</span> <span class="pre">b)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">einsums.graph.add_cg(g,</span> <span class="pre">&quot;solve&quot;,</span> <span class="pre">[r],</span> <span class="pre">[Ar],</span> <span class="pre">[b],</span> <span class="pre">[x])</span></code>, <code class="docutils literal notranslate"><span class="pre">add_gmres</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scipy.sparse.linalg.expm_multiply(-1j</span> <span class="pre">*</span> <span class="pre">dt</span> <span class="pre">*</span> <span class="pre">H,</span> <span class="pre">c)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">einsums.graph.add_lanczos_exp(g,</span> <span class="pre">&quot;step&quot;,</span> <span class="pre">[r],</span> <span class="pre">[Hr],</span> <span class="pre">[c],</span> <span class="pre">[c],</span> <span class="pre">-1j</span> <span class="pre">*</span> <span class="pre">dt)</span></code>, for a Hermitian <code class="docutils literal notranslate"><span class="pre">H</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">np.zeros((m,</span> <span class="pre">n))</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">einsums.zeros([m,</span> <span class="pre">n])</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">np.ones((m,</span> <span class="pre">n))</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">np.ones((m,</span> <span class="pre">n))</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">einsums.ones([m,</span> <span class="pre">n])</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">np.eye(n)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">np.eye(n)</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">einsums.eye(n)</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">A[:n,</span> <span class="pre">n:]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">A[:n,</span> <span class="pre">n:]</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">A[:n,</span> <span class="pre">n:]</span></code></p></td>
 </tr>
 </tbody>

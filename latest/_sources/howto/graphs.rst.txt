@@ -195,7 +195,8 @@ In Python this surfaces as a ``RuntimeError``.
 Use the form that writes through a pointer instead.
 ``dot(A, B)`` returns; ``dot(&result, A, B)`` records.
 The same holds for the decompositions: ``syev_eig(A)`` returns, while ``syev(&A, &W)`` overwrites ``A`` with the eigenvectors and ``W`` with the eigenvalues and records.
-``svd`` and ``svd_dd`` have only returning forms, so they cannot be used inside a capture.
+``svd(&U, &S, &Vt, A)``, ``qr(&Q, &R, A)``, ``pow(&C, A, alpha)`` and ``det(&d, A)`` write into tensors you allocate, whose shapes choose a thin or a full decomposition.
+``svd_dd`` and the truncated decompositions have only returning forms, so they cannot be used inside a capture.
 
 Find out what the optimizer did
 ===============================

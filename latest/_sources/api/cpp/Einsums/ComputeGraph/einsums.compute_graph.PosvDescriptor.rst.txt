@@ -1,0 +1,34 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.PosvDescriptor:
+
+======================================
+einsums::compute_graph::PosvDescriptor
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: PosvDescriptor
+
+   Metadata for ``OpKind::Posv`` nodes: solve ``A X = B`` in place for a positive-definite A.
+
+   Empty, and with the operand lists of ``GesvDescriptor``: ``B`` is overwritten with ``X`` and ``A``
+   with its lower Cholesky factor. Only A's lower triangle is read. An A that is not positive definite
+   is an error at replay.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.

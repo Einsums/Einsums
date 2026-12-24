@@ -33,7 +33,8 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
    .. cpp:function:: DiskTensor(const DiskTensor<T, rank> &other)
 
-      Default copy constructor.
+      Copy constructor. The copy is a new dataset in the same file, with no name: it is deleted with the tensor
+      unless ``set_name`` gives it one.
 
 
    .. cpp:function:: DiskTensor(DiskTensor<T, rank> &&other) noexcept
@@ -43,12 +44,13 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
    .. cpp:function:: explicit DiskTensor(hid_t file, std::string name, Dim<Rank> dims, int deflate_level)
 
-      Create a new disk tensor bound to a file.
+      Create a new disk tensor bound to a file, or open the one already stored there under this name.
 
       :param file: The file to use for the storage. Can also be a parent object.
       :param name: The name for the tensor.
-      :param dims: The dimensions of the tensor.
+      :param dims: The dimensions of the tensor. Those of a stored tensor have to match; resize() changes them.
       :param deflate_level: The gzip compression level for a newly created dataset, 0 for none. A negative value, the default, compresses at level 1 only when the tensor has more than 2^32 - 1 elements.
+      :throws DimensionError: If the stored tensor has other dimensions.
 
 
    .. cpp:function:: template <std::integral... Dims> explicit DiskTensor(hid_t file, const std::string &name, Dims... dims)
@@ -78,6 +80,10 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
    .. cpp:function:: void resize(const Dim<Rank> &new_dims)
 
    .. cpp:function:: DiskTensor<T, rank> & operator=(const DiskTensor<T, rank> &other)
+
+      Copy assignment. This tensor keeps its name and its place in the file, and takes the other's extents and
+      elements.
+
 
    .. cpp:function:: size_t dim(int d) const
 
@@ -195,6 +201,11 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
 
    .. cpp:function:: void unlink() const
+
+   .. cpp:function:: void check_stored_dims()
+
+      Throws, with the handles closed, if the dataset just opened does not have this tensor's dimensions.
+
 
    .. cpp:member:: static constexpr size_t Rank
 

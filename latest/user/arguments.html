@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1790,6 +1790,20 @@ rewrites the header, so a process killed at any point leaves the file as its las
 it whether or not this is on. With it on, the default, a power loss or a crash of the machine
 does too, at the cost of two syncs per commit. A commit happens when a handle closes or is
 flushed and at each copy, rename, swap, removal, restage or compaction of an entry.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-einsums-io-lock-timeout">
+<span class="sig-name descname"><span class="pre">--einsums:io:lock-timeout</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;SECONDS&gt;</span></span><a class="headerlink" href="#cmdoption-einsums-io-lock-timeout" title="Link to this definition">#</a></dt>
+<dd><p>How many seconds a writer of an <code class="docutils literal notranslate"><span class="pre">.etn</span></code> file waits for another process that holds the file
+before it throws an error naming it. Defaults to 300. Zero does not wait at all. A process
+holds a file while it writes an entry, and for as long as it has the file open with changes it
+has not committed; the two look the same from outside, so the wait has an end. Writes within one
+process do not use the limit: they wait for each other, and throw at once when an open handle of
+the process has uncommitted changes.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.0.0.</span></p>
 </div>

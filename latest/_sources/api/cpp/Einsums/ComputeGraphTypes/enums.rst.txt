@@ -88,6 +88,18 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
    .. cpp:enumerator:: Custom
 
 
+.. cpp:enum-class:: MatrixLayout
+
+   The storage order in which BLAS can address a matrix operand.
+
+
+   .. cpp:enumerator:: Column
+
+   .. cpp:enumerator:: Row
+
+   .. cpp:enumerator:: Either
+
+
 .. cpp:enum-class:: MaxMinOp
 
    Which extremum an ``OpKind::ElementwiseMaxMin`` or ``OpKind::ReduceAxes`` node takes.
@@ -114,12 +126,13 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
    - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
-   - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
-   - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
+   - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Elementwise, Scan
+   - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, Sygv, Gels, SymmGemm, Norm
    - **Other**: Custom
 
-   A kind is listed here only once some code records nodes of it. Returning-form operations such
-   as ``svd`` or ``det`` refuse capture and so have none; one gains a kind with its capture form.
+   A kind is listed here only once some code records nodes of it. An operation with
+   only a returning form, such as ``svd_dd``, refuses capture and so has none; one gains a kind with
+   its capture form.
 
 
    .. cpp:enumerator:: Einsum
@@ -176,6 +189,8 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: Select
 
+   .. cpp:enumerator:: Elementwise
+
    .. cpp:enumerator:: Scan
 
    .. cpp:enumerator:: Syev
@@ -188,7 +203,27 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: Getrs
 
+   .. cpp:enumerator:: Posv
+
+   .. cpp:enumerator:: Potrf
+
+   .. cpp:enumerator:: Potrs
+
+   .. cpp:enumerator:: Trtrs
+
    .. cpp:enumerator:: Invert
+
+   .. cpp:enumerator:: Pow
+
+   .. cpp:enumerator:: Qr
+
+   .. cpp:enumerator:: Svd
+
+   .. cpp:enumerator:: Det
+
+   .. cpp:enumerator:: Sygv
+
+   .. cpp:enumerator:: Gels
 
    .. cpp:enumerator:: SymmGemm
 
@@ -197,6 +232,8 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
    .. cpp:enumerator:: Conditional
 
    .. cpp:enumerator:: Loop
+
+   .. cpp:enumerator:: IterativeSolve
 
    .. cpp:enumerator:: Setup
 

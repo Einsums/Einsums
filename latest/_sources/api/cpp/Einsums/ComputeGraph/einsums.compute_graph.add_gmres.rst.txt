@@ -1,0 +1,41 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.add_gmres:
+
+=================================
+einsums::compute_graph::add_gmres
+=================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: IterativeSolve add_gmres(Graph &graph, std::string label, const LinearTensors &tensors, const LinearOptions &options)
+
+   Add a node that solves ``A x = b`` for any operator by restarted GMRES.
+
+   As ``add_cg``, without a condition on the operator, and with a basis of ``LinearOptions::max_space`` vectors
+   for each right-hand side. The preconditioner has to be linear.
+
+   For one short cycle whose result is taken as it is, inside a Newton step for example, set
+   ``LinearOptions::max_iterations`` to its length and ``LinearOptions::allow_unconverged``.
+
+   Running the graph throws std::runtime_error when the solve does not converge, unless
+   ``LinearOptions::allow_unconverged`` is set.
+
+   .. versionadded:: 2.0.0
+
+   :param graph: Where the node is added, at the end.
+   :param label: A name for reports and errors.
+   :param tensors: The operands, of one element type but for a diagonal, which may be real.
+   :param options: See ``LinearOptions``.
+   :throws std::invalid_argument: When shapes, types or options do not fit together.
+   :returns: Where to capture the operator, and how the last run went. Its residuals are relative, and true ones.

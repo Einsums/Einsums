@@ -54,7 +54,9 @@ Defined in header ``Einsums/ComputeGraph/CaptureContext.hpp``.
       Start capturing operations into the given graph.
 
       All subsequent calls to graph-aware operation wrappers on this thread
-      will record nodes into the graph instead of executing.
+      will record nodes into the graph instead of executing. NumPy and other code outside the
+      library is not recorded and runs at once, so until ``end_capture`` it is refused a tensor
+      that a recorded node writes (see ``detail::PendingWrites``).
 
       :param graph: The graph to capture into.
       :throws std::logic_error: If already capturing (nested captures not supported).

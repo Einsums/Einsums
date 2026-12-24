@@ -90,15 +90,21 @@ Available Operations
 
 All common tensor operations have graph-aware wrappers in the ``cg::`` namespace:
 
-- Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``
+- Tensor algebra: ``einsum``, ``permute``, ``transpose``, ``element_transform``, ``clip``,
+  ``elementwise``
 - BLAS: ``gemm``, ``gemv``, ``ger``, ``dot``, ``scale``, ``axpy``, ``axpby``, ``direct_product``
-- LAPACK: ``syev``, ``gesv``, ``invert``
+- LAPACK: ``syev``, ``gesv``, ``posv``, ``potrf``/``potrs``, ``trtrs``, ``sygv``, ``gels``,
+  ``invert``, ``svd``, ``qr``, ``pow``, ``det``
+- Iterative, with the operator captured as a body: ``add_davidson`` for the lowest eigenpairs, of a
+  Hermitian operator or any other,
+  ``add_lanczos_exp`` for the exponential, ``add_lanczos`` for a spectrum,
+  ``add_cg`` and ``add_gmres`` for linear equations
 
 The returning forms of ``dot``, ``norm``, ``trace``, ``syev``, ``svd``, ``qr``,
 ``pow`` and ``det`` throw ``std::logic_error`` during capture, because they return
-new objects. ``dot``, ``norm`` and ``syev`` have capturable pointer forms
-(``cg::dot(&result, A, B)``, ``cg::syev(&A, &W)``); ``svd``, ``qr``, ``pow`` and
-``det`` have none and must run outside capture.
+new objects. Each has a pointer form that a capture records:
+``cg::dot(&result, A, B)``, ``cg::syev(&A, &W)``, ``cg::svd(&U, &S, &Vt, A)``,
+``cg::qr(&Q, &R, A)``, ``cg::pow(&C, A, alpha)``, ``cg::det(&d, A)``.
 
 Optimization Passes
 ===================

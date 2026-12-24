@@ -58,10 +58,11 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    A PARAMETERIZED op takes its policy number here, and the node carries it, so
    a drop threshold is part of what a saved graph says it computes rather than
    something the process that replays it has to remember. Passing nothing runs
-   the op at the default its registration documents; passing a number to an op
-   that takes none is an error rather than an ignored argument.
+   the op at the default its registration documents, or is an error for an op
+   that has none, such as ``power``; so is passing a number to an op that takes
+   none.
 
    :param C: The tensor to transform in place.
    :param op_name: Name of the kernel in the process's element-op registry.
    :param param: The policy number for a parameterized op.
-   :throws std::invalid_argument: When no op of that name is registered, when it is not defined for ``C`` 's element type, or when ``param`` is supplied for an op that takes none.
+   :throws std::invalid_argument: When no op of that name is registered, when it is not defined for ``C`` 's element type, when ``param`` is supplied for an op that takes none, or when it is missing for one that requires it.

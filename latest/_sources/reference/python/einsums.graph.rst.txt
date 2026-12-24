@@ -63,6 +63,7 @@ Summary
 - :py:class:`~einsums.graph.GrowthClass` — How a space's extent grows with the size of the system.
 - :py:class:`~einsums.graph.IndexSpace` — The semantics of one index space, and nothing else.
 - :py:class:`~einsums.graph.InplaceOptimization` — InplaceOptimization pass: in-place storage merging for elementwise consumers.
+- :py:class:`~einsums.graph.IterativeSolve` — A solve recorded in a graph: where to capture its operator, and how its last run went.
 - :py:class:`~einsums.graph.LaplaceTransform` — Substitute a quadrature for a tagged energy denominator and decouple its consumer.
 - :py:class:`~einsums.graph.LayoutAssignment` — Choose the storage order of every graph-owned intermediate so contractions read flat.
 - :py:class:`~einsums.graph.LinearCombinationContractionFolding` — Fold transpose-paired contractions into one (the CCSD "2J−K" idiom).
@@ -105,6 +106,10 @@ Summary
 - :py:class:`~einsums.graph.ThcFactorization` — Offer a four-index tensor as a fitted chain over two grid indices.
 - :py:class:`~einsums.graph.WaggleBridge` — An observer that labels the profiler's zones with what the graph was doing in them.
 - :py:class:`~einsums.graph.Workspace` — Owns tensors that persist across multiple Graphs and Pipelines.
+- :py:func:`~einsums.graph._solve_tensor_id` — The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
+- :py:func:`~einsums.graph.add_davidson_python` — The compiled half of ``einsums.graph.add_davidson``; the ids are from ``solve_tensor_id``.
+- :py:func:`~einsums.graph.add_lanczos_python` — The compiled half of ``einsums.graph.add_lanczos_exp`` and ``add_lanczos``; the ids are from ``solve_tensor_id``. An exponential has ``exponential`` set.
+- :py:func:`~einsums.graph.add_linear_python` — The compiled half of ``einsums.graph.add_cg`` and ``add_gmres``; the ids are from ``solve_tensor_id``.
 - :py:func:`~einsums.graph.batched_gemm` — Emit one `blas::gemm_batch` over a batch of independent GEMMs: ``C_i = alpha * op(A_i) op(B_i) + beta * C_i`` for every i.
 - :py:func:`~einsums.graph.batched_gemm_blocked` — ``batched_gemm`` where the destinations are uniform-shaped blocks of a single tensor, described by their offsets rather than enumerated as views.
 - :py:func:`~einsums.graph.custom` — No-dependency custom node, Python-friendly overload.
@@ -1565,7 +1570,9 @@ Classes
         Start capturing operations into the given graph.
 
         All subsequent calls to graph-aware operation wrappers on this thread
-        will record nodes into the graph instead of executing.
+        will record nodes into the graph instead of executing. NumPy and other code outside the
+        library is not recorded and runs at once, so until ``end_capture`` it is refused a tensor
+        that a recorded node writes (see ``detail::PendingWrites``).
 
         :param graph: The graph to capture into.
         :raises Exception: If already capturing (nested captures not supported).
@@ -4364,7 +4371,8 @@ Classes
     .. py:method:: create_zero_runtime_tensor(name: str, dims: list[int], intermediate: bool = True) -> GeneralRuntimeTensor
                    create_zero_runtime_tensor(name: str, shape: list[SpaceDim], intermediate: bool = True) -> GeneralRuntimeTensor
 
-        Runtime-rank analog of create_zero_tensor().
+        Runtime-rank analog of create_zero_tensor(): zeroed once, when it is created, and not on each
+        execute(). Use ``scratch_zero_runtime`` for an accumulator that starts every replay at zero.
 
 
     .. py:method:: declare_runtime_tensor(name: str, dims: list[int], intermediate: bool = False, backing: TensorBacking | None = None) -> GeneralRuntimeTensor
@@ -4875,6 +4883,73 @@ Classes
         :type: int
 
         Number of output buffers merged into dying inputs in the last run.
+
+
+        (read-only)
+
+
+.. py:class:: IterativeSolve
+
+    A solve recorded in a graph: where to capture its operator, and how its last run went.
+
+    Refers to the node's own bodies and state, so it stays valid while passes rewrite the graph.
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:attribute:: body
+        :type: Graph
+
+        Capture the product here: read every trial tensor, overwrite every image tensor.
+
+
+        (read-only)
+
+    .. py:attribute:: correction
+        :type: Graph
+
+        Capture here what a correction goes through before it is used: a projection onto a symmetry, or a
+        preconditioner the diagonal does not cover. It edits the trial tensors in place.
+
+
+        (read-only)
+
+    .. py:attribute:: adjoint
+        :type: Graph
+
+        Capture the product with the operator's adjoint here, over the same trial and image tensors.
+
+
+        (read-only)
+
+    .. py:attribute:: iterations
+        :type: int
+
+        Iterations the last run took. An exponential counts the parts it split its factor into.
+
+
+        (read-only)
+
+    .. py:attribute:: products
+        :type: int
+
+        Vectors the last run applied the operator to.
+
+
+        (read-only)
+
+    .. py:attribute:: residuals
+        :type: list[float]
+
+        The norm of each root's residual at the end of the last run, or each vector's error estimate.
+
+
+        (read-only)
+
+    .. py:attribute:: converged
+        :type: bool
+
+        Whether the last run converged. False before the first.
 
 
         (read-only)
@@ -8762,6 +8837,35 @@ Classes
 Functions
 ---------
 
+.. py:function:: _solve_tensor_id(graph: Graph, tensor: Any) -> int
+
+    The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: add_davidson_python(graph: Graph, label: str, trials: list[int], images: list[int], values: int, vectors: list[int], diagonal: list[int], left: list[int], tolerance: float, max_space: int, max_iterations: int, guess: bool, correction: bool, allow_unconverged: bool, hermitian: bool) -> IterativeSolve
+
+    The compiled half of ``einsums.graph.add_davidson``; the ids are from ``solve_tensor_id``.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: add_lanczos_python(graph: Graph, label: str, exponential: bool, trials: list[int], images: list[int], start: list[int], outputs: list[int], factor: complex, tolerance: float, max_space: int, max_iterations: int, several: bool, orthogonalize: bool, correction: bool, allow_unconverged: bool) -> IterativeSolve
+
+    The compiled half of ``einsums.graph.add_lanczos_exp`` and ``add_lanczos``; the ids are from
+    ``solve_tensor_id``. An exponential has ``exponential`` set.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: add_linear_python(graph: Graph, label: str, gmres: bool, trials: list[int], images: list[int], rhs: list[int], solution: list[int], diagonal: list[int], tolerance: float, max_space: int, max_iterations: int, guess: bool, several: bool, correction: bool, allow_unconverged: bool) -> IterativeSolve
+
+    The compiled half of ``einsums.graph.add_cg`` and ``add_gmres``; the ids are from ``solve_tensor_id``.
+
+    .. versionadded:: 2.0.0
+
+
 .. py:function:: batched_gemm(alpha: float, a_list: list[Any], b_list: list[Any], beta: float, c_list: list[Any], trans_a: bool = False, trans_b: bool = False) -> None
 
     Emit one `blas::gemm_batch` over a batch of independent GEMMs: ``C_i = alpha * op(A_i) op(B_i) + beta * C_i`` for every i.
@@ -8947,7 +9051,8 @@ Functions
     flat at ~230 GFLOPS across 120, 448 and 754 shape classes, where the looped
     form fell 146 to 80.
 
-    Grouping is by (m, n, k, lda, ldb, ldc); the prefactors and transpose flags
+    Grouping is by m, n, k and each operand's storage order and leading
+    dimension, so row- and column-major members can share a call; the prefactors and transpose flags
     are shared by the whole call, as they are for ``batched_gemm``. Groups are
     numbered in order of first appearance and members keep their relative order
     inside a group, but members of DIFFERENT shapes are reordered against each
@@ -9576,12 +9681,13 @@ Enumerations
 
     - **TensorAlgebra**: Einsum, UnaryEinsum, DenominatorEinsum, Permute, Transpose, ElementTransform
     - **BLAS-level**: Gemm, Gemv, Ger, Dot, Scale, Axpby, DirectProduct
-    - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Scan
-    - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Invert, SymmGemm, Norm
+    - **Element-wise, reductions and scans**: ElementwiseMaxMin, ReduceAxes, Compare, Select, Elementwise, Scan
+    - **LAPACK-level**: Syev, Heev, Gesv, Getrf, Getrs, Posv, Potrf, Potrs, Trtrs, Invert, Pow, Qr, Svd, Det, Sygv, Gels, SymmGemm, Norm
     - **Other**: Custom
 
-    A kind is listed here only once some code records nodes of it. Returning-form operations such
-    as ``svd`` or ``det`` refuse capture and so have none; one gains a kind with its capture form.
+    A kind is listed here only once some code records nodes of it. An operation with
+    only a returning form, such as ``svd_dd``, refuses capture and so has none; one gains a kind with
+    its capture form.
 
 
     .. py:attribute:: Einsum
@@ -9746,194 +9852,266 @@ Enumerations
         Element-wise choice between two tensors by a mask
 
 
-    .. py:attribute:: Scan
+    .. py:attribute:: Elementwise
         :value: 27
+
+        A formula over several tensors, computed element by element
+
+
+    .. py:attribute:: Scan
+        :value: 28
 
         Prefix sum, product, maximum or minimum along one axis
 
 
     .. py:attribute:: Syev
-        :value: 28
+        :value: 29
 
         Symmetric eigendecomposition
 
 
     .. py:attribute:: Heev
-        :value: 29
+        :value: 30
 
         Hermitian eigendecomposition
 
 
     .. py:attribute:: Gesv
-        :value: 30
+        :value: 31
 
         General linear system solver (AX = B)
 
 
     .. py:attribute:: Getrf
-        :value: 31
+        :value: 32
 
         LU factorization
 
 
     .. py:attribute:: Getrs
-        :value: 32
+        :value: 33
 
         Solve against an LU factorization
 
 
+    .. py:attribute:: Posv
+        :value: 34
+
+        Positive-definite linear system solver (AX = B)
+
+
+    .. py:attribute:: Potrf
+        :value: 35
+
+        Cholesky factorization
+
+
+    .. py:attribute:: Potrs
+        :value: 36
+
+        Solve against a Cholesky factorization
+
+
+    .. py:attribute:: Trtrs
+        :value: 37
+
+        Triangular solve
+
+
     .. py:attribute:: Invert
-        :value: 33
+        :value: 38
 
         Matrix inverse
 
 
+    .. py:attribute:: Pow
+        :value: 39
+
+        Power of a symmetric or Hermitian matrix
+
+
+    .. py:attribute:: Qr
+        :value: 40
+
+        QR decomposition
+
+
+    .. py:attribute:: Svd
+        :value: 41
+
+        Singular value decomposition
+
+
+    .. py:attribute:: Det
+        :value: 42
+
+        Determinant
+
+
+    .. py:attribute:: Sygv
+        :value: 43
+
+        Generalized symmetric or Hermitian eigenproblem
+
+
+    .. py:attribute:: Gels
+        :value: 44
+
+        Least-squares or minimum-norm solve
+
+
     .. py:attribute:: SymmGemm
-        :value: 34
+        :value: 45
 
         Symmetric double multiply: C = B^T * A * B
 
 
     .. py:attribute:: Norm
-        :value: 35
+        :value: 46
 
         Tensor norm (returns scalar)
 
 
     .. py:attribute:: Conditional
-        :value: 36
+        :value: 47
 
         If-then-else branch with subgraphs
 
 
     .. py:attribute:: Loop
-        :value: 37
+        :value: 48
 
         While/for loop with body subgraph
 
 
+    .. py:attribute:: IterativeSolve
+        :value: 49
+
+        A solver whose operator is a captured body
+
+
     .. py:attribute:: Setup
-        :value: 38
+        :value: 50
 
         Body computed once per bound problem, skipped by later replays
 
 
     .. py:attribute:: LaplaceQuadrature
-        :value: 39
+        :value: 51
 
         Laplace-transform points, weights and per-axis exponentials, refit per bind
 
 
     .. py:attribute:: Alloc
-        :value: 40
+        :value: 52
 
         Tensor allocation (marks lifetime start)
 
 
     .. py:attribute:: Free
-        :value: 41
+        :value: 53
 
         Tensor deallocation (marks lifetime end)
 
 
     .. py:attribute:: HostToDevice
-        :value: 42
+        :value: 54
 
         Transfer tensor from host to device memory
 
 
     .. py:attribute:: DeviceToHost
-        :value: 43
+        :value: 55
 
         Transfer tensor from device to host memory
 
 
     .. py:attribute:: ParallelFor
-        :value: 44
+        :value: 56
 
         Data-parallel for loop (delegates to TaskPool)
 
 
     .. py:attribute:: ParallelReduce
-        :value: 45
+        :value: 57
 
         Data-parallel reduce (delegates to TaskPool)
 
 
     .. py:attribute:: DiskRead
-        :value: 46
+        :value: 58
 
         Read tensor data from disk (HDF5, binary, etc.)
 
 
     .. py:attribute:: DiskWrite
-        :value: 47
+        :value: 59
 
         Write tensor data to disk (checkpointing)
 
 
     .. py:attribute:: Materialize
-        :value: 48
+        :value: 60
 
         Allocate storage for a deferred (shell) tensor
 
 
     .. py:attribute:: Initialize
-        :value: 49
+        :value: 61
 
         Fill tensor with initial values (zero, random, disk)
 
 
     .. py:attribute:: View
-        :value: 50
+        :value: 62
 
         Non-owning slice/view of another tensor (zero-copy alias)
 
 
     .. py:attribute:: WriteParam
-        :value: 51
+        :value: 63
 
         Write the value of a scalar tensor into a Pipeline parameter
 
 
     .. py:attribute:: Trace
-        :value: 52
+        :value: 64
 
         Diagonal sum of a square rank-2 tensor (returns scalar)
 
 
     .. py:attribute:: Allreduce
-        :value: 53
+        :value: 65
 
         Sum partial results across MPI ranks
 
 
     .. py:attribute:: TileGather
-        :value: 54
+        :value: 66
 
         Copy a tiled tensor's tiles into one dense buffer
 
 
     .. py:attribute:: TileScatter
-        :value: 55
+        :value: 67
 
         Copy a dense buffer back into a tiled tensor's tiles
 
 
     .. py:attribute:: TileElementwise
-        :value: 56
+        :value: 68
 
         Apply one elementwise operation to a whole list of tiles
 
 
     .. py:attribute:: DiisStep
-        :value: 57
+        :value: 69
 
         Pulay DIIS extrapolation over an accelerator's (amplitude, step) pairs
 
 
     .. py:attribute:: Custom
-        :value: 58
+        :value: 70
 
         User-registered custom operation
 

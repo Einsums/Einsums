@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -750,6 +751,11 @@ semantics.</p>
 the symmetric product, plus the cache-friendly layout <code class="docutils literal notranslate"><span class="pre">symm</span></code> uses. The
 dispatch happens at the user-facing <code class="docutils literal notranslate"><span class="pre">gemm()</span></code> entry, so callers do not need
 to know which kernel fires.</p>
+<p>The declaration is a promise about the data, and an operation that writes the
+tensor does not check it. <code class="docutils literal notranslate"><span class="pre">cg::potrf</span></code> and <code class="docutils literal notranslate"><span class="pre">cg::posv</span></code> replace a symmetric
+matrix by a triangular factor, so they drop the declaration themselves, as do
+<code class="docutils literal notranslate"><span class="pre">cg::sygv</span></code>, <code class="docutils literal notranslate"><span class="pre">cg::hegv</span></code> and <code class="docutils literal notranslate"><span class="pre">cg::gels</span></code>. After
+any other operation that breaks the symmetry, call <code class="docutils literal notranslate"><span class="pre">clear_symmetry()</span></code>.</p>
 <p>Coverage today: the <code class="docutils literal notranslate"><span class="pre">symm</span></code> / <code class="docutils literal notranslate"><span class="pre">hemm</span></code> dispatch is CPU vendor BLAS only. The
 GPU backends have no <code class="docutils literal notranslate"><span class="pre">symm</span></code>, <code class="docutils literal notranslate"><span class="pre">hemm</span></code>, <code class="docutils literal notranslate"><span class="pre">syrk</span></code>, or <code class="docutils literal notranslate"><span class="pre">potrf</span></code>; their solver
 set is <code class="docutils literal notranslate"><span class="pre">syev</span></code>, <code class="docutils literal notranslate"><span class="pre">heev</span></code>, <code class="docutils literal notranslate"><span class="pre">gesv</span></code>, <code class="docutils literal notranslate"><span class="pre">getrf</span></code>, <code class="docutils literal notranslate"><span class="pre">getri</span></code>, and <code class="docutils literal notranslate"><span class="pre">gesvd</span></code>. Packed

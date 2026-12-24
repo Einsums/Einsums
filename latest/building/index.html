@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -557,14 +557,19 @@ conda<span class="w"> </span>activate<span class="w"> </span>einsums-dev
 <label aria-controls="sd-tab-item-0-content" class="sd-tab-label" data-sync-group="tab" data-sync-id="general" for="sd-tab-item-0">
 General</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <p>You will need:</p>
-<ul class="simple">
+<ul>
 <li><p>C++ compiler with C++20 support (GCC, LLVM/Clang, or Intel).</p></li>
 <li><p>BLAS and LAPACK libraries. <a class="reference external" href="https://github.com/OpenMathLib/OpenBLAS/">OpenBLAS</a>
 is the Einsums default; other variants include Apple Accelerate,
 <a class="reference external" href="https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl.html">MKL</a>,
 <a class="reference external" href="https://math-atlas.sourceforge.net/">ATLAS</a> and
 <a class="reference external" href="https://www.netlib.org/lapack/">Netlib</a> ( or “Reference”)
-BLAS and LAPACK.</p></li>
+BLAS and LAPACK.</p>
+<p>With MKL and the Python module, Einsums links MKL’s 32-bit integer
+interface (<code class="docutils literal notranslate"><span class="pre">lp64</span></code>), because NumPy loads that one into the same process.
+A C++-only build takes MKL’s own default, <code class="docutils literal notranslate"><span class="pre">ilp64</span></code>. Set
+<code class="docutils literal notranslate"><span class="pre">-DMKL_INTERFACE=lp64</span></code> or <code class="docutils literal notranslate"><span class="pre">-DMKL_INTERFACE=ilp64</span></code> to choose.</p>
+</li>
 <li><p>CMake</p></li>
 <li><p>Ninja for building. Since cpptrace 1.0, Unix Makefiles are no longer supported.</p></li>
 <li><p>HDF5 for disk operations.</p></li>

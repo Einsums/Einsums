@@ -33,10 +33,10 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    tensor of matching rank and dims, so a rebind to a column slice of a larger
    store legitimately changes the leading dimension without changing anything
    the hint records; the batched executor therefore re-derives every leading
-   dimension from the live ``TensorImpl`` at execute time and the snapshot is
-   not consulted again. A rebind that changes an lda *after* a batch was formed
-   consequently still computes correctly, because the group's descriptor is
-   rebuilt from the live values on the next replay.
+   dimension and storage order from the live ``TensorImpl`` at execute time and
+   the snapshot is not consulted again. A rebind that moves every member of a
+   formed batch to another layout therefore still computes correctly. One that
+   moves only some leaves no single call for the batch, and executing it throws.
 
    The identity that survives a rebind is ``id``, which is why the operand is
    recorded as an id rather than as a pointer or a closure over one.
@@ -52,3 +52,9 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    .. cpp:member:: int leading_dim
 
       Capture-time leading dimension. A PLANNING HINT; see the class note.
+
+
+   .. cpp:member:: MatrixLayout layout
+
+      Capture-time storage order, the one ``leading_dim`` belongs to. Not written to a saved
+      graph: the loader takes it from the operands.

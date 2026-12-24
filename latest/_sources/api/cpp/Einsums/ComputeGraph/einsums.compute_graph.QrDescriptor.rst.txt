@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.QrDescriptor:
+
+====================================
+einsums::compute_graph::QrDescriptor
+====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: QrDescriptor
+
+   Metadata for ``OpKind::Qr`` nodes: ``A = Q R``, with Q and R the node's outputs in that order.
+
+   Empty: whether the decomposition is thin or full is what the shape of Q says, read at each replay.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.

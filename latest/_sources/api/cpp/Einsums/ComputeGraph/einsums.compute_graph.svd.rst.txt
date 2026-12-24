@@ -18,6 +18,16 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
+.. cpp:function:: template <MatrixOperand UType, VectorOperand SType, MatrixOperand VtType, MatrixOperand AType> requires (SameUnderlying<UType, VtType, AType> && std::is_same_v<typename SType::ValueType, RemoveComplexT<typename AType::ValueType>>) void svd(UType *U, SType *S, VtType *Vt, const AType &A)
+
+   Singular value decomposition into ``U``, ``S`` and ``Vt``: ``A = U * diag(S) * Vt``.
+
+   The recordable form of ``svd(A)``. For an ``m`` by ``n`` matrix ``S`` holds
+   ``k = min(m, n)`` real values, largest first. ``U`` is ``m`` by ``k`` or
+   ``m`` by ``m``, and ``Vt`` is ``k`` by ``n`` or ``n`` by ``n``; each shape
+   chooses the thin or the full form. ``A`` is left unmodified.
+
+
 .. cpp:function:: template <RuntimeRankTensorConcept AType> std::tuple<GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>, GeneralRuntimeTensor<RemoveComplexT<typename AType::ValueType>, std::allocator<RemoveComplexT<typename AType::ValueType>>>, GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>>> svd(const AType &A)
 
    Singular value decomposition (returning): ``A = U * diag(S) * Vt``.

@@ -18,6 +18,19 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
+.. cpp:function:: template <MatrixOperand AType> void det(typename AType::ValueType *result, const AType &A)
+
+   Determinant of a square matrix into the scalar ``result``, which a replay writes.
+
+
+.. cpp:function:: template <CoreBasicTensorConcept ResultType, MatrixOperand AType> requires std::is_same_v<typename ResultType::ValueType, typename AType::ValueType> void det(ResultType *result, const AType &A)
+
+   Determinant of a square matrix into the first element of ``result``.
+
+   The recordable form of ``det(A)``; ``result`` is usually a one-element
+   tensor of the element type of ``A``.
+
+
 .. cpp:function:: template <RuntimeRankTensorConcept AType> typename AType::ValueType det(const AType &A)
 
    Determinant of a square matrix (returning scalar).

@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -716,7 +716,8 @@ scratch; create it with declare_tensor/declare_runtime_tensor, or with intermedi
 Use the form that writes through a pointer instead.
 <code class="docutils literal notranslate"><span class="pre">dot(A,</span> <span class="pre">B)</span></code> returns; <code class="docutils literal notranslate"><span class="pre">dot(&amp;result,</span> <span class="pre">A,</span> <span class="pre">B)</span></code> records.
 The same holds for the decompositions: <code class="docutils literal notranslate"><span class="pre">syev_eig(A)</span></code> returns, while <code class="docutils literal notranslate"><span class="pre">syev(&amp;A,</span> <span class="pre">&amp;W)</span></code> overwrites <code class="docutils literal notranslate"><span class="pre">A</span></code> with the eigenvectors and <code class="docutils literal notranslate"><span class="pre">W</span></code> with the eigenvalues and records.
-<code class="docutils literal notranslate"><span class="pre">svd</span></code> and <code class="docutils literal notranslate"><span class="pre">svd_dd</span></code> have only returning forms, so they cannot be used inside a capture.</p>
+<code class="docutils literal notranslate"><span class="pre">svd(&amp;U,</span> <span class="pre">&amp;S,</span> <span class="pre">&amp;Vt,</span> <span class="pre">A)</span></code>, <code class="docutils literal notranslate"><span class="pre">qr(&amp;Q,</span> <span class="pre">&amp;R,</span> <span class="pre">A)</span></code>, <code class="docutils literal notranslate"><span class="pre">pow(&amp;C,</span> <span class="pre">A,</span> <span class="pre">alpha)</span></code> and <code class="docutils literal notranslate"><span class="pre">det(&amp;d,</span> <span class="pre">A)</span></code> write into tensors you allocate, whose shapes choose a thin or a full decomposition.
+<code class="docutils literal notranslate"><span class="pre">svd_dd</span></code> and the truncated decompositions have only returning forms, so they cannot be used inside a capture.</p>
 </section>
 <section id="find-out-what-the-optimizer-did">
 <h2><a class="toc-backref" href="#id5" role="doc-backlink">Find out what the optimizer did</a><a class="headerlink" href="#find-out-what-the-optimizer-did" title="Link to this heading">#</a></h2>

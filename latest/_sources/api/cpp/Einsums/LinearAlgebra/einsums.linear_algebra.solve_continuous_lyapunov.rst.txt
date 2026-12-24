@@ -24,7 +24,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
 
    .. math::
 
-      \mathbf{AX} + \mathbf{XA}^H + \mathbf{Q} = 0
+      \mathbf{AX} + \mathbf{XA}^H = \mathbf{Q}
 
    .. versionadded:: 1.0.0
 

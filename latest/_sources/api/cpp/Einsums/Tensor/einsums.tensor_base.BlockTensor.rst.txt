@@ -65,7 +65,7 @@ Defined in header ``Einsums/Tensor/BlockTensor.hpp``.
       :param block_dims: The size of each block.
 
 
-   .. cpp:function:: template <typename ArrayArg> explicit BlockTensor(std::string name, const ArrayArg &block_dims)
+   .. cpp:function:: template <typename ArrayArg> requires (!std::convertible_to<ArrayArg, size_t>) explicit BlockTensor(std::string name, const ArrayArg &block_dims)
 
       Constructs a new BlockTensor object using the information provided in ``name`` and ``block_dims`` .
       The values in ``block_dims`` need to be castable to size_t.

@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../ComputeGraph/docs/distributed.html">Distributed Computing</a></li>
@@ -595,8 +596,7 @@ details.</p>
 with <code class="docutils literal notranslate"><span class="pre">einsums::config::set</span></code> or on the command line. A memory string is a number, possibly a decimal, followed by an optional prefix and unit.
 The understood prefixes are <cite>k</cite>, <cite>M</cite>, <cite>G</cite>, and <cite>T</cite>, all case insensitive. The units can either be <cite>B</cite>, <cite>W</cite>, or <cite>o</cite>,
 also case insensitive. The <cite>B</cite> and <cite>o</cite> units represent bytes, with the <cite>o</cite> provided for people who use the
-octet convention. The <cite>W</cite> unit currently divides the byte count by the size of <cite>size_t</cite> rather than multiplying,
-so on a 64-bit system <cite>6kW</cite> is 768 bytes, not 6 kilowords; use <cite>B</cite> to be safe. The command-line spelling is
+octet convention. The <cite>W</cite> unit is a word, the size of <cite>size_t</cite>, so on a 64-bit system <cite>6kW</cite> is 49152 bytes. The command-line spelling is
 <cite>–einsums:buffer-size</cite>. The limit applies per process and is shared by all threads in it.</p>
 <p>The <a class="reference internal" href="../../../../api/cpp/Einsums/BufferAllocator/einsums.BufferAllocator.html#_CPPv4I0EN7einsums15BufferAllocatorE" title="einsums::BufferAllocator"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">BufferAllocator</span></code></a> is a normal allocator. As such, it can be used in C++ containers and can be interacted
 with in the same way as other C++ allocators. Users must be careful when resizing allocations, though, as in order to

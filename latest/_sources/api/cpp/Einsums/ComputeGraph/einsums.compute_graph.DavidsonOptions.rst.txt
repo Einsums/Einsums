@@ -1,0 +1,60 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.DavidsonOptions:
+
+=======================================
+einsums::compute_graph::DavidsonOptions
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: DavidsonOptions
+
+   How a Davidson solve runs.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: double tolerance
+
+      On each residual's norm. Not taken below the product's round-off.
+
+
+   .. cpp:member:: size_t max_space
+
+      Basis vectors held at once; 0 for the larger of 24 and 8 per root.
+
+
+   .. cpp:member:: size_t max_iterations
+
+      Subspace diagonalizations before the solve gives up.
+
+
+   .. cpp:member:: bool guess
+
+      Start from what the eigenvector tensors hold.
+
+
+   .. cpp:member:: bool correction
+
+      Give the solve a correction body.
+
+
+   .. cpp:member:: bool allow_unconverged
+
+      Return the best vectors instead of throwing.
+
+
+   .. cpp:member:: bool hermitian
+
+      Whether the operator is. See ``add_davidson`` for one that is not.

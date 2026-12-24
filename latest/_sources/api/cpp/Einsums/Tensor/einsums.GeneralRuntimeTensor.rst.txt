@@ -235,7 +235,12 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
 
       The pointer the buffer protocol exports: data(), for a tensor that has storage.
 
-      :throws std::logic_error: when the tensor has none (see ``detail::readable``), rather than exporting a null pointer that numpy would replace with an uninitialized array.
+      :throws std::logic_error: when the tensor has none (see ``detail::readable``), rather than exporting a null pointer that numpy would replace with an uninitialized array, or when the graph being captured has yet to write it (see ``detail::refuse_if_pending``).
+
+
+   .. cpp:function:: auto exported_begin() requires (!IsDeviceTensor)
+
+      The start of Python's iteration: begin(), refused where ``exported_data`` is for a tensor the graph being captured has yet to write.
 
 
    .. cpp:function:: ConstPointer data() const noexcept

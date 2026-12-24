@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.potrs:
+
+=============================
+einsums::compute_graph::potrs
+=============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOrVectorOperand BType> requires SameUnderlying<AType, BType> int potrs(const AType &A, BType *B)
+
+   Solve ``A * X = B`` in place against the factor ``potrf`` produced.
+
+   ``A`` is the lower Cholesky factor and is only read, so it serves any
+   number of right-hand sides. ``B`` may be rank 1 (a single right-hand side)
+   or rank 2 (one per column), and on return holds ``X``. Returns 0.

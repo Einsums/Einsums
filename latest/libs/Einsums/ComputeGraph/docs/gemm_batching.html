@@ -46,6 +46,7 @@
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/gemm_batching';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
@@ -64,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +471,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -616,13 +618,14 @@ If you already use the default pipeline, no code changes are needed.</p>
 <nav class="contents local" id="contents">
 <ul class="simple">
 <li><p><a class="reference internal" href="#when-batching-kicks-in" id="id1">When batching kicks in</a></p></li>
-<li><p><a class="reference internal" href="#what-the-graph-looks-like" id="id2">What the graph looks like</a></p></li>
-<li><p><a class="reference internal" href="#end-to-end-example" id="id3">End-to-end example</a></p></li>
-<li><p><a class="reference internal" href="#when-batching-does-not-help-or-actively-hurts" id="id4">When batching does not help, or actively hurts</a></p></li>
-<li><p><a class="reference internal" href="#opting-out" id="id5">Opting out</a></p></li>
-<li><p><a class="reference internal" href="#implementation-notes" id="id6">Implementation notes</a></p></li>
-<li><p><a class="reference internal" href="#todo-future-work" id="id7">TODO / future work</a></p></li>
-<li><p><a class="reference internal" href="#see-also" id="id8">See also</a></p></li>
+<li><p><a class="reference internal" href="#storage-order" id="id2">Storage order</a></p></li>
+<li><p><a class="reference internal" href="#what-the-graph-looks-like" id="id3">What the graph looks like</a></p></li>
+<li><p><a class="reference internal" href="#end-to-end-example" id="id4">End-to-end example</a></p></li>
+<li><p><a class="reference internal" href="#when-batching-does-not-help-or-actively-hurts" id="id5">When batching does not help, or actively hurts</a></p></li>
+<li><p><a class="reference internal" href="#opting-out" id="id6">Opting out</a></p></li>
+<li><p><a class="reference internal" href="#implementation-notes" id="id7">Implementation notes</a></p></li>
+<li><p><a class="reference internal" href="#todo-future-work" id="id8">TODO / future work</a></p></li>
+<li><p><a class="reference internal" href="#see-also" id="id9">See also</a></p></li>
 </ul>
 </nav>
 <section id="when-batching-kicks-in">
@@ -659,16 +662,21 @@ dependency between them; can’t execute in parallel, can’t batch.</p></td>
 <td><p>Derived from the index pattern. <code class="docutils literal notranslate"><span class="pre">ik;kj-&gt;ij</span></code> is <code class="docutils literal notranslate"><span class="pre">NN</span></code>;
 <code class="docutils literal notranslate"><span class="pre">ki;kj-&gt;ij</span></code> is <code class="docutils literal notranslate"><span class="pre">TN</span></code>; etc.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Element type</p></td>
+<tr class="row-odd"><td><p>Storage order of A, B and C</p></td>
+<td><p>Row- and column-major operands both batch, and one product may mix
+them, but every member must mix them the same way. See
+<a class="reference internal" href="#storage-order">Storage order</a>.</p></td>
+</tr>
+<tr class="row-even"><td><p>Element type</p></td>
 <td><p>All members must share one of: <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">double</span></code>,
 <code class="docutils literal notranslate"><span class="pre">std::complex&lt;float&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">std::complex&lt;double&gt;</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">alpha</span></code>, <code class="docutils literal notranslate"><span class="pre">beta</span></code> (bit-equal)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">alpha</span></code>, <code class="docutils literal notranslate"><span class="pre">beta</span></code> (bit-equal)</p></td>
 <td><p>Compared at the bit level, real and imaginary parts both, not
 numerically. 1.0 and 0.9999… never batch together even though
 they look “close”.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lda</span></code>, <code class="docutils literal notranslate"><span class="pre">ldb</span></code>, <code class="docutils literal notranslate"><span class="pre">ldc</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lda</span></code>, <code class="docutils literal notranslate"><span class="pre">ldb</span></code>, <code class="docutils literal notranslate"><span class="pre">ldc</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">blas::gemm_batch</span></code> takes one leading-dim triple for the whole
 batch. Members with mismatched strides (e.g. a view vs an
 owning tensor) are rejected as a group.</p></td>
@@ -694,8 +702,29 @@ node there, rejects the group.</p></li>
 <p>Conjugated einsums, einsums carrying a permutation operator, and nodes
 with a feature the pass does not understand are never candidates.</p>
 </section>
+<section id="storage-order">
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Storage order</a><a class="headerlink" href="#storage-order" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">blas::gemm_batch</span></code> is column-major. To it a row-major matrix is its
+transpose, so a product over row-major operands is still one call and
+nothing is copied: the executor flips the transpose flag of an operand
+stored in the other order than the destination, and for a row-major
+destination it exchanges A and B, computing <span class="math notranslate nohighlight">\(C^T = B^T A^T\)</span>. The
+descriptor keeps <code class="docutils literal notranslate"><span class="pre">m</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">k</span></code> and the flags of the product as you
+wrote it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cg::batched_gemm</span></code>, <code class="docutils literal notranslate"><span class="pre">cg::grouped_batched_gemm</span></code> and their blocked forms
+take row-major operands the same way. The uniform forms want one storage
+order per operand across the batch. The grouped forms put members of
+different storage orders in different groups of one call. An offset given to
+a blocked form counts elements of the base whatever its storage order.</p>
+<p>Storage orders and leading dimensions are read from the live tensors at
+every execution, so a <code class="docutils literal notranslate"><span class="pre">rebind</span></code> may change them. A <code class="docutils literal notranslate"><span class="pre">BatchedGemm</span></code> node
+needs every member to change alike, and executing it throws
+<code class="docutils literal notranslate"><span class="pre">std::invalid_argument</span></code>, naming the member, when they no longer agree.
+Rebind before the passes run if members are going to differ. A
+<code class="docutils literal notranslate"><span class="pre">GroupedBatchedGemm</span></code> node has no such condition.</p>
+</section>
 <section id="what-the-graph-looks-like">
-<h2><a class="toc-backref" href="#id2" role="doc-backlink">What the graph looks like</a><a class="headerlink" href="#what-the-graph-looks-like" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">What the graph looks like</a><a class="headerlink" href="#what-the-graph-looks-like" title="Link to this heading">#</a></h2>
 <p>Before the pass:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">Graph</span><span class="w"> </span><span class="n">graph</span><span class="p">(</span><span class="s">"many_gemms"</span><span class="p">);</span>
 <span class="p">{</span>
@@ -719,7 +748,7 @@ call (so <code class="docutils literal notranslate"><span class="pre">graph.rebi
 <code class="docutils literal notranslate"><span class="pre">blas::gemm_batch&lt;T&gt;</span></code> once per <code class="docutils literal notranslate"><span class="pre">graph.execute()</span></code>.</p>
 </section>
 <section id="end-to-end-example">
-<h2><a class="toc-backref" href="#id3" role="doc-backlink">End-to-end example</a><a class="headerlink" href="#end-to-end-example" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">End-to-end example</a><a class="headerlink" href="#end-to-end-example" title="Link to this heading">#</a></h2>
 <p>A runnable example lives at
 <code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/examples/GEMMBatchingDemo.cpp</span></code>. Its core is:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">namespace</span><span class="w"> </span><span class="nn">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">einsums</span><span class="o">::</span><span class="nn">compute_graph</span><span class="p">;</span>
@@ -753,7 +782,7 @@ nodes (about 0.4x to 0.7x), so run it on your own hardware before relying on
 the batch for speed.</p>
 </section>
 <section id="when-batching-does-not-help-or-actively-hurts">
-<h2><a class="toc-backref" href="#id4" role="doc-backlink">When batching does not help, or actively hurts</a><a class="headerlink" href="#when-batching-does-not-help-or-actively-hurts" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">When batching does not help, or actively hurts</a><a class="headerlink" href="#when-batching-does-not-help-or-actively-hurts" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Large matrices</strong>, say 256×256×256 or larger. BLAS dispatch overhead is a
 small fraction of the compute cost, so batching will not help much; in the
@@ -773,7 +802,7 @@ not expect both.</p></li>
 </ul>
 </section>
 <section id="opting-out">
-<h2><a class="toc-backref" href="#id5" role="doc-backlink">Opting out</a><a class="headerlink" href="#opting-out" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Opting out</a><a class="headerlink" href="#opting-out" title="Link to this heading">#</a></h2>
 <p>If you need to disable batching (e.g. for performance A/B testing), you
 can build the pipeline manually and omit it:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">PassManager</span><span class="w"> </span><span class="n">pm</span><span class="p">;</span>
@@ -794,14 +823,14 @@ can build the pipeline manually and omit it:</p>
 </div>
 </section>
 <section id="implementation-notes">
-<h2><a class="toc-backref" href="#id6" role="doc-backlink">Implementation notes</a><a class="headerlink" href="#implementation-notes" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Implementation notes</a><a class="headerlink" href="#implementation-notes" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">GemmHint</span></code> is plain data: each operand records its tensor id and its
-capture-time leading dimension. The pass groups on those recorded
-leading dimensions, since nothing has executed yet. The batched executor
-resolves every member through the graph’s slots on each call and
-re-derives <code class="docutils literal notranslate"><span class="pre">lda</span></code>/<code class="docutils literal notranslate"><span class="pre">ldb</span></code>/<code class="docutils literal notranslate"><span class="pre">ldc</span></code> from the live tensors, so <code class="docutils literal notranslate"><span class="pre">rebind</span></code>
-and <code class="docutils literal notranslate"><span class="pre">redirect_slot</span></code> are honored.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GemmHint</span></code> is plain data: each operand records its tensor id, its
+capture-time storage order and its capture-time leading dimension. The
+pass groups on those records, since nothing has executed yet. The batched
+executor resolves every member through the graph’s slots on each call and
+re-derives storage orders and <code class="docutils literal notranslate"><span class="pre">lda</span></code>/<code class="docutils literal notranslate"><span class="pre">ldb</span></code>/<code class="docutils literal notranslate"><span class="pre">ldc</span></code> from the live
+tensors, so <code class="docutils literal notranslate"><span class="pre">rebind</span></code> and <code class="docutils literal notranslate"><span class="pre">redirect_slot</span></code> are honored.</p></li>
 <li><p>Complex alpha/beta are carried in full, imaginary part included.</p></li>
 <li><p>The pass only batches entries it can prove are safe. When any safety
 check (uniform strides, matching keys, no data dependencies) fails,
@@ -810,7 +839,7 @@ per-einsum path. Correctness is preserved in every case.</p></li>
 </ul>
 </section>
 <section id="todo-future-work">
-<h2><a class="toc-backref" href="#id7" role="doc-backlink">TODO / future work</a><a class="headerlink" href="#todo-future-work" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">TODO / future work</a><a class="headerlink" href="#todo-future-work" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>MPS batched-matmul backend</strong>: currently the MPS branch of
 <code class="docutils literal notranslate"><span class="pre">gpu::blas::gemm_strided_batched</span></code> falls through to the CPU
@@ -837,13 +866,15 @@ multiple link indices are memory-adjacent. Not detected today.</p></li>
 </ul>
 </section>
 <section id="see-also">
-<h2><a class="toc-backref" href="#id8" role="doc-backlink">See also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">See also</a><a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="optimization_passes.html"><span class="doc">Optimization Passes</span></a>: catalog of every pass in the default pipeline.</p></li>
 <li><p><a class="reference internal" href="operations.html"><span class="doc">Graph-Aware Operations</span></a>: <code class="docutils literal notranslate"><span class="pre">cg::einsum</span></code> string syntax reference.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/tests/unit/GEMMBatching.cpp</span></code>:
 correctness suite exercising all skip paths plus multi-type and
 multi-batch cases.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/tests/unit/RowMajorBatchedGemm.cpp</span></code>:
+every mix of storage orders, and rebinds that change one.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/tests/unit/StridedBatchedGemm.cpp</span></code>:
 3D, 4D, and 5D batched contractions taking the strided-batch route of an
 einsum node, their correctness and save/load, plus the Target::GPU routing
@@ -900,6 +931,7 @@ test.</p></li>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-batching-kicks-in">When batching kicks in</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#storage-order">Storage order</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-graph-looks-like">What the graph looks like</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#end-to-end-example">End-to-end example</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#when-batching-does-not-help-or-actively-hurts">When batching does not help, or actively hurts</a></li>

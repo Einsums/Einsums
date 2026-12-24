@@ -1,0 +1,60 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LinearOptions:
+
+=====================================
+einsums::compute_graph::LinearOptions
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: LinearOptions
+
+   How a linear solve runs.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: double tolerance
+
+      On the residual relative to the right-hand side. Not taken below round-off.
+
+
+   .. cpp:member:: size_t max_space
+
+      GMRES: basis vectors held before it restarts; 0 for 30. Not for add_cg.
+
+
+   .. cpp:member:: size_t max_iterations
+
+      Steps before the solve gives up.
+
+
+   .. cpp:member:: bool guess
+
+      Start from what the solution tensors hold.
+
+
+   .. cpp:member:: bool several
+
+      The last axis of every tensor but the diagonal counts right-hand sides.
+
+
+   .. cpp:member:: bool correction
+
+      Give the solve a correction body, its preconditioner.
+
+
+   .. cpp:member:: bool allow_unconverged
+
+      Return the best vectors instead of throwing.

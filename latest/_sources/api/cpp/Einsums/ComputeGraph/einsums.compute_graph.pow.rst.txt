@@ -18,7 +18,19 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: template <RuntimeRankTensorConcept AType> requires (NotComplex<AType>) GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>> pow(const AType &A, typename AType::ValueType alpha, typename AType::ValueType cutoff)
+.. cpp:function:: template <MatrixOperand OutType, MatrixOperand AType> requires SameUnderlying<OutType, AType> void pow(OutType *out, const AType &A, double alpha, std::optional<double> cutoff)
+
+   Matrix power into ``out``: ``out = A^alpha`` for a symmetric or Hermitian ``A``.
+
+   The recordable form of ``pow(A, alpha)``. ``out`` has the shape of ``A``
+   and may be ``A`` itself. With a negative ``alpha``, eigenvalues whose
+   magnitude is below ``cutoff * max|eig|`` contribute nothing (``cutoff``
+   is the machine epsilon of the element type unless given); so does one
+   whose power is not a finite real number, such as the square root of a
+   negative eigenvalue.
+
+
+.. cpp:function:: template <RuntimeRankTensorConcept AType> GeneralRuntimeTensor<typename AType::ValueType, std::allocator<typename AType::ValueType>> pow(const AType &A, double alpha, std::optional<double> cutoff)
 
    Matrix power: ``A^alpha`` via eigendecomposition.
 

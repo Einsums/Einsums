@@ -1,0 +1,52 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ElementwiseDescriptor:
+
+=============================================
+einsums::compute_graph::ElementwiseDescriptor
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ElementwiseDescriptor
+
+   Metadata for ``OpKind::Elementwise``: a formula computed for each element of the output.
+
+   The node's inputs are the formula's operands, one per entry of ``operand_indices`` and in that
+   order; a tensor read with two index lists is listed twice. An index the operand lacks repeats it
+   along that axis of the output, and nothing is summed. The output is overwritten; a formula that reads
+   it lists it among the operands.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: bool operator==(const ElementwiseDescriptor &) const = default
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: std::vector<std::string> c_indices
+
+      Output index names, each once.
+
+
+   .. cpp:member:: std::vector<std::vector<std::string>> operand_indices
+
+      Each operand's index names, all from ``c_indices``.
+
+
+   .. cpp:member:: ElementExpr expr
+
+      The formula.

@@ -182,6 +182,40 @@ Diagonalize a symmetric matrix :math:`\mathbf{AU} = \mathbf{U\Lambda}`, where :m
 
 Note that the input matrix is overwritten with data required to perform the eigendecomposition.
 
+Generalized Eigenproblem: ``sygv`` and ``hegv``
+================================================
+
+Solve :math:`\mathbf{FC} = \mathbf{SC}\boldsymbol\epsilon` with a positive-definite
+:math:`\mathbf{S}`, without forming :math:`\mathbf{S}^{-1/2}`:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            namespace cg = einsums::compute_graph;
+
+            RuntimeTensor<double> F("F", {2, 2}), S("S", {2, 2}), eps("eps", {2});
+            F(0, 0) = 1.0; F(1, 1) = 3.0; F(0, 1) = F(1, 0) = 0.5;
+            S(0, 0) = 1.0; S(1, 1) = 1.0; S(0, 1) = S(1, 0) = 0.2;
+
+            cg::sygv(&F, &S, &eps);  // F becomes C, with C^T S C = 1
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            F = einsums.asarray(np.array([[1.0, 0.5], [0.5, 3.0]]))
+            S = einsums.asarray(np.array([[1.0, 0.2], [0.2, 1.0]]))
+            eps = einsums.create_zero_tensor("eps", [2])
+
+            linalg.sygv(F, S, eps)  # F becomes C, with C^T S C = 1
+
+:math:`\mathbf{S}` is overwritten with its Cholesky factor. Use ``hegv`` for complex matrices.
+
 Singular Value Decomposition: ``svd``
 =====================================
 
@@ -236,7 +270,7 @@ and :math:`\mathbf{B}` will be overwritten with the value of :math:`\mathbf{X}`:
             B(1, 0) = 3.0; B(1, 1) = 4.0;
             B(2, 0) = 5.0; B(2, 1) = 6.0;
 
-            int info = gesv(&A, &B);   // 0 on success
+            gesv(&A, &B);              // throws if A is singular
             // B now contains the solution X
             // A is overwritten with LU factors
 
@@ -267,6 +301,64 @@ and :math:`\mathbf{B}` will be overwritten with the value of :math:`\mathbf{X}`:
 
    ``gesv`` destroys both ``A`` and ``B``. Make copies if you need the
    originals.
+
+Positive-Definite Systems: ``posv``, ``potrf`` and ``potrs``
+============================================================
+
+When :math:`\mathbf{A}` is symmetric (or Hermitian) and positive definite, as an overlap or a fitting metric is, the Cholesky
+factorization :math:`\mathbf{A} = \mathbf{LL}^\dagger` takes about half the arithmetic of LU and needs no pivots.
+``posv`` solves in one call, with the operands of ``gesv``.
+``potrf`` and ``potrs`` split it, so that one factorization serves many right-hand sides:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            RuntimeTensor<double> S("S", {3, 3});
+            RuntimeTensor<double> B("B", {3, 2});
+            RuntimeTensor<double> C("C", {3, 4});
+            // Fill S (positive definite), B and C
+
+            namespace cg = einsums::compute_graph;
+
+            int info = cg::potrf(&S);  // S now holds L; info > 0 if S is not positive definite
+            cg::potrs(S, &B);          // B now contains the solution
+            cg::potrs(S, &C);          // the same factor again
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            # S is positive definite; B and C are right-hand sides
+            info = linalg.potrf(S)  # S now holds L; info > 0 if S is not positive definite
+            linalg.potrs(S, B)      # B now contains the solution
+            linalg.potrs(S, C)      # the same factor again
+
+Only the lower triangle of the matrix is read.
+``potrf`` sets the strict upper triangle to zero, so the result is :math:`\mathbf{L}` itself and can go into a product.
+``trtrs(A, B, lower, trans, unit)`` solves against a triangular matrix directly.
+
+All four record under capture.
+A graph that meets a matrix that is not positive definite throws when it executes, and the message names the tensor.
+
+In Python, ``linalg`` also carries the SciPy spellings ``cholesky``, ``cho_factor``, ``cho_solve`` and ``solve_triangular``, with
+SciPy's signatures and defaults, so code written against ``scipy.linalg`` ports by changing its import.
+They return new tensors, and ``lower`` defaults to ``False`` there as it does in SciPy:
+
+.. code-block:: python
+
+    S = einsums.asarray(np.array([[4.0, 1.0], [1.0, 3.0]]))
+    b = einsums.asarray(np.array([1.0, 2.0]))
+
+    factor = linalg.cho_factor(S)
+    x = linalg.cho_solve(factor, b)            # S x = b; S and b are unchanged
+
+    L = linalg.cholesky(S, lower=True)         # S = L L^T
+    y = linalg.solve_triangular(L, b, lower=True)  # L y = b
 
 Matrix Inverse: ``invert``
 ==========================
@@ -432,6 +524,43 @@ where :math:`\mathbf{Q}` is a unitary matrix and :math:`\mathbf{R}` is an upper-
             Q, R = linalg.qr(A)
             # Q: 6x6 orthogonal, R: 6x4 upper triangular
 
+Least Squares: ``gels``
+=======================
+
+Find the :math:`\mathbf{X}` that minimizes :math:`\lVert\mathbf{AX} - \mathbf{B}\rVert` for a matrix
+of full rank with more rows than columns. With fewer rows it finds the smallest exact solution:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            // Fit a line through (0, 1), (1, 3), (2, 5).
+            RuntimeTensor<double> A("A", {3, 2}), b("b", {3});
+            for (int i = 0; i < 3; ++i) {
+                A(i, 0) = 1.0;
+                A(i, 1) = i;
+                b(i)    = 1.0 + 2.0 * i;
+            }
+
+            cg::gels(&A, &b);  // b(0) = 1, the intercept; b(1) = 2, the slope
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            # Fit a line through (0, 1), (1, 3), (2, 5).
+            A = einsums.asarray(np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]]))
+            b = einsums.asarray(np.array([1.0, 3.0, 5.0]))
+
+            linalg.gels(A, b)  # b[0] = 1, the intercept; b[1] = 2, the slope
+
+:math:`\mathbf{B}` needs as many rows as the larger dimension of :math:`\mathbf{A}`, because the
+solution is returned in its first rows. :math:`\mathbf{A}` is overwritten.
+
 .. _tutorial-linalg-graph:
 
 The Same Operations, Captured
@@ -500,7 +629,49 @@ Two rules carry over from the rest of the library. A graph-owned tensor you read
 ``execute()`` needs ``intermediate=false``, or the optimizer removes the operation that fills it.
 And the returning forms throw during capture, because a recorded operation has no value to hand
 back until the graph runs: use ``cg::dot(&result, u, v)`` rather than ``dot(u, v)``, and the
-output-argument spellings of the decompositions.
+output-argument spellings of the decompositions. Those write into tensors you allocate, and the
+shapes you give them choose the thin or the full form:
+
+.. tab-set::
+
+    .. tab-item:: C++
+        :sync: cpp
+
+        .. code-block:: cpp
+
+            RuntimeTensor<double> M("M", {6, 4}), S("S", {4, 4}), X("X", {4, 4});
+            RuntimeTensor<double> Q("Q", {6, 4}), R("R", {4, 4});                       // thin
+            RuntimeTensor<double> U("U", {6, 6}), sigma("sigma", {4}), Vt("Vt", {4, 4}); // full
+            RuntimeTensor<double> d("d", {1});
+
+            cg::Graph decompositions("decompositions");
+            {
+                cg::CaptureGuard guard(decompositions);
+                cg::qr(&Q, &R, M);
+                cg::svd(&U, &sigma, &Vt, M);
+                cg::pow(&X, S, -0.5);  // S symmetric: X = S^(-1/2)
+                cg::det(&d, S);
+            }
+
+    .. tab-item:: Python
+        :sync: python
+
+        .. code-block:: python
+
+            M = einsums.create_random_tensor("M", [6, 4])
+            S = einsums.asarray(np.diag([1.0, 2.0, 3.0, 4.0]))
+            Q, R = einsums.create_zero_tensor("Q", [6, 4]), einsums.create_zero_tensor("R", [4, 4])
+            U, Vt = einsums.create_zero_tensor("U", [6, 6]), einsums.create_zero_tensor("Vt", [4, 4])
+            sigma, d = einsums.create_zero_tensor("sigma", [4]), einsums.create_zero_tensor("d", [1])
+            X = einsums.create_zero_tensor("X", [4, 4])
+
+            decompositions = cg.Graph("decompositions")
+            with cg.capture(decompositions):
+                linalg.qr(Q, R, M)              # thin
+                linalg.svd(U, sigma, Vt, M)     # full
+                linalg.pow(X, S, -0.5)          # X = S^(-1/2)
+                linalg.det(d, S)
+            decompositions.execute()
 
 What's Next
 ===========

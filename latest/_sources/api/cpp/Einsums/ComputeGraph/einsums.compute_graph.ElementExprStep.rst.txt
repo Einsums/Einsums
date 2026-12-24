@@ -1,0 +1,54 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ElementExprStep:
+
+=======================================
+einsums::compute_graph::ElementExprStep
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ElementExpr.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ElementExprStep
+
+   One step of an ``ElementExpr``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: bool operator==(const ElementExprStep &) const = default
+
+   .. cpp:member:: ElementExprKind kind
+
+   .. cpp:member:: std::complex<double> literal
+
+      Literal: the value.
+
+
+   .. cpp:member:: std::size_t operand
+
+      Operand: which one, as a position in the node's operand list.
+
+
+   .. cpp:member:: std::string op
+
+      Call: a built-in operation or a name in the element-op registry.
+
+
+   .. cpp:member:: std::vector<std::size_t> args
+
+      Call: the steps it reads, each before this one.
+
+
+   .. cpp:member:: std::optional<double> param
+
+      Call: the number a parameterized registry op is applied with.

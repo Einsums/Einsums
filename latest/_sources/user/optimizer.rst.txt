@@ -368,7 +368,8 @@ against those nodes, and the chain is then dissolved along with the tensor, so
 the four-index denominator is never allocated. An anonymous Python callable in
 place of ``recip`` says only that something is applied to every element, so the
 pass cannot verify that writer and declines, naming it as not the ``recip``
-element transform.
+element transform. A denominator written inside an ``einsums.linalg.elementwise``
+formula is not read either.
 
 .. code-block:: python
 

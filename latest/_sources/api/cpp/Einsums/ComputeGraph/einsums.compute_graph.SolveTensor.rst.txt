@@ -1,0 +1,37 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.SolveTensor:
+
+===================================
+einsums::compute_graph::SolveTensor
+===================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: SolveTensor
+
+   A dense tensor of any type, named to a solve. Refers to the tensor only until the solve is added; from
+   then on the graph holds it as it holds any captured operand.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: template <CoreBasicTensorConcept TensorType> requires (!TiledTensorConcept<TensorType>) SolveTensor(const TensorType &tensor)
+
+
+      :param tensor: The tensor.
+
+
+   .. cpp:function:: TensorId id(CaptureContext &ctx) const
+
+      Its id in the graph being captured, registering it when it is new.

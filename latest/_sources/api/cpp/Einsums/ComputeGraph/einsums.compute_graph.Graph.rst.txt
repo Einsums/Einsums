@@ -1731,6 +1731,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       - ``OpKind::Loop``         → ``LoopDescriptor::body``
       - ``OpKind::Conditional``  → ``ConditionalDescriptor::then_branch`` and ``else_branch`` (when non-null)
       - ``OpKind::Setup``        → ``SetupDescriptor::body``
+      - ``OpKind::IterativeSolve`` → ``SolveDescriptor::body``, then ``correction`` and ``adjoint`` (when non-null)
 
       Does not recurse into nested control flow, visitor must do its own
       descent if it wants the whole sub-tree. The order of visits is the node
@@ -2549,6 +2550,22 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       :returns: Reference to the setup body Graph. Valid for the life of this graph.
 
 
+   .. cpp:function:: SolveDescriptor add_solve(std::string label, SolveDescriptor descriptor, std::vector<TensorId> inputs, std::vector<TensorId> outputs, bool correction, bool adjoint)
+
+      Append an iterative solve with empty bodies. The caller's spelling is ``add_davidson``.
+
+      .. versionadded:: 2.0.0
+
+      :param label: Human-readable label.
+      :param descriptor: The method and its numbers. The bodies and the state are made here.
+      :param inputs: In the order ``SolveDescriptor`` gives.
+      :param outputs: Likewise.
+      :param correction: Whether to make a correction body.
+      :param adjoint: Whether to make a body for the operator's adjoint.
+      :throws std::invalid_argument: When shapes, types or numbers do not fit together.
+      :returns: The node's descriptor, whose bodies and state are shared.
+
+
    .. cpp:function:: Graph & add_setup_at(std::string label, std::size_t position)
 
       Add a setup node at a chosen position rather than at the end.
@@ -2695,7 +2712,9 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Create a zero-initialized tensor owned by the graph.
 
-      Same as create_tensor() but fills the tensor with zeros after creation.
+      Same as create_tensor() but fills the tensor with zeros after creation. That happens once,
+      here, and not on each execute(): a graph that adds into the tensor adds to what the last
+      replay left. Use ``scratch_zero`` for an accumulator that starts every replay at zero.
 
       :tparam T: Element type.
       :tparam Rank: Number of dimensions.
@@ -2722,7 +2741,8 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
    .. cpp:function:: template <typename T, typename Alloc = std::allocator<T>> GeneralRuntimeTensor<T, Alloc> & create_zero_runtime_tensor(std::string name, std::vector<size_t> dims, bool intermediate)
 
-      Runtime-rank analog of create_zero_tensor().
+      Runtime-rank analog of create_zero_tensor(): zeroed once, when it is created, and not on each
+      execute(). Use ``scratch_zero_runtime`` for an accumulator that starts every replay at zero.
 
 
    .. cpp:function:: template <typename T, typename Alloc = std::allocator<T>> GeneralRuntimeTensor<T, Alloc> & create_zero_runtime_tensor(std::string name, std::initializer_list<std::size_t> dims, bool intermediate)
@@ -3075,6 +3095,10 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       Zero-initialized scratch (zeroed at materialization, like
       declare_zero_tensor, and managed like scratch()).
+
+      Zeroed once per execute(). One declared in a loop body is therefore zeroed before the loop
+      and carries its value from one iteration to the next; scale it by zero in the body, or write
+      it first with a zero destination prefactor, for one that starts each iteration at zero.
 
 
    .. cpp:function:: template <typename T, typename Alloc = std::allocator<T>> GeneralRuntimeTensor<T, Alloc> & declare_internal_tensor(std::string name, std::vector<size_t> dims)

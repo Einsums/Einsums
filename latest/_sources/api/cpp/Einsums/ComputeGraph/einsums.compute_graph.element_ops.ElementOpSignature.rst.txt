@@ -60,6 +60,14 @@ Defined in header ``Einsums/ComputeGraph/ElementOps.hpp``.
       when ``parameterized`` is false.
 
 
+   .. cpp:member:: bool param_required
+
+      Whether a node must name its parameter, because no value is a sensible default.
+
+      An exponent or a bound is what the caller asked for rather than a policy, and one that was
+      forgotten would otherwise run as an op that does nothing. ``default_param`` is then unused.
+
+
    .. cpp:member:: std::string description
 
       One-line human description, shown in a listing. Not part of identity.

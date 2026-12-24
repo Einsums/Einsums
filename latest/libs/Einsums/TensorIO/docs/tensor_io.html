@@ -62,7 +62,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -506,6 +506,8 @@ throws <code class="docutils literal notranslate"><span class="pre">std::invalid
 <li><p><strong>Multi-tensor files</strong>: store many tensors in one file. Writing a name the file holds replaces its entry.</p></li>
 <li><p><strong>Crash-safe</strong>: a process killed at any point, or with <code class="docutils literal notranslate"><span class="pre">--einsums:io:sync</span></code> on a power loss, leaves
 the file as its last commit left it.</p></li>
+<li><p><strong>Safe to share</strong>: threads and processes writing one file wait for each other or throw; none
+loses or overwrites another’s entries.</p></li>
 <li><p><strong>Entry operations</strong>: copy an entry through a bounded buffer, rename or swap entries by rewriting
 only the entry table, remove or restage an entry, or compact the file, at once or as nodes of a graph.</p></li>
 <li><p><strong>Distributed I/O</strong>: MPI-coordinated writes to a single file using <code class="docutils literal notranslate"><span class="pre">MPI_Exscan</span></code>.</p></li>
@@ -545,6 +547,42 @@ region lies inside the file without sharing a byte with another, and refuses a
 file that fails, in every mode and without writing to it. A handle refuses to
 commit, or to write into the file at all, once another handle has committed to
 it since this one read it.</p>
+</section>
+<section id="several-writers-of-one-file">
+<h2>Several writers of one file<a class="headerlink" href="#several-writers-of-one-file" title="Link to this heading">#</a></h2>
+<p>Any number of threads and processes can write one file. A change to the entry
+table (a new or rewritten entry, a copy, rename, swap, removal, restage or
+compaction) holds the file exclusively from before the table is read until after
+the commit. A write into an entry that already exists holds it shared, so such
+writes run beside each other. Reading takes no lock.</p>
+<p>What a writer does when the file is held depends on who holds it:</p>
+<ul class="simple">
+<li><p>Another write of the same process, through <code class="docutils literal notranslate"><span class="pre">write_etn</span></code>, a graph node or an
+entry operation: it waits.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">TensorFile</span></code> of the same process with uncommitted changes: it throws at
+once, since the thread asked to wait may be the one that has to commit. Flush or
+close that handle first, or write through it.</p></li>
+<li><p>Another process: it waits up to <code class="docutils literal notranslate"><span class="pre">--einsums:io:lock-timeout</span></code> seconds, then
+throws.</p></li>
+</ul>
+<p>Calls to <code class="docutils literal notranslate"><span class="pre">write_etn</span></code> from several threads therefore run one at a time, each with
+a commit of its own and, by default, two syncs. To write many tensors from many
+threads, share one handle: reserve every entry, flush once, and fill the entries
+in parallel.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">TensorFile</span><span class="w"> </span><span class="n">out</span><span class="p">(</span><span class="s">"amplitudes.etn"</span><span class="p">,</span><span class="w"> </span><span class="n">TensorFile</span><span class="o">::</span><span class="n">Mode</span><span class="o">::</span><span class="n">Write</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">ij</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">out</span><span class="p">.</span><span class="n">reserve</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">dims</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">out</span><span class="p">.</span><span class="n">flush</span><span class="p">();</span><span class="w"> </span><span class="c1">// one commit for all of them</span>
+
+<span class="cp">#pragma omp parallel for</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">ij</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">out</span><span class="p">.</span><span class="n">write_slice</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">whole</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>A crash before the slices finish leaves entries that exist and are not filled,
+which nothing in the file marks.</p>
 <p>Each entry’s data is dense and column-major. By default its axes are stored in
 the order they are declared; an entry can instead be stored with its axes in
 another order, which makes a different set of boxes contiguous runs of the
@@ -643,6 +681,8 @@ offsets. There is no dependency on MPI-IO.</p>
 <span class="n">ckpt</span><span class="o">::</span><span class="n">restore_distributed</span><span class="p">(</span><span class="s">"checkpoint.etn"</span><span class="p">,</span><span class="w"> </span><span class="n">graph</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>Every <code class="docutils literal notranslate"><span class="pre">save</span></code> throws <code class="docutils literal notranslate"><span class="pre">std::invalid_argument</span></code> when two different tensors it would write share a
+name, since a tensor is found in the file by its name.</p>
 </section>
 <section id="computegraph-integration">
 <h2>ComputeGraph Integration<a class="headerlink" href="#computegraph-integration" title="Link to this heading">#</a></h2>
@@ -700,6 +740,7 @@ offsets. There is no dependency on MPI-IO.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#file-format">File Format</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#several-writers-of-one-file">Several writers of one file</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tensorfile">TensorFile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#distributedtensorfile">DistributedTensorFile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checkpointing">Checkpointing</a></li>

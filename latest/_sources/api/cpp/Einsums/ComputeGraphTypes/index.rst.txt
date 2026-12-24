@@ -53,10 +53,11 @@ Functions
 - :cpp:any:`~einsums::compute_graph::init_kind_from_name` - The ``InitKind`` spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::init_kind_name` - The name of an initialization strategy, for diagnostics and the saved form.
 - :cpp:any:`~einsums::compute_graph::is_collective` - Distributed collective kinds (Allreduce).
-- :cpp:any:`~einsums::compute_graph::is_control_flow` - Control-flow kinds carrying subgraphs (Conditional, Loop, Setup).
+- :cpp:any:`~einsums::compute_graph::is_control_flow` - Control-flow kinds carrying subgraphs (Conditional, Loop, Setup, IterativeSolve).
 - :cpp:any:`~einsums::compute_graph::is_infrastructure` - Infrastructure kinds that carry no einsum-style data dependency a distribution/communication pass should reason about: collectives plus materialize/initialize, host/device transfers, disk I/O, and control flow.
 - :cpp:any:`~einsums::compute_graph::is_lifecycle` - Lifecycle/bookkeeping kinds that produce no value of their own (Alloc, Free, Materialize, Initialize). Passes counting value-producing nodes or resolving readers/writers skip these; must stay in lockstep with Graph::effective_io.
 - :cpp:any:`~einsums::compute_graph::is_transfer` - Host<->device transfer kinds (HostToDevice, DeviceToHost).
+- :cpp:any:`~einsums::compute_graph::lists_restate_body` - Control-flow kinds whose own operand lists say nothing their bodies do not.
 - :cpp:any:`~einsums::compute_graph::make_index_space` - Build an ``IndexSpace`` from its parts.
 - :cpp:any:`~einsums::compute_graph::op_kind_from_name` - The ``OpKind`` spelled ``name``, if there is one.
 - :cpp:any:`~einsums::compute_graph::op_kind_name` - Convert an OpKind enum value to its string name.
@@ -75,6 +76,7 @@ Enumerations
 - :cpp:any:`~einsums::compute_graph::DiskIOMode` - What a DiskRead or DiskWrite node moves, which is what its executor is built from.
 - :cpp:any:`~einsums::compute_graph::DistributionHint` - How a space's axis should be laid out across ranks. Machine policy, never part of ``IndexSpace``.
 - :cpp:any:`~einsums::compute_graph::InitKind` - Initialization strategy for deferred tensors.
+- :cpp:any:`~einsums::compute_graph::MatrixLayout` - The storage order in which BLAS can address a matrix operand.
 - :cpp:any:`~einsums::compute_graph::MaxMinOp` - Which extremum an ``OpKind::ElementwiseMaxMin`` or ``OpKind::ReduceAxes`` node takes.
 - :cpp:any:`~einsums::compute_graph::OpKind` - Identifies the kind of operation a node represents.
 - :cpp:any:`~einsums::compute_graph::Residency` - Where a tensor's data currently resides.
@@ -129,6 +131,7 @@ Variables
    einsums.compute_graph.is_infrastructure
    einsums.compute_graph.is_lifecycle
    einsums.compute_graph.is_transfer
+   einsums.compute_graph.lists_restate_body
    einsums.compute_graph.make_index_space
    einsums.compute_graph.op_kind_from_name
    einsums.compute_graph.op_kind_name

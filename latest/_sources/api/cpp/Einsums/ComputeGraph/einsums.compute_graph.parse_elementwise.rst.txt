@@ -1,0 +1,31 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.parse_elementwise:
+
+=========================================
+einsums::compute_graph::parse_elementwise
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ElementExpr.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: ParsedElementwise parse_elementwise(std::string_view spec, std::span<const std::string> tensors, std::span<const ElementwiseScalar> scalars)
+
+   Parse an element-wise formula.
+
+   .. versionadded:: 2.0.0
+
+   :param spec: ``"<output> <- <formula>"``.
+   :param tensors: The names that stand for tensors.
+   :param scalars: The names that stand for numbers.
+   :throws std::invalid_argument: When the text is malformed, naming the column; when it uses a name that was not given, or a given name is not used or is given twice.
+   :returns: The parsed formula, with numbers put in place of the scalars and constant arithmetic done.

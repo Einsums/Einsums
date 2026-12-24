@@ -35,7 +35,8 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    flat at ~230 GFLOPS across 120, 448 and 754 shape classes, where the looped
    form fell 146 to 80.
 
-   Grouping is by (m, n, k, lda, ldb, ldc); the prefactors and transpose flags
+   Grouping is by m, n, k and each operand's storage order and leading
+   dimension, so row- and column-major members can share a call; the prefactors and transpose flags
    are shared by the whole call, as they are for ``batched_gemm``. Groups are
    numbered in order of first appearance and members keep their relative order
    inside a group, but members of DIFFERENT shapes are reordered against each

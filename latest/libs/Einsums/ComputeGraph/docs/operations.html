@@ -46,6 +46,7 @@
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/operations';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
@@ -64,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -470,6 +471,7 @@
 <li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -625,8 +627,138 @@ the contraction pattern, prefactors, and conjugation flags.</p>
 </section>
 <section id="element-transform">
 <h3>element_transform<a class="headerlink" href="#element-transform" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">element_transform</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">element_transform</span><span class="p">(</span><span class="o">&amp;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// T has a compile-time rank</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">element_transform</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="s">"exp"</span><span class="p">);</span><span class="w">          </span><span class="c1">// A named kernel</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">element_transform</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="s">"power"</span><span class="p">,</span><span class="w"> </span><span class="mf">1.5</span><span class="p">);</span><span class="w">   </span><span class="c1">// A named kernel that takes a number</span>
 </pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">element_transform</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="s2">"exp"</span><span class="p">)</span>
+<span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">element_transform</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="s2">"power"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A lambda needs a tensor whose rank is known at compile time, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T,</span> <span class="pre">Rank&gt;</span></code> or a view of one, or a
+tiled tensor; a name works for a <code class="docutils literal notranslate"><span class="pre">RuntimeTensor</span></code> too.
+A graph that holds a lambda replays but cannot be saved; one that holds a name
+can. The names the library registers:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Every element type</p></th>
+<th class="head"><p>Real element types only</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">recip</span></code>, <code class="docutils literal notranslate"><span class="pre">square</span></code>, <code class="docutils literal notranslate"><span class="pre">negate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sqrt_or_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">inv_sqrt_or_zero</span></code>, <code class="docutils literal notranslate"><span class="pre">is_zero</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sqrt</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">abs</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">exp</span></code>, <code class="docutils literal notranslate"><span class="pre">log</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">log1p</span></code>, <code class="docutils literal notranslate"><span class="pre">expm1</span></code>, <code class="docutils literal notranslate"><span class="pre">sign</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sin</span></code>, <code class="docutils literal notranslate"><span class="pre">cos</span></code>, <code class="docutils literal notranslate"><span class="pre">tanh</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">erf</span></code>, <code class="docutils literal notranslate"><span class="pre">erfc</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">power</span></code> (exponent)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">clip_min</span></code> (bound), <code class="docutils literal notranslate"><span class="pre">clip_max</span></code> (bound)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">power</span></code>, <code class="docutils literal notranslate"><span class="pre">clip_min</span></code> and <code class="docutils literal notranslate"><span class="pre">clip_max</span></code> throw without their number.
+<code class="docutils literal notranslate"><span class="pre">inv_sqrt_or_zero</span></code> takes an optional threshold, and gives zero for an element at
+or below it. Register your own kernel with <code class="docutils literal notranslate"><span class="pre">cg::element_ops::register_op</span></code>.</p>
+</section>
+<section id="clip">
+<h3>clip<a class="headerlink" href="#clip" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">clip</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span><span class="w">            </span><span class="c1">// Limit to [-1, 1]</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">clip</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span><span class="w">                  </span><span class="c1">// Lower bound only</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">clip</span><span class="p">(</span><span class="o">&amp;</span><span class="n">C</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">nullopt</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span><span class="w">    </span><span class="c1">// Upper bound only</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+<span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>NaN stays NaN, and the upper bound wins where the two cross, as in NumPy.</p>
+</section>
+<section id="elementwise">
+<h3>elementwise<a class="headerlink" href="#elementwise" title="Link to this heading">#</a></h3>
+<p>A formula over several tensors, computed for each element of the output in one
+pass over memory:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// Regularized amplitudes from a stored denominator</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">elementwise</span><span class="p">(</span><span class="s">"i,j,a,b &lt;- -g * expm1(-s * D^2) / D"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="p">{{</span><span class="s">"g"</span><span class="p">,</span><span class="w"> </span><span class="n">G</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"D"</span><span class="p">,</span><span class="w"> </span><span class="n">D</span><span class="p">}},</span><span class="w"> </span><span class="p">{{</span><span class="s">"s"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">}});</span>
+
+<span class="c1">// The denominator from the energies, never stored</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">elementwise</span><span class="p">(</span><span class="s">"i,j,a,b &lt;- g / (e[i] + e[j] - v[a] - v[b])"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">T</span><span class="p">,</span>
+<span class="w">                </span><span class="p">{{</span><span class="s">"g"</span><span class="p">,</span><span class="w"> </span><span class="n">G</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"e"</span><span class="p">,</span><span class="w"> </span><span class="n">eps_occ</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"v"</span><span class="p">,</span><span class="w"> </span><span class="n">eps_vir</span><span class="p">}});</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="s2">"i,j,a,b &lt;- g / (e[i] + e[j] - v[a] - v[b])"</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="n">G</span><span class="p">,</span> <span class="n">e</span><span class="o">=</span><span class="n">eps_occ</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="n">eps_vir</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Left of the arrow are the output’s indices. Right of it:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 65.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Written</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">g</span></code></p></td>
+<td><p>An operand with the output’s shape</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">e[i]</span></code>, <code class="docutils literal notranslate"><span class="pre">A[j,i]</span></code>, <code class="docutils literal notranslate"><span class="pre">k[]</span></code></p></td>
+<td><p>An operand with its indices stated, repeated along the output’s other
+axes; <code class="docutils literal notranslate"><span class="pre">k[]</span></code> is a rank-0 tensor</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">-</span> <span class="pre">*</span> <span class="pre">/</span></code></p></td>
+<td><p>Arithmetic</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x^1.5</span></code></p></td>
+<td><p>A power, whose exponent is a real constant; <code class="docutils literal notranslate"><span class="pre">-x^2</span></code> is <code class="docutils literal notranslate"><span class="pre">-(x^2)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">x^2^3</span></code> is <code class="docutils literal notranslate"><span class="pre">x^(2^3)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min(a,</span> <span class="pre">b)</span></code>, <code class="docutils literal notranslate"><span class="pre">max(a,</span> <span class="pre">b)</span></code></p></td>
+<td><p>The smaller and the larger; NaN if either is</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">conj(a)</span></code></p></td>
+<td><p>The complex conjugate</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">exp(a)</span></code>, <code class="docutils literal notranslate"><span class="pre">clip_min(a,</span> <span class="pre">0)</span></code></p></td>
+<td><p>Any name <code class="docutils literal notranslate"><span class="pre">element_transform</span></code> takes, with its number second</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&lt;</span> <span class="pre">&lt;=</span> <span class="pre">&gt;</span> <span class="pre">&gt;=</span> <span class="pre">==</span> <span class="pre">!=</span></code></p></td>
+<td><p>1 where the comparison holds, else 0</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">where(c,</span> <span class="pre">a,</span> <span class="pre">b)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">a</span></code> where <code class="docutils literal notranslate"><span class="pre">c</span></code> is not zero, else <code class="docutils literal notranslate"><span class="pre">b</span></code>; both are computed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Comparisons, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code> and <code class="docutils literal notranslate"><span class="pre">where</span></code> need a real element type. To require
+two conditions, multiply them: <code class="docutils literal notranslate"><span class="pre">where((x</span> <span class="pre">&gt;</span> <span class="pre">0)</span> <span class="pre">*</span> <span class="pre">(x</span> <span class="pre">&lt;</span> <span class="pre">1),</span> <span class="pre">x,</span> <span class="pre">0)</span></code>.</p>
+<p>Nothing is summed, so every index in brackets is one of the output’s. All tensors
+share the output’s element type, and tiled tensors are not supported. The output
+may appear in its own formula when it is read with its own indices.</p>
+<p>A capture records one <code class="docutils literal notranslate"><span class="pre">Elementwise</span></code> node, which can be saved. The numbers passed
+by name are fixed in it. For one that changes between replays, pass a rank-0
+tensor and read it as <code class="docutils literal notranslate"><span class="pre">k[]</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The optimization passes do not look inside a formula. <code class="docutils literal notranslate"><span class="pre">LaplaceTransform</span></code>
+recognizes a denominator built with <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code> and <code class="docutils literal notranslate"><span class="pre">recip</span></code>, not one written
+here.</p>
 </div>
 </section>
 </section>
@@ -748,13 +880,16 @@ methods. <code class="docutils literal notranslate"><span class="pre">max</span>
 </section>
 <section id="linearalgebra-lapack-level">
 <h2>LinearAlgebra - LAPACK Level<a class="headerlink" href="#linearalgebra-lapack-level" title="Link to this heading">#</a></h2>
-<p>The output-argument forms (<code class="docutils literal notranslate"><span class="pre">syev(&amp;A,</span> <span class="pre">&amp;W)</span></code>, <code class="docutils literal notranslate"><span class="pre">heev</span></code>, <code class="docutils literal notranslate"><span class="pre">gesv</span></code>, <code class="docutils literal notranslate"><span class="pre">invert</span></code>)
-are recorded during capture and run at execute time; <code class="docutils literal notranslate"><span class="pre">gesv</span></code> returns 0 while
-capturing, since the solve has not happened yet. The returning forms
+<p>The output-argument forms (<code class="docutils literal notranslate"><span class="pre">syev(&amp;A,</span> <span class="pre">&amp;W)</span></code>, <code class="docutils literal notranslate"><span class="pre">heev</span></code>, <code class="docutils literal notranslate"><span class="pre">gesv</span></code>, <code class="docutils literal notranslate"><span class="pre">getrf</span></code>,
+<code class="docutils literal notranslate"><span class="pre">getrs</span></code>, <code class="docutils literal notranslate"><span class="pre">posv</span></code>, <code class="docutils literal notranslate"><span class="pre">potrf</span></code>, <code class="docutils literal notranslate"><span class="pre">potrs</span></code>, <code class="docutils literal notranslate"><span class="pre">trtrs</span></code>, <code class="docutils literal notranslate"><span class="pre">sygv</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hegv</span></code>, <code class="docutils literal notranslate"><span class="pre">gels</span></code>, <code class="docutils literal notranslate"><span class="pre">invert</span></code>,
+<code class="docutils literal notranslate"><span class="pre">svd(&amp;U,</span> <span class="pre">&amp;S,</span> <span class="pre">&amp;Vt,</span> <span class="pre">A)</span></code>, <code class="docutils literal notranslate"><span class="pre">qr(&amp;Q,</span> <span class="pre">&amp;R,</span> <span class="pre">A)</span></code>, <code class="docutils literal notranslate"><span class="pre">pow(&amp;C,</span> <span class="pre">A,</span> <span class="pre">alpha)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">det(&amp;d,</span> <span class="pre">A)</span></code>) are recorded during capture and run at execute time. The solves and factorizations return 0
+while capturing, since nothing has been solved yet; a matrix they cannot handle
+throws when the graph executes. The returning forms
 (<code class="docutils literal notranslate"><span class="pre">syev(A)</span></code>, <code class="docutils literal notranslate"><span class="pre">svd</span></code>, <code class="docutils literal notranslate"><span class="pre">svd_dd</span></code>, <code class="docutils literal notranslate"><span class="pre">truncated_svd</span></code>, <code class="docutils literal notranslate"><span class="pre">qr</span></code>, <code class="docutils literal notranslate"><span class="pre">pow</span></code>, <code class="docutils literal notranslate"><span class="pre">det</span></code>)
-are eager only and throw <code class="docutils literal notranslate"><span class="pre">std::logic_error</span></code> during capture. <code class="docutils literal notranslate"><span class="pre">svd</span></code>,
-<code class="docutils literal notranslate"><span class="pre">svd_dd</span></code>, <code class="docutils literal notranslate"><span class="pre">truncated_svd</span></code>, <code class="docutils literal notranslate"><span class="pre">qr</span></code>, <code class="docutils literal notranslate"><span class="pre">pow</span></code>, and <code class="docutils literal notranslate"><span class="pre">det</span></code> have no recorded
-form yet, so call them outside the capture.</p>
+are eager only and throw <code class="docutils literal notranslate"><span class="pre">std::logic_error</span></code> during capture. <code class="docutils literal notranslate"><span class="pre">svd_dd</span></code> and
+<code class="docutils literal notranslate"><span class="pre">truncated_svd</span></code> have no recorded form, so call them outside the capture.</p>
 <section id="syev">
 <h3>syev<a class="headerlink" href="#syev" title="Link to this heading">#</a></h3>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// In-place form: A → eigenvectors, W → eigenvalues</span>
@@ -773,9 +908,57 @@ form yet, so call them outside the capture.</p>
 </section>
 <section id="gesv">
 <h3>gesv<a class="headerlink" href="#gesv" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">gesv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">   </span><span class="c1">// Solve AX = B</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">gesv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">   </span><span class="c1">// Solve AX = B: B becomes X, A its LU factors</span>
 </pre></div>
 </div>
+<p>A singular <code class="docutils literal notranslate"><span class="pre">A</span></code> throws. <code class="docutils literal notranslate"><span class="pre">B</span></code> may be a matrix or a single vector.</p>
+</section>
+<section id="getrf-getrs">
+<h3>getrf / getrs<a class="headerlink" href="#getrf-getrs" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">LuPivots</span><span class="w"> </span><span class="n">pivots</span><span class="p">;</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">getrf</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">pivots</span><span class="p">);</span><span class="w">      </span><span class="c1">// A becomes its LU factors</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">getrs</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">pivots</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">    </span><span class="c1">// Solve against them, as often as needed</span>
+</pre></div>
+</div>
+<p>An eager <code class="docutils literal notranslate"><span class="pre">getrf</span></code> returns a positive code for a singular matrix; a replay throws.</p>
+</section>
+<section id="posv">
+<h3>posv<a class="headerlink" href="#posv" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">posv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">   </span><span class="c1">// Solve AX = B for a positive-definite A</span>
+</pre></div>
+</div>
+<p>The counterpart of <code class="docutils literal notranslate"><span class="pre">gesv</span></code> for a symmetric or Hermitian positive-definite
+matrix, at about half the arithmetic. Only the lower triangle of <code class="docutils literal notranslate"><span class="pre">A</span></code> is read,
+and <code class="docutils literal notranslate"><span class="pre">A</span></code> becomes its Cholesky factor. A matrix that is not positive definite
+throws, naming the tensor, and leaves <code class="docutils literal notranslate"><span class="pre">B</span></code> alone.</p>
+</section>
+<section id="potrf-potrs">
+<h3>potrf / potrs<a class="headerlink" href="#potrf-potrs" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">int</span><span class="w"> </span><span class="n">info</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">potrf</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">);</span><span class="w">   </span><span class="c1">// A = L L^H; A becomes L</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">potrs</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">           </span><span class="c1">// Solve against L, as often as needed</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">potrf</span></code> reads the lower triangle and sets the strict upper triangle to zero,
+so <code class="docutils literal notranslate"><span class="pre">A</span></code> holds <code class="docutils literal notranslate"><span class="pre">L</span></code> itself and a later contraction may read it. An eager call
+returns the order of the first leading minor that is not positive, or 0; a
+replay throws instead. A symmetry declared on <code class="docutils literal notranslate"><span class="pre">A</span></code> is dropped, because the
+factor does not have it.</p>
+</section>
+<section id="trtrs">
+<h3>trtrs<a class="headerlink" href="#trtrs" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">linear_algebra</span><span class="o">::</span><span class="n">Transpose</span><span class="p">;</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">trtrs</span><span class="p">(</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">                                </span><span class="c1">// L X = B, L lower triangular</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">trtrs</span><span class="p">(</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="cm">/*lower=*/</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">Transpose</span><span class="o">::</span><span class="n">C</span><span class="p">);</span><span class="w">  </span><span class="c1">// L^H X = B</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">trtrs</span><span class="p">(</span><span class="n">U</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="cm">/*lower=*/</span><span class="nb">false</span><span class="p">);</span><span class="w">               </span><span class="c1">// U X = B, U upper triangular</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">einsums.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transpose</span>
+<span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">trtrs</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">B</span><span class="p">)</span>
+<span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">trtrs</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">trans</span><span class="o">=</span><span class="n">Transpose</span><span class="o">.</span><span class="n">C</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A fifth argument takes the diagonal to be one without reading it. The other
+triangle is never read. A zero on the diagonal throws.</p>
 </section>
 <section id="invert">
 <h3>invert<a class="headerlink" href="#invert" title="Link to this heading">#</a></h3>
@@ -783,32 +966,81 @@ form yet, so call them outside the capture.</p>
 </pre></div>
 </div>
 </section>
+<section id="sygv-hegv">
+<h3>sygv / hegv<a class="headerlink" href="#sygv-hegv" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">sygv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">W</span><span class="p">);</span><span class="w">          </span><span class="c1">// A V = B V diag(W): A becomes V, B its Cholesky factor</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">sygv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">W</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span><span class="w">   </span><span class="c1">// Eigenvalues only</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">hegv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">W</span><span class="p">);</span><span class="w">          </span><span class="c1">// Complex Hermitian A and B, real W</span>
+</pre></div>
+</div>
+<p>The generalized eigenproblem, which the Roothaan-Hall equations
+<span class="math notranslate nohighlight">\(\mathbf{FC} = \mathbf{SC}\boldsymbol\epsilon\)</span> are. <code class="docutils literal notranslate"><span class="pre">B</span></code> is positive
+definite; one that is not throws and is named. Only the lower triangles are
+read. The eigenvectors satisfy <span class="math notranslate nohighlight">\(\mathbf{V}^H\mathbf{BV} = \mathbf{1}\)</span>.</p>
+</section>
+<section id="gels">
+<h3>gels<a class="headerlink" href="#gels" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">gels</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">B</span><span class="p">);</span><span class="w">   </span><span class="c1">// The X that minimizes ||A X - B||; the first n rows of B become X</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">A</span></code> is <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code> with full rank. For <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">&lt;</span> <span class="pre">n</span></code> the result is the exact
+solution of smallest norm. <code class="docutils literal notranslate"><span class="pre">B</span></code> has <code class="docutils literal notranslate"><span class="pre">max(m,</span> <span class="pre">n)</span></code> rows, since it holds the
+right-hand sides on entry (the first <code class="docutils literal notranslate"><span class="pre">m</span></code> rows) and the solutions on return
+(the first <code class="docutils literal notranslate"><span class="pre">n</span></code>). <code class="docutils literal notranslate"><span class="pre">A</span></code> becomes its factorization.</p>
+</section>
 <section id="svd-svd-dd-truncated-svd">
 <h3>svd / svd_dd / truncated_svd<a class="headerlink" href="#svd-svd-dd-truncated-svd" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">U</span><span class="p">,</span><span class="w"> </span><span class="n">S</span><span class="p">,</span><span class="w"> </span><span class="n">Vt</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">svd</span><span class="p">(</span><span class="n">A</span><span class="p">);</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">svd</span><span class="p">(</span><span class="o">&amp;</span><span class="n">U</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">S</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Vt</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">);</span><span class="w">              </span><span class="c1">// Into given tensors; recorded in a capture</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">U1</span><span class="p">,</span><span class="w"> </span><span class="n">S1</span><span class="p">,</span><span class="w"> </span><span class="n">Vt1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">svd</span><span class="p">(</span><span class="n">A</span><span class="p">);</span><span class="w">      </span><span class="c1">// Returning forms, eager only</span>
 <span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">U2</span><span class="p">,</span><span class="w"> </span><span class="n">S2</span><span class="p">,</span><span class="w"> </span><span class="n">Vt2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">svd_dd</span><span class="p">(</span><span class="n">A</span><span class="p">);</span>
 <span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">U3</span><span class="p">,</span><span class="w"> </span><span class="n">S3</span><span class="p">,</span><span class="w"> </span><span class="n">Vt3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">truncated_svd</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>For an <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code> matrix and <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">=</span> <span class="pre">min(m,</span> <span class="pre">n)</span></code>, <code class="docutils literal notranslate"><span class="pre">S</span></code> has <code class="docutils literal notranslate"><span class="pre">k</span></code> elements and
+is real. <code class="docutils literal notranslate"><span class="pre">U</span></code> is <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">k</span></code> or <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">m</span></code>, and <code class="docutils literal notranslate"><span class="pre">Vt</span></code> is <code class="docutils literal notranslate"><span class="pre">k</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code>
+or <code class="docutils literal notranslate"><span class="pre">n</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code>: the shape you pass chooses the thin or the full form. The
+returning <code class="docutils literal notranslate"><span class="pre">svd</span></code> gives the full one. <code class="docutils literal notranslate"><span class="pre">truncated_svd</span></code> keeps the <code class="docutils literal notranslate"><span class="pre">k</span></code> you ask
+for, approximately, and needs at least <code class="docutils literal notranslate"><span class="pre">k</span> <span class="pre">+</span> <span class="pre">5</span></code> rows. <code class="docutils literal notranslate"><span class="pre">A</span></code> is not modified.</p>
 </section>
 <section id="qr">
 <h3>qr<a class="headerlink" href="#qr" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">Q</span><span class="p">,</span><span class="w"> </span><span class="n">R</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">qr</span><span class="p">(</span><span class="n">A</span><span class="p">);</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">qr</span><span class="p">(</span><span class="o">&amp;</span><span class="n">Q</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">R</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">);</span><span class="w">          </span><span class="c1">// Into given tensors; recorded in a capture</span>
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">Q1</span><span class="p">,</span><span class="w"> </span><span class="n">R1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">qr</span><span class="p">(</span><span class="n">A</span><span class="p">);</span><span class="w">  </span><span class="c1">// Returning form, eager only</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">Q</span></code> is <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">k</span></code> with <code class="docutils literal notranslate"><span class="pre">R</span></code> <code class="docutils literal notranslate"><span class="pre">k</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code>, the thin form, or <code class="docutils literal notranslate"><span class="pre">Q</span></code> is
+<code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">m</span></code> with <code class="docutils literal notranslate"><span class="pre">R</span></code> <code class="docutils literal notranslate"><span class="pre">m</span></code> by <code class="docutils literal notranslate"><span class="pre">n</span></code>, the full one that the returning form
+gives. <code class="docutils literal notranslate"><span class="pre">A</span></code> is not modified.</p>
 </section>
 <section id="pow">
 <h3>pow<a class="headerlink" href="#pow" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">A_half</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">pow</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">);</span><span class="w">   </span><span class="c1">// Matrix square root</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="o">::</span><span class="n">pow</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A_half</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">);</span><span class="w">         </span><span class="c1">// Matrix square root; recorded in a capture</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">pow</span><span class="p">(</span><span class="o">&amp;</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0e-10</span><span class="p">);</span><span class="w">    </span><span class="c1">// In place, dropping small eigenvalues</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">A_half2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">pow</span><span class="p">(</span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">);</span><span class="w">   </span><span class="c1">// Returning form, eager only</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">A</span></code> is symmetric or Hermitian. With a negative power, an eigenvalue smaller
+than the cutoff times the largest one contributes nothing. Neither does one
+whose power is not a finite real number, such as the square root of a negative
+eigenvalue.</p>
 </section>
 <section id="det">
 <h3>det<a class="headerlink" href="#det" title="Link to this heading">#</a></h3>
-<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">det</span><span class="p">(</span><span class="n">A</span><span class="p">);</span><span class="w">   </span><span class="c1">// Matrix determinant</span>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+<span class="n">cg</span><span class="o">::</span><span class="n">det</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">);</span><span class="w">         </span><span class="c1">// Into a scalar or a one-element tensor; recorded in a capture</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">det</span><span class="p">(</span><span class="n">A</span><span class="p">);</span><span class="w">    </span><span class="c1">// Returning form, eager only</span>
 </pre></div>
 </div>
 </section>
+</section>
+<section id="iterative-solvers">
+<h2>Iterative Solvers<a class="headerlink" href="#iterative-solvers" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">add_davidson</span></code> adds a node that finds the lowest eigenpairs of an operator
+given as a captured body, Hermitian or not, <code class="docutils literal notranslate"><span class="pre">add_lanczos_exp</span></code> one that applies the operator’s
+exponential, and <code class="docutils literal notranslate"><span class="pre">add_lanczos</span></code> one that computes its Lanczos coefficients.
+<code class="docutils literal notranslate"><span class="pre">add_cg</span></code> and <code class="docutils literal notranslate"><span class="pre">add_gmres</span></code> solve linear equations with one.
+See <a class="reference internal" href="solvers.html"><span class="doc">Iterative Solvers</span></a>.</p>
 </section>
 <section id="custom-operations">
 <h2>Custom Operations<a class="headerlink" href="#custom-operations" title="Link to this heading">#</a></h2>
@@ -982,6 +1214,8 @@ See <a class="reference internal" href="workspace.html"><span class="doc">Worksp
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#permute">permute</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#transpose">transpose</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#element-transform">element_transform</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#clip">clip</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#elementwise">elementwise</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#linearalgebra-blas-level">LinearAlgebra - BLAS Level</a><ul class="nav section-nav flex-column">
@@ -1003,13 +1237,20 @@ See <a class="reference internal" href="workspace.html"><span class="doc">Worksp
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#syev">syev</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heev">heev</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gesv">gesv</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#getrf-getrs">getrf / getrs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#posv">posv</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#potrf-potrs">potrf / potrs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#trtrs">trtrs</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#invert">invert</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sygv-hegv">sygv / hegv</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gels">gels</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#svd-svd-dd-truncated-svd">svd / svd_dd / truncated_svd</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#qr">qr</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pow">pow</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#det">det</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterative-solvers">Iterative Solvers</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-operations">Custom Operations</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#custom">custom</a></li>
 </ul>

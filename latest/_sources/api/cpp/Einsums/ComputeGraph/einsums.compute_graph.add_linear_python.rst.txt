@@ -1,0 +1,25 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.add_linear_python:
+
+=========================================
+einsums::compute_graph::add_linear_python
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: std::shared_ptr<IterativeSolve> add_linear_python(Graph &graph, std::string label, bool gmres, const std::vector<std::size_t> &trials, const std::vector<std::size_t> &images, const std::vector<std::size_t> &rhs, const std::vector<std::size_t> &solution, const std::vector<std::size_t> &diagonal, double tolerance, std::size_t max_space, std::size_t max_iterations, bool guess, bool several, bool correction, bool allow_unconverged)
+
+   The compiled half of ``einsums.graph.add_cg`` and ``add_gmres``; the ids are from ``solve_tensor_id``.
+
+   .. versionadded:: 2.0.0

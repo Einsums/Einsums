@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -614,6 +614,21 @@ so <code class="docutils literal notranslate"><span class="pre">np.asarray(t)</s
 <p><code class="docutils literal notranslate"><span class="pre">&#64;</span></code> and the arithmetic operators stay on Einsums code paths and dispatch
 to <a class="reference internal" href="../reference/python/einsums.linalg.html#module-einsums.linalg" title="einsums.linalg"><code class="xref py py-mod docutils literal notranslate"><span class="pre">einsums.linalg</span></code></a> rather than falling through to
 NumPy, so they compose inside a captured <a class="reference internal" href="../libs/Einsums/ComputeGraph/docs/index.html#modules-einsums-computegraph"><span class="std std-ref">ComputeGraph</span></a> workflow.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>NumPy functions are not captured. Inside <code class="docutils literal notranslate"><span class="pre">cg.capture</span></code> a call such as
+<code class="docutils literal notranslate"><span class="pre">np.exp(C)</span></code> runs at once, before the graph has computed anything, so a
+tensor that a captured operation writes cannot be read there: NumPy, a
+<code class="docutils literal notranslate"><span class="pre">memoryview</span></code> and iteration all raise until the capture ends. Use the
+Einsums operation, here <code class="docutils literal notranslate"><span class="pre">einsums.linalg.element_transform(C,</span> <span class="pre">&quot;exp&quot;)</span></code> (the
+other names are listed under <code class="docutils literal notranslate"><span class="pre">help(einsums.linalg.element_transform)</span></code>) or
+<code class="docutils literal notranslate"><span class="pre">einsums.linalg.elementwise</span></code> for a formula over several tensors, or
+read the tensor after <code class="docutils literal notranslate"><span class="pre">g.execute()</span></code>. Inputs stay readable, and so do
+<code class="docutils literal notranslate"><span class="pre">C.shape</span></code> and <code class="docutils literal notranslate"><span class="pre">C.dtype</span></code>.</p>
+<p>Between the end of the capture and <code class="docutils literal notranslate"><span class="pre">g.execute()</span></code> the tensor can be read
+and filled again, which is how a starting guess is set. What it holds then
+is still not the graph’s result.</p>
 </div>
 <p>The other direction, a NumPy array read as an Einsums tensor, copies through
 <code class="docutils literal notranslate"><span class="pre">einsums.asarray</span></code>. For an array too large to hold twice, borrow its memory

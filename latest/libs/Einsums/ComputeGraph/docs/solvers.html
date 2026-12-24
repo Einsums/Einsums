@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Iterative Solvers &#8212; Einsums main documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
+    <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/ComputeGraph/docs/solvers';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            false;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://einsums.github.io/Einsums/latest/libs/Einsums/ComputeGraph/docs/solvers.html" />
+    <link rel="index" title="Index" href="../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../search.html" />
+    <link rel="next" title="Executor" href="executor.html" />
+    <link rel="prev" title="Control Flow" href="control_flow.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="2.0.0" />
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
+  
+    
+    <script src="../../../../_static/searchtools.js"></script>
+    <script src="../../../../_static/language_data.js"></script>
+    <script src="../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../_static/einsums-logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../_static/einsums-logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">Einsums</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../user/index.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../howto/index.html">
+    How-To Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../building/index.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../../contributors/index.html">
+    Developer Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../changelogs/index.html">
+    Release Notes
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/Einsums/Einsums" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://discord.gg/8GvtkyWZUv" title="Discord" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-discord fa-lg" aria-hidden="true"></i><span class="visually-hidden">Discord</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../user/index.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../howto/index.html">
+    How-To Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../building/index.html">
+    Installation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../api/index.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../../contributors/index.html">
+    Developer Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../changelogs/index.html">
+    Release Notes
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/Einsums/Einsums" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://discord.gg/8GvtkyWZUv" title="Discord" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-discord fa-lg" aria-hidden="true"></i><span class="visually-hidden">Discord</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Contributing</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributors/style.html">Coding Style</a></li>
+
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributors/documenting.html">Documenting the Code</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributors/create_module_skeleton.html">Creating Module Skeletons</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../contributors/einsums_command.html">The einsums Command</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Library internals</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../../../overview.html">Library Modules</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../Assertion/docs/index.html">Assertion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../BLAS/docs/index.html">BLAS</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../BLASBase/docs/index.html">BLASBase</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../BLASVendor/docs/index.html">BLASVendor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../BufferAllocator/docs/index.html">BufferAllocator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../CXX23/docs/index.html">CXX23</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Comm/docs/index.html">Comm</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">ComputeGraph</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="getting_started.html">Getting Started</a></li>
+<li class="toctree-l3"><a class="reference internal" href="string_einsum.html">String-Based Einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
+<li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">Iterative Solvers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="hardware_profiles.html">Hardware Profiles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="optimization_passes.html">Optimization Passes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="performance_tuning.html">Performance Tuning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gemm_batching.html">GEMM Batching</a></li>
+<li class="toctree-l3"><a class="reference internal" href="symmetry.html">Symmetry-Aware Tensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tiled.html">Tiled Tensors in the Graph</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tensor_lifetime.html">Tensor Lifetime Management</a></li>
+<li class="toctree-l3"><a class="reference internal" href="views.html">Views, Aliasing, and Pipeline Parameters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="rebind.html">Graph Update / Rebind</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api_reference.html">API Reference</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../../ComputeGraphTypes/docs/index.html">ComputeGraphTypes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Concepts/docs/index.html">Concepts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Config/docs/index.html">Config</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Debugging/docs/index.html">Debugging</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Errors/docs/index.html">Errors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../FFT/docs/index.html">FFT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../GPU/docs/index.html">GPU</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../HPTT/docs/index.html">HPTT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Hardware/docs/index.html">Hardware</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Iterator/docs/index.html">Iterator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Json/docs/index.html">Einsums Json</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../LinearAlgebra/docs/index.html">Linear Algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Logging/docs/index.html">Logging</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Options/docs/index.html">Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../PackedGemm/docs/index.html">PackedGemm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Preprocessor/docs/index.html">Preprocessor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Print/docs/index.html">Print</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Profile/docs/index.html">Profiling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Python/docs/index.html">Python</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Runtime/docs/index.html">Runtime</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../SIMD/docs/index.html">SIMD</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../StringUtil/docs/index.html">StringUtil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TaskPool/docs/index.html">TaskPool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Tensor/docs/index.html">Tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorAlgebra/docs/index.html">TensorAlgebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorBase/docs/index.html">TensorBase</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorIO/docs/index.html">TensorIO</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorImpl/docs/index.html">TensorImpl</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorPermute/docs/index.html">TensorPermute</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TensorUtilities/docs/index.html">TensorUtilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../TypeSupport/docs/index.html">TypeSupport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Utilities/docs/index.html">Utilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../Version/docs/index.html">Version</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../contributors/index.html" class="nav-link">Developer Guide</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../../../overview.html" class="nav-link">Library Modules</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">ComputeGraph</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Iterative Solvers</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="iterative-solvers">
+<h1>Iterative Solvers<a class="headerlink" href="#iterative-solvers" title="Link to this heading">#</a></h1>
+<p>Some problems are too large to write their matrix down, and are solved from products of the matrix with
+vectors alone.
+An iterative solver is one graph node that holds such a product as a captured body, the way a loop holds
+its body.
+The solver decides which vectors to multiply; everything the product does is ordinary captured work, which
+the optimization passes plan, reorder and stream like any other.</p>
+<p>These solvers share that shape: <code class="docutils literal notranslate"><span class="pre">add_davidson</span></code> for the lowest eigenpairs, <code class="docutils literal notranslate"><span class="pre">add_lanczos_exp</span></code> for the
+exponential, <code class="docutils literal notranslate"><span class="pre">add_lanczos</span></code> for a spectrum, and <code class="docutils literal notranslate"><span class="pre">add_cg</span></code> and <code class="docutils literal notranslate"><span class="pre">add_gmres</span></code> for linear equations.</p>
+<p>The short examples on this page leave out the tensors they use.
+Each kind of solver also has a complete program, all of them about two particles on a line: a state is a
+matrix <code class="docutils literal notranslate"><span class="pre">c[x1,</span> <span class="pre">x2]</span></code>, and the Hamiltonian acts on it as <code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">c</span> <span class="pre">+</span> <span class="pre">c</span> <span class="pre">h^T</span> <span class="pre">+</span> <span class="pre">V</span> <span class="pre">*</span> <span class="pre">c</span></code>.
+Written out as a matrix it would have as many rows as <code class="docutils literal notranslate"><span class="pre">c</span></code> has elements.
+The programs are in <code class="docutils literal notranslate"><span class="pre">libs/Einsums/ComputeGraph/examples</span></code>, and the tests run them.</p>
+<section id="davidson">
+<h2>Davidson<a class="headerlink" href="#davidson" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">add_davidson</span></code> finds the lowest eigenpairs of a Hermitian operator, and of any other one when it is told so
+(see <a class="reference internal" href="#operators-that-are-not-hermitian">Operators that are not Hermitian</a>).</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">r</span><span class="p">(</span><span class="s">"r"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">}),</span><span class="w"> </span><span class="n">Ar</span><span class="p">(</span><span class="s">"Ar"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">});</span><span class="w">      </span><span class="c1">// One vector, and the operator times it</span>
+<span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">w</span><span class="p">(</span><span class="s">"w"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">}),</span><span class="w"> </span><span class="n">X</span><span class="p">(</span><span class="s">"X"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">});</span><span class="w">     </span><span class="c1">// Three eigenvalues and eigenvectors</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="n">solve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span><span class="w"> </span><span class="s">"roots"</span><span class="p">,</span>
+<span class="w">                              </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Ar</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">vectors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">X</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">d</span><span class="p">}},</span>
+<span class="w">                              </span><span class="p">{.</span><span class="n">tolerance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-8</span><span class="p">});</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">solve</span><span class="p">.</span><span class="n">body</span><span class="p">());</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"i &lt;- i,j ; j"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Ar</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">graph</span><span class="p">.</span><span class="n">optimize</span><span class="p">();</span>
+<span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span>
+
+<span class="n">solve</span><span class="p">.</span><span class="n">iterations</span><span class="p">();</span><span class="w">    </span><span class="c1">// How the last run went</span>
+<span class="n">solve</span><span class="p">.</span><span class="n">residuals</span><span class="p">();</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"roots"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Ar</span><span class="p">],</span> <span class="n">w</span><span class="p">,</span> <span class="p">[</span><span class="n">X</span><span class="p">],</span> <span class="p">[</span><span class="n">d</span><span class="p">],</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;j-&gt;i"</span><span class="p">,</span> <span class="n">Ar</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+<span class="n">g</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">iterations</span><span class="p">,</span> <span class="n">solve</span><span class="o">.</span><span class="n">residuals</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A complete program, <code class="docutils literal notranslate"><span class="pre">solver_davidson.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums.graph</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">einsums</span><span class="w"> </span><span class="kn">import</span> <span class="n">linalg</span>
+
+<span class="n">n</span><span class="p">,</span> <span class="n">states</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">3</span>
+
+<span class="c1"># Kinetic energy and a harmonic trap for one particle, and a repulsion between the two.</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">step</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">h_np</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">v_np</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]))</span>
+
+<span class="n">h</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_np</span><span class="p">),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_np</span><span class="p">)</span>
+<span class="n">diagonal</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">v_np</span><span class="p">)</span>
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>  <span class="c1"># A trial vector, which the solver fills</span>
+<span class="n">Hc</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>  <span class="c1"># H times it, which the body computes</span>
+<span class="n">energies</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">states</span><span class="p">])</span>
+<span class="n">vectors</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">states</span><span class="p">])</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="s2">"two particles"</span><span class="p">)</span>
+<span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"states"</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">Hc</span><span class="p">],</span> <span class="n">energies</span><span class="p">,</span> <span class="p">[</span><span class="n">vectors</span><span class="p">],</span> <span class="p">[</span><span class="n">diagonal</span><span class="p">],</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; kj"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; jk"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="s2">"i,j &lt;- s + v * c"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="n">Hc</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+
+<span class="n">graph</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">iterations</span><span class="si">}</span><span class="s2"> iterations, </span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">products</span><span class="si">}</span><span class="s2"> products with H"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"energies:"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">energies</span><span class="p">))</span>
+
+<span class="c1"># n is small enough here to build the matrix after all and check.</span>
+<span class="n">dense</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">h_np</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">h_np</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">v_np</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+<span class="n">exact</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvalsh</span><span class="p">(</span><span class="n">dense</span><span class="p">)[:</span><span class="n">states</span><span class="p">]</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">energies</span><span class="p">),</span> <span class="n">exact</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">):</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the energies should be </span><span class="si">{</span><span class="n">exact</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The body reads the trial tensors and overwrites the images.
+Both belong to the solver while it runs, and hold nothing useful afterwards.
+The number of roots is the extent of the eigenvalue tensor, and the last extent of the eigenvector tensors.
+The operator has to be Hermitian unless <code class="docutils literal notranslate"><span class="pre">hermitian</span></code> is false, which is not checked.</p>
+<section id="vectors-of-several-tensors">
+<h3>Vectors of several tensors<a class="headerlink" href="#vectors-of-several-tensors" title="Link to this heading">#</a></h3>
+<p>A vector may be several tensors of different shapes, singles and doubles for example.
+Name them in the same order everywhere; inner products run over all of them.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"excitations"</span><span class="p">,</span> <span class="p">[</span><span class="n">r1</span><span class="p">,</span> <span class="n">r2</span><span class="p">],</span> <span class="p">[</span><span class="n">s1</span><span class="p">,</span> <span class="n">s2</span><span class="p">],</span> <span class="n">w</span><span class="p">,</span> <span class="p">[</span><span class="n">x1</span><span class="p">,</span> <span class="n">x2</span><span class="p">],</span> <span class="p">[</span><span class="n">d1</span><span class="p">,</span> <span class="n">d2</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Here <code class="docutils literal notranslate"><span class="pre">r1</span></code> of shape <code class="docutils literal notranslate"><span class="pre">[o,</span> <span class="pre">v]</span></code> goes with <code class="docutils literal notranslate"><span class="pre">x1</span></code> of shape <code class="docutils literal notranslate"><span class="pre">[o,</span> <span class="pre">v,</span> <span class="pre">roots]</span></code>.</p>
+</section>
+<section id="several-vectors-at-once">
+<h3>Several vectors at once<a class="headerlink" href="#several-vectors-at-once" title="Link to this heading">#</a></h3>
+<p>Give the trial and image tensors one more axis, last, and the body receives that many vectors in one replay.
+A matrix-matrix product usually costs less than the matrix-vector products it stands for.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">r</span><span class="p">,</span> <span class="n">Ar</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">]),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="mi">4</span><span class="p">])</span>
+<span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"roots"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Ar</span><span class="p">],</span> <span class="n">w</span><span class="p">,</span> <span class="p">[</span><span class="n">X</span><span class="p">],</span> <span class="p">[</span><span class="n">d</span><span class="p">])</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;jb-&gt;ib"</span><span class="p">,</span> <span class="n">Ar</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>When a step has fewer vectors than the axis holds, the rest are zero.</p>
+</section>
+<section id="the-diagonal-and-the-starting-vectors">
+<h3>The diagonal and the starting vectors<a class="headerlink" href="#the-diagonal-and-the-starting-vectors" title="Link to this heading">#</a></h3>
+<p>The diagonal of the operator is optional.
+With it, a residual is divided by the distance between the eigenvalue and the diagonal before it joins the
+basis, and the solve starts from unit vectors at the smallest diagonal entries.
+Without it a solve works, and usually takes more iterations.</p>
+<p><code class="docutils literal notranslate"><span class="pre">guess</span></code> starts from what the eigenvector tensors hold, which shortens a solve whose operator has changed a
+little since the last one.</p>
+<p>One pseudo-random vector, the same in every run, always joins the start.
+An operator with a symmetry never leads out of the symmetry of the vectors it is applied to, so without that
+vector a solve could miss the lowest state and report success.</p>
+</section>
+<section id="staying-in-a-symmetry">
+<h3>Staying in a symmetry<a class="headerlink" href="#staying-in-a-symmetry" title="Link to this heading">#</a></h3>
+<p>To search in one symmetry on purpose, ask for a correction body.
+It edits each new direction, in the trial tensors, before the solver uses it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"singlets"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">w</span><span class="p">,</span> <span class="p">[</span><span class="n">X</span><span class="p">],</span> <span class="p">[</span><span class="n">d</span><span class="p">],</span> <span class="n">correction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">correction</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="s2">"i &lt;- r * keep"</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="n">r</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The starting vectors pass through it too.
+It is also the place for a preconditioner that a diagonal cannot express.</p>
+</section>
+<section id="convergence">
+<h3>Convergence<a class="headerlink" href="#convergence" title="Link to this heading">#</a></h3>
+<p>A solve has converged when the norm of every residual, <span class="math notranslate nohighlight">\(\lVert A x - \lambda x \rVert\)</span>, is at most
+<code class="docutils literal notranslate"><span class="pre">tolerance</span></code>.
+The tolerance is not taken below the round-off of a product, which grows with the size of the vectors.</p>
+<p>A solve that has not converged after <code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> throws <code class="docutils literal notranslate"><span class="pre">std::runtime_error</span></code> (<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> in
+Python), and the message gives the residuals.
+<code class="docutils literal notranslate"><span class="pre">allow_unconverged</span></code> makes it return instead.
+The best vectors are in the outputs either way.</p>
+<p>The smallest basis without a diagonal can take tens of thousands of iterations when two eigenvalues are close.</p>
+</section>
+<section id="operators-that-are-not-hermitian">
+<h3>Operators that are not Hermitian<a class="headerlink" href="#operators-that-are-not-hermitian" title="Link to this heading">#</a></h3>
+<p>With <code class="docutils literal notranslate"><span class="pre">hermitian</span></code> set to false the operator may be any, such as the similarity-transformed Hamiltonian of
+equation-of-motion coupled cluster.
+The roots are the eigenvalues with the smallest real parts, in that order.
+The eigenvalue tensor then has the element type of the vectors, and each right eigenvector has norm one.
+A small residual proves that a root is one, and not that no other lies lower, so the solver also follows the root
+after the last one you ask for, loosely.
+That makes a missed root rare, not impossible.</p>
+<p>Such an operator has left eigenvectors too, <span class="math notranslate nohighlight">\(L^\dagger A = \lambda L^\dagger\)</span>, which properties and
+transition moments need.
+Name tensors for them, shaped like the right ones, and capture the product with the adjoint of the operator
+into a body of its own, over the same trial and image tensors:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"roots"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">w</span><span class="p">,</span> <span class="p">[</span><span class="n">R</span><span class="p">],</span> <span class="p">[</span><span class="n">d</span><span class="p">],</span> <span class="p">[</span><span class="n">L</span><span class="p">],</span> <span class="n">hermitian</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;j-&gt;i"</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">adjoint</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ji;j-&gt;i"</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>    <span class="c1"># For complex tensors, conjugate A as well</span>
+</pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">solve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_davidson</span><span class="p">(</span>
+<span class="w">    </span><span class="n">graph</span><span class="p">,</span><span class="w"> </span><span class="s">"roots"</span><span class="p">,</span>
+<span class="w">    </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Ar</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">vectors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">R</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">d</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">left_vectors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">L</span><span class="p">}},</span>
+<span class="w">    </span><span class="p">{.</span><span class="n">hermitian</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">});</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">solve</span><span class="p">.</span><span class="n">body</span><span class="p">());</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"i &lt;- i,j ; j"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Ar</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">solve</span><span class="p">.</span><span class="n">adjoint</span><span class="p">());</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"i &lt;- j,i ; j"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Ar</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The left vectors come after the right ones have converged, and start from them.
+They are paired with the right ones, equal eigenvalues included, and scaled so that <span class="math notranslate nohighlight">\(L^\dagger R\)</span> is the
+identity.
+<code class="docutils literal notranslate"><span class="pre">residuals()</span></code> gives the larger one of the two sides for each root, <code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> holds for each side, and
+a correction body is applied to both.
+An adjoint body that does not compute the adjoint is refused when the graph runs.
+An operator can also have fewer eigenvectors than eigenvalues; a root where that happens has no left vector to
+pair, and the solve throws.
+When it nearly happens, a smaller <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> can tell the roots apart.</p>
+<p>A real operator can have complex eigenvalues.
+When one is among the roots asked for and the tensors are real, the solve throws and names the root, whatever
+<code class="docutils literal notranslate"><span class="pre">allow_unconverged</span></code> says.
+Complex tensors hold it.</p>
+<p>A complete program, <code class="docutils literal notranslate"><span class="pre">solver_general.py</span></code>, moves the repulsion’s effect on the wave function into the
+Hamiltonian, which leaves the energies as they were and the operator not Hermitian:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums.graph</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">einsums</span><span class="w"> </span><span class="kn">import</span> <span class="n">linalg</span>
+
+<span class="n">n</span><span class="p">,</span> <span class="n">states</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">3</span>
+
+<span class="c1"># Kinetic energy and a harmonic trap for one particle, a repulsion between the two, and J.</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">step</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">h_np</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">apart</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span>
+<span class="n">v_np</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">apart</span><span class="p">)</span>
+
+<span class="n">h</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_np</span><span class="p">),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_np</span><span class="p">),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">apart</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">apart</span><span class="p">))</span>
+<span class="n">diagonal</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">v_np</span><span class="p">)</span>
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>  <span class="c1"># A trial vector, which the solver fills</span>
+<span class="n">Hc</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>  <span class="c1"># The operator times it, which a body computes</span>
+<span class="n">scaled</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">])</span>  <span class="c1"># exp(J) c, or exp(-J) c</span>
+<span class="n">energies</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">states</span><span class="p">])</span>
+<span class="n">right</span><span class="p">,</span> <span class="n">left</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">states</span><span class="p">]),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">states</span><span class="p">])</span>
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="s2">"two correlated particles"</span><span class="p">)</span>
+<span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"states"</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">Hc</span><span class="p">],</span> <span class="n">energies</span><span class="p">,</span> <span class="p">[</span><span class="n">right</span><span class="p">],</span> <span class="p">[</span><span class="n">diagonal</span><span class="p">],</span> <span class="p">[</span><span class="n">left</span><span class="p">],</span> <span class="n">hermitian</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">capture_product</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Hc = after * (H (before * c)), in whichever body is being captured."""</span>
+    <span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="sa">f</span><span class="s2">"i,j &lt;- </span><span class="si">{</span><span class="n">before</span><span class="si">}</span><span class="s2"> * c"</span><span class="p">,</span> <span class="n">scaled</span><span class="p">,</span> <span class="n">j</span><span class="o">=</span><span class="n">j</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; kj"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">scaled</span><span class="p">)</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; jk"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">scaled</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+    <span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="sa">f</span><span class="s2">"i,j &lt;- </span><span class="si">{</span><span class="n">after</span><span class="si">}</span><span class="s2"> * (s + v * t)"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">j</span><span class="o">=</span><span class="n">j</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="n">Hc</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="n">scaled</span><span class="p">)</span>
+
+
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">capture_product</span><span class="p">(</span><span class="s2">"exp(j)"</span><span class="p">,</span> <span class="s2">"exp(-j)"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">adjoint</span><span class="p">):</span>
+    <span class="n">capture_product</span><span class="p">(</span><span class="s2">"exp(-j)"</span><span class="p">,</span> <span class="s2">"exp(j)"</span><span class="p">)</span>
+
+<span class="n">graph</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="n">L</span><span class="p">,</span> <span class="n">R</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">left</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">right</span><span class="p">)</span>
+<span class="n">repulsion</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ijs,ij,ijs-&gt;s"</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">v_np</span><span class="p">,</span> <span class="n">R</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">iterations</span><span class="si">}</span><span class="s2"> iterations, </span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">products</span><span class="si">}</span><span class="s2"> products"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"energies: "</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">energies</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"repulsion:"</span><span class="p">,</span> <span class="n">repulsion</span><span class="p">)</span>
+
+<span class="c1"># n is small enough here to build H after all and check.</span>
+<span class="n">dense</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">h_np</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">h_np</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">v_np</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+<span class="n">exact</span><span class="p">,</span> <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">dense</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">energies</span><span class="p">),</span> <span class="n">exact</span><span class="p">[:</span><span class="n">states</span><span class="p">],</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">):</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the energies should be </span><span class="si">{</span><span class="n">exact</span><span class="p">[:</span><span class="n">states</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">expected</span> <span class="o">=</span> <span class="n">v_np</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span> <span class="o">@</span> <span class="n">vectors</span><span class="p">[:,</span> <span class="p">:</span><span class="n">states</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">repulsion</span><span class="p">,</span> <span class="n">expected</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">):</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the repulsion should be </span><span class="si">{</span><span class="n">expected</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="memory">
+<h3>Memory<a class="headerlink" href="#memory" title="Link to this heading">#</a></h3>
+<p>The solver keeps <code class="docutils literal notranslate"><span class="pre">max_space</span></code> basis vectors and as many products, the larger of 24 and 8 per root unless you
+say otherwise, and one more vector per root.
+When the basis is full it is replaced by the best vectors in it.
+This storage is allocated by the first run and kept for the next one.
+<code class="docutils literal notranslate"><span class="pre">Graph::resident_bytes</span></code> and memory planning count it.
+A smaller <code class="docutils literal notranslate"><span class="pre">max_space</span></code> saves memory and can cost iterations; it has to be at least twice the number of roots.
+For an operator that is not Hermitian it has to be at least twice two more than the number of roots.
+Its solve keeps two more vectors, and a copy of the eigenvectors it found, on both sides when there are two.</p>
+</section>
+</section>
+<section id="the-exponential">
+<h2>The exponential<a class="headerlink" href="#the-exponential" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">add_lanczos_exp</span></code> computes <span class="math notranslate nohighlight">\(e^{zA} x\)</span> for a Hermitian operator <span class="math notranslate nohighlight">\(A\)</span>.
+With <span class="math notranslate nohighlight">\(z = -i\,\Delta t\)</span> and complex vectors that is one step of time propagation:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_lanczos_exp</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span><span class="w"> </span><span class="s">"step"</span><span class="p">,</span><span class="w"> </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Hr</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">}},</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">dt</span><span class="p">});</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">step</span><span class="p">.</span><span class="n">body</span><span class="p">());</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"i &lt;- i,j ; j"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Hr</span><span class="p">,</span><span class="w"> </span><span class="n">H</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">steps</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span><span class="w">    </span><span class="c1">// c advances by dt</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">step</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_lanczos_exp</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"step"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Hr</span><span class="p">],</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">step</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;j-&gt;i"</span><span class="p">,</span> <span class="n">Hr</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The result may be the starting tensor, as here, or another one.
+A real factor works for vectors of any type; a complex one needs complex vectors.
+The factor is fixed when the node is added.</p>
+<p>The basis grows until the estimated error, relative to the result, is below <code class="docutils literal notranslate"><span class="pre">tolerance</span></code>.
+When <code class="docutils literal notranslate"><span class="pre">max_space</span></code> vectors do not reach over the whole factor, the longest part they do reach is applied and
+a new basis starts there, so a long step costs more products and is not less accurate.
+A very small basis is a poor bargain: at a tight tolerance each part becomes tiny, and a handful of vectors can
+need thousands of times the products that a few dozen do.
+<code class="docutils literal notranslate"><span class="pre">iterations()</span></code> is the number of parts, and <code class="docutils literal notranslate"><span class="pre">residuals()</span></code> the error estimates.
+An exponential that needs more than <code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> parts throws, unless <code class="docutils literal notranslate"><span class="pre">allow_unconverged</span></code> is set.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">several</span></code> when the last axis of every tensor counts separate vectors, orbitals for example.
+They are propagated side by side, each with a basis of its own, and one replay of the body serves them all.</p>
+<p>A correction body is applied to the start and to every product.</p>
+</section>
+<section id="a-spectrum">
+<h2>A spectrum<a class="headerlink" href="#a-spectrum" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">add_lanczos</span></code> computes the coefficients of the Lanczos recurrence, a tridiagonal matrix whose eigenvalues and
+eigenvectors give the spectrum of the starting vector:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">alphas</span><span class="p">,</span> <span class="n">betas</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="mi">200</span><span class="p">]),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="mi">200</span><span class="p">])</span>
+<span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_lanczos</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"spectrum"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Hr</span><span class="p">],</span> <span class="p">[</span><span class="n">mu_c</span><span class="p">],</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">betas</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;j-&gt;i"</span><span class="p">,</span> <span class="n">Hr</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+<span class="n">g</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">alphas</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">betas</span><span class="p">)</span>
+<span class="n">energies</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+</pre></div>
+</div>
+<p>A complete program, <code class="docutils literal notranslate"><span class="pre">solver_lanczos.py</span></code>, computes a spectrum, propagates the same start, and compares the two:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums.graph</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">einsums</span><span class="w"> </span><span class="kn">import</span> <span class="n">linalg</span>
+
+<span class="n">n</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">steps</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mi">20</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">step</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">h_np</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">v_np</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]))</span>
+
+<span class="c1"># One particle starts left of the middle and the other right of it.</span>
+<span class="n">start</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">((</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="mf">1.5</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">complex</span><span class="p">)</span>
+<span class="n">start</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+
+<span class="c1"># Every tensor of the product has the element type of the state, which is complex.</span>
+<span class="n">h</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_np</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">complex</span><span class="p">)),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_np</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">complex</span><span class="p">))</span>
+<span class="n">state</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+<span class="n">c</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">create_zero_tensor</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"complex128"</span><span class="p">)</span>
+<span class="n">Hc</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">create_zero_tensor</span><span class="p">(</span><span class="s2">"Hc"</span><span class="p">,</span> <span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"complex128"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">capture_product</span><span class="p">(</span><span class="n">solve</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""H times c, for either solver."""</span>
+    <span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+        <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; kj"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+        <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; jk"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="s2">"i,j &lt;- s + v * c"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="n">Hc</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">)</span>
+
+
+<span class="c1"># The spectrum of the start: at which energies it has weight.</span>
+<span class="n">alphas</span><span class="p">,</span> <span class="n">betas</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="mi">80</span><span class="p">]),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">zeros</span><span class="p">([</span><span class="mi">80</span><span class="p">])</span>
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="s2">"spectrum"</span><span class="p">)</span>
+<span class="n">capture_product</span><span class="p">(</span><span class="n">cg</span><span class="o">.</span><span class="n">add_lanczos</span><span class="p">(</span><span class="n">spectrum</span><span class="p">,</span> <span class="s2">"coefficients"</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">Hc</span><span class="p">],</span> <span class="p">[</span><span class="n">state</span><span class="p">],</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">betas</span><span class="p">))</span>
+<span class="n">spectrum</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+
+<span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">alphas</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">betas</span><span class="p">)</span>
+<span class="n">energies</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">weights</span> <span class="o">=</span> <span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mean energy </span><span class="si">{</span><span class="n">weights</span><span class="w"> </span><span class="o">@</span><span class="w"> </span><span class="n">energies</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">, the weights sum to </span><span class="si">{</span><span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="c1"># The propagation: every run of the graph moves the state on by dt.</span>
+<span class="n">propagation</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="s2">"propagation"</span><span class="p">)</span>
+<span class="n">capture_product</span><span class="p">(</span><span class="n">cg</span><span class="o">.</span><span class="n">add_lanczos_exp</span><span class="p">(</span><span class="n">propagation</span><span class="p">,</span> <span class="s2">"step"</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">Hc</span><span class="p">],</span> <span class="p">[</span><span class="n">state</span><span class="p">],</span> <span class="p">[</span><span class="n">state</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">dt</span><span class="p">))</span>
+<span class="n">propagation</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">propagation</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+    <span class="n">overlap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">5</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"t = </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dt</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">   &lt;x1&gt; = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">now</span><span class="p">)</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">[:,</span><span class="w"> </span><span class="kc">None</span><span class="p">])</span><span class="si">:</span><span class="s2">8.5f</span><span class="si">}</span><span class="s2">   |&lt;start|now&gt;| = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span><span class="si">:</span><span class="s2">.5f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="c1"># The spectrum predicts the same overlap, by a different route.</span>
+    <span class="n">predicted</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">energies</span> <span class="o">*</span> <span class="n">i</span> <span class="o">*</span> <span class="n">dt</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">overlap</span> <span class="o">-</span> <span class="n">predicted</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-8</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">now</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-10</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="sa">f</span><span class="s2">"step </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: the overlap is </span><span class="si">{</span><span class="n">overlap</span><span class="si">}</span><span class="s2">, and the spectrum gives </span><span class="si">{</span><span class="n">predicted</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The extent of <code class="docutils literal notranslate"><span class="pre">alphas</span></code> and <code class="docutils literal notranslate"><span class="pre">betas</span></code> is the number of steps.
+<code class="docutils literal notranslate"><span class="pre">betas[0]</span></code> is the norm of the start.
+When the space is exhausted early the remaining coefficients are zero, and add only zero weights.</p>
+<p>Two basis vectors are held, whatever the number of steps.
+Round-off then lets an energy that has converged appear more than once, sharing its weight among the copies.
+<code class="docutils literal notranslate"><span class="pre">orthogonalize</span></code> prevents that, and holds the whole basis.</p>
+</section>
+<section id="linear-equations">
+<h2>Linear equations<a class="headerlink" href="#linear-equations" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">add_cg</span></code> and <code class="docutils literal notranslate"><span class="pre">add_gmres</span></code> solve <span class="math notranslate nohighlight">\(A x = b\)</span>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">solve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_cg</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span><span class="w"> </span><span class="s">"response"</span><span class="p">,</span><span class="w"> </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Ar</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">rhs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">b</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">x</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">d</span><span class="p">}});</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="n">solve</span><span class="p">.</span><span class="n">body</span><span class="p">());</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"i &lt;- i,j ; j"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Ar</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">graph</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">solve</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_gmres</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"amplitudes"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Ar</span><span class="p">],</span> <span class="p">[</span><span class="n">b</span><span class="p">],</span> <span class="p">[</span><span class="n">x</span><span class="p">],</span> <span class="p">[</span><span class="n">d</span><span class="p">],</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+    <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij;j-&gt;i"</span><span class="p">,</span> <span class="n">Ar</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+<span class="n">g</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>A complete program, <code class="docutils literal notranslate"><span class="pre">solver_linear.py</span></code>, uses conjugate gradients for a response at rest and GMRES for a damped one:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">einsums.graph</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">cg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">einsums</span><span class="w"> </span><span class="kn">import</span> <span class="n">linalg</span>
+
+<span class="n">n</span> <span class="o">=</span> <span class="mi">16</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">step</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">h_np</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">/</span> <span class="n">step</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">k</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">v_np</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]))</span>
+<span class="n">push_np</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
+<span class="n">dense</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">h_np</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="n">h_np</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">v_np</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">respond</span><span class="p">(</span><span class="n">shift</span><span class="p">,</span> <span class="n">add_solver</span><span class="p">,</span> <span class="n">dtype</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Solve (H - shift) y = push without building H."""</span>
+    <span class="n">h</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">h_np</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">)),</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">v_np</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+    <span class="n">push</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">push_np</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+    <span class="c1"># What a residual is divided by, which shortens the solve.</span>
+    <span class="n">diagonal</span> <span class="o">=</span> <span class="n">einsums</span><span class="o">.</span><span class="n">asarray</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">h_np</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">v_np</span> <span class="o">-</span> <span class="n">shift</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+    <span class="n">y</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">Hc</span> <span class="o">=</span> <span class="p">(</span><span class="n">einsums</span><span class="o">.</span><span class="n">create_zero_tensor</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"y"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">,</span> <span class="s2">"Hc"</span><span class="p">))</span>
+
+    <span class="n">graph</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">Graph</span><span class="p">(</span><span class="s2">"response"</span><span class="p">)</span>
+    <span class="n">solve</span> <span class="o">=</span> <span class="n">add_solver</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="s2">"response"</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="p">[</span><span class="n">Hc</span><span class="p">],</span> <span class="p">[</span><span class="n">push</span><span class="p">],</span> <span class="p">[</span><span class="n">y</span><span class="p">],</span> <span class="p">[</span><span class="n">diagonal</span><span class="p">],</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">cg</span><span class="o">.</span><span class="n">capture</span><span class="p">(</span><span class="n">solve</span><span class="o">.</span><span class="n">body</span><span class="p">):</span>
+        <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; kj"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+        <span class="n">einsums</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ij &lt;- ik ; jk"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">c_pf</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+        <span class="c1"># The shift is a number, which the graph keeps as it is here.</span>
+        <span class="n">linalg</span><span class="o">.</span><span class="n">elementwise</span><span class="p">(</span><span class="s2">"i,j &lt;- s + (v - e) * c"</span><span class="p">,</span> <span class="n">Hc</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="n">Hc</span><span class="p">,</span> <span class="n">v</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="n">c</span><span class="p">,</span> <span class="n">e</span><span class="o">=</span><span class="n">shift</span><span class="p">)</span>
+
+    <span class="n">graph</span><span class="o">.</span><span class="n">optimize</span><span class="p">()</span>
+    <span class="n">graph</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"shift </span><span class="si">{</span><span class="n">shift</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">iterations</span><span class="si">}</span><span class="s2"> iterations, relative residual </span><span class="si">{</span><span class="n">solve</span><span class="o">.</span><span class="n">residuals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="n">exact</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">dense</span> <span class="o">-</span> <span class="n">shift</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">n</span><span class="p">),</span> <span class="n">push_np</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">),</span> <span class="n">exact</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"the response is wrong"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">push_np</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>
+
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">"at rest:"</span><span class="p">,</span> <span class="n">respond</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_cg</span><span class="p">,</span> <span class="s2">"float64"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"driven: "</span><span class="p">,</span> <span class="n">respond</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">w</span> <span class="o">+</span> <span class="mf">0.1</span><span class="n">j</span><span class="p">,</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_gmres</span><span class="p">,</span> <span class="s2">"complex128"</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Conjugate gradients need a Hermitian positive definite operator, and hold six vectors whatever happens.
+When a step shows that the operator is not positive definite the solve throws, but it cannot show every such
+operator, nor one that is not Hermitian.
+GMRES takes any operator that can be inverted, and holds a basis of <code class="docutils literal notranslate"><span class="pre">max_space</span></code> vectors, 30 unless you say
+otherwise, after which it restarts.
+A restarted GMRES can stop making progress; a larger basis or a preconditioner is the remedy.</p>
+<p>A solve has converged when the norm of <span class="math notranslate nohighlight">\(b - A x\)</span> is at most <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> times that of <span class="math notranslate nohighlight">\(b\)</span>.
+Both methods track that residual by a recurrence, which drifts, so they compute it once more before they finish,
+and <code class="docutils literal notranslate"><span class="pre">residuals()</span></code> gives those values.
+As for Davidson, a solve that has not converged throws and leaves the best vectors in the outputs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">guess</span></code> starts from what the solution tensors hold.
+The solution may be the same tensors as the right-hand side, which it then replaces.
+<code class="docutils literal notranslate"><span class="pre">several</span></code> solves for as many right-hand sides as the last axis of the tensors counts, with one replay of the
+body for all; the diagonal has no such axis.</p>
+<p>The diagonal of the operator is a simple preconditioner.
+A better one goes into the correction body, which replaces a residual in the trial tensors by an approximate
+solution for it.
+It has to be linear, and for conjugate gradients Hermitian and positive definite.</p>
+<p>A Newton step often wants one short cycle, whatever it reaches:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">step</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">add_gmres</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="s2">"newton"</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span><span class="p">],</span> <span class="p">[</span><span class="n">Jr</span><span class="p">],</span> <span class="p">[</span><span class="n">f</span><span class="p">],</span> <span class="p">[</span><span class="n">dx</span><span class="p">],</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">allow_unconverged</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="a-complete-c-program">
+<h2>A complete C++ program<a class="headerlink" href="#a-complete-c-program" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">IterativeSolvers.cpp</span></code> finds the lowest states, propagates one of them, and solves a linear equation:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Einsums/ComputeGraph.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Einsums/Print.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Einsums/Runtime.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Einsums/Tensor/RuntimeTensor.hpp&gt;</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cmath&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;complex&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cstdlib&gt;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="nn">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nn">einsums</span><span class="o">::</span><span class="nn">compute_graph</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="n">einsums</span><span class="o">::</span><span class="n">RuntimeTensor</span><span class="p">;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="p">{</span>
+
+<span class="k">constexpr</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span>
+
+<span class="kt">double</span><span class="w"> </span><span class="nf">position</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">-4.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">8.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">/// Kinetic energy and a harmonic trap for one particle.</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">one_particle</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">h</span><span class="p">(</span><span class="s">"h"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="k">const</span><span class="w">     </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="n">h</span><span class="p">.</span><span class="n">zero</span><span class="p">();</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">h</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">step</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">step</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">h</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-0.5</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">step</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">step</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">h</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">/// The repulsion between the two.</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">repulsion</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">v</span><span class="p">(</span><span class="s">"v"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">v</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">position</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="n">j</span><span class="p">)));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">/// Capture Hc = H c into the body of a solver.</span>
+<span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">capture_product</span><span class="p">(</span><span class="n">cg</span><span class="o">::</span><span class="n">Graph</span><span class="w"> </span><span class="o">&amp;</span><span class="n">body</span><span class="p">,</span><span class="w"> </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">&amp;</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Hc</span><span class="p">,</span>
+<span class="w">                     </span><span class="kt">double</span><span class="w"> </span><span class="n">shift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">CaptureGuard</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">guard</span><span class="p">(</span><span class="n">body</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"ij &lt;- ik ; kj"</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">{</span><span class="mf">0.0</span><span class="p">},</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Hc</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">{</span><span class="mf">1.0</span><span class="p">},</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">einsum</span><span class="p">(</span><span class="s">"ij &lt;- ik ; jk"</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">{</span><span class="mf">1.0</span><span class="p">},</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Hc</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">{</span><span class="mf">1.0</span><span class="p">},</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">elementwise</span><span class="p">(</span><span class="s">"i,j &lt;- s + (v - e) * c"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Hc</span><span class="p">,</span><span class="w"> </span><span class="p">{{</span><span class="s">"s"</span><span class="p">,</span><span class="w"> </span><span class="n">Hc</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"v"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"c"</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">}},</span><span class="w"> </span><span class="p">{{</span><span class="s">"e"</span><span class="p">,</span><span class="w"> </span><span class="n">shift</span><span class="p">}});</span>
+<span class="p">}</span>
+
+<span class="p">}</span><span class="w"> </span><span class="c1">// namespace</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">einsums_main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">one_particle</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repulsion</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">(</span><span class="s">"c"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">}),</span><span class="w"> </span><span class="n">Hc</span><span class="p">(</span><span class="s">"Hc"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span><span class="w"> </span><span class="c1">// A trial vector and H times it</span>
+
+<span class="w">    </span><span class="c1">// The two lowest states.</span>
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">energies</span><span class="p">(</span><span class="s">"energies"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">}),</span><span class="w"> </span><span class="n">states</span><span class="p">(</span><span class="s">"states"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">}),</span><span class="w"> </span><span class="n">diagonal</span><span class="p">(</span><span class="s">"diagonal"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">diagonal</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="p">(</span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">v</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">Graph</span><span class="w"> </span><span class="n">eigen</span><span class="p">(</span><span class="s">"states"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w">      </span><span class="n">davidson</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">cg</span><span class="o">::</span><span class="n">add_davidson</span><span class="p">(</span><span class="n">eigen</span><span class="p">,</span><span class="w"> </span><span class="s">"states"</span><span class="p">,</span><span class="w"> </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Hc</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">energies</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">vectors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">states</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">diagonal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">diagonal</span><span class="p">}},</span>
+<span class="w">                         </span><span class="p">{.</span><span class="n">tolerance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-10</span><span class="p">});</span>
+<span class="w">    </span><span class="n">capture_product</span><span class="p">(</span><span class="n">davidson</span><span class="p">.</span><span class="n">body</span><span class="p">(),</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">Hc</span><span class="p">);</span>
+<span class="w">    </span><span class="n">eigen</span><span class="p">.</span><span class="n">optimize</span><span class="p">();</span>
+<span class="w">    </span><span class="n">eigen</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span>
+<span class="w">    </span><span class="n">einsums</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"energies {:.8f} and {:.8f} after {} iterations"</span><span class="p">,</span><span class="w"> </span><span class="n">energies</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">energies</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">davidson</span><span class="p">.</span><span class="n">iterations</span><span class="p">());</span>
+
+<span class="w">    </span><span class="c1">// An eigenstate does not change in time but for its phase, exp(-i E t).</span>
+<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="n">Complex</span><span class="w">             </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">complex</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="k">const</span><span class="w">           </span><span class="n">dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="k">const</span><span class="w">             </span><span class="n">hz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">one_particle</span><span class="o">&lt;</span><span class="n">Complex</span><span class="o">&gt;</span><span class="p">(),</span><span class="w"> </span><span class="n">vz</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repulsion</span><span class="o">&lt;</span><span class="n">Complex</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="n">Complex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">z</span><span class="p">(</span><span class="s">"z"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">}),</span><span class="w"> </span><span class="n">Hz</span><span class="p">(</span><span class="s">"Hz"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">}),</span><span class="w"> </span><span class="n">state</span><span class="p">(</span><span class="s">"state"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">state</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">Graph</span><span class="w"> </span><span class="n">propagation</span><span class="p">(</span><span class="s">"propagation"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w">      </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_lanczos_exp</span><span class="p">(</span><span class="n">propagation</span><span class="p">,</span><span class="w"> </span><span class="s">"step"</span><span class="p">,</span><span class="w"> </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">z</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Hz</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">state</span><span class="p">}},</span><span class="w"> </span><span class="p">{</span><span class="n">state</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">dt</span><span class="p">});</span>
+<span class="w">    </span><span class="n">capture_product</span><span class="p">(</span><span class="n">step</span><span class="p">.</span><span class="n">body</span><span class="p">(),</span><span class="w"> </span><span class="n">hz</span><span class="p">,</span><span class="w"> </span><span class="n">vz</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="n">Hz</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">propagation</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// state moves on by dt</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">Complex</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">phase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">exp</span><span class="p">(</span><span class="n">Complex</span><span class="p">{</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">-10</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">energies</span><span class="p">(</span><span class="mi">0</span><span class="p">)});</span>
+<span class="w">    </span><span class="kt">double</span><span class="w">        </span><span class="n">drift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">drift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">drift</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">state</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">phase</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">states</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">einsums</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"largest error of the propagated ground state {:.1e}"</span><span class="p">,</span><span class="w"> </span><span class="n">drift</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// (H - s) y = b, with s below every energy. For b the ground state the answer is b / (E - s).</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="k">const</span><span class="w">          </span><span class="n">shift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span>
+<span class="w">    </span><span class="n">RuntimeTensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">(</span><span class="s">"b"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">}),</span><span class="w"> </span><span class="n">y</span><span class="p">(</span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">});</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">b</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">states</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cg</span><span class="o">::</span><span class="n">Graph</span><span class="w"> </span><span class="n">linear</span><span class="p">(</span><span class="s">"response"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w">      </span><span class="n">cg_solve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="o">::</span><span class="n">add_cg</span><span class="p">(</span><span class="n">linear</span><span class="p">,</span><span class="w"> </span><span class="s">"response"</span><span class="p">,</span><span class="w"> </span><span class="p">{.</span><span class="n">trials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">c</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">images</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">Hc</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">rhs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">b</span><span class="p">},</span><span class="w"> </span><span class="p">.</span><span class="n">solution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">y</span><span class="p">}});</span>
+<span class="w">    </span><span class="n">capture_product</span><span class="p">(</span><span class="n">cg_solve</span><span class="p">.</span><span class="n">body</span><span class="p">(),</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">Hc</span><span class="p">,</span><span class="w"> </span><span class="n">shift</span><span class="p">);</span>
+<span class="w">    </span><span class="n">linear</span><span class="p">.</span><span class="n">execute</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">max</span><span class="p">(</span><span class="n">error</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">y</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">energies</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">shift</span><span class="p">)));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">einsums</span><span class="o">::</span><span class="n">println</span><span class="p">(</span><span class="s">"largest error of the linear solve {:.1e} after {} iterations"</span><span class="p">,</span><span class="w"> </span><span class="n">error</span><span class="p">,</span><span class="w"> </span><span class="n">cg_solve</span><span class="p">.</span><span class="n">iterations</span><span class="p">());</span>
+
+<span class="w">    </span><span class="n">einsums</span><span class="o">::</span><span class="n">finalize</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">drift</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1e-8</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1e-7</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">EXIT_SUCCESS</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">EXIT_FAILURE</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">einsums</span><span class="o">::</span><span class="n">start</span><span class="p">(</span><span class="n">einsums_main</span><span class="p">,</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="n">argv</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+<section id="what-passes-do-with-a-solve">
+<h2>What passes do with a solve<a class="headerlink" href="#what-passes-do-with-a-solve" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Passes run inside the body as they do inside a loop’s.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LoopInvariantHoisting</span></code> moves work that does not depend on the trial vector out in front of the solve.</p></li>
+<li><p>A solve is saved with its bodies, and a loaded one starts with no record of earlier runs.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="control_flow.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Control Flow</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="executor.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Executor</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#davidson">Davidson</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vectors-of-several-tensors">Vectors of several tensors</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#several-vectors-at-once">Several vectors at once</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-diagonal-and-the-starting-vectors">The diagonal and the starting vectors</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#staying-in-a-symmetry">Staying in a symmetry</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#convergence">Convergence</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#operators-that-are-not-hermitian">Operators that are not Hermitian</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#memory">Memory</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-exponential">The exponential</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-spectrum">A spectrum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#linear-equations">Linear equations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-complete-c-program">A complete C++ program</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-passes-do-with-a-solve">What passes do with a solve</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2022-2026, Einsums Developers.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

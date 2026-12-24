@@ -1,0 +1,33 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.DetDescriptor:
+
+=====================================
+einsums::compute_graph::DetDescriptor
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: DetDescriptor
+
+   Metadata for ``OpKind::Det`` nodes: the determinant of A into one scalar.
+
+   Empty, as ``TraceDescriptor`` is, and with the same two destinations: element 0 of a tensor or a
+   registered scalar.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.

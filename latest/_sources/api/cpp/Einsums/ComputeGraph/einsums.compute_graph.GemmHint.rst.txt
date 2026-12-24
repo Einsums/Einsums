@@ -23,8 +23,8 @@ Defined in header ``Einsums/ComputeGraph/Node.hpp``.
    BLAS-level batching hint for 2D×2D→2D einsums.
 
    Populated when a contraction matches the GEMM pattern (two rank-2 inputs,
-   one rank-2 output, one link index, and strides agreeing with each operand's
-   declared layout). The GEMMBatching pass reads this to decide which einsums
+   one rank-2 output, one link index, and strides BLAS can address in row- or
+   column-major order). The GEMMBatching pass reads this to decide which einsums
    can be collapsed into a single `blas::gemm_batch` call, and ThreadPlanning
    reads m/n/k to size a node. Non-GEMM contractions leave
    ``gemm_hint == nullptr``.

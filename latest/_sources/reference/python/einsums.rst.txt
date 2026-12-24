@@ -763,6 +763,13 @@ Classes
 
         (read-only)
 
+    .. py:attribute:: name
+        :type: str
+
+        Returns the name of the view.
+
+        A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
+
 
 .. py:class:: RuntimeTensorViewD
 
@@ -817,6 +824,13 @@ Classes
 
 
         (read-only)
+
+    .. py:attribute:: name
+        :type: str
+
+        Returns the name of the view.
+
+        A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
 
 
 .. py:class:: RuntimeTensorViewC
@@ -873,6 +887,13 @@ Classes
 
         (read-only)
 
+    .. py:attribute:: name
+        :type: str
+
+        Returns the name of the view.
+
+        A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
+
 
 .. py:class:: RuntimeTensorViewZ
 
@@ -927,6 +948,13 @@ Classes
 
 
         (read-only)
+
+    .. py:attribute:: name
+        :type: str
+
+        Returns the name of the view.
+
+        A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
 
 
 .. py:class:: SymmetryDescriptor

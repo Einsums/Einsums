@@ -367,7 +367,9 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
 
    .. cpp:function:: virtual const std::string & name() const
 
-      Returns the name of the tensor.
+      Returns the name of the view.
+
+      A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
 
 
    .. cpp:function:: virtual void set_name(const std::string &new_name)
@@ -387,6 +389,13 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
       Read a single element by full integer index.
 
       Pure-C++ entry point used by the codegen index protocol.
+
+
+   .. cpp:function:: Pointer exported_data()
+
+      The pointer the buffer protocol exports: data(), unless the graph being captured has yet to write what the view covers.
+
+      :throws std::logic_error: in that case (see ``detail::refuse_if_pending``).
 
 
    .. cpp:function:: RuntimeTensorView<T> at_view(const std::vector<SliceSpec> &specs) const

@@ -27,8 +27,14 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
    ``copy``, ``remove``, ``restage``, ``compact``) does before it returns. A commit puts new data
    and a new table into space the file's last commit does not use and then rewrites the header, so a
    process that stops at any point leaves the file as its last commit left it. With
-   ``--einsums:io:sync`` on, the default, a power loss does too. A handle refuses to commit over a
-   file another handle has committed to since this one last read it.
+   ``--einsums:io:sync`` on, the default, a power loss does too.
+
+   One handle at a time has uncommitted changes to a file. The first write or reservation takes the
+   file until those changes are committed, and meanwhile another handle of the same process that
+   would write to it throws at once, while another process waits up to ``--einsums:io:lock-timeout``
+   seconds and then throws. A handle also refuses to change a file another handle has committed to
+   since this one last read it. Entries that already exist and are committed can be filled by any
+   number of threads at once with ``write_slice``, through one handle or several.
 
 
    .. cpp:function:: explicit TensorFile(std::string path, Mode mode)
@@ -399,6 +405,25 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
       .. cpp:enumerator:: Write
 
       .. cpp:enumerator:: ReadWrite
+
+
+   .. cpp:class:: SlabWrite
+
+      Holds the file shared for the length of one write into an existing entry, so that no other
+      handle moves or removes the entry meanwhile, and checks that this handle's table is current.
+
+
+      .. cpp:function:: explicit SlabWrite(const TensorFile &file)
+
+      .. cpp:function:: SlabWrite(const SlabWrite &) = delete
+
+      .. cpp:function:: SlabWrite(SlabWrite &&) = delete
+
+      .. cpp:function:: ~SlabWrite()
+
+      .. cpp:function:: SlabWrite & operator=(const SlabWrite &) = delete
+
+      .. cpp:function:: SlabWrite & operator=(SlabWrite &&) = delete
 
 
    .. cpp:class:: TableState

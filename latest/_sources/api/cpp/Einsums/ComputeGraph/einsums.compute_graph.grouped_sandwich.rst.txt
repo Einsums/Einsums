@@ -35,11 +35,12 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    arithmetic serial inside its thread, so replays are deterministic whatever
    the schedule.
 
-   Operand shapes per member, all column-major: ``A_i`` is ``(nq, na, na)``
+   Operand shapes per member: ``A_i`` is ``(nq, na, na)``
    with the auxiliary axis fastest, ``M_i`` is ``(nq, nk, na)``, ``P_i`` is
    ``(nk, na)``, ``S_i`` is ``(na, na)``, and ``C_i`` is ``(na, na)``,
    accumulated into (``beta = 1`` semantics, so the node reads its
-   destinations). ``P_i``, ``S_i`` and ``C_i`` must be column-contiguous;
-   ``A_i`` and ``M_i`` may be arbitrary views. Destinations must be distinct.
+   destinations). ``P_i``, ``S_i`` and ``C_i`` may each be column- or row-major,
+   with the unit stride BLAS needs along one axis; ``A_i`` and ``M_i`` may be
+   arbitrary views. Destinations must be distinct.
 
    Outside capture this executes immediately, so the same call works eagerly.

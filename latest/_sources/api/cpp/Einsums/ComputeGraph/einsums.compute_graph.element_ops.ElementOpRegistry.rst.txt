@@ -105,8 +105,23 @@ Defined in header ``Einsums/ComputeGraph/ElementOps.hpp``.
       :tparam T: One of the four BLAS element types.
       :param name: The op.
       :param param: The policy number to apply a PARAMETERIZED op with. An empty optional takes the default its registration documents.
-      :throws std::invalid_argument: When no op of that name is registered, when the op is not defined for ``T``, or when ``param`` is supplied for an op that takes none. Every message names the op.
+      :throws std::invalid_argument: When no op of that name is registered, when the op is not defined for ``T``, when ``param`` is supplied for an op that takes none, or when it is missing for an op that requires one. Every message names the op.
       :returns: A copy of the kernel as a unary map, so the caller may hold it after the registry's lock is released.
+
+
+   .. cpp:function:: template <typename T> std::function<void (T *, std::size_t)> block_kernel(std::string_view name, std::optional<double> param) const
+
+      The kernel registered under ``name`` as a map over ``n`` adjacent elements, in place.
+
+      The callable must be safe to run at once on different elements: threads divide a tensor.
+
+      .. versionadded:: 2.0.0
+
+      :tparam T: One of the four BLAS element types.
+      :param name: The op.
+      :param param: As ``kernel`` takes it.
+      :throws std::invalid_argument: As ``kernel`` throws.
+      :returns: A copy, called as ``f(x, n)``. The loop is compiled with the kernel inside it, so an element does not cost a call through a pointer, as it does with ``kernel``.
 
 
    .. cpp:function:: std::vector<std::string> names() const
@@ -156,3 +171,7 @@ Defined in header ``Einsums/ComputeGraph/ElementOps.hpp``.
       .. cpp:member:: std::function<T (T)> unary
 
       .. cpp:member:: std::function<T (T, double)> param
+
+      .. cpp:member:: std::function<void (T *, std::size_t, double)> block
+
+         Either of them over adjacent elements; the number is ignored by an op that takes none.

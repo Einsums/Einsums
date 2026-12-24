@@ -119,6 +119,10 @@ Use views inside a graph
 Views are first-class in a capture: you may form one before the capture and contract it inside, and the graph records the aliasing relationship rather than a bare pointer.
 That matters because the optimizer resolves aliases to the underlying buffer when it decides what is live, so a write through a view of a tensor you own keeps its producer alive.
 
+A slice is named after the tensor and the range it covers, with a whole axis written as a colon: ``X[:2, :]`` is called ``X[0:2,:]``.
+That is the name ``bind`` and a saved graph know it by when it was taken before the capture, and you may choose another, with ``view.name = "top"`` in Python or ``view.set_name("top")`` in C++.
+In C++ a slice of a tensor whose rank is fixed at compile time is not named for you, so name it yourself when a graph uses more than one.
+
 The one thing to avoid is forming a view of a tensor whose storage the graph may move.
 Bind or materialize first, then slice.
 

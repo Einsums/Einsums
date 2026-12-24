@@ -142,6 +142,16 @@ LoopDescriptor
 
 :cpp:class:`einsums::compute_graph::LoopDescriptor`
 
+SolveDescriptor
+---------------
+
+:cpp:class:`einsums::compute_graph::SolveDescriptor`
+
+IterativeSolve
+--------------
+
+:cpp:class:`einsums::compute_graph::IterativeSolve`
+
 AllocDescriptor
 ----------------
 

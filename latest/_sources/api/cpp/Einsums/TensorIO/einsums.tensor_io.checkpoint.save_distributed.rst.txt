@@ -22,4 +22,4 @@ Defined in header ``Einsums/TensorIO/Checkpoint.hpp``.
 
    Save distributed Graph tensors: replicated ones written once, distributed ones per-rank.
 
-   :throws std::invalid_argument: for a tiled tensor, which a distributed file cannot hold.
+   :throws std::invalid_argument: for a tiled tensor, which a distributed file cannot hold, and when two different tensors to be written share a name.

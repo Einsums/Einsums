@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -466,6 +466,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -611,6 +612,7 @@ computing.</p>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#tensoralgebra-operations">TensorAlgebra Operations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#linearalgebra-blas-level">LinearAlgebra - BLAS Level</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#linearalgebra-lapack-level">LinearAlgebra - LAPACK Level</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operations.html#iterative-solvers">Iterative Solvers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#custom-operations">Custom Operations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#disk-i-o-operations">Disk I/O Operations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="operations.html#deferred-tensor-operations">Deferred Tensor Operations</a></li>
@@ -637,6 +639,15 @@ computing.</p>
 <li class="toctree-l2"><a class="reference internal" href="control_flow.html#mixing-control-flow-with-regular-operations">Mixing Control Flow with Regular Operations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="control_flow.html#conditional-loop-nodes-vs-pipeline">Conditional/Loop Nodes vs Pipeline</a></li>
 <li class="toctree-l2"><a class="reference internal" href="control_flow.html#executors">Executors</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="solvers.html">Iterative Solvers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#davidson">Davidson</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#the-exponential">The exponential</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#a-spectrum">A spectrum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#linear-equations">Linear equations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#a-complete-c-program">A complete C++ program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html#what-passes-do-with-a-solve">What passes do with a solve</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="executor.html">Executor</a><ul>
@@ -701,6 +712,7 @@ computing.</p>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="gemm_batching.html">GEMM Batching</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="gemm_batching.html#when-batching-kicks-in">When batching kicks in</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gemm_batching.html#storage-order">Storage order</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gemm_batching.html#what-the-graph-looks-like">What the graph looks like</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gemm_batching.html#end-to-end-example">End-to-end example</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gemm_batching.html#when-batching-does-not-help-or-actively-hurts">When batching does not help, or actively hurts</a></li>
@@ -737,6 +749,7 @@ computing.</p>
 <li class="toctree-l2"><a class="reference internal" href="tensor_lifetime.html#solution-1-graph-owned-tensors-recommended">Solution 1: Graph-Owned Tensors (Recommended)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tensor_lifetime.html#solution-2-outer-scope-declaration">Solution 2: Outer-Scope Declaration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tensor_lifetime.html#runtime-validation">Runtime Validation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tensor_lifetime.html#refilling-a-tensor-between-replays">Refilling a Tensor Between Replays</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tensor_lifetime.html#when-to-use-what">When to Use What</a></li>
 </ul>
 </li>

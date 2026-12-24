@@ -59,6 +59,17 @@ Defined in header ``Einsums/ComputeGraph/TensorHandle.hpp``.
       The tensor's own storage block. Set only for owning types with a releasable block.
 
 
+   .. cpp:member:: const detail::StorageBase *(*read_storage)(const void *)
+
+      The block whose memory the tensor reads, for any type that names one: an owner's own, a
+      view's parent's. Identity only; ``storage`` is the entry that may change the block.
+
+
+   .. cpp:member:: bool (*tile_in)(const void *, const detail::StorageBase *)
+
+      Whether one of a tiled tensor's tiles is held in ``block``. Null for a type without tiles.
+
+
    .. cpp:member:: void (*fill_zero)(void *)
 
       Materialize, then zero.

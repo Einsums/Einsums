@@ -32,5 +32,5 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
 
    :tparam AType: The type of the matrix.
    :param A: The matrix to decompose. Must have ``A.dim(0) >= k + 5``.
-   :param k: The number of eigenvalues to use.
-   :returns: A tuple containing the eigenvectors and eigenvalues.
+   :param k: The number of eigenvalues to keep.
+   :returns: The eigenvectors, ``n x k``, and the ``k`` eigenvalues of largest magnitude, in ascending order.

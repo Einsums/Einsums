@@ -1,0 +1,33 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.potrf:
+
+=============================
+einsums::compute_graph::potrf
+=============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType> int potrf(AType *A)
+
+   Factor a positive-definite ``A = L * L^H`` in place.
+
+   ``A`` is symmetric, or Hermitian for a complex type, and only its lower
+   triangle is read. On return ``A`` holds the lower factor ``L`` with zeros
+   above the diagonal, so it can go straight into a product; LAPACK leaves the
+   old elements there. One ``potrf`` feeds any number of ``potrs`` calls.
+
+   Returns the LAPACK info code: 0 on success, positive ``i`` if the leading
+   minor of order ``i`` is not positive, in which case ``A`` is not positive
+   definite and its contents are unspecified. A replay of a captured graph
+   throws instead, since no caller is there to read a returned code.

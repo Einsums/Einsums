@@ -5,10 +5,11 @@
 Control Flow
 ============
 
-The ComputeGraph supports two kinds of control flow nodes within a flat Graph:
+The ComputeGraph supports these control flow nodes within a flat Graph:
 
 - **Conditional nodes**: If-then-else based on a runtime predicate
 - **Loop nodes**: While loop with convergence-based early exit
+- **Solver nodes**: An iterative solver whose operator is a captured body, see :doc:`solvers`
 
 These are nodes IN the graph, not Pipeline stages. They coexist with regular
 operations and respect data dependencies.
@@ -133,7 +134,7 @@ it.
 Executors
 =========
 
-A loop body, a branch and a setup body run under the executor running the graph
+A loop body, a solver's bodies, a branch and a setup body run under the executor running the graph
 that holds them, at every depth, unless the body has an executor of its own:
 
 .. code-block:: cpp

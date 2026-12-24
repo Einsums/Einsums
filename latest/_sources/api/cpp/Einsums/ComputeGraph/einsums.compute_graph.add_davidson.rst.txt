@@ -1,0 +1,66 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.add_davidson:
+
+====================================
+einsums::compute_graph::add_davidson
+====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: IterativeSolve add_davidson(Graph &graph, std::string label, const DavidsonTensors &tensors, const DavidsonOptions &options)
+
+   Add a node that finds the lowest eigenpairs of an operator by Davidson's method.
+
+   .. code-block:: text
+
+      auto solve = cg::add_davidson(graph, "roots", {.trials = {r1, r2}, .images = {s1, s2},
+                                    .values = w, .vectors = {x1, x2}, .diagonal = {d1, d2}}, {.tolerance = 1e-8});
+      {
+          cg::CaptureGuard const guard(solve.body());
+          // ... read r1 and r2, write s1 and s2 ...
+      }
+      graph.execute();
+
+   A vector may be several tensors, singles and doubles say; inner products run over all of them. The number of
+   roots is the last extent of the eigenvector tensors. When the trial and image tensors have one axis more
+   than a vector, that last axis holds several vectors, and the body is written for all of them at once;
+   those a step has no use for are zero.
+
+   The trial and image tensors belong to the solve while it runs, and hold nothing useful after it. The operator
+   has to be Hermitian unless ``DavidsonOptions::hermitian`` is false; that is not checked. The basis is held
+   between replays, about ``2 * max_space + roots`` vectors, and memory planning counts it.
+
+   For an operator that is not Hermitian the roots are the eigenvalues with the smallest real parts, in that
+   order, and the eigenvalue tensor has the vectors' element type. A real operator can have complex eigenvalues;
+   when one is among the roots of a solve over real tensors, running the graph throws and names it. Each right
+   eigenvector has norm one. One root more is followed loosely, as a guard against settling on a neighbour of the
+   lowest; ``max_space`` has to leave room for it, at least ``2 * (roots + 2)``.
+
+   Naming ``DavidsonTensors::left_vectors`` asks for the left eigenvectors ``L^H A = w L^H`` too. The product
+   with the adjoint of the operator is then captured into ``IterativeSolve::adjoint``, over the same trial and
+   image tensors. They are paired with the right ones and scaled so that ``L^H R`` is the identity. A
+   correction body is applied to both sides, and the iterations are limited for each. Running the graph throws
+   when the adjoint body does not compute the adjoint.
+
+   Running the graph throws std::runtime_error when the solve does not converge, unless
+   ``DavidsonOptions::allow_unconverged`` is set. The best vectors are in the outputs either way.
+
+   .. versionadded:: 2.0.0
+
+   :param graph: Where the node is added, at the end.
+   :param label: A name for reports and errors.
+   :param tensors: The operands. All but the values, and a diagonal that is real, share one element type.
+   :param options: See ``DavidsonOptions``.
+   :throws std::invalid_argument: When shapes, types or options do not fit together.
+   :returns: Where to capture the operator, and how the last run went.

@@ -1,0 +1,40 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LanczosOptions:
+
+======================================
+einsums::compute_graph::LanczosOptions
+======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: LanczosOptions
+
+   How Lanczos coefficients are computed.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: bool orthogonalize
+
+      Hold the whole basis and orthogonalize against it.
+
+
+   .. cpp:member:: bool several
+
+      The last axis of every tensor counts separate vectors.
+
+
+   .. cpp:member:: bool correction
+
+      Give the solve a correction body.

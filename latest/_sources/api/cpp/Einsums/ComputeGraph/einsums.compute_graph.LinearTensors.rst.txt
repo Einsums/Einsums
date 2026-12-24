@@ -1,0 +1,50 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LinearTensors:
+
+=====================================
+einsums::compute_graph::LinearTensors
+=====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: LinearTensors
+
+   The tensors of a linear solve; see ``add_cg`` and ``add_gmres``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::vector<SolveTensor> trials
+
+      The parts of a vector, which the body reads.
+
+
+   .. cpp:member:: std::vector<SolveTensor> images
+
+      The operator times it, which the body writes.
+
+
+   .. cpp:member:: std::vector<SolveTensor> rhs
+
+      The right-hand side, shaped as the trials.
+
+
+   .. cpp:member:: std::vector<SolveTensor> solution
+
+      Likewise. May be the right-hand side, which it then replaces.
+
+
+   .. cpp:member:: std::vector<SolveTensor> diagonal
+
+      The operator's diagonal, which preconditions. May be empty.

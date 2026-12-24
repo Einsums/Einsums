@@ -20,4 +20,4 @@ Defined in header ``Einsums/TensorIO/Options.hpp``.
 
 .. cpp:function:: int register_Einsums_TensorIO_options()
 
-   Give TensorIO's option its command-line presence. Idempotent.
+   Give TensorIO's options their command-line presence. Idempotent.

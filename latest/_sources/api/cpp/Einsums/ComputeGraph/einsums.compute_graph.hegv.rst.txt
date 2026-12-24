@@ -1,0 +1,26 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.hegv:
+
+============================
+einsums::compute_graph::hegv
+============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOperand BType, VectorOperand WType> requires (SameUnderlying<AType, BType> && Complex<AType> && std::is_same_v<typename WType::ValueType, RemoveComplexT<typename AType::ValueType>>) void hegv(AType *A, BType *B, WType *W, bool compute_eigenvectors)
+
+   Solve ``A * V = B * V * diag(W)`` for a Hermitian ``A`` and a positive-definite ``B``.
+
+   The complex counterpart of ``sygv``: ``V^H * B * V`` is the identity and
+   ``W`` is real. Everything else is as there.

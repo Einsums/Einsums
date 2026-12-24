@@ -1,0 +1,45 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.ParsedElementwise:
+
+=========================================
+einsums::compute_graph::ParsedElementwise
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/ElementExpr.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: ParsedElementwise
+
+   A parsed ``"<output> <- <formula>"``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::string raw
+
+      The text as given.
+
+
+   .. cpp:member:: std::vector<std::string> c_indices
+
+      The output's indices, each once.
+
+
+   .. cpp:member:: std::vector<ElementwiseAccess> accesses
+
+      The operands, in the order the formula first reads them.
+
+
+   .. cpp:member:: ElementExpr expr
+
+      The formula, its operands being positions in ``accesses``.

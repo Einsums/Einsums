@@ -51,7 +51,122 @@ element_transform
 
 .. code-block:: cpp
 
-   cg::element_transform(&C, [](double x) { return x * x; });
+   cg::element_transform(&T, [](double x) { return x * x; });   // T has a compile-time rank
+   cg::element_transform(&C, "exp");          // A named kernel
+   cg::element_transform(&C, "power", 1.5);   // A named kernel that takes a number
+
+.. code-block:: python
+
+   einsums.linalg.element_transform(C, "exp")
+   einsums.linalg.element_transform(C, "power", 1.5)
+
+A lambda needs a tensor whose rank is known at compile time, ``Tensor<T, Rank>`` or a view of one, or a
+tiled tensor; a name works for a ``RuntimeTensor`` too.
+A graph that holds a lambda replays but cannot be saved; one that holds a name
+can. The names the library registers:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Every element type
+     - Real element types only
+   * - ``recip``, ``square``, ``negate``
+     - ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``
+   * - ``sqrt``
+     - ``abs``
+   * - ``exp``, ``log``
+     - ``log1p``, ``expm1``, ``sign``
+   * - ``sin``, ``cos``, ``tanh``
+     - ``erf``, ``erfc``
+   * - ``power`` (exponent)
+     - ``clip_min`` (bound), ``clip_max`` (bound)
+
+``power``, ``clip_min`` and ``clip_max`` throw without their number.
+``inv_sqrt_or_zero`` takes an optional threshold, and gives zero for an element at
+or below it. Register your own kernel with ``cg::element_ops::register_op``.
+
+clip
+----
+
+.. code-block:: cpp
+
+   cg::clip(&C, -1.0, 1.0);            // Limit to [-1, 1]
+   cg::clip(&C, 0.0);                  // Lower bound only
+   cg::clip(&C, std::nullopt, 1.0);    // Upper bound only
+
+.. code-block:: python
+
+   einsums.linalg.clip(C, -1.0, 1.0)
+   einsums.linalg.clip(C, 0.0)
+   einsums.linalg.clip(C, high=1.0)
+
+NaN stays NaN, and the upper bound wins where the two cross, as in NumPy.
+
+elementwise
+-----------
+
+A formula over several tensors, computed for each element of the output in one
+pass over memory:
+
+.. code-block:: cpp
+
+   // Regularized amplitudes from a stored denominator
+   cg::elementwise("i,j,a,b <- -g * expm1(-s * D^2) / D", &T, {{"g", G}, {"D", D}}, {{"s", 0.5}});
+
+   // The denominator from the energies, never stored
+   cg::elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", &T,
+                   {{"g", G}, {"e", eps_occ}, {"v", eps_vir}});
+
+.. code-block:: python
+
+   einsums.linalg.elementwise("i,j,a,b <- g / (e[i] + e[j] - v[a] - v[b])", T, g=G, e=eps_occ, v=eps_vir)
+
+Left of the arrow are the output's indices. Right of it:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Written
+     - Meaning
+   * - ``g``
+     - An operand with the output's shape
+   * - ``e[i]``, ``A[j,i]``, ``k[]``
+     - An operand with its indices stated, repeated along the output's other
+       axes; ``k[]`` is a rank-0 tensor
+   * - ``+ - * /``
+     - Arithmetic
+   * - ``x^1.5``
+     - A power, whose exponent is a real constant; ``-x^2`` is ``-(x^2)`` and
+       ``x^2^3`` is ``x^(2^3)``
+   * - ``min(a, b)``, ``max(a, b)``
+     - The smaller and the larger; NaN if either is
+   * - ``conj(a)``
+     - The complex conjugate
+   * - ``exp(a)``, ``clip_min(a, 0)``
+     - Any name ``element_transform`` takes, with its number second
+   * - ``< <= > >= == !=``
+     - 1 where the comparison holds, else 0
+   * - ``where(c, a, b)``
+     - ``a`` where ``c`` is not zero, else ``b``; both are computed
+
+Comparisons, ``min``, ``max`` and ``where`` need a real element type. To require
+two conditions, multiply them: ``where((x > 0) * (x < 1), x, 0)``.
+
+Nothing is summed, so every index in brackets is one of the output's. All tensors
+share the output's element type, and tiled tensors are not supported. The output
+may appear in its own formula when it is read with its own indices.
+
+A capture records one ``Elementwise`` node, which can be saved. The numbers passed
+by name are fixed in it. For one that changes between replays, pass a rank-0
+tensor and read it as ``k[]``.
+
+.. note::
+
+   The optimization passes do not look inside a formula. ``LaplaceTransform``
+   recognizes a denominator built with ``outer_sum`` and ``recip``, not one written
+   here.
 
 LinearAlgebra - BLAS Level
 ==========================
@@ -187,13 +302,16 @@ symm_gemm
 LinearAlgebra - LAPACK Level
 =============================
 
-The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``invert``)
-are recorded during capture and run at execute time; ``gesv`` returns 0 while
-capturing, since the solve has not happened yet. The returning forms
+The output-argument forms (``syev(&A, &W)``, ``heev``, ``gesv``, ``getrf``,
+``getrs``, ``posv``, ``potrf``, ``potrs``, ``trtrs``, ``sygv``,
+``hegv``, ``gels``, ``invert``,
+``svd(&U, &S, &Vt, A)``, ``qr(&Q, &R, A)``, ``pow(&C, A, alpha)``,
+``det(&d, A)``) are recorded during capture and run at execute time. The solves and factorizations return 0
+while capturing, since nothing has been solved yet; a matrix they cannot handle
+throws when the graph executes. The returning forms
 (``syev(A)``, ``svd``, ``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, ``det``)
-are eager only and throw ``std::logic_error`` during capture. ``svd``,
-``svd_dd``, ``truncated_svd``, ``qr``, ``pow``, and ``det`` have no recorded
-form yet, so call them outside the capture.
+are eager only and throw ``std::logic_error`` during capture. ``svd_dd`` and
+``truncated_svd`` have no recorded form, so call them outside the capture.
 
 syev
 ----
@@ -218,7 +336,65 @@ gesv
 
 .. code-block:: cpp
 
-   int status = cg::gesv(&A, &B);   // Solve AX = B
+   cg::gesv(&A, &B);   // Solve AX = B: B becomes X, A its LU factors
+
+A singular ``A`` throws. ``B`` may be a matrix or a single vector.
+
+getrf / getrs
+-------------
+
+.. code-block:: cpp
+
+   cg::LuPivots pivots;
+   cg::getrf(&A, &pivots);      // A becomes its LU factors
+   cg::getrs(A, pivots, &B);    // Solve against them, as often as needed
+
+An eager ``getrf`` returns a positive code for a singular matrix; a replay throws.
+
+posv
+----
+
+.. code-block:: cpp
+
+   cg::posv(&A, &B);   // Solve AX = B for a positive-definite A
+
+The counterpart of ``gesv`` for a symmetric or Hermitian positive-definite
+matrix, at about half the arithmetic. Only the lower triangle of ``A`` is read,
+and ``A`` becomes its Cholesky factor. A matrix that is not positive definite
+throws, naming the tensor, and leaves ``B`` alone.
+
+potrf / potrs
+-------------
+
+.. code-block:: cpp
+
+   int info = cg::potrf(&A);   // A = L L^H; A becomes L
+   cg::potrs(A, &B);           // Solve against L, as often as needed
+
+``potrf`` reads the lower triangle and sets the strict upper triangle to zero,
+so ``A`` holds ``L`` itself and a later contraction may read it. An eager call
+returns the order of the first leading minor that is not positive, or 0; a
+replay throws instead. A symmetry declared on ``A`` is dropped, because the
+factor does not have it.
+
+trtrs
+-----
+
+.. code-block:: cpp
+
+   using linear_algebra::Transpose;
+   cg::trtrs(L, &B);                                // L X = B, L lower triangular
+   cg::trtrs(L, &B, /*lower=*/true, Transpose::C);  // L^H X = B
+   cg::trtrs(U, &B, /*lower=*/false);               // U X = B, U upper triangular
+
+.. code-block:: python
+
+   from einsums.linalg import Transpose
+   einsums.linalg.trtrs(L, B)
+   einsums.linalg.trtrs(L, B, lower=True, trans=Transpose.C)
+
+A fifth argument takes the diagonal to be one without reading it. The other
+triangle is never read. A zero on the diagonal throws.
 
 invert
 ------
@@ -227,35 +403,92 @@ invert
 
    cg::invert(&A);   // In-place matrix inverse
 
+sygv / hegv
+-----------
+
+.. code-block:: cpp
+
+   cg::sygv(&A, &B, &W);          // A V = B V diag(W): A becomes V, B its Cholesky factor
+   cg::sygv(&A, &B, &W, false);   // Eigenvalues only
+   cg::hegv(&A, &B, &W);          // Complex Hermitian A and B, real W
+
+The generalized eigenproblem, which the Roothaan-Hall equations
+:math:`\mathbf{FC} = \mathbf{SC}\boldsymbol\epsilon` are. ``B`` is positive
+definite; one that is not throws and is named. Only the lower triangles are
+read. The eigenvectors satisfy :math:`\mathbf{V}^H\mathbf{BV} = \mathbf{1}`.
+
+gels
+----
+
+.. code-block:: cpp
+
+   cg::gels(&A, &B);   // The X that minimizes ||A X - B||; the first n rows of B become X
+
+``A`` is ``m`` by ``n`` with full rank. For ``m < n`` the result is the exact
+solution of smallest norm. ``B`` has ``max(m, n)`` rows, since it holds the
+right-hand sides on entry (the first ``m`` rows) and the solutions on return
+(the first ``n``). ``A`` becomes its factorization.
+
 svd / svd_dd / truncated_svd
 ------------------------------
 
 .. code-block:: cpp
 
-   auto [U, S, Vt] = cg::svd(A);
+   cg::svd(&U, &S, &Vt, A);              // Into given tensors; recorded in a capture
+
+   auto [U1, S1, Vt1] = cg::svd(A);      // Returning forms, eager only
    auto [U2, S2, Vt2] = cg::svd_dd(A);
    auto [U3, S3, Vt3] = cg::truncated_svd(A, k);
+
+For an ``m`` by ``n`` matrix and ``k = min(m, n)``, ``S`` has ``k`` elements and
+is real. ``U`` is ``m`` by ``k`` or ``m`` by ``m``, and ``Vt`` is ``k`` by ``n``
+or ``n`` by ``n``: the shape you pass chooses the thin or the full form. The
+returning ``svd`` gives the full one. ``truncated_svd`` keeps the ``k`` you ask
+for, approximately, and needs at least ``k + 5`` rows. ``A`` is not modified.
 
 qr
 --
 
 .. code-block:: cpp
 
-   auto [Q, R] = cg::qr(A);
+   cg::qr(&Q, &R, A);          // Into given tensors; recorded in a capture
+   auto [Q1, R1] = cg::qr(A);  // Returning form, eager only
+
+``Q`` is ``m`` by ``k`` with ``R`` ``k`` by ``n``, the thin form, or ``Q`` is
+``m`` by ``m`` with ``R`` ``m`` by ``n``, the full one that the returning form
+gives. ``A`` is not modified.
 
 pow
 ---
 
 .. code-block:: cpp
 
-   auto A_half = cg::pow(A, 0.5);   // Matrix square root
+   cg::pow(&A_half, A, 0.5);         // Matrix square root; recorded in a capture
+   cg::pow(&A, A, -0.5, 1.0e-10);    // In place, dropping small eigenvalues
+   auto A_half2 = cg::pow(A, 0.5);   // Returning form, eager only
+
+``A`` is symmetric or Hermitian. With a negative power, an eigenvalue smaller
+than the cutoff times the largest one contributes nothing. Neither does one
+whose power is not a finite real number, such as the square root of a negative
+eigenvalue.
 
 det
 ---
 
 .. code-block:: cpp
 
-   auto d = cg::det(A);   // Matrix determinant
+   double d;
+   cg::det(&d, A);         // Into a scalar or a one-element tensor; recorded in a capture
+   auto e = cg::det(A);    // Returning form, eager only
+
+Iterative Solvers
+=================
+
+``add_davidson`` adds a node that finds the lowest eigenpairs of an operator
+given as a captured body, Hermitian or not, ``add_lanczos_exp`` one that applies the operator's
+exponential, and ``add_lanczos`` one that computes its Lanczos coefficients.
+``add_cg`` and ``add_gmres`` solve linear equations with one.
+See :doc:`solvers`.
 
 Custom Operations
 =================

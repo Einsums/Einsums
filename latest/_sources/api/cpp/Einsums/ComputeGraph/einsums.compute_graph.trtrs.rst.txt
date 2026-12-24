@@ -1,0 +1,31 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.trtrs:
+
+=============================
+einsums::compute_graph::trtrs
+=============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOrVectorOperand BType> requires SameUnderlying<AType, BType> int trtrs(const AType &A, BType *B, bool lower, linear_algebra::Transpose trans, bool unit)
+
+   Solve ``op(A) * X = B`` in place for a triangular ``A``.
+
+   ``lower`` says which triangle ``A`` is; the other one is not read. ``trans``
+   selects ``A``, its transpose or its conjugate transpose. With ``unit`` the
+   diagonal is taken to be one and is not read either. ``A`` is unchanged.
+   ``B`` may be rank 1 or rank 2, and on return holds ``X``.
+
+   Returns 0. A zero on the diagonal throws and leaves ``B`` untouched, both
+   here and when a captured graph replays.

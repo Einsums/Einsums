@@ -1,0 +1,33 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.sygv:
+
+============================
+einsums::compute_graph::sygv
+============================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <MatrixOperand AType, MatrixOperand BType, VectorOperand WType> requires (SameUnderlying<AType, BType> && NotComplex<AType> && std::is_same_v<typename WType::ValueType, RemoveComplexT<typename AType::ValueType>>) void sygv(AType *A, BType *B, WType *W, bool compute_eigenvectors)
+
+   Solve ``A * V = B * V * diag(W)`` for a symmetric ``A`` and a positive-definite ``B``.
+
+   The Roothaan-Hall equations ``F C = S C e`` have this form. Only the lower
+   triangles are read. On return ``A`` holds the eigenvectors as columns,
+   normalized so that ``V^T * B * V`` is the identity, ``W`` the eigenvalues in
+   ascending order, and ``B`` its lower Cholesky factor, as ``potrf`` leaves
+   it. With ``compute_eigenvectors`` false the contents of ``A`` are
+   unspecified.
+
+   A ``B`` that is not numerically positive definite throws, both here and
+   when a captured graph replays; ``A`` and ``B`` are then unspecified.

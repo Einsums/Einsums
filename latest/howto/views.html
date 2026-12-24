@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -634,6 +634,9 @@ Disjoint column-major slices of one parent interleave in memory without sharing 
 <h2><a class="toc-backref" href="#id5" role="doc-backlink">Use views inside a graph</a><a class="headerlink" href="#use-views-inside-a-graph" title="Link to this heading">#</a></h2>
 <p>Views are first-class in a capture: you may form one before the capture and contract it inside, and the graph records the aliasing relationship rather than a bare pointer.
 That matters because the optimizer resolves aliases to the underlying buffer when it decides what is live, so a write through a view of a tensor you own keeps its producer alive.</p>
+<p>A slice is named after the tensor and the range it covers, with a whole axis written as a colon: <code class="docutils literal notranslate"><span class="pre">X[:2,</span> <span class="pre">:]</span></code> is called <code class="docutils literal notranslate"><span class="pre">X[0:2,:]</span></code>.
+That is the name <code class="docutils literal notranslate"><span class="pre">bind</span></code> and a saved graph know it by when it was taken before the capture, and you may choose another, with <code class="docutils literal notranslate"><span class="pre">view.name</span> <span class="pre">=</span> <span class="pre">&quot;top&quot;</span></code> in Python or <code class="docutils literal notranslate"><span class="pre">view.set_name(&quot;top&quot;)</span></code> in C++.
+In C++ a slice of a tensor whose rank is fixed at compile time is not named for you, so name it yourself when a graph uses more than one.</p>
 <p>The one thing to avoid is forming a view of a tensor whose storage the graph may move.
 Bind or materialize first, then slice.</p>
 </section>

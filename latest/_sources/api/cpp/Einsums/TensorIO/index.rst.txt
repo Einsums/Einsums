@@ -28,7 +28,7 @@ Classes
 Functions
 ---------
 
-- :cpp:any:`~einsums::register_Einsums_TensorIO_options` - Give TensorIO's option its command-line presence. Idempotent.
+- :cpp:any:`~einsums::register_Einsums_TensorIO_options` - Give TensorIO's options their command-line presence. Idempotent.
 - :cpp:any:`~einsums::tensor_io::align_up` - Round up to alignment boundary.
 - :cpp:any:`~einsums::tensor_io::checkpoint::restore` - Restore tensor data into a Graph.
 - :cpp:any:`~einsums::tensor_io::checkpoint::restore_distributed` - Restore distributed Graph tensors.
@@ -59,6 +59,7 @@ Enumerations
 Variables
 ---------
 
+- :cpp:any:`~einsums::option::IoLockTimeout` - How long a writer of an .etn file waits for another process that holds it. A process writing one large entry looks the same from outside as one that left a handle open, so the wait has an end.
 - :cpp:any:`~einsums::option::IoSync` - Sync an .etn file to disk before and after each commit rewrites its header, so that a power loss, and not only a killed process, leaves the file as its last commit left it.
 - :cpp:any:`~einsums::tensor_io::ETN_ALL_RANKS` - Sentinel value for owning_rank meaning "all ranks / serial".
 - :cpp:any:`~einsums::tensor_io::ETN_DATA_ALIGNMENT` - Alignment for data regions (64 bytes for SIMD/cache-line compatibility).

@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -471,6 +471,7 @@
 <li class="toctree-l3"><a class="reference internal" href="operations.html">Graph-Aware Operations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="pipeline.html">Pipeline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="control_flow.html">Control Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="solvers.html">Iterative Solvers</a></li>
 <li class="toctree-l3"><a class="reference internal" href="executor.html">Executor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="workspace.html">Workspace and Deferred Tensor Allocation</a></li>
 <li class="toctree-l3"><a class="reference internal" href="distributed.html">Distributed Computing</a></li>
@@ -1182,7 +1183,7 @@ if any node between the first and last member touches the output or the operands
 </section>
 <section id="loopinvarianthoisting">
 <h3>LoopInvariantHoisting<a class="headerlink" href="#loopinvarianthoisting" title="Link to this heading">#</a></h3>
-<p>For each Loop node, identifies operations inside the body whose inputs are
+<p>For each Loop node, and each iterative solve, identifies operations inside the body whose inputs are
 never modified by any other operation in the body. These loop-invariant
 operations are moved before the loop to execute only once.</p>
 <p>Self-modifying operations (scale, axpy, element_transform) are never hoisted
@@ -1260,8 +1261,9 @@ Kronecker-factored updates, and batched chemistry kernels. See
 <p><strong>Candidate:</strong> a 2D x 2D -&gt; 2D einsum with exactly one link index. Capture
 populates an internal <code class="docutils literal notranslate"><span class="pre">GemmHint</span></code> on the descriptor only for this shape;
 other einsums are skipped.</p>
-<p><strong>Group key:</strong> <code class="docutils literal notranslate"><span class="pre">(level,</span> <span class="pre">m,</span> <span class="pre">n,</span> <span class="pre">k,</span> <span class="pre">trans_a,</span> <span class="pre">trans_b,</span> <span class="pre">scalar_type,</span> <span class="pre">alpha_bits,</span> <span class="pre">beta_bits)</span></code>.
-Everything in the key must match exactly. Alpha and beta are compared
+<p><strong>Group key:</strong> <code class="docutils literal notranslate"><span class="pre">(level,</span> <span class="pre">m,</span> <span class="pre">n,</span> <span class="pre">k,</span> <span class="pre">trans_a,</span> <span class="pre">trans_b,</span> <span class="pre">layout_a,</span> <span class="pre">layout_b,</span> <span class="pre">layout_c,</span> <span class="pre">scalar_type,</span> <span class="pre">alpha_bits,</span> <span class="pre">beta_bits)</span></code>.
+Everything in the key must match exactly. Row-major operands batch like column-major
+ones; the layouts are in the key because one call carries one transpose flag per operand. Alpha and beta are compared
 bit-equal, so 1.0 and 0.9999… never accidentally batch together.</p>
 <p><strong>Uniform-stride check:</strong> <code class="docutils literal notranslate"><span class="pre">blas::gemm_batch</span></code> takes a single
 <code class="docutils literal notranslate"><span class="pre">lda</span></code>/<code class="docutils literal notranslate"><span class="pre">ldb</span></code>/<code class="docutils literal notranslate"><span class="pre">ldc</span></code> for the whole batch. The pass probes the first

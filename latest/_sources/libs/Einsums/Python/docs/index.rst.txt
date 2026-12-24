@@ -73,13 +73,16 @@ it lazily, so the first attribute access is what brings the runtime up and
     ``einsum``, ``permute``, and the configuration entry points.
 ``einsums.linalg``
     :ref:`LinearAlgebra <modules_Einsums_LinearAlgebra>`: ``gemm``, ``gemv``,
-    ``syev``/``heev``, ``svd``, ``axpy``/``axpby``, ``direct_product``,
-    ``direct_division``, ``element_transform``, the norms, and the rest.
+    ``syev``/``heev``, ``sygv``/``hegv``, ``svd``, ``qr``, ``pow``, ``det``,
+    ``gesv``, ``posv``, ``potrf``/``potrs``, ``gels``, the SciPy-named ``cholesky`` family, ``axpy``/``axpby``, ``direct_product``,
+    ``direct_division``, ``element_transform``, ``clip``, ``elementwise``,
+    the norms, and the rest.
 ``einsums.graph``
     :ref:`ComputeGraph <modules_Einsums_ComputeGraph>`: ``Graph``, ``Pipeline``,
     ``Workspace``, ``CaptureContext``, the executors, the bound optimization
     passes, and the Python-side ``capture`` / ``default_pass_manager`` /
-    ``diis`` helpers.
+    ``diis`` / ``add_davidson`` / ``add_lanczos_exp`` / ``add_lanczos`` / ``add_cg`` /
+    ``add_gmres`` helpers.
 ``einsums.io``
     :ref:`TensorIO <modules_Einsums_TensorIO>`: ``TensorFile``, ``Slab``,
     ``read`` / ``write`` and the slab-granular ``read_slice`` / ``write_slice``.
@@ -146,6 +149,19 @@ exist on the Python side.
     amplitudes or mixed dtypes. ``cg.diis_step(accelerator)`` is the captured
     form: one graph node, reading every amplitude and step tensor and writing
     every amplitude, so the hazard scan orders it inside a loop body.
+
+``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
+    A node that finds the lowest eigenpairs of an operator, whose product with a
+    vector is captured into ``solve.body``. With ``hermitian=False`` the operator
+    may be any, and its left eigenvectors are found too when named. The object it returns
+    also reports ``iterations``, ``products``, ``residuals`` and ``converged``
+    for the last run. The ComputeGraph page on iterative solvers has the details.
+``cg.add_lanczos_exp(graph, label, vectors, images, start, result, factor, ...)``
+    A node that applies ``exp(factor * A)`` to vectors, for time propagation.
+``cg.add_lanczos(graph, label, vectors, images, start, alphas, betas, ...)``
+    A node that computes the Lanczos coefficients of ``A``, for a spectrum.
+``cg.add_cg(graph, label, vectors, images, rhs, solution, diagonal=None, ...)`` / ``cg.add_gmres(...)``
+    A node that solves ``A x = b``, for a Hermitian positive definite ``A`` or for any.
 
 These optimization passes are bound as Python classes:
 ``ProvenancePropagation``, ``SpacePropagation``, ``CrossSpaceValidation``,

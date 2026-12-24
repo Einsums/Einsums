@@ -1,0 +1,47 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.TrtrsDescriptor:
+
+=======================================
+einsums::compute_graph::TrtrsDescriptor
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: TrtrsDescriptor
+
+   Metadata for ``OpKind::Trtrs`` nodes: solve ``op(A) X = B`` in place for a triangular A.
+
+   The operand lists are those of ``PotrsDescriptor``. A zero on the diagonal is an error at replay.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: bool lower
+
+      Whether A is lower triangular; the other triangle is not read.
+
+
+   .. cpp:member:: char trans
+
+      A BLAS transpose character, ``'n'``, ``'t'`` or ``'c'`` in either case, as ``GemvDescriptor`` has.
+
+
+   .. cpp:member:: bool unit
+
+      Whether A's diagonal is taken to be one and not read.

@@ -1,0 +1,55 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LanczosExpOptions:
+
+=========================================
+einsums::compute_graph::LanczosExpOptions
+=========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: LanczosExpOptions
+
+   How a Lanczos exponential runs.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: double tolerance
+
+      On the error relative to the result. Not taken below round-off.
+
+
+   .. cpp:member:: size_t max_space
+
+      Basis vectors held for each vector.
+
+
+   .. cpp:member:: size_t max_iterations
+
+      Parts the factor may be split into before the solve gives up.
+
+
+   .. cpp:member:: bool several
+
+      The last axis of every tensor counts separate vectors.
+
+
+   .. cpp:member:: bool correction
+
+      Give the solve a correction body.
+
+
+   .. cpp:member:: bool allow_unconverged
+
+      Return the vectors as far as they came instead of throwing.

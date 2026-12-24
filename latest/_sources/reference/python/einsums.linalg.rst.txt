@@ -21,17 +21,19 @@ Summary
 -------
 
 - :py:class:`~einsums.linalg.LuPivots` — The row interchanges ``getrf`` produces, as something a graph can outlive.
+- :py:func:`~einsums.linalg._elementwise` — The compiled half of ``einsums.linalg.elementwise``, which sorts its keyword arguments into these lists: owning tensors, views, and numbers, each with its names.
 - :py:func:`~einsums.linalg.abs` — Graph-aware magnitude: ``out := |A|``. Real or complex ``A`` produces real ``out``. Dense or tiled.
 - :py:func:`~einsums.linalg.axpby` — Graph-aware AXPBY: ``Y = alpha * X + beta * Y`` (extended BLAS level-1).
 - :py:func:`~einsums.linalg.axpy` — Graph-aware AXPY: ``Y += alpha * X`` (BLAS level-1).
 - :py:func:`~einsums.linalg.block_copy` — Copy a contiguous N-dimensional sub-region of ``src`` into ``dst``.
+- :py:func:`~einsums.linalg.clip` — Limit every element of ``C`` to the range from ``low`` to ``high``, in place.
 - :py:func:`~einsums.linalg.compare` — Graph-aware element-wise comparison into a mask: ``out = (A op B) ? 1 : 0``.
 - :py:func:`~einsums.linalg.conj` — Graph-aware in-place complex conjugate: ``A := conj(A)``. A no-op for real dtypes, matching ``numpy.conj`` on a real array. Captured as an opaque Custom node, since the einsum-rewriting passes do not reason about conjugation.
 - :py:func:`~einsums.linalg.cummax` — Graph-aware running maximum along ``axis``, as ``numpy.maximum.accumulate``.
 - :py:func:`~einsums.linalg.cummin` — Graph-aware running minimum along ``axis``, as ``numpy.minimum.accumulate``.
 - :py:func:`~einsums.linalg.cumprod` — Graph-aware cumulative product along ``axis``, as ``numpy.cumprod``.
 - :py:func:`~einsums.linalg.cumsum` — Graph-aware cumulative sum along ``axis``, as ``numpy.cumsum``.
-- :py:func:`~einsums.linalg.det` — Determinant of a square matrix (returning scalar).
+- :py:func:`~einsums.linalg.det` — Determinant of a square matrix into the first element of ``result``.
 - :py:func:`~einsums.linalg.diagonal` — Graph-aware diagonal extraction: ``out[i] := A[i, i]``.
 - :py:func:`~einsums.linalg.direct_division`
 - :py:func:`~einsums.linalg.direct_product`
@@ -39,6 +41,7 @@ Summary
 - :py:func:`~einsums.linalg.dotc` — Graph-aware Hermitian inner product: ``result := sum_i conj(A_i) * B_i``.
 - :py:func:`~einsums.linalg.element_transform` — Python-friendly NAMED element_transform: the registry's kernel, chosen by name.
 - :py:func:`~einsums.linalg.gather` — Copy an arbitrary index selection out of ``src`` into ``dst``.
+- :py:func:`~einsums.linalg.gels` — Solve ``A * X = B`` in the least-squares sense, or with the smallest solution.
 - :py:func:`~einsums.linalg.gemm` — Graph-aware GEMM: ``C = alpha * op(A) * op(B) + beta * C``.
 - :py:func:`~einsums.linalg.gemv` — Graph-aware GEMV: ``y = alpha * op(A) * z + beta * y``.
 - :py:func:`~einsums.linalg.ger` — Graph-aware GER (rank-1 update): ``A += alpha * X * Y^T``.
@@ -54,6 +57,7 @@ Summary
 - :py:func:`~einsums.linalg.grouped_permute` — One node holding many independent permutes: ``C_i = c_pfs[i] * C_i + a_pfs[i] * permute(A_i)`` for every member, all of them under one spec.
 - :py:func:`~einsums.linalg.grouped_sandwich` — Emit one node holding many independent dressed sandwich accumulations: ``C_i += sum_q B_q S_i B_q^T`` with ``B_q = A_i[q] - P_i^T M_i[q]``, the whole run under one OpenMP region.
 - :py:func:`~einsums.linalg.heev` — Hermitian eigendecomposition (in-place): ``A = V * diag(W) * V^H``.
+- :py:func:`~einsums.linalg.hegv` — Solve ``A * V = B * V * diag(W)`` for a Hermitian ``A`` and a positive-definite ``B``.
 - :py:func:`~einsums.linalg.imag` — Graph-aware imaginary part: ``out := Im(A)``. Complex ``A`` produces real ``out``. For real ``A`` it is zeros, since Im(x) == 0, matching numpy ``.imag``. Dense or tiled.
 - :py:func:`~einsums.linalg.invert` — In-place matrix inverse: ``A := A^-1``.
 - :py:func:`~einsums.linalg.max` — Graph-aware maximum element (real dtypes), written into ``result->data()[0]``. Backs the numpy-style ``A.max()``. Real dtypes only, since complex ordering is not meaningful; use ``norm(MAXABS)`` for the largest magnitude.
@@ -64,8 +68,11 @@ Summary
 - :py:func:`~einsums.linalg.minimum` — Graph-aware element-wise minimum: ``C = minimum(A, B)``, as ``numpy.minimum``.
 - :py:func:`~einsums.linalg.norm` — Python-friendly graph-aware norm: writes the result into ``result->data()[0]``.
 - :py:func:`~einsums.linalg.outer_sum` — Outer sum of N rank-1 vectors with per-axis coefficients.
-- :py:func:`~einsums.linalg.pow` — Matrix power: ``A^alpha`` via eigendecomposition.
-- :py:func:`~einsums.linalg.qr` — QR decomposition (returning): ``A = Q * R``.
+- :py:func:`~einsums.linalg.posv` — Solve ``A * X = B`` in place for a positive-definite ``A``.
+- :py:func:`~einsums.linalg.potrf` — Factor a positive-definite ``A = L * L^H`` in place.
+- :py:func:`~einsums.linalg.potrs` — Solve ``A * X = B`` in place against the factor ``potrf`` produced.
+- :py:func:`~einsums.linalg.pow` — Matrix power into ``out``: ``out = A^alpha`` for a symmetric or Hermitian ``A``.
+- :py:func:`~einsums.linalg.qr` — QR decomposition into ``Q`` and ``R``: ``A = Q * R``.
 - :py:func:`~einsums.linalg.real` — Graph-aware real part: ``out := Re(A)``. Complex ``A`` produces real ``out``. For real ``A`` it is a copy, since Re(x) == x, matching numpy ``.real``. Dense or tiled.
 - :py:func:`~einsums.linalg.reshape` — Graph-aware reshape: copy ``A`` into ``out``, which has the same number of elements in a different shape.
 - :py:func:`~einsums.linalg.scale` — Graph-aware scale: multiplies ``A`` in place by the scalar ``factor``.
@@ -76,14 +83,16 @@ Summary
 - :py:func:`~einsums.linalg.sqrt` — Graph-aware element-wise square root: ``out := sqrt(A)``.
 - :py:func:`~einsums.linalg.sum` — Graph-aware sum of every element, written into ``result->data()[0]``.
 - :py:func:`~einsums.linalg.sum_axes` — Graph-aware reduction: sum ``A`` over ``axes``, writing the surviving axes to ``out`` in their original order.
-- :py:func:`~einsums.linalg.svd` — Singular value decomposition (returning): ``A = U * diag(S) * Vt``.
+- :py:func:`~einsums.linalg.svd` — Singular value decomposition into ``U``, ``S`` and ``Vt``: ``A = U * diag(S) * Vt``.
 - :py:func:`~einsums.linalg.svd_dd` — Divide-and-conquer singular value decomposition (returning): ``A = U * diag(S) * Vt``.
 - :py:func:`~einsums.linalg.syev` — Real symmetric eigendecomposition (in-place): ``A = V * diag(W) * V^T``.
 - :py:func:`~einsums.linalg.syev_eig` — Real symmetric eigendecomposition (returning): ``(V, W) = syev_eig(A)``.
+- :py:func:`~einsums.linalg.sygv` — Solve ``A * V = B * V * diag(W)`` for a symmetric ``A`` and a positive-definite ``B``.
 - :py:func:`~einsums.linalg.symm_gemm` — Graph-aware ``C = op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` with ``conjugate``. A, B and C may be compile-time-rank matrices or runtime-rank tensors, as in ``gemm``.
 - :py:func:`~einsums.linalg.trace` — Trace of a square matrix: ``sum(A_ii)``. Returns the scalar.
+- :py:func:`~einsums.linalg.trtrs` — Solve ``op(A) * X = B`` in place for a triangular ``A``.
 - :py:func:`~einsums.linalg.truncated_svd` — Rank-``k`` truncated SVD (returning): keeps the top ``k`` singular triples of ``A``. Returns ``(U_k, S_k, Vt_k)`` with ``U_k`` of shape ``(m, k)``, ``S_k`` of shape ``(k,)``, and ``Vt_k`` of shape ``(k, n)``.
-- :py:func:`~einsums.linalg.truncated_syev` — Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the top ``k`` eigenpairs of a real symmetric ``A``. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)`` and eigenvalues has shape ``(k,)``.
+- :py:func:`~einsums.linalg.truncated_syev` — Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the ``k`` eigenpairs of a real symmetric ``A`` whose eigenvalues are largest in magnitude. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)`` and eigenvalues, in ascending order, has shape ``(k,)``.
 - :py:func:`~einsums.linalg.where` — Graph-aware select: ``out = (mask != 0) ? A : B``, as ``numpy.where``.
 - :py:class:`~einsums.linalg.Norm` — Indicates the type of norm to compute.
 - :py:class:`~einsums.linalg.Transpose` — Transpose mode for a matrix operand, mapping 1:1 onto the BLAS op flag. Enumerators are the BLAS letters. ``None`` is avoided because it is a Python keyword.
@@ -121,6 +130,23 @@ Classes
 
 Functions
 ---------
+
+.. py:function:: _elementwise(spec: str, C: Any, tensor_names: list[str], tensors: list[GeneralRuntimeTensor], view_names: list[str], views: list[RuntimeTensorView], scalar_names: list[str], scalars: list[complex]) -> None
+
+    The compiled half of ``einsums.linalg.elementwise``, which sorts its keyword arguments into these
+    lists: owning tensors, views, and numbers, each with its names.
+
+    .. versionadded:: 2.0.0
+
+    :param spec: The formula, as ``elementwise`` takes it.
+    :param C: The output.
+    :param tensor_names: The names of ``tensors``.
+    :param tensors: The operands that own their storage.
+    :param view_names: The names of ``views``.
+    :param views: The operands that are views.
+    :param scalar_names: The names of ``scalars``.
+    :param scalars: The numbers.
+
 
 .. py:function:: abs(out: Any, A: Any) -> None
 
@@ -163,6 +189,22 @@ Functions
 
     * Extract occupied MO block:  block_copy(&C_occ, C, {0,0}, {0,0}, {nbf, nocc})
     * Extract (ia|jb) ERI block:  block_copy(&iajb, eri_mo, {0,0,0,0}, {0, nocc, 0, nocc}, {nocc, nvirt, nocc, nvirt})
+
+
+.. py:function:: clip(C: Any, low: float | None = None, high: float | None = None) -> None
+
+    Limit every element of ``C`` to the range from ``low`` to ``high``, in place.
+
+    Either bound may be left out, but not both. As in NumPy's ``clip``, NaN stays
+    NaN, and ``high`` wins where the bounds cross. Real dtypes only.
+
+    A capture records one ``clip_min`` and one ``clip_max`` element transform, or
+    the one that was asked for.
+
+    :param C: The tensor to limit.
+    :param low: The smallest value to keep.
+    :param high: The largest value to keep.
+    :raises Exception: When neither bound is given or the element type is complex.
 
 
 .. py:function:: compare(out: Any, A: Any, B: Any, op: str) -> None
@@ -254,13 +296,13 @@ Functions
     :param axis: The axis to scan along.
 
 
-.. py:function:: det(A: Any) -> Any
+.. py:function:: det(result: Any, A: Any) -> None
+                 det(A: Any) -> Any
 
-    Determinant of a square matrix (returning scalar).
+    Determinant of a square matrix into the first element of ``result``.
 
-    Cannot be used during graph capture (returns by value, so there is
-    no destination slot). For complex inputs the determinant is itself
-    complex.
+    The recordable form of ``det(A)``; ``result`` is usually a one-element
+    tensor of the element type of ``A``.
 
 
 .. py:function:: diagonal(out: Any, A: Any) -> None
@@ -294,7 +336,7 @@ Functions
     dotc on the contiguous complex path.
 
 
-.. py:function:: element_transform(C: Any, op_name: str) -> None
+.. py:function:: element_transform(C: Any, op_name: str, param: float | None = None) -> None
                  element_transform(C: Any, unary_op: Callable[[Any], Any]) -> None
 
     Python-friendly NAMED element_transform: the registry's kernel, chosen by name.
@@ -307,18 +349,20 @@ Functions
     `LaplaceTransform` is one, so a caller who wants their denominator
     recognized needs this spelling rather than a lambda.
 
-    The library registers ``recip``, ``square``, ``negate``, ``exp`` and ``log``
-    for every dtype, and ``sqrt_or_zero``, ``is_zero``, ``log1p``, ``expm1`` and
-    ``sign`` for real dtypes only. ``log`` is unguarded (a negative real gives NaN,
-    zero gives ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN
-    stays NaN.
+    The library registers ``recip``, ``square``, ``negate``, ``sqrt``, ``exp``,
+    ``log``, ``sin``, ``cos``, ``tanh`` and ``power`` for every dtype, and
+    ``sqrt_or_zero``, ``inv_sqrt_or_zero``, ``is_zero``, ``abs``, ``log1p``,
+    ``expm1``, ``sign``, ``erf``, ``erfc``, ``clip_min`` and ``clip_max`` for real
+    dtypes only. ``sqrt`` and ``log`` are unguarded (a negative real gives NaN, and
+    the log of zero is ``-inf``), and ``sign`` follows NumPy: both zeros give +0 and NaN stays NaN.
 
-    Parameterized ops are not reachable here yet; nothing in the Python surface
-    needs one, and adding the policy number is a second overload rather than a
-    default argument.
+    ``power``, ``clip_min`` and ``clip_max`` need ``param``: the real exponent or
+    the bound. ``inv_sqrt_or_zero`` takes the threshold at or below which it gives
+    zero, 0 unless given. The others take none.
 
     :param C: The tensor to transform in place.
     :param op_name: Name of the kernel in the process's element-op registry.
+    :param param: The number a parameterized op is applied with.
 
 
 .. py:function:: gather(dst: Any, src: Any, indices: list[list[int]], axes: list[int] = std::vector<size_t>{}) -> None
@@ -363,6 +407,25 @@ Functions
     walks the destination through per-axis strides, so permuting is only a
     different set of strides. Callers that need to reinterpret rather than move
     axes want ``RuntimeTensor::reshape_view``, which does not copy at all.
+
+
+.. py:function:: gels(A: Any, B: Any) -> None
+
+    Solve ``A * X = B`` in the least-squares sense, or with the smallest solution.
+
+    ``A`` is ``m`` by ``n`` with full rank. When ``m >= n`` each column of
+    ``X`` minimizes the norm of ``A * x - b``; when ``m < n`` it is the exact
+    solution of smallest norm.
+
+    As in LAPACK, ``B`` holds both the right-hand sides and the solutions, so it
+    has ``max(m, n)`` rows: the first ``m`` are the right-hand sides, and on
+    return the first ``n`` are ``X``. When ``m > n`` the squares of the
+    remaining rows sum, column by column, to the squared residual. ``B`` may be
+    rank 1 (a single right-hand side) or rank 2 (one per column). ``A`` is
+    overwritten with its factorization.
+
+    An ``A`` found rank deficient throws and leaves ``B`` untouched, both here
+    and when a captured graph replays. Only an exactly zero pivot is found.
 
 
 .. py:function:: gemm(alpha: Any, A: Any, B: Any, beta: Any, C: Any) -> None
@@ -414,8 +477,8 @@ Functions
 
     On return ``B`` holds ``X`` and ``A`` holds its LU factorization.
     ``B`` may be rank 1 (single right-hand side) or rank 2 (multiple
-    right-hand-side columns). Returns the LAPACK info code: 0 on
-    success, positive ``i`` if ``A`` is singular at row ``i``.
+    right-hand-side columns). Returns 0; a singular ``A`` throws, both
+    here and when a captured graph replays.
 
 
 .. py:function:: getrf(A: Any, pivots: LuPivots) -> int
@@ -569,8 +632,9 @@ Functions
     roundoff rather than bitwise, because the two block their reductions
     differently.
 
-    Operand shapes per member, all column-major: ``src`` is ``(NQ, NU, NU)`` with
-    the auxiliary axis fastest, ``X_i`` is ``(nu_i, nt_i)`` and column-contiguous,
+    Operand shapes per member: ``src`` is ``(NQ, NU, NU)``, fastest to read when
+    the auxiliary axis has the unit stride, ``X_i`` is ``(nu_i, nt_i)``, column- or
+    row-major with the unit stride BLAS needs along one axis,
     and ``C_i`` is ``(nq_i, nt_i, nt_i)`` where ``nq_i`` and ``nu_i`` are the
     lengths of the member's index lists. A member with any extent zero is a quick
     return, except that an empty ``u`` selection writes its destination's zeros.
@@ -629,12 +693,13 @@ Functions
     arithmetic serial inside its thread, so replays are deterministic whatever
     the schedule.
 
-    Operand shapes per member, all column-major: ``A_i`` is ``(nq, na, na)``
+    Operand shapes per member: ``A_i`` is ``(nq, na, na)``
     with the auxiliary axis fastest, ``M_i`` is ``(nq, nk, na)``, ``P_i`` is
     ``(nk, na)``, ``S_i`` is ``(na, na)``, and ``C_i`` is ``(na, na)``,
     accumulated into (``beta = 1`` semantics, so the node reads its
-    destinations). ``P_i``, ``S_i`` and ``C_i`` must be column-contiguous;
-    ``A_i`` and ``M_i`` may be arbitrary views. Destinations must be distinct.
+    destinations). ``P_i``, ``S_i`` and ``C_i`` may each be column- or row-major,
+    with the unit stride BLAS needs along one axis; ``A_i`` and ``M_i`` may be
+    arbitrary views. Destinations must be distinct.
 
     Outside capture this executes immediately, so the same call works eagerly.
 
@@ -647,6 +712,14 @@ Functions
     columns (when ``compute_eigenvectors=True``); ``W`` holds the
     eigenvalues in ascending order. ``W`` is real even though ``A`` is
     complex.
+
+
+.. py:function:: hegv(A: Any, B: Any, W: Any, compute_eigenvectors: bool = True) -> None
+
+    Solve ``A * V = B * V * diag(W)`` for a Hermitian ``A`` and a positive-definite ``B``.
+
+    The complex counterpart of ``sygv``: ``V^H * B * V`` is the identity and
+    ``W`` is real. Everything else is as there.
 
 
 .. py:function:: imag(out: Any, A: Any) -> None
@@ -800,24 +873,66 @@ Functions
     ``result->dim(k)`` must equal ``vectors[k]->dim(0)``.
 
 
-.. py:function:: pow(A: Any, alpha: Any, cutoff: Any = std::numeric_limits<typename AType::ValueType>::epsilon()) -> GeneralRuntimeTensor
+.. py:function:: posv(A: Any, B: Any) -> int
 
-    Matrix power: ``A^alpha`` via eigendecomposition.
+    Solve ``A * X = B`` in place for a positive-definite ``A``.
 
-    Returns a freshly-allocated square matrix. ``alpha`` may be negative; an
-    optional ``cutoff`` zeros out eigenvalues whose magnitude is below
-    ``cutoff * max|eig|`` before exponentiation (guards against near-singular
-    inputs when ``alpha < 0``). Cannot be used during graph capture (returns
-    by value); ``A`` is left unmodified.
+    The positive-definite counterpart of ``gesv``, at about half the
+    arithmetic. ``A`` is symmetric, or Hermitian for a complex type, and only
+    its lower triangle is read. On return ``B`` holds ``X`` and ``A`` holds its
+    lower Cholesky factor, as ``potrf`` leaves it. ``B`` may be rank 1 (a
+    single right-hand side) or rank 2 (one per column).
+
+    Returns 0. An ``A`` that is not numerically positive definite throws and
+    leaves ``B`` untouched, both here and when a captured graph replays.
 
 
-.. py:function:: qr(A: Any) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor]
+.. py:function:: potrf(A: Any) -> int
 
-    QR decomposition (returning): ``A = Q * R``.
+    Factor a positive-definite ``A = L * L^H`` in place.
 
-    Returns the tuple ``(Q, R)`` where ``Q`` is orthogonal (or unitary
-    for complex inputs) and ``R`` is upper-triangular. Cannot be used
-    during graph capture; ``A`` is left unmodified.
+    ``A`` is symmetric, or Hermitian for a complex type, and only its lower
+    triangle is read. On return ``A`` holds the lower factor ``L`` with zeros
+    above the diagonal, so it can go straight into a product; LAPACK leaves the
+    old elements there. One ``potrf`` feeds any number of ``potrs`` calls.
+
+    Returns the LAPACK info code: 0 on success, positive ``i`` if the leading
+    minor of order ``i`` is not positive, in which case ``A`` is not positive
+    definite and its contents are unspecified. A replay of a captured graph
+    throws instead, since no caller is there to read a returned code.
+
+
+.. py:function:: potrs(A: Any, B: Any) -> int
+
+    Solve ``A * X = B`` in place against the factor ``potrf`` produced.
+
+    ``A`` is the lower Cholesky factor and is only read, so it serves any
+    number of right-hand sides. ``B`` may be rank 1 (a single right-hand side)
+    or rank 2 (one per column), and on return holds ``X``. Returns 0.
+
+
+.. py:function:: pow(out: Any, A: Any, alpha: float, cutoff: float | None = None) -> None
+                 pow(A: Any, alpha: float, cutoff: float | None = None) -> GeneralRuntimeTensor
+
+    Matrix power into ``out``: ``out = A^alpha`` for a symmetric or Hermitian ``A``.
+
+    The recordable form of ``pow(A, alpha)``. ``out`` has the shape of ``A``
+    and may be ``A`` itself. With a negative ``alpha``, eigenvalues whose
+    magnitude is below ``cutoff * max|eig|`` contribute nothing (``cutoff``
+    is the machine epsilon of the element type unless given); so does one
+    whose power is not a finite real number, such as the square root of a
+    negative eigenvalue.
+
+
+.. py:function:: qr(Q: Any, R: Any, A: Any) -> None
+                 qr(A: Any) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor]
+
+    QR decomposition into ``Q`` and ``R``: ``A = Q * R``.
+
+    The recordable form of ``qr(A)``. For an ``m`` by ``n`` matrix the shapes
+    choose the form: the thin one has ``Q`` ``m`` by ``k`` and ``R`` ``k`` by
+    ``n`` with ``k = min(m, n)``, and the full one ``Q`` ``m`` by ``m`` and
+    ``R`` ``m`` by ``n``. ``A`` is left unmodified.
 
 
 .. py:function:: real(out: Any, A: Any) -> None
@@ -973,14 +1088,15 @@ Functions
     ``out`` is zeroed first, so this assigns rather than accumulates.
 
 
-.. py:function:: svd(A: Any) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor, GeneralRuntimeTensor]
+.. py:function:: svd(U: Any, S: Any, Vt: Any, A: Any) -> None
+                 svd(A: Any) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor, GeneralRuntimeTensor]
 
-    Singular value decomposition (returning): ``A = U * diag(S) * Vt``.
+    Singular value decomposition into ``U``, ``S`` and ``Vt``: ``A = U * diag(S) * Vt``.
 
-    Returns the tuple ``(U, S, Vt)``. ``S`` is real even for complex
-    inputs. ``U`` and ``Vt`` are always present, and the user can post-
-    filter for the "no vectors" case if needed. Cannot be used during
-    graph capture (returns by value); ``A`` is left unmodified.
+    The recordable form of ``svd(A)``. For an ``m`` by ``n`` matrix ``S`` holds
+    ``k = min(m, n)`` real values, largest first. ``U`` is ``m`` by ``k`` or
+    ``m`` by ``m``, and ``Vt`` is ``k`` by ``n`` or ``n`` by ``n``; each shape
+    chooses the thin or the full form. ``A`` is left unmodified.
 
 
 .. py:function:: svd_dd(A: Any, job: Vectors = einsums::linear_algebra::Vectors::ALL) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor, GeneralRuntimeTensor]
@@ -1015,6 +1131,21 @@ Functions
     pre-allocated outputs. ``A`` is left unmodified.
 
 
+.. py:function:: sygv(A: Any, B: Any, W: Any, compute_eigenvectors: bool = True) -> None
+
+    Solve ``A * V = B * V * diag(W)`` for a symmetric ``A`` and a positive-definite ``B``.
+
+    The Roothaan-Hall equations ``F C = S C e`` have this form. Only the lower
+    triangles are read. On return ``A`` holds the eigenvectors as columns,
+    normalized so that ``V^T * B * V`` is the identity, ``W`` the eigenvalues in
+    ascending order, and ``B`` its lower Cholesky factor, as ``potrf`` leaves
+    it. With ``compute_eigenvectors`` false the contents of ``A`` are
+    unspecified.
+
+    A ``B`` that is not numerically positive definite throws, both here and
+    when a captured graph replays; ``A`` and ``B`` are then unspecified.
+
+
 .. py:function:: symm_gemm(A: Any, B: Any, C: Any, conjugate: bool = False) -> None
 
     Graph-aware ``C = op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` with ``conjugate``. A, B and C
@@ -1029,6 +1160,19 @@ Functions
     Cannot be used during graph capture (returns by value, so there is no
     destination slot). For the in-graph form use the four-argument
     ``cg::trace(&result, A)`` with a pre-allocated scalar.
+
+
+.. py:function:: trtrs(A: Any, B: Any, lower: bool = True, trans: Transpose = einsums::linear_algebra::Transpose::N, unit: bool = False) -> int
+
+    Solve ``op(A) * X = B`` in place for a triangular ``A``.
+
+    ``lower`` says which triangle ``A`` is; the other one is not read. ``trans``
+    selects ``A``, its transpose or its conjugate transpose. With ``unit`` the
+    diagonal is taken to be one and is not read either. ``A`` is unchanged.
+    ``B`` may be rank 1 or rank 2, and on return holds ``X``.
+
+    Returns 0. A zero on the diagonal throws and leaves ``B`` untouched, both
+    here and when a captured graph replays.
 
 
 .. py:function:: truncated_svd(A: Any, k: int) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor, GeneralRuntimeTensor]
@@ -1049,9 +1193,9 @@ Functions
 .. py:function:: truncated_syev(A: Any, k: int) -> tuple[GeneralRuntimeTensor, GeneralRuntimeTensor]
 
     Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the
-    top ``k`` eigenpairs of a real symmetric ``A``. Returns
-    ``(eigenvectors, eigenvalues)`` where eigenvectors has shape ``(n, k)``
-    and eigenvalues has shape ``(k,)``.
+    ``k`` eigenpairs of a real symmetric ``A`` whose eigenvalues are largest in
+    magnitude. Returns ``(eigenvectors, eigenvalues)`` where eigenvectors has
+    shape ``(n, k)`` and eigenvalues, in ascending order, has shape ``(k,)``.
 
     Randomized algorithm with over-sampling factor 5, which requires
     ``A.dim(0) >= k + 5``. Smaller inputs raise ``IndexError`` from the

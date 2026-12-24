@@ -1,0 +1,45 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.add_lanczos_exp:
+
+=======================================
+einsums::compute_graph::add_lanczos_exp
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: IterativeSolve add_lanczos_exp(Graph &graph, std::string label, const LanczosTensors &tensors, const std::vector<SolveTensor> &result, std::complex<double> factor, const LanczosExpOptions &options)
+
+   Add a node that applies the exponential of a Hermitian operator, ``result = exp(factor A) start``.
+
+   A step of time propagation has the factor ``-i dt`` and complex vectors. A real factor works for vectors of
+   any type. The operator is captured into the solve's body as for ``add_davidson``.
+
+   The basis grows until the estimated error is below the tolerance. When it is full first, the part of the
+   factor it does support is applied and a new one starts there.
+
+   With ``LanczosExpOptions::several`` the last axis of every tensor counts vectors that are propagated side by
+   side, each on its own, with one replay of the body for all of them.
+
+   A correction body is applied to the start and to every product.
+
+   .. versionadded:: 2.0.0
+
+   :param graph: Where the node is added, at the end.
+   :param label: A name for reports and errors.
+   :param tensors: The operands, of one element type.
+   :param result: Shaped as the start. May be the same tensors, which then advance in place.
+   :param factor: What multiplies the operator. Fixed when the node is added.
+   :param options: See ``LanczosExpOptions``.
+   :throws std::invalid_argument: When shapes, types or options do not fit together.
+   :returns: Where to capture the operator, and how the last run went. Its residuals are error estimates.

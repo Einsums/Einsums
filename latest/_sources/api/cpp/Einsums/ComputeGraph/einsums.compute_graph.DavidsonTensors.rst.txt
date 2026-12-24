@@ -1,0 +1,55 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.DavidsonTensors:
+
+=======================================
+einsums::compute_graph::DavidsonTensors
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Solve.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: DavidsonTensors
+
+   The tensors of a Davidson solve; see ``add_davidson``.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::vector<SolveTensor> trials
+
+      The parts of a trial vector, which the body reads.
+
+
+   .. cpp:member:: std::vector<SolveTensor> images
+
+      The operator times it, which the body writes.
+
+
+   .. cpp:member:: SolveTensor values
+
+      The eigenvalues, one per root: real for a Hermitian operator.
+
+
+   .. cpp:member:: std::vector<SolveTensor> vectors
+
+      The eigenvectors: each part's shape, and a last axis of one per root.
+
+
+   .. cpp:member:: std::vector<SolveTensor> diagonal
+
+      The operator's diagonal, part by part. May be empty.
+
+
+   .. cpp:member:: std::vector<SolveTensor> left_vectors
+
+      The left eigenvectors, for an operator that is not Hermitian. May be empty.
