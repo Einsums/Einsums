@@ -291,3 +291,46 @@ def test_einsum_through_view_of_deferred_tensor_matches_numpy(dtype):
     g.apply(cg.default_pass_manager())
     g.execute()
     assert_close(np.asarray(r2), expected)
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+def test_two_slices_taken_before_capture_can_be_bound_and_saved(dtype, tmp_path):
+    """Both used to be called "(unnamed view)", so the graph had two operands of one name:
+    ``bind`` and ``save_graph`` refused it, and Python had no way to rename a view."""
+    rng = np.random.default_rng(11)
+    x = _normal(rng, (4, 3), dtype)
+    X = einsums.create_zero_tensor("X", [4, 3], dtype=dtype)
+    np.asarray(X)[...] = x
+    top, bottom = X[:2, :], X[2:, :]
+    assert (top.name, bottom.name) == ("X[0:2,:]", "X[2:4,:]")
+    assert "name='X[0:2,:]'" in repr(top)
+
+    O = einsums.create_zero_tensor("O", [2, 3], dtype=dtype)
+    P = einsums.create_zero_tensor("P", [2, 3], dtype=dtype)
+    g = cg.Graph("slices")
+    with cg.capture(g):
+        einsums.linalg.axpby(1.0, top, 0.0, O)
+        einsums.linalg.axpby(1.0, bottom, 0.0, P)
+    assert sorted(g.manifest_names()) == ["O", "P", "X[0:2,:]", "X[2:4,:]"]
+
+    path = str(tmp_path / "slices.json")
+    cg.save_graph(g, path)
+    assert sorted(cg.load_graph(path).manifest_names()) == ["O", "P", "X[0:2,:]", "X[2:4,:]"]
+
+    y = _normal(rng, (2, 3), dtype)
+    Y = einsums.create_zero_tensor("Y", [2, 3], dtype=dtype)
+    np.asarray(Y)[...] = y
+    g.bind("X[2:4,:]", Y)
+    g.execute()
+    assert_close(np.asarray(O), x[:2])
+    assert_close(np.asarray(P), y)
+
+
+def test_a_view_can_be_renamed():
+    X = einsums.create_zero_tensor("X", [4, 3, 2])
+    v = X[1, ::2, :]
+    assert v.name == "X[1,0:3:2,:]"
+    assert v[-1, :].name == "X[1,0:3:2,:][1,:]"
+    v.name = "odd"
+    assert v.name == "odd"
+    assert v[0, :].name == "odd[0,:]"

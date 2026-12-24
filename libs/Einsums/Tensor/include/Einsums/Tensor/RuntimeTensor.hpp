@@ -29,14 +29,139 @@
 
 #include <fmt/format.h>
 
+#include <array>
+#include <charconv>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 EINSUMS_NAMESPACE_BEGIN()
+
+namespace detail {
+
+/**
+ * @brief Writes the name of a slice: its parent's name and what it takes of each axis, as in
+ *        ``X[0:2,:,3]``.
+ *
+ * Every axis is written, so slices of one tensor that cover different elements have different names,
+ * and none reads as the name of a tile, ``X[0,1]``, which selects no range.
+ */
+class SliceName {
+  public:
+    /// @param[in] parent The name of the tensor or view being sliced.
+    explicit SliceName(std::string const &parent) {
+        _text.reserve(parent.size() + 24);
+        _text += parent;
+        _text += '[';
+    }
+
+    /// One axis at @p index, which drops it.
+    void index(std::int64_t index) {
+        separate();
+        number(index);
+    }
+
+    /// One axis of length @p extent from @p start up to @p stop, every @p step. A range that is the whole
+    /// axis is written as one, since Python spells a bare colon that way by the time it arrives here.
+    void range(std::int64_t extent, std::int64_t start, std::int64_t stop, std::int64_t step = 1) {
+        if (start == 0 && stop == extent && step == 1) {
+            full();
+            return;
+        }
+        separate();
+        number(start);
+        _text += ':';
+        number(stop);
+        if (step != 1) {
+            _text += ':';
+            number(step);
+        }
+    }
+
+    /// One whole axis.
+    void full() {
+        separate();
+        _text += ':';
+    }
+
+    /// The finished name; call once.
+    [[nodiscard]] std::string finish() {
+        _text += ']';
+        return std::move(_text);
+    }
+
+  private:
+    void separate() {
+        if (!_first) {
+            _text += ',';
+        }
+        _first = false;
+    }
+
+    void number(std::int64_t value) {
+        std::array<char, 24> digits{};
+        auto const           end = std::to_chars(digits.data(), digits.data() + digits.size(), value).ptr;
+        _text.append(digits.data(), end);
+    }
+
+    std::string _text;
+    bool        _first{true};
+};
+
+/// The name of the slice at_view makes with @p specs, one per axis, from a tensor of shape @p impl.
+template <typename T, typename Specs>
+std::string slice_name(std::string const &parent, TensorImpl<T> const &impl, Specs const &specs) {
+    SliceName   name(parent);
+    std::size_t axis = 0;
+    for (auto const &s : specs) {
+        switch (s.kind) {
+        case einsums::SliceSpec::Kind::Index:
+            name.index(s.index);
+            break;
+        case einsums::SliceSpec::Kind::Range:
+            name.range(static_cast<std::int64_t>(impl.dim(axis)), s.start, s.stop, s.step != 0 ? s.step : 1);
+            break;
+        case einsums::SliceSpec::Kind::Full:
+            name.full();
+            break;
+        }
+        ++axis;
+    }
+    return name.finish();
+}
+
+/// The name of the slice a call with integers, ranges and All makes from a tensor of shape @p impl.
+/// A negative index counts from the end, and the axes after the last argument are taken whole.
+template <typename T, typename... Args>
+std::string slice_name_of(std::string const &parent, TensorImpl<T> const &impl, Args const &...args) {
+    SliceName   name(parent);
+    std::size_t axis = 0;
+    auto const  add  = [&](auto const &arg) {
+        using Arg         = std::remove_cvref_t<decltype(arg)>;
+        auto const extent = axis < impl.rank() ? static_cast<std::int64_t>(impl.dim(axis)) : 0;
+        auto const wrap   = [extent](std::int64_t at) { return at < 0 ? at + extent : at; };
+        if constexpr (std::is_same_v<Arg, AllT>) {
+            name.full();
+        } else if constexpr (std::is_base_of_v<Range, Arg>) {
+            name.range(extent, wrap(arg[0]), wrap(arg[1]));
+        } else {
+            name.index(wrap(static_cast<std::int64_t>(arg)));
+        }
+        ++axis;
+    };
+    (add(args), ...);
+    for (; axis < impl.rank(); ++axis) {
+        name.full();
+    }
+    return name.finish();
+}
+
+} // namespace detail
 
 namespace detail {
 /**
@@ -729,7 +854,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
                 break;
             }
         }
-        return RuntimeTensorView<T>(*this, view_dims, view_strides, offsets);
+        RuntimeTensorView<T> view(*this, view_dims, view_strides, offsets);
+        view.set_name(detail::slice_name(_name, _impl, specs));
+        return view;
     }
 
     /**
@@ -831,7 +958,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
             requires !(std::is_integral_v<Args> && ... && true);
         }
     RuntimeTensorView<T> const operator()(Args const &...args) const {
-        return RuntimeTensorView<T>(detail::viewable(*this, "subscript").impl().subscript(args...), _storage);
+        RuntimeTensorView<T> view(detail::viewable(*this, "subscript").impl().subscript(args...), _storage);
+        view.set_name(detail::slice_name_of(_name, _impl, args...));
+        return view;
     }
 
     /**
@@ -847,7 +976,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
             requires !(std::is_integral_v<Args> && ... && true);
         }
     RuntimeTensorView<T> operator()(Args const &...args) {
-        return RuntimeTensorView<T>(detail::viewable(*this, "subscript").impl().subscript(args...), _storage);
+        RuntimeTensorView<T> view(detail::viewable(*this, "subscript").impl().subscript(args...), _storage);
+        view.set_name(detail::slice_name_of(_name, _impl, args...));
+        return view;
     }
 
     /**
@@ -1886,7 +2017,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
             requires !(std::is_integral_v<Args> && ... && true);
         }
     RuntimeTensorView<T> const operator()(Args const &...args) const {
-        return RuntimeTensorView<T>(_impl.subscript(args...), _storage_ref);
+        RuntimeTensorView<T> view(_impl.subscript(args...), _storage_ref);
+        view.set_name(detail::slice_name_of(_name, _impl, args...));
+        return view;
     }
 
     /**
@@ -1900,7 +2033,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
             requires !(std::is_integral_v<Args> && ... && true);
         }
     RuntimeTensorView<T> operator()(Args const &...args) {
-        return _impl.subscript(args...);
+        RuntimeTensorView<T> view(_impl.subscript(args...), _storage_ref);
+        view.set_name(detail::slice_name_of(_name, _impl, args...));
+        return view;
     }
 
     /**
@@ -2137,16 +2272,18 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
     [[nodiscard]] virtual bool full_view_of_underlying() const noexcept { return _impl.is_contiguous(); }
 
     /**
-     * @brief Returns the name of the tensor.
+     * @brief Returns the name of the view.
+     *
+     * A slice is named after what it was taken from and the range it covers, as in ``X[0:2,:]``.
      */
-    [[nodiscard]] virtual std::string const &name() const { return _name; };
+    [[nodiscard]] APIARY_GETTER("name") virtual std::string const &name() const { return _name; }
 
     /**
      * @brief Sets the name of the tensor.
      *
      * @param new_name The new name for the tensor.
      */
-    virtual void set_name(std::string const &new_name) { _name = new_name; };
+    APIARY_SETTER("name") virtual void set_name(std::string const &new_name) { _name = new_name; }
 
     /**
      * @brief Gets the rank of the tensor.
@@ -2222,7 +2359,9 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
                 break;
             }
         }
-        return RuntimeTensorView<T>(*this, view_dims, view_strides, offsets);
+        RuntimeTensorView<T> view(*this, view_dims, view_strides, offsets);
+        view.set_name(detail::slice_name(_name, _impl, specs));
+        return view;
     }
 
     /**

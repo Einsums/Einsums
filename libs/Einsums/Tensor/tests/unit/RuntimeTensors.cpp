@@ -859,3 +859,31 @@ TEST_CASE("a copy has a liveness token of its own", "[tensor][runtime][lifecycle
     TiledRuntimeTensor<double> const tiled_copy(tiled);
     CHECK(tiled_copy.liveness_token().lock() != tiled_token);
 }
+
+// Every slice used to be called "(unnamed view)", so a graph that used two of them had two operands of
+// one name and could be neither bound nor saved.
+TEST_CASE("RuntimeTensor slices are named after what they cover", "[RuntimeTensor][View]") {
+    using namespace einsums;
+    RuntimeTensor<double> X("X", std::vector<size_t>{4, 5, 6});
+    X.zero();
+    auto const &C = X;
+
+    CHECK(X(Range{0, 2}, All, 3).name() == "X[0:2,:,3]");
+    CHECK(C(Range{0, 2}, All, 3).name() == "X[0:2,:,3]");
+    CHECK(X(All, All, -1).name() == "X[:,:,5]");  // counted from the end
+    CHECK(X(Range{1, 3}).name() == "X[1:3,:,:]"); // the axes left out are whole
+
+    // A slice of a slice reads as it was written.
+    auto top = X(Range{0, 4}, All, 0);
+    CHECK(top(1, All).name() == "X[:,:,0][1,:]");
+
+    // The path Python's subscript takes, which has a step.
+    using Kind = SliceSpec::Kind;
+    std::vector<SliceSpec> const specs{{.kind = Kind::Range, .start = 0, .stop = 4, .step = 2}, {.kind = Kind::Index, .index = 1}, {}};
+    CHECK(X.at_view(specs).name() == "X[0:4:2,1,:]");
+    CHECK(RuntimeTensorView<double>(X).at_view(specs).name() == "X[0:4:2,1,:]");
+
+    top.set_name("top");
+    CHECK(top.name() == "top");
+    CHECK(top(1, All).name() == "top[1,:]");
+}
