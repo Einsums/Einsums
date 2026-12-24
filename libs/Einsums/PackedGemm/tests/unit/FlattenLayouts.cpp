@@ -219,9 +219,9 @@ TEST_CASE("Packed contraction: dividing the output caps the team at the performa
     if (omp_get_max_threads() < 3) {
         SKIP("needs at least three threads to tell a cap of two from the whole team");
     }
-    std::int64_t const flops_before = config::get(option::HardwareOmpMinParallelFlops);
     std::int64_t const cores_before = config::get(option::HardwarePerformanceCores);
-    config::set(option::HardwareOmpMinParallelFlops, std::int64_t{0}); // every contraction threads
+    // Every contraction threads. The option is read once, on first use, so setting it here would come too late.
+    packed_gemm::set_min_parallel_flops_for_tuning(0);
 
     size_t const          o = 10, v = 40;
     RuntimeTensor<double> A(std::string("A"), std::vector<size_t>{o, o, v, v}, /*row_major=*/false);
@@ -240,7 +240,7 @@ TEST_CASE("Packed contraction: dividing the output caps the team at the performa
     auto const [capped, capped_result]     = run(2);
     auto const [uncapped, uncapped_result] = run(0);
     config::set(option::HardwarePerformanceCores, cores_before);
-    config::set(option::HardwareOmpMinParallelFlops, flops_before);
+    packed_gemm::set_min_parallel_flops_for_tuning(-1);
 
     CHECK(capped == 2);
     CHECK(uncapped == omp_get_max_threads());
