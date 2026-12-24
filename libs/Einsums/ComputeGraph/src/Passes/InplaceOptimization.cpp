@@ -255,7 +255,7 @@ std::optional<MergePlan> find_merge(Graph &graph, Accepts const &accepts) {
                 for (auto const &n : nodes) {
                     bool const names_dst = std::ranges::find(n.inputs, dst) != n.inputs.end() ||
                                            std::ranges::find(n.outputs, dst) != n.outputs.end() ||
-                                           lifecycle::lifecycle_tensor_name(n) == dst_handle.name;
+                                           lifecycle::is_lifecycle_node_of(graph, n, dst_handle);
                     if (names_dst && !accepts(n)) {
                         return false;
                     }
@@ -279,6 +279,11 @@ std::optional<MergePlan> find_merge(Graph &graph, Accepts const &accepts) {
                 // this node is its only reader. A producer after it would write src
                 // again after the merge put dst's value there.
                 if (src_use.writes != 1 || src_use.reads != 1 || src_use.writer_idx >= idx) {
+                    continue;
+                }
+                // A folded producer wrote src once, while the graph was optimized, and never will
+                // again: dst's value there would be what the next replay reads as the constant.
+                if (nodes[src_use.writer_idx].folded) {
                     continue;
                 }
                 auto const &src_handle = tensors.at(src);
@@ -306,12 +311,12 @@ std::optional<MergePlan> find_merge(Graph &graph, Accepts const &accepts) {
 /// lambdas follow.
 void apply_merge(Graph &graph, MergePlan const &plan, size_t &num_merged) {
     // dst's Alloc/Materialize duplicate src's own lifecycle once dst is src; drop them first, so
-    // the rename below never rebuilds a node about to go. Matched by the tensor their descriptor
-    // names, which the rename does not touch.
-    auto const       &dst_name = graph.tensor(plan.dst).name;
-    std::vector<bool> remove(graph.num_nodes(), false);
+    // the rename below never rebuilds a node about to go. Matched by the tensor itself,
+    // since another may have its name.
+    TensorHandle const dst_handle = graph.tensor(plan.dst);
+    std::vector<bool>  remove(graph.num_nodes(), false);
     for (std::size_t i = 0; i < graph.num_nodes(); ++i) {
-        remove[i] = lifecycle::lifecycle_tensor_name(graph.nodes()[i]) == dst_name;
+        remove[i] = lifecycle::is_lifecycle_node_of(graph, graph.nodes()[i], dst_handle);
     }
     graph.erase_nodes(remove);
 

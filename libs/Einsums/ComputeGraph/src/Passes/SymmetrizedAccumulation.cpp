@@ -199,6 +199,23 @@ bool SymmetrizedAccumulation::run_one(Graph &graph, std::unordered_set<void cons
                 a2_found = static_cast<long>(i);
             }
         }
+        // A value nothing replaces by the end of the graph is still there when the graph starts
+        // over, on the next iteration of a loop or the next replay, and what reads the tensor
+        // before this permute reads it.
+        if (a2_found >= 0 && tmpP_gen_end == n) {
+            for (size_t i = 0; i < pi; ++i) {
+                if (is_lifecycle(nodes[i].kind)) {
+                    continue;
+                }
+                if (names_tmpP(nodes[i].inputs)) {
+                    a2_found = -2;
+                    break;
+                }
+                if (names_tmpP(nodes[i].outputs)) {
+                    break;
+                }
+            }
+        }
         if (a2_found == -1) {
             note_skip("permuted result has no consumer in its generation", fmt::format("permute #{}", pi));
             continue;

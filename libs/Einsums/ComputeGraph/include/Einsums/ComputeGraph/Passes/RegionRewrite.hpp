@@ -430,7 +430,9 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     /// Every feature, and this is the gate the grouped and operator raise are proved through: this
     /// pass rewrites nothing, so a region that comes back with different numbers or a different
     /// node set says the raise and the lowering disagree about what it computes.
-    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override { return NodeFeatures::all(); }
+    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override {
+        return NodeFeatures::all().without(NodeFeature::Folded);
+    }
 };
 
 EINSUMS_NAMESPACE_END(compute_graph::passes)

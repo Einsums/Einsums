@@ -145,7 +145,9 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     /// @copydoc OptimizerPass::understood_features
     /// Every feature: the members of a chain are adjacent, the interior, leaf and outside-reader checks compare the buffers
     /// operands land in, and the emitted GEMMs read each operand through its impl, so a view reaches the storage it names.
-    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override { return NodeFeatures::all(); }
+    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override {
+        return NodeFeatures::all().without(NodeFeature::Folded);
+    }
 
     /// @copydoc OptimizerPass::tier
     /// Re-parenthesizing a GEMM chain is matrix-chain associativity, which is exact in the algebra and reorders every

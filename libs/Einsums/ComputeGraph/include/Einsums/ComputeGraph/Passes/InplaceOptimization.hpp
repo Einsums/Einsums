@@ -98,7 +98,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     /// Not mixed precision: a source and a destination of different element types are different storage, and the dtype gate is the
     /// only thing between such a pair and a merge.
     [[nodiscard]] std::optional<NodeFeatures> understood_features() const override {
-        return NodeFeatures::all().without(NodeFeature::MixedPrecision);
+        return NodeFeatures::all().without(NodeFeature::MixedPrecision | NodeFeature::Folded);
     }
 
     /// @copydoc OptimizerPass::phase

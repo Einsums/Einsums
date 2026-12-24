@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 //----------------------------------------------------------------------------------------------
 
+#include <Einsums/ComputeGraph/DestinationRead.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/ComputeGraph/Passes/FreeInsertion.hpp>
@@ -56,16 +57,59 @@ bool rereadable(TensorHandle const &handle) {
            handle.ops->materialize != nullptr;
 }
 
-// Is `name` already freed by an existing Free node anywhere in `nodes`?
-// Used for idempotency across repeated pass runs. Label-based because a
-// hoisted Free doesn't carry the (foreign) child tid as an input.
-bool already_has_free_named(std::vector<Node> const &nodes, std::string const &name) {
-    return lifecycle::has_lifecycle_node(nodes, OpKind::Free, name);
+// Whether @p graph can use what the tensor at @p ptr held before the graph ran: its first use reads
+// it, adds into it, writes only part of it, or is folded: that node wrote its constant while the
+// graph was optimized, and nothing writes it again.
+// NOLINTNEXTLINE(misc-no-recursion): sub-graphs nest.
+bool uses_earlier_value(Graph &graph, void const *ptr) {
+    TensorId const tid = graph.find_tensor_id_by_ptr(ptr);
+    if (tid == 0) {
+        return false;
+    }
+    auto const is_tensor = [&](TensorId id) { return graph.buffer_of(id) == tid; };
+
+    // A body overwrote it. The body may not run, so a use after it can still see the earlier value.
+    bool overwritten_in_body = false;
+    for (std::size_t i = 0; i < graph.num_nodes(); ++i) {
+        Node const &node = graph.nodes()[i];
+        if (is_lifecycle(node.kind) || node.kind == OpKind::View) {
+            continue;
+        }
+        if (is_control_flow(node.kind)) {
+            auto const [reads, writes] = graph.effective_io(node);
+            if (std::ranges::none_of(reads, is_tensor) && std::ranges::none_of(writes, is_tensor)) {
+                continue;
+            }
+            bool earlier = overwritten_in_body;
+            graph.for_each_child(i, [&](Graph &child) { earlier = earlier || uses_earlier_value(child, ptr); });
+            if (earlier) {
+                return true;
+            }
+            overwritten_in_body = true;
+            continue;
+        }
+        bool const writes = std::ranges::any_of(node.outputs, is_tensor);
+        if (std::ranges::any_of(node.inputs, is_tensor) || (writes && (node.folded || reads_destination(node)))) {
+            return true;
+        }
+        if (writes) {
+            // Through a view it writes a part, and the rest keeps what it held.
+            return overwritten_in_body || std::ranges::find(node.outputs, tid) == node.outputs.end();
+        }
+    }
+    return false;
 }
 
-// Same idempotency check for the paired Materialize, which the Materialization pass also emits.
-bool already_has_materialize_named(std::vector<Node> const &nodes, std::string const &name) {
-    return lifecycle::has_lifecycle_node(nodes, OpKind::Materialize, name);
+// Whether freeing the tensor would lose a value the graph uses. A deferred tensor has none: its
+// Initialize gives it its starting value on every replay. One allocated when it was created, by
+// create_tensor or create_zero_tensor, holds the zeros or the data put there then, and later what
+// the last replay left, and the Materialize paired with its Free restores neither.
+bool holds_earlier_value(Graph &graph, TensorHandle const &handle) {
+    if (handle.alloc_state == AllocState::Deferred || handle.tensor_ptr == nullptr || handle.backing != nullptr ||
+        lifecycle::has_lifecycle_node(graph, OpKind::Materialize, handle)) {
+        return false;
+    }
+    return uses_earlier_value(graph, handle.tensor_ptr);
 }
 
 // One freeable intermediate, paired with the graph whose registry owns it.
@@ -128,7 +172,7 @@ bool FreeInsertion::transform(Graph &graph) {
     // loop ever ran. (Part B cannot cover that case: the body-map handles of
     // parent-declared tensors do not carry is_intermediate, so its collect
     // filter never sees them.) Overlap with Part B for
-    // body-CREATED buffers is prevented by the planned-name dedup below.
+    // body-CREATED buffers is prevented by the planned-buffer dedup below.
     auto const &ua = graph.usage();
 
     // Buffers a setup body produces. Their live range is not the one this pass measures:
@@ -150,8 +194,8 @@ bool FreeInsertion::transform(Graph &graph) {
         }
     }
 
-    std::vector<FreePlan>           plans;
-    std::unordered_set<std::string> planned_names;
+    std::vector<FreePlan>            plans;
+    std::unordered_set<void const *> planned;
 
     for (auto const &[tid, use] : ua.table()) {
         size_t const last_idx = use.last_use(/*ignore_free=*/true, /*include_subtree=*/true);
@@ -188,6 +232,12 @@ bool FreeInsertion::transform(Graph &graph) {
         if (already_freed)
             continue;
 
+        if (holds_earlier_value(graph, handle)) {
+            note_skip("its first use needs the value it held before; scratch_zero starts each replay at zero and can be freed",
+                      handle.name);
+            continue;
+        }
+
         // Subtree ON: a body-CREATED eager intermediate reaches Part A through
         // its orphan parent id (registered by effective_io), and its only real
         // writer lives inside the loop body, surfacing at the Loop node. Without
@@ -196,12 +246,13 @@ bool FreeInsertion::transform(Graph &graph) {
         // reallocates it before the next replay reads released storage.
         size_t       mat_before = SIZE_MAX;
         size_t const fw         = use.first_writer(/*ignore_alloc=*/true, /*include_subtree=*/true);
-        if (fw != TensorUsage::npos && handle.ops->materialize != nullptr && !already_has_materialize_named(nodes, handle.name)) {
+        if (fw != TensorUsage::npos && handle.ops->materialize != nullptr &&
+            !lifecycle::has_lifecycle_node(graph, OpKind::Materialize, handle)) {
             mat_before = fw;
         }
 
         plans.push_back({.position = last_idx, .owner = &graph, .tid = tid, .owns_tid = true, .materialize_before = mat_before});
-        planned_names.insert(handle.name);
+        planned.insert(handle.tensor_ptr);
     }
 
     // ── Part B: body-resident intermediates, hoisted to after the loop ────
@@ -215,12 +266,15 @@ bool FreeInsertion::transform(Graph &graph) {
 
             for (auto const &f : found) {
                 auto const &handle = f.owner->tensor(f.tid);
-                if (already_has_free_named(nodes, handle.name) || planned_names.contains(handle.name)) {
+                if (lifecycle::has_lifecycle_node(graph, OpKind::Free, handle) || planned.contains(handle.tensor_ptr)) {
+                    continue;
+                }
+                if (holds_earlier_value(graph, handle)) {
                     continue;
                 }
                 size_t mat_before = SIZE_MAX;
-                if (handle.ops->materialize != nullptr && !already_has_materialize_named(nodes, handle.name) &&
-                    !already_has_materialize_named(f.owner->nodes(), handle.name)) {
+                if (handle.ops->materialize != nullptr && !lifecycle::has_lifecycle_node(graph, OpKind::Materialize, handle) &&
+                    !lifecycle::has_lifecycle_node(*f.owner, OpKind::Materialize, handle)) {
                     mat_before = i;
                 }
                 plans.push_back({.position = i, .owner = f.owner, .tid = f.tid, .owns_tid = false, .materialize_before = mat_before});

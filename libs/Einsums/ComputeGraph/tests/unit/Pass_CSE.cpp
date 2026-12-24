@@ -1002,3 +1002,40 @@ TEMPLATE_LIST_TEST_CASE("CSE - merges duplicates that read a view whose bounds a
     CHECK_THAT(R1, einsums::testing::close_to(Rr));
     CHECK_THAT(R2, einsums::testing::close_to(Rr));
 }
+
+// The merge redirects every reader of the duplicate onto the survivor. One that runs before the
+// duplicate is written reads the zeros it starts from, and got the survivor's value instead.
+TEST_CASE("CSE - a duplicate that is read before it is written is kept", "[ComputeGraph][CSE]") {
+    auto A     = create_random_tensor<double>("A", 4, 4);
+    auto B     = create_random_tensor<double>("B", 4, 4);
+    auto early = create_zero_tensor<double>("early", 4, 4);
+    auto late  = create_zero_tensor<double>("late", 4, 4);
+    auto first = create_zero_tensor<double>("first", 4, 4);
+
+    cg::Graph graph("cse_read_early");
+    auto     &K1 = graph.scratch_zero<double, 2>("K1", 4, 4);
+    auto     &K2 = graph.scratch_zero<double, 2>("K2", 4, 4);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", 0.0, &K1, 1.0, A, B);
+        cg::axpby(1.0, K1, 0.0, &first);
+        cg::axpby(1.0, K2, 0.0, &early);
+        cg::einsum("ik;kj->ij", 0.0, &K2, 1.0, A, B);
+        cg::axpby(1.0, K2, 0.0, &late);
+    }
+
+    auto [modified, pass] = graph.apply<cg::passes::CSE>();
+    CHECK_FALSE(modified);
+    CHECK(pass.num_eliminated() == 0);
+    graph.apply<cg::passes::Materialization>();
+    graph.execute();
+
+    auto const product = reference_einsum("ij <- ik ; kj", A, B);
+    CHECK_THAT(first, einsums::testing::close_to(product));
+    CHECK_THAT(late, einsums::testing::close_to(product));
+    for (size_t i = 0; i < 4; ++i) {
+        for (size_t j = 0; j < 4; ++j) {
+            CHECK(early(i, j) == 0.0);
+        }
+    }
+}

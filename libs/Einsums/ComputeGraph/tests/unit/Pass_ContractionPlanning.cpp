@@ -1030,3 +1030,31 @@ TEST_CASE("ContractionPlanning - a chain that writes one of its own leaves is no
         einsums::testing::require_tensors_close(P(Range{0, 100}, Range{0, 1}), Rr);
     }
 }
+
+// Whether a loop body reads a chain's interior used to be asked by name. A tensor renamed between the
+// two captures has one name here and another in the body, and the write the body waits for was elided.
+TEST_CASE("ContractionPlanning - an interior a body reads under another name is kept", "[ComputeGraph][ContractionPlanning][Loop]") {
+    auto const M1 = create_random_tensor<double>("M1", 60, 3);
+    auto const M2 = create_random_tensor<double>("M2", 3, 60);
+    auto const M3 = create_random_tensor<double>("M3", 60, 3);
+    auto       R  = create_zero_tensor<double>("R", 60, 3);
+    auto       O  = create_zero_tensor<double>("O", 60, 60);
+
+    cg::Graph graph("renamed_interior");
+    auto     &T1 = graph.scratch<double, 2>("tmp", 60, 60);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ij <- ik ; kj", &T1, M1, M2);
+        cg::einsum("ij <- ik ; kj", &R, T1, M3);
+    }
+    T1.set_name("renamed");
+    auto &body = graph.add_loop("l", 1, [](size_t) { return false; });
+    {
+        cg::CaptureGuard const guard(body);
+        cg::axpby(1.0, T1, 0.0, &O);
+    }
+    graph.apply<cg::passes::ContractionPlanning>();
+    graph.apply<cg::passes::Materialization>();
+    graph.execute();
+    CHECK_THAT(O, einsums::testing::close_to(einsums::testing::reference_einsum("ij <- ik ; kj", M1, M2)));
+}

@@ -93,7 +93,7 @@ bool grouped(OpKind kind) {
     }
 }
 
-constexpr std::array<std::pair<NodeFeature, std::string_view>, 11> kNames{{
+constexpr std::array<std::pair<NodeFeature, std::string_view>, 12> kNames{{
     {NodeFeature::PermutationOperators, "permutation operators"},
     {NodeFeature::Views, "views"},
     {NodeFeature::Conjugation, "conjugation"},
@@ -105,6 +105,7 @@ constexpr std::array<std::pair<NodeFeature, std::string_view>, 11> kNames{{
     {NodeFeature::RawScalar, "bare scalar"},
     {NodeFeature::RedirectedSlot, "redirected slot"},
     {NodeFeature::WritesView, "view write"},
+    {NodeFeature::Folded, "folded constant"},
 }};
 
 } // namespace
@@ -113,6 +114,9 @@ NodeFeatures features_of(Graph const &graph, Node const &node) {
     NodeFeatures out;
     if (is_control_flow(node.kind)) {
         out = out | NodeFeature::ControlFlow;
+    }
+    if (node.folded) {
+        out = out | NodeFeature::Folded;
     }
     if (grouped(node.kind)) {
         out = out | NodeFeature::Grouped;

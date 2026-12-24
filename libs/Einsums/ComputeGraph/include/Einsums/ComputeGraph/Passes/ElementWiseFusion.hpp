@@ -74,7 +74,9 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     /// @copydoc OptimizerPass::understood_features
     /// Every feature: a fusion only rewrites the scalars of two adjacent nodes on the same ids, and X and Y are told apart by
     /// buffer, so a view or a redirected slot reaches the storage the scalars already describe.
-    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override { return NodeFeatures::all(); }
+    [[nodiscard]] std::optional<NodeFeatures> understood_features() const override {
+        return NodeFeatures::all().without(NodeFeature::Folded);
+    }
 
     /// @copydoc OptimizerPass::tier
     /// Folding consecutive element-wise ops multiplies their scalars, which is done once instead of once per element and lands

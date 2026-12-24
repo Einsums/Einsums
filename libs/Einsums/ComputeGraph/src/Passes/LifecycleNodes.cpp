@@ -62,8 +62,22 @@ std::string_view lifecycle_tensor_name(Node const &node) noexcept {
     return desc != nullptr ? std::string_view{desc->tensor_name} : std::string_view{};
 }
 
-bool has_lifecycle_node(std::span<Node const> nodes, OpKind kind, std::string_view name) noexcept {
-    return std::ranges::any_of(nodes, [kind, name](Node const &node) { return node.kind == kind && lifecycle_tensor_name(node) == name; });
+bool is_lifecycle_node_of(Graph const &graph, Node const &node, TensorHandle const &handle) noexcept {
+    std::string_view const name = lifecycle_tensor_name(node);
+    if (name.empty() && node.op_data.get_if<AllocDescriptor>() == nullptr) {
+        return false;
+    }
+    // The node's own tensor is its first output; an arena placement adds others after it.
+    TensorHandle const *own = node.outputs.empty() ? nullptr : graph.find_tensor(node.outputs.front());
+    if (own != nullptr && own->tensor_ptr != nullptr && handle.tensor_ptr != nullptr) {
+        return own->tensor_ptr == handle.tensor_ptr;
+    }
+    return name == handle.name;
+}
+
+bool has_lifecycle_node(Graph const &graph, OpKind kind, TensorHandle const &handle) noexcept {
+    return std::ranges::any_of(graph.nodes(),
+                               [&](Node const &node) { return node.kind == kind && is_lifecycle_node_of(graph, node, handle); });
 }
 
 EINSUMS_NAMESPACE_END(compute_graph::passes::lifecycle)

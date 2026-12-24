@@ -328,3 +328,35 @@ TEST_CASE("SymmetrizedAccumulation rewrite - a real output is not folded under i
     CHECK(pass.num_rewritten() == 0);
     CHECK_THROWS(graph.execute());
 }
+
+// The fold stops writing tmpP. Its last value is still there when the graph is replayed, and a node
+// ahead of the permute reads it then; only the readers after the permute used to be counted.
+TEST_CASE("SymmetrizedAccumulation rewrite - a permuted result the next replay reads is kept",
+          "[ComputeGraph][SymmetrizedAccumulation][Replay]") {
+    auto const A     = create_random_tensor<double>("A", 4, 4);
+    auto const B     = create_random_tensor<double>("B", 4, 4);
+    auto       r2    = create_zero_tensor<double>("r2", 4, 4);
+    auto       early = create_zero_tensor<double>("early", 4, 4);
+
+    cg::Graph graph("symacc_replay");
+    auto     &tmp  = graph.create_zero_tensor<double, 2>("tmp", 4, 4);
+    auto     &tmpP = graph.create_zero_tensor<double, 2>("tmpP", 4, 4);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::axpby(1.0, tmpP, 0.0, &early); // the previous replay's value
+        cg::einsum("ij <- ik ; kj", 0.0, &tmp, 1.0, A, B);
+        cg::axpby(1.0, tmp, 1.0, &r2);
+        cg::permute("ji <- ij", 0.0, &tmpP, 1.0, tmp);
+        cg::axpby(1.0, tmpP, 1.0, &r2);
+    }
+
+    cg::PassManager pm;
+    auto            pass = std::make_shared<cg::passes::SymmetrizedAccumulation>();
+    pm.add(pass);
+    graph.apply(pm);
+    CHECK(pass->num_rewritten() == 0);
+
+    graph.execute();
+    graph.execute();
+    CHECK_THAT(early, einsums::testing::close_to(einsums::testing::reference_einsum("ji <- ik ; kj", A, B)));
+}

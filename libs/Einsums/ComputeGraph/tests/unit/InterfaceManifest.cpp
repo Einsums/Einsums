@@ -836,3 +836,18 @@ TEST_CASE("Manifest - one name over two different buffers is still the ambiguity
 
     REQUIRE_THROWS_WITH(graph.manifest(), Catch::Matchers::ContainsSubstring("'shared'"));
 }
+
+// Neither is allocated, so there is no storage to tell them apart by. They were folded into one slot,
+// and one bind put both results in one buffer.
+TEST_CASE("Manifest - two unallocated interface tensors of one name are not one slot", "[ComputeGraph][Manifest]") {
+    auto const A = create_random_tensor<double>("A", 4, 4);
+    cg::Graph  graph("manifest_deferred_dupes");
+    auto      &X = graph.declare_tensor<double, 2>("tmp", 4, 4);
+    auto      &Y = graph.declare_tensor<double, 2>("tmp", 4, 4);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::axpby(1.0, A, 0.0, &X);
+        cg::axpby(2.0, A, 0.0, &Y);
+    }
+    REQUIRE_THROWS_WITH(graph.manifest(), Catch::Matchers::ContainsSubstring("both named 'tmp'"));
+}

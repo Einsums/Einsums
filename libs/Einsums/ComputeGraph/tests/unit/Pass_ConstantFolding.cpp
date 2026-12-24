@@ -197,3 +197,53 @@ TEST_CASE("ConstantFolding - safe no-op on a loop body with deferred tensors", "
     }
     CHECK_THAT(acc, einsums::testing::close_to(want));
 }
+
+// A folded node never writes its output again, so the storage must not be freed, reused or
+// reallocated by a later pass. Freeing it left every replay reading whatever the new storage held.
+TEST_CASE("ConstantFolding - a folded constant outlives every replay", "[ComputeGraph][Passes][Replay]") {
+    constexpr size_t N = 160; // over FreeInsertion's size floor
+    auto const       B = create_random_tensor<double>("B", N, N);
+    auto const       W = create_random_tensor<double>("W", N, N);
+    auto             C = create_zero_tensor<double>("C", N, N);
+
+    cg::Graph graph("folded");
+    auto     &K = graph.create_tensor<double, 2>("K", N, N);
+    auto     &V = graph.create_tensor<double, 2>("V", N, N);
+    auto     &D = graph.create_tensor<double, 2>("D", N, N);
+    for (size_t j = 0; j < N; ++j) {
+        for (size_t i = 0; i < N; ++i) {
+            K(i, j) = W(i, j);
+        }
+    }
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::permute("ji <- ij", 0.0, &V, 1.0, K); // folded: K is never written
+        cg::direct_product(1.0, V, B, 0.0, &D);   // V dies here, and D could take its storage
+        cg::axpby(1.0, D, 0.0, &C);
+    }
+
+    auto            fold = std::make_shared<cg::passes::ConstantFolding>();
+    cg::PassManager pm;
+    pm.add(fold);
+    SECTION("FreeInsertion keeps it") {
+        pm.add(std::make_shared<cg::passes::FreeInsertion>());
+    }
+    SECTION("InplaceOptimization leaves its storage alone") {
+        pm.add(std::make_shared<cg::passes::InplaceOptimization>());
+    }
+    graph.apply(pm);
+    REQUIRE(fold->num_folded() == 1);
+
+    for (int replay = 0; replay < 3; ++replay) {
+        CAPTURE(replay);
+        C.zero();
+        graph.execute();
+        double worst = 0.0;
+        for (size_t j = 0; j < N; ++j) {
+            for (size_t i = 0; i < N; ++i) {
+                worst = std::max(worst, std::abs(C(i, j) - W(j, i) * B(i, j)));
+            }
+        }
+        CHECK(worst < 1e-14);
+    }
+}

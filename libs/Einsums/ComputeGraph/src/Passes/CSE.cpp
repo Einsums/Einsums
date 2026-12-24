@@ -283,12 +283,17 @@ bool CSE::run_on_graph(Graph &graph, void const *tree_context, bool is_subgraph)
     // A buffer touched more often elsewhere is visible outside, and
     // Graph::redirect_slot cannot reach those readers (Guard F).
     std::unordered_map<void const *, size_t> local_touches;
-    for (auto const &nd : nodes) {
+    // Where each buffer is first read (Guard H).
+    std::unordered_map<void const *, size_t> first_read;
+    for (size_t idx = 0; idx < nodes.size(); idx++) {
+        auto const &nd = nodes[idx];
         if (is_lifecycle(nd.kind))
             continue;
         for (auto const tid : nd.inputs) {
-            if (auto const *p = ptr_of(tid))
+            if (auto const *p = ptr_of(tid)) {
                 local_touches[p]++;
+                first_read.try_emplace(p, idx);
+            }
         }
         for (auto const tid : nd.outputs) {
             if (auto const *p = ptr_of(tid))
@@ -485,6 +490,16 @@ bool CSE::run_on_graph(Graph &graph, void const *tree_context, bool is_subgraph)
                 }
             }
             if (!single_writer)
+                continue;
+
+            // Guard H: nothing may read the duplicate's output before it is written. Such a reader
+            // sees the zeros a declared-zero tensor starts from, or the last replay's value, and
+            // the merge would redirect it onto the survivor, which already holds the new one.
+            bool const read_early = std::ranges::any_of(nodes[j].outputs, [&](TensorId out) {
+                auto const read = first_read.find(ptr_of(out));
+                return read != first_read.end() && read->second < j;
+            });
+            if (read_early)
                 continue;
 
             // Guard D: neither output may be a buffer some control-flow node's

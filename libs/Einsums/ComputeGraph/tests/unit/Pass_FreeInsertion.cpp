@@ -713,3 +713,101 @@ TEST_CASE("FreeInsertion - leaves workspace tensors alive (not freed)", "[Comput
     CHECK(count_nodes(g, cg::OpKind::Free) == 0);
     CHECK(count_nodes(body, cg::OpKind::Free) == 0);
 }
+
+// Freeing a tensor allocated by create_zero_tensor lost the zeros put there when it was created: the
+// Materialize paired with its Free allocates and initializes nothing. A first use that adds into it
+// then added into whatever the memory held, and one that reads it on a later replay found none.
+TEST_CASE("FreeInsertion - an eager intermediate whose first use needs its value is kept", "[ComputeGraph][FreeInsertion][Replay]") {
+    constexpr size_t N = 160; // over the pass's size floor
+    auto             A = create_random_tensor<double>("A", N, N);
+    auto             B = create_random_tensor<double>("B", N, N);
+
+    enum class First { Accumulate, Axpy, Read, Loop };
+    auto const first = GENERATE(First::Accumulate, First::Axpy, First::Read, First::Loop);
+    CAPTURE(static_cast<int>(first));
+
+    // X's storage is free when Y's lifetime starts, so an arena would give Y its values.
+    auto const build = [&](cg::Graph &graph, Tensor<double, 2> &fromX, Tensor<double, 2> &fromY) {
+        auto &X = graph.create_zero_tensor<double, 2>("X", N, N);
+        auto &Y = graph.create_zero_tensor<double, 2>("Y", N, N);
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::einsum("ik;kj->ij", &X, A, B);
+            cg::axpy(1.0, X, &fromX);
+            if (first == First::Accumulate) {
+                cg::einsum("ik;kj->ij", 1.0, &Y, 1.0, B, A);
+            } else if (first == First::Read) {
+                cg::axpy(1.0, Y, &fromY);
+            }
+            if (first == First::Axpy || first == First::Read) {
+                cg::axpy(2.0, A, &Y);
+            }
+        }
+        if (first == First::Loop) {
+            auto                  &body = graph.add_loop("twice", 2, [](size_t) { return true; });
+            cg::CaptureGuard const guard(body);
+            cg::axpy(2.0, A, &Y);
+        }
+        cg::CaptureGuard const guard(graph);
+        cg::axpy(1.0, Y, &fromY);
+    };
+
+    auto      plain_x = create_zero_tensor<double>("plain_x", N, N);
+    auto      plain_y = create_zero_tensor<double>("plain_y", N, N);
+    auto      x       = create_zero_tensor<double>("x", N, N);
+    auto      y       = create_zero_tensor<double>("y", N, N);
+    cg::Graph plain("kept_plain");
+    cg::Graph planned("kept_planned");
+    build(plain, plain_x, plain_y);
+    build(planned, x, y);
+
+    planned.apply<cg::passes::FreeInsertion>();
+    planned.apply<cg::passes::MemoryPlanning>();
+    REQUIRE(count_nodes(planned, cg::OpKind::Free) == 1); // X, which is overwritten first
+    for (int replay = 0; replay < 3; ++replay) {
+        CAPTURE(replay);
+        plain.execute();
+        planned.execute();
+        CHECK(x(3, 5) == plain_x(3, 5));
+        for (size_t i = 0; i < N; i += 7) {
+            for (size_t j = 0; j < N; j += 11) {
+                REQUIRE(y(i, j) == plain_y(i, j));
+            }
+        }
+    }
+}
+
+// The pass asked by name whether a tensor already had a Materialize. A second tensor of the same
+// name answered for the first, which was then freed with nothing to allocate it on the next replay.
+TEST_CASE("FreeInsertion - two intermediates may share a name", "[ComputeGraph][FreeInsertion][Replay]") {
+    constexpr size_t N  = 160; // over the pass's size floor
+    auto             A  = create_random_tensor<double>("A", N, N);
+    auto             B  = create_random_tensor<double>("B", N, N);
+    auto             ab = create_zero_tensor<double>("ab", N, N);
+    auto             ba = create_zero_tensor<double>("ba", N, N);
+    cg::Graph        graph("same_name");
+    auto            &X = graph.scratch<double, 2>("tmp", N, N);
+    auto            &Y = graph.create_tensor<double, 2>("tmp", N, N);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &X, A, B);
+        cg::axpby(1.0, X, 0.0, &ab);
+        cg::einsum("ik;kj->ij", &Y, B, A);
+        cg::axpby(1.0, Y, 0.0, &ba);
+    }
+    graph.apply<cg::passes::Materialization>();
+    graph.apply<cg::passes::FreeInsertion>();
+    CHECK(count_nodes(graph, cg::OpKind::Materialize) == 2);
+    CHECK(count_nodes(graph, cg::OpKind::Free) == 2);
+
+    auto const AB = reference_einsum("ij <- ik ; kj", A, B);
+    auto const BA = reference_einsum("ij <- ik ; kj", B, A);
+    for (int replay = 0; replay < 2; ++replay) {
+        CAPTURE(replay);
+        ab.zero();
+        ba.zero();
+        graph.execute();
+        CHECK_THAT(ab, einsums::testing::close_to(AB));
+        CHECK_THAT(ba, einsums::testing::close_to(BA));
+    }
+}

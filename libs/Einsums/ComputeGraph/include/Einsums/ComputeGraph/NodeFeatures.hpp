@@ -44,6 +44,7 @@ enum class NodeFeature : std::uint32_t {
     RedirectedSlot       = 1U << 9,  ///< Names a tensor whose slot a pass redirected to another's storage.
     WritesView           = 1U << 10, ///< Writes a view. Such a node carries Views as well, so a pass that understands Views
                                      ///< and not this reads through views and leaves their writers alone.
+    Folded = 1U << 11,               ///< Ran once while the graph was optimized and does nothing on replay: its output keeps that value.
 };
 
 /// @brief A set of @ref NodeFeature values.
@@ -89,7 +90,7 @@ class NodeFeatures {
     constexpr bool operator==(NodeFeatures const &) const = default;
 
   private:
-    static constexpr std::uint32_t kAll = (1U << 11) - 1;
+    static constexpr std::uint32_t kAll = (1U << 12) - 1;
 
     constexpr explicit NodeFeatures(std::uint32_t bits) : _bits(bits) {}
 

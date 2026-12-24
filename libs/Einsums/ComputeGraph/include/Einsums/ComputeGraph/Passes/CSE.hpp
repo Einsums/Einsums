@@ -120,7 +120,7 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     /// storage, which other ids read. Reading through views and redirected slots is understood, because the aliasing guards
     /// compare the buffers their operands land in.
     [[nodiscard]] std::optional<NodeFeatures> understood_features() const override {
-        return NodeFeatures::all().without(NodeFeature::WritesView);
+        return NodeFeatures::all().without(NodeFeature::WritesView | NodeFeature::Folded);
     }
 
     /// @copydoc OptimizerPass::tier

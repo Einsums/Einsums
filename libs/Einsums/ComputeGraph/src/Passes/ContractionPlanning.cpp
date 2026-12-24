@@ -744,31 +744,34 @@ bool ContractionPlanning::transform(Graph &graph) {
                 }
                 // A sub-graph's reads are not in that node list at all: a Loop does not say what
                 // its body touches, so a chain whose interior a body reads looks unobserved from
-                // here and re-parenthesizing would elide the write the body is waiting for. Keyed
-                // by NAME, because a body keeps its own tensor table and its own ids and a
-                // deferred intermediate has no buffer yet to compare either; that is the same key
-                // `Materialization` audits its own sub-graph uses by, for the same reason.
+                // here and re-parenthesizing would elide the write the body is waiting for. Matched by
+                // the tensor object: a body has its own ids, may read through a view, and may have
+                // seen the tensor under another name. The name decides only when an object is unknown.
                 if (!interior_observable) {
-                    std::unordered_set<std::string> below;
+                    std::unordered_set<void const *> below;
+                    std::unordered_set<std::string>  below_unknown;
                     std::as_const(graph).for_each_descendant([&](Graph const &sub) {
                         for (auto const &node : sub.nodes()) {
                             if (is_lifecycle(node.kind)) {
                                 continue;
                             }
                             for (auto const tid : node.inputs) {
-                                if (auto const *handle = sub.find_tensor(tid)) {
-                                    below.insert(handle->name);
+                                auto const *handle = sub.find_tensor(sub.buffer_of(tid));
+                                if (handle == nullptr) {
+                                    continue;
+                                }
+                                if (handle->tensor_ptr != nullptr) {
+                                    below.insert(handle->tensor_ptr);
+                                } else {
+                                    below_unknown.insert(handle->name);
                                 }
                             }
                         }
                     });
-                    for (auto const tid : interior) {
-                        auto const *handle = graph.find_tensor(tid);
-                        if (handle != nullptr && below.contains(handle->name)) {
-                            interior_observable = true;
-                            break;
-                        }
-                    }
+                    interior_observable = std::ranges::any_of(interior, [&](TensorId tid) {
+                        auto const *handle = graph.find_tensor(graph.buffer_of(tid));
+                        return handle != nullptr && (below.contains(handle->tensor_ptr) || below_unknown.contains(handle->name));
+                    });
                 }
                 if (interior_observable) {
                     EINSUMS_LOG_INFO("ContractionPlanning: chain of {} contractions — analysis only (interior output is user-visible or "
@@ -788,11 +791,8 @@ bool ContractionPlanning::transform(Graph &graph) {
             // leaves and p are already computed above. Build optimal tree from DP.
             {
                 // Seeded from the running total rather than from zero, so two chains in one graph
-                // cannot both declare `_cp_16x16_0`. Two tensors under one name is survivable
-                // today and is a trap tomorrow: every question this module asks about a
-                // lifecycle is name-keyed (already_materialized_in here, FreeInsertion's own
-                // scan, the manifest's bind), so a colliding pair would have one of them answer
-                // for the other.
+                // cannot both declare `_cp_16x16_0`. The passes tell two tensors
+                // of one name apart, but the manifest's bind and a reader of the graph cannot.
                 size_t const      first_name  = _stats.intermediates_created;
                 size_t            inter_count = first_name;
                 std::vector<Node> new_nodes;

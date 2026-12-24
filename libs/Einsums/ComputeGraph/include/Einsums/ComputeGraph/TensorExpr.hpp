@@ -486,7 +486,7 @@ struct Region {
 /// @brief The node features a region admits unless its client says otherwise: every one but a grouped
 /// family and a permutation operator, which a client must be taught to read and so opts into.
 inline constexpr NodeFeatures default_region_features =
-    NodeFeatures::all().without(NodeFeature::Grouped | NodeFeature::PermutationOperators);
+    NodeFeatures::all().without(NodeFeature::Grouped | NodeFeature::PermutationOperators | NodeFeature::Folded);
 
 /// @brief Knobs for @ref form_regions.
 struct RegionOptions {

@@ -145,44 +145,53 @@ void collect_materialized_ptrs(Graph const &graph, std::unordered_set<void const
     }
 }
 
-/// Whether @p graph already holds a Materialize node for the tensor named @p name.
+/// Whether @p graph already holds a Materialize node for the tensor of @p handle.
 ///
-/// Name-keyed, matching what FreeInsertion does for the same question. The pass is re-runnable (a
+/// The pass is re-runnable (a
 /// manager may apply it twice, and the load path applies it to a graph a save was taken before), so
 /// emitting a second lifecycle for a tensor that already has one has to be impossible rather than
 /// merely unlikely.
-bool already_materialized_in(Graph const &graph, std::string const &name) {
-    return lifecycle::has_lifecycle_node(graph.nodes(), OpKind::Materialize, name);
+bool already_materialized_in(Graph const &graph, TensorHandle const &handle) {
+    return lifecycle::has_lifecycle_node(graph, OpKind::Materialize, handle);
 }
 
 /// One graph's contribution to the audit, then every sub-graph's.
 ///
-/// The used and owned sets are keyed by tensor NAME. Ids are per graph, and a body's copy of a
-/// parent's buffer carries the parent's name, which is the only thing that lets a hoisted lifecycle
-/// and the use it exists for be recognized as being about one tensor.
-///
-/// The Materialize count is keyed by BUFFER where the node names one, and by name only where it
-/// does not: two setup bodies may each declare a workspace of one name, as a fitting emitted into
-/// a setup and again into a loop body does, and those are two tensors with one lifecycle each
-/// rather than one tensor with two. The key carries the name so the report can still say it.
-void collect_audit(Graph const &graph, std::map<std::string, std::size_t> &materialized, std::set<std::string> &used,
-                   std::set<std::string> &owned_deferred) {
+/// Everything is keyed by the tensor object, which a body's handle for a parent's tensor shares.
+/// Two tensors may have one name, as two setup bodies' workspaces do, and those are two tensors
+/// with one lifecycle each. The name is the key only where the object is unknown.
+struct LifecycleAudit {
+    using Key = std::pair<void const *, std::string>;
+
+    struct Materialized {
+        std::string name;
+        std::size_t count{0};
+    };
+
+    static Key key_of(TensorHandle const *handle, std::string const &name) {
+        return handle != nullptr && handle->tensor_ptr != nullptr ? Key{handle->tensor_ptr, {}} : Key{nullptr, name};
+    }
+
+    std::map<Key, Materialized> materialized;
+    std::set<Key>               used;
+    std::set<Key>               owned_deferred;
+};
+
+// NOLINTNEXTLINE(misc-no-recursion): sub-graphs nest.
+void collect_audit(Graph const &graph, LifecycleAudit &audit) {
     for (auto const &[tid, handle] : graph.tensors_map()) {
         if (handle.alloc_state == AllocState::Deferred && handle.is_intermediate) {
-            owned_deferred.insert(handle.name);
+            audit.owned_deferred.insert(LifecycleAudit::key_of(&handle, handle.name));
         }
     }
 
     for (auto const &node : graph.nodes()) {
         if (node.kind == OpKind::Materialize) {
             if (std::string name{lifecycle::lifecycle_tensor_name(node)}; !name.empty()) {
-                void const *buffer = nullptr;
-                if (!node.outputs.empty()) {
-                    if (TensorHandle const *handle = graph.find_tensor(node.outputs.front()); handle != nullptr) {
-                        buffer = handle->tensor_ptr;
-                    }
-                }
-                ++materialized[buffer != nullptr ? fmt::format("{}@{}", name, buffer) : name];
+                TensorHandle const *handle = node.outputs.empty() ? nullptr : graph.find_tensor(node.outputs.front());
+                auto               &entry  = audit.materialized[LifecycleAudit::key_of(handle, name)];
+                entry.name                 = name;
+                ++entry.count;
             }
             continue;
         }
@@ -191,52 +200,45 @@ void collect_audit(Graph const &graph, std::map<std::string, std::size_t> &mater
         }
         // Through aliases: a tensor written only through a view of it is used, and the view is a
         // separate handle with a name of its own.
-        auto note = [&](TensorId tid) {
-            if (TensorHandle const *handle = graph.find_tensor(graph.buffer_of(tid)); handle != nullptr) {
-                used.insert(handle->name);
+        for (auto const *ids : {&node.inputs, &node.outputs}) {
+            for (TensorId const tid : *ids) {
+                if (TensorHandle const *handle = graph.find_tensor(graph.buffer_of(tid)); handle != nullptr) {
+                    audit.used.insert(LifecycleAudit::key_of(handle, handle->name));
+                }
             }
-        };
-        for (TensorId const tid : node.inputs) {
-            note(tid);
-        }
-        for (TensorId const tid : node.outputs) {
-            note(tid);
         }
     }
 
-    graph.for_each_subgraph([&](Graph const &sub) { collect_audit(sub, materialized, used, owned_deferred); });
+    graph.for_each_subgraph([&](Graph const &sub) { collect_audit(sub, audit); });
 }
 
 } // namespace
 
 std::vector<std::string> duplicate_materializations(Graph const &graph) {
-    std::map<std::string, std::size_t> materialized;
-    std::set<std::string>              used;
-    std::set<std::string>              owned_deferred;
-    collect_audit(graph, materialized, used, owned_deferred);
+    LifecycleAudit audit;
+    collect_audit(graph, audit);
 
     std::vector<std::string> out;
-    for (auto const &[key, count] : materialized) {
-        if (count > 1) {
-            out.push_back(key.substr(0, key.find('@')));
+    for (auto const &[key, entry] : audit.materialized) {
+        if (entry.count > 1) {
+            out.push_back(entry.name);
         }
     }
+    std::ranges::sort(out);
     return out;
 }
 
 std::vector<std::string> stranded_materializations(Graph const &graph) {
-    std::map<std::string, std::size_t> materialized;
-    std::set<std::string>              used;
-    std::set<std::string>              owned_deferred;
-    collect_audit(graph, materialized, used, owned_deferred);
+    LifecycleAudit audit;
+    collect_audit(graph, audit);
 
     std::vector<std::string> out;
-    for (auto const &[key, count] : materialized) {
-        std::string const name = key.substr(0, key.find('@'));
-        if (owned_deferred.contains(name) && !used.contains(name)) {
-            out.push_back(name);
+    for (auto const &[key, entry] : audit.materialized) {
+        if (audit.owned_deferred.contains(key) && !audit.used.contains(key)) {
+            out.push_back(entry.name);
         }
     }
+    std::ranges::sort(out);
     return out;
 }
 
@@ -281,8 +283,11 @@ bool Materialization::store_written_backings(Graph &graph) {
             !compute_graph::detail::written_in_memory(graph, handle.tensor_ptr)) {
             continue;
         }
-        std::string const label = fmt::format("store_backing({})", handle.name);
-        if (std::ranges::any_of(nodes, [&](Node const &node) { return node.kind == OpKind::DiskWrite && node.label == label; })) {
+        if (std::ranges::any_of(nodes, [&](Node const &node) {
+                auto const *io = node.op_data.get_if<DiskIODescriptor>();
+                return node.kind == OpKind::DiskWrite && io != nullptr && io->mode == DiskIOMode::Whole && node.inputs.size() == 1 &&
+                       graph.buffer_of(node.inputs.front()) == graph.buffer_of(tid);
+            })) {
             continue;
         }
         auto const *use = graph.usage().find_owner(tid);
@@ -330,24 +335,29 @@ bool Materialization::publish_updates(Graph &graph) {
     std::vector<Node> appended;
     for (auto &group : groups) {
         // Named in a fixed order, so the label is the same whatever order the tensors map holds.
-        std::ranges::sort(group.handles, {}, [](TensorHandle const *handle) { return handle->name; });
+        std::ranges::sort(group.handles, {},
+                          [](TensorHandle const *handle) { return std::pair<std::string_view, TensorId>{handle->name, handle->id}; });
         std::vector<std::string> names;
+        std::vector<TensorId>    members;
         for (TensorHandle const *handle : group.handles) {
             names.push_back(handle->name);
+            members.push_back(handle->id);
         }
         std::string const label = fmt::format("publish_backing({})", fmt::join(names, ", "));
-        if (std::ranges::any_of(graph.nodes(), [&](Node const &node) { return node.kind == OpKind::DiskWrite && node.label == label; })) {
+        if (std::ranges::any_of(graph.nodes(), [&](Node const &node) {
+                auto const *io = node.op_data.get_if<DiskIODescriptor>();
+                return node.kind == OpKind::DiskWrite && io != nullptr && io->mode == DiskIOMode::Publish &&
+                       std::ranges::is_permutation(io->members, members);
+            })) {
             continue;
         }
         Node node;
-        node.kind  = OpKind::DiskWrite;
-        node.label = label;
-        auto io    = compute_graph::detail::backing_io(*group.handles.front()->backing,
-                                                       graph.find_tensor_id_by_ptr(group.handles.front()->tensor_ptr), 0);
-        io.mode    = DiskIOMode::Publish;
-        for (TensorHandle const *handle : group.handles) {
-            io.members.push_back(handle->id);
-        }
+        node.kind                 = OpKind::DiskWrite;
+        node.label                = label;
+        auto io                   = compute_graph::detail::backing_io(*group.handles.front()->backing,
+                                                                      graph.find_tensor_id_by_ptr(group.handles.front()->tensor_ptr), 0);
+        io.mode                   = DiskIOMode::Publish;
+        io.members                = std::move(members);
         node.op_data              = std::move(io);
         node.effects              = NodeEffects{.deterministic = true, .external_effects = true};
         TensorHandle const &first = *group.handles.front();
@@ -507,9 +517,8 @@ bool Materialization::transform(Graph &graph) {
         // the same deferred declaration and emitted another. Two allocations of one buffer is
         // survivable only because materialize() happens to be idempotent, which is a property of
         // today's tensors rather than a contract, and the node it adds carries an edge that serializes
-        // the chain against itself for nothing. Name-keyed, matching what the setup-body arm above
-        // already does through already_materialized_in and for the same reason.
-        if (already_materialized_in(graph, handle.name)) {
+        // the chain against itself for nothing.
+        if (already_materialized_in(graph, handle)) {
             note(AlreadyMaterialized, fmt::format("deferred tensor '{}' already has a Materialize node; left to it", handle.name),
                  Decision{.tensors = {handle.name}});
             continue;
@@ -758,7 +767,7 @@ bool Materialization::transform(Graph &graph) {
     //
     // AFTER the request loop, deliberately: a deferred runtime tensor the parent declared is
     // adopted into the body WITH an allocating hook, so both arms would otherwise give it a
-    // lifecycle. Running second lets the name-keyed guard below see the request loop's node,
+    // lifecycle. Running second lets the guard below see the request loop's node,
     // built from the PARENT's handle, which must win: it allocates the buffer the parent's
     // readers hold.
     //
@@ -791,7 +800,7 @@ bool Materialization::transform(Graph &graph) {
             if (handle.ops->materialize == nullptr) {
                 continue;
             }
-            if ((handle.tensor_ptr != nullptr && placed.contains(handle.tensor_ptr)) || already_materialized_in(body, handle.name)) {
+            if ((handle.tensor_ptr != nullptr && placed.contains(handle.tensor_ptr)) || already_materialized_in(body, handle)) {
                 continue;
             }
             // Nothing in the body uses it any more, as when a rewrite moved its writes into

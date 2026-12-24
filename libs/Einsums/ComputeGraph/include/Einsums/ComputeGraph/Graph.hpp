@@ -3762,7 +3762,9 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
     /**
      * @brief Create a zero-initialized tensor owned by the graph.
      *
-     * Same as create_tensor() but fills the tensor with zeros after creation.
+     * Same as create_tensor() but fills the tensor with zeros after creation. That happens once,
+     * here, and not on each execute(): a graph that adds into the tensor adds to what the last
+     * replay left. Use @ref scratch_zero for an accumulator that starts every replay at zero.
      *
      * @tparam T Element type.
      * @tparam Rank Number of dimensions.
@@ -3799,7 +3801,8 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
                                  Alloc = std::allocator<std::complex<double>>) GeneralRuntimeTensor<T, Alloc> &
     create_runtime_tensor(std::string name, std::vector<size_t> dims, bool intermediate = true);
 
-    /// Runtime-rank analog of create_zero_tensor().
+    /// Runtime-rank analog of create_zero_tensor(): zeroed once, when it is created, and not on each
+    /// execute(). Use @ref scratch_zero_runtime for an accumulator that starts every replay at zero.
     template <typename T, typename Alloc = std::allocator<T>>
     APIARY_EXPOSE APIARY_INSTANTIATE_MEMBER_AS("create_zero_tensor", T = float, Alloc = std::allocator<float>)
     APIARY_INSTANTIATE_MEMBER_AS("create_zero_tensor", T = double, Alloc = std::allocator<double>)
@@ -4255,6 +4258,10 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
 
     /// Zero-initialized scratch (zeroed at materialization, like
     /// declare_zero_tensor, and managed like scratch()).
+    ///
+    /// Zeroed once per execute(). One declared in a loop body is therefore zeroed before the loop
+    /// and carries its value from one iteration to the next; scale it by zero in the body, or write
+    /// it first with a zero destination prefactor, for one that starts each iteration at zero.
     template <typename T, size_t Rank, std::integral... Dims>
         requires(sizeof...(Dims) == Rank)
     Tensor<T, Rank> &scratch_zero(std::string name, Dims... dims) {

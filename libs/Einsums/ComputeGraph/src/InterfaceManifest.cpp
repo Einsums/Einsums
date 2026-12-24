@@ -293,6 +293,8 @@ InterfaceManifest Graph::manifest() {
     // real: the handles must agree on the whole shape contract, and they must either name the
     // same storage or all still be waiting for it. A loaded graph is the second case, since
     // nothing is allocated until a bind, which is what lets one file's slot be supplied once.
+    // Two tensors declared apart, neither a view, are two slots though neither is allocated: one
+    // bind would put both programs' values in one buffer.
     // Two different live buffers under one name are still the ambiguity they always were.
     //
     // An axis NOBODY HAS NAMED (the empty name, as annotate_space_axis leaves) is a hole,
@@ -333,6 +335,8 @@ InterfaceManifest Graph::manifest() {
         TensorHandle const *rhs         = find_tensor(entry.id);
         bool const          one_storage = lhs != nullptr && rhs != nullptr && lhs->data_ptr == rhs->data_ptr;
         bool const          none_yet    = lhs != nullptr && rhs != nullptr && lhs->data_ptr == nullptr && rhs->data_ptr == nullptr;
+        auto const stands_alone   = [](TensorHandle const *h) { return h->tensor_ptr != nullptr && h->aliases == 0 && !h->is_tensor_view; };
+        bool const declared_apart = none_yet && lhs->tensor_ptr != rhs->tensor_ptr && stands_alone(lhs) && stands_alone(rhs);
 
         // Reconciled onto copies, so a refusal leaves the entry it was about to fold into as
         // it was and the message below describes the two handles rather than a half-merged one.
@@ -340,7 +344,7 @@ InterfaceManifest Graph::manifest() {
         std::vector<std::string> dim_symbols = first.dim_symbols;
         bool const               one_shape =
             shape_of(first) == shape_of(entry) && reconcile(spaces, entry.spaces) && reconcile(dim_symbols, entry.dim_symbols);
-        if (!one_shape || !(one_storage || none_yet)) {
+        if (!one_shape || !(one_storage || none_yet) || declared_apart) {
             EINSUMS_THROW_EXCEPTION(std::invalid_argument,
                                     "Graph '{}': two interface tensors are both named '{}' (ids {} and {}) and they are not one slot: "
                                     "they describe different shapes or different storage. A manifest binds by name, so give one of "

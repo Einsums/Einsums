@@ -60,7 +60,18 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::passes::lifecycle)
 /// The tensor a lifecycle node (Alloc, Materialize, Free) allocates or releases, or empty for any other node.
 [[nodiscard]] std::string_view lifecycle_tensor_name(Node const &node) noexcept;
 
-/// Whether @p nodes hold a lifecycle node of @p kind for the tensor named @p name.
-[[nodiscard]] bool has_lifecycle_node(std::span<Node const> nodes, OpKind kind, std::string_view name) noexcept;
+/**
+ * @brief Whether @p node allocates or releases the tensor of @p handle.
+ *
+ * Decided by the tensor object. Two tensors may share a name, and a sub-graph may name its parent's
+ * tensor differently; the name decides only when either object is unknown.
+ * @param[in] graph  The graph holding @p node, which resolves its operand.
+ * @param[in] node   Any node; false unless it is an Alloc, Materialize or Free.
+ * @param[in] handle The tensor's handle, in @p graph or in another graph of the tree.
+ */
+[[nodiscard]] bool is_lifecycle_node_of(Graph const &graph, Node const &node, TensorHandle const &handle) noexcept;
+
+/// Whether @p graph holds a lifecycle node of @p kind for the tensor of @p handle.
+[[nodiscard]] bool has_lifecycle_node(Graph const &graph, OpKind kind, TensorHandle const &handle) noexcept;
 
 EINSUMS_NAMESPACE_END(compute_graph::passes::lifecycle)
