@@ -139,6 +139,15 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
         // A copy gets its own storage block. Sharing is opt-in, through
         // shallow_alias(); copy construction keeps value semantics.
         _storage->copy_owned_from(other._storage->owned);
+        if (other._storage->external != nullptr) {
+            // The source's owned buffer is empty; its elements are in the external one.
+            _storage->resize_owned(_impl.size());
+            if constexpr (IsDeviceTensor) {
+                gpu::memcpy_device_to_device(_storage->owned.data(), other._storage->external, _impl.size() * sizeof(T));
+            } else {
+                std::copy_n(other._storage->external, _impl.size(), _storage->owned.data());
+            }
+        }
         _impl.set_data(_storage->owned.data());
         for (int i = 0; std::cmp_less(i, Rank); i++) {
             _dim_array[i]    = _impl.dim(i);
@@ -204,6 +213,10 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
      * @brief Default move assignment.
      */
     GeneralTensor &operator=(GeneralTensor &&other) noexcept {
+        if (this == &other) {
+            return *this;
+        }
+
         _name         = std::move(other._name);
         _storage      = std::exchange(other._storage, detail::make_storage_block<T, Vector>());
         _dim_array    = std::move(other._dim_array);
@@ -679,6 +692,10 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     [[nodiscard]] size_t global_dim(size_t d) const { return _is_distributed_tensor ? _global_dims[d] : this->dim(d); }
 
   private:
+    /// The live buffer, owned or external, and how many elements it holds; none for a deferred tensor.
+    [[nodiscard]] T     *live_data() noexcept { return _storage->external != nullptr ? _storage->external : _storage->owned.data(); }
+    [[nodiscard]] size_t live_size() const noexcept { return _storage->external != nullptr ? _impl.size() : _storage->owned.size(); }
+
     template <size_t... Is>
     // NOLINTNEXTLINE(readability-identifier-naming)
     T &_apply_global(std::array<size_t, Rank> const &idx, std::index_sequence<Is...>) {
@@ -820,16 +837,19 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
      * @brief Zeroes out the tensor data.
      */
     void zero() {
+        // Through the storage block, whose live buffer may be an external one that `owned` knows nothing of.
+        T *const     data  = live_data();
+        size_t const count = live_size();
         // An empty buffer's data() may be null, which memset's nonnull declaration rejects.
-        if (_storage->owned.empty()) {
+        if (count == 0) {
             return;
         }
         if constexpr (IsDeviceTensor) {
-            gpu::device_memset(_storage->owned.data(), 0, sizeof(T) * _storage->owned.size());
+            gpu::device_memset(data, 0, sizeof(T) * count);
         } else if constexpr (std::is_trivially_copyable_v<T>) {
-            memset(_storage->owned.data(), 0, sizeof(T) * _storage->owned.size());
+            memset(static_cast<void *>(data), 0, sizeof(T) * count);
         } else {
-            std::fill(_storage->owned.begin(), _storage->owned.end(), T{0.0});
+            std::fill_n(data, count, T{0.0});
         }
     }
 
@@ -840,7 +860,7 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
      */
     void set_all(T value) {
         static_assert(!IsDeviceTensor, "set_all() is not supported for device tensors. Use a GPU kernel instead.");
-        std::fill(_storage->owned.begin(), _storage->owned.end(), value);
+        std::fill_n(live_data(), live_size(), value);
     }
 
     /**
@@ -1196,13 +1216,21 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
         static_assert(!IsDeviceTensor, "Element-wise assignment from a non-basic tensor is not supported for device tensors. "
                                        "Use bulk operations (memcpy, BLAS) or the ComputeGraph instead.");
         WAGGLE_ZONE("operator=");
-        size_t size = this->size();
+        // Checked here because a throw from the loop below would end the process.
+        for (int i = 0; std::cmp_less(i, Rank); i++) {
+            if (dim(i) != other.dim(i)) {
+                EINSUMS_THROW_EXCEPTION(DimensionError, "Can not copy two tensors with different sizes!");
+            }
+        }
+
+        size_t const size = this->size();
+        T *const     data = _impl.data();
 
         EINSUMS_OMP_PARALLEL_FOR
         for (size_t sentinel = 0; sentinel < size; sentinel++) {
             std::array<size_t, Rank> index;
             sentinel_to_indices(sentinel, _impl.strides(), index);
-            _storage->owned[sentinel] = subscript_tensor(other, index);
+            data[sentinel] = subscript_tensor(other, index);
         }
 
         return *this;

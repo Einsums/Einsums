@@ -15,6 +15,7 @@ set(TensorTests
     TiledRuntimeTensorAlias.cpp
     Tensor.cpp
     HugePages.cpp
+    ValueSemantics.cpp
     Disk.cpp)
 
 foreach(test ${TensorTests})

@@ -556,7 +556,17 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
 
     template <size_t Rank, typename Alloc2>
     GeneralRuntimeTensor(GeneralTensor<T, Rank, Alloc2> &&copy) noexcept : _name{std::move(copy.name())}, _impl{std::move(copy.impl())} {
-        _storage->adopt_owned(std::move(copy.vector_data()));
+        if (copy.vector_data().empty() && copy.is_materialized() && _impl.size() != 0) {
+            // The elements are in external storage, which belongs to somebody else: copy them out.
+            _storage->resize_owned(_impl.size());
+            if constexpr (IsDeviceTensor) {
+                gpu::memcpy_device_to_device(_storage->owned.data(), _impl.data(), _impl.size() * sizeof(T));
+            } else {
+                std::copy_n(_impl.data(), _impl.size(), _storage->owned.data());
+            }
+        } else {
+            _storage->adopt_owned(std::move(copy.vector_data()));
+        }
         _impl.set_data(_storage->owned.data());
     }
 

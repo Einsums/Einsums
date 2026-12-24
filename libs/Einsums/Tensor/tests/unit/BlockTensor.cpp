@@ -490,3 +490,33 @@ TEST_CASE("types") {
     }
 }
 */
+
+// A negative index was wrapped after the block had been looked up with the unwrapped one, and an element off the
+// diagonal of a const tensor came back as a reference to a temporary.
+TEMPLATE_TEST_CASE("BlockTensor elements are found from any index", "[tensor][block-tensor]", float, std::complex<double>) {
+    using namespace einsums;
+    BlockTensor<TestType, 2> a("a", 1, 0, 2);
+    for (size_t block : {0, 2}) {
+        a[block].set_all(TestType{static_cast<float>(block + 1)});
+    }
+    a[2](1, 0)          = TestType{7};
+    auto const &const_a = a;
+
+    auto const expected = [](int i, int j) {
+        return i == 2 && j == 1 ? TestType{7} : i == 0 && j == 0 ? TestType{1} : i > 0 && j > 0 ? TestType{3} : TestType{0};
+    };
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            for (int const back : {0, 3}) { // the same element counted from the end
+                CAPTURE(i, j, back);
+                CHECK(a(i - back, j - back) == expected(i, j));
+                CHECK(const_a(i - back, j - back) == expected(i, j));
+                CHECK(a(std::array{i - back, j - back}) == expected(i, j));
+                CHECK(const_a(std::array{i - back, j - back}) == expected(i, j));
+            }
+        }
+    }
+    CHECK_THROWS_AS(const_a(3, 0), std::out_of_range);
+    CHECK_THROWS_AS(const_a(0, 3), std::out_of_range);
+    CHECK_THROWS_AS(const_a(-4, 0), std::out_of_range);
+}

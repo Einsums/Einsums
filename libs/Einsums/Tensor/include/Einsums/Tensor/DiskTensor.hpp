@@ -25,12 +25,15 @@
 #include <H5Ppublic.h>
 #include <H5Spublic.h>
 #include <H5Tpublic.h>
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 EINSUMS_NAMESPACE_BEGIN()
 
@@ -71,78 +74,19 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     DiskTensor() = delete;
 
     /**
-     * Default copy constructor.
+     * Copy constructor. The copy is a new dataset in the same file, with no name: it is deleted with the tensor
+     * unless @ref set_name gives it one.
      */
-    DiskTensor(DiskTensor const &other) : _file{other._file}, _name{other.name()}, _dims{other.dims()}, _size{other.size()} {
-        _dataspace = H5Scopy(other._dataspace);
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
-        }
-        _existed = false;
-
-        _creation_props = H5Pcopy(other._creation_props);
-
-        if (_name.size() == 0) {
-            // Create temporary names.
-            auto new_temp1 = make_temp_path();
-            auto new_temp2 = make_temp_path();
-
-            // Link the temporary dataset into a temporary location.
-            auto err = H5Olink(other._dataset, _file, new_temp1.c_str(), detail::Einsums_Tensor_vars::get_singleton().link_property_list,
-                               H5P_DEFAULT);
-
-            if (err < 0) {
-                H5Sclose(_dataspace);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not link anonymous tensor into file for copying!");
-            }
-
-            H5Dflush(other._dataset);
-
-            // Copy.
-            err = H5Ocopy(_file, new_temp1.c_str(), _file, new_temp2.c_str(), _creation_props,
-                          detail::Einsums_Tensor_vars::get_singleton().link_property_list);
-            if (err < 0) {
-                H5Ldelete(_file, new_temp1.c_str(), H5P_DEFAULT);
-                H5Ldelete(_file, new_temp2.c_str(), H5P_DEFAULT);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Something went wrong when copying anonymous disk tensors!");
-            }
-
-            // Unlink the datasets so they are deleted from the file when the tensors are freed.
-            H5Ldelete(_file, new_temp1.c_str(), H5P_DEFAULT);
-            H5Ldelete(_file, new_temp2.c_str(), H5P_DEFAULT);
-        } else {
-            // Create temporary name.
-            auto new_temp = make_temp_path();
-
-            H5Dflush(other._dataset);
-
-            // Copy.
-            auto err = H5Ocopy(_file, other.name().c_str(), _file, new_temp.c_str(), _creation_props,
-                               detail::Einsums_Tensor_vars::get_singleton().link_property_list);
-            if (err < 0) {
-                H5Ldelete(_file, new_temp.c_str(), H5P_DEFAULT);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Something went wrong when copying disk tensors!");
-            }
-
-            // Unlink the datasets so they are deleted from the file when the tensors are freed.
-            H5Ldelete(_file, new_temp.c_str(), H5P_DEFAULT);
-        }
-    }
+    DiskTensor(DiskTensor const &other) { create_copy_of(other); }
 
     /**
      * Default move constructor.
      */
     DiskTensor(DiskTensor &&other) noexcept
-        : _tensor(std::move(other._tensor)), _constructed(other._constructed), _creation_props(other._creation_props),
-          _data_type(other._data_type), _dataset(other._dataset), _dataspace(other._dataspace), _dims(std::move(other._dims)),
-          _existed(other._existed), _file(other._file), _size(other._size), _strides(std::move(other._strides)) {
+        : _name(std::move(other._name)), _tensor(std::move(other._tensor)), _constructed(other._constructed),
+          _creation_props(other._creation_props), _data_type(other._data_type), _dataset(other._dataset), _dataspace(other._dataspace),
+          _dims(std::move(other._dims)), _existed(other._existed), _file(other._file), _size(other._size),
+          _strides(std::move(other._strides)) {
         other._constructed    = false;
         other._creation_props = H5I_INVALID_HID;
         other._dataset        = H5I_INVALID_HID;
@@ -233,8 +177,9 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
                     chunk_dims[i] = 0xffffffffUL / sizeof(T) / prod;
                     break;
                 } else {
-                    prod *= _dims[i];
-                    chunk_dims[i] = _dims[i];
+                    // A chunk needs an element in every dimension, even where the tensor has none yet.
+                    chunk_dims[i] = std::max<size_t>(_dims[i], 1);
+                    prod *= chunk_dims[i];
                 }
             }
 
@@ -339,76 +284,26 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         }
     }
 
+    /**
+     * Copy assignment. This tensor keeps its name and its place in the file, and takes the other's extents and
+     * elements.
+     */
     DiskTensor &operator=(DiskTensor const &other) {
-        _dims        = other._dims;
-        _strides     = other._strides;
-        _size        = other._size;
-        _existed     = true;
-        _constructed = false;
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
+        if (this == &other) {
+            return *this;
         }
 
-        if (_file == H5I_INVALID_HID) {
-            _file = detail::Einsums_Tensor_vars::get_singleton().hdf5_file;
+        if (_dataset == H5I_INVALID_HID) { // moved from
+            create_copy_of(other);
+            return *this;
         }
 
-        _creation_props = H5Pcopy(other._creation_props);
-
-        if (_name.size() == 0) {
-            // Create temporary names.
-            auto new_temp1 = make_temp_path();
-            auto new_temp2 = make_temp_path();
-
-            // Link the temporary dataset into a temporary location.
-            auto err = H5Olink(other._dataset, _file, new_temp1.c_str(), detail::Einsums_Tensor_vars::get_singleton().link_property_list,
-                               H5P_DEFAULT);
-
-            if (err < 0) {
-                H5Sclose(_dataspace);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not link anonymous tensor into file for copying!");
-            }
-
-            H5Dflush(other._dataset);
-
-            // Copy.
-            err = H5Ocopy(_file, new_temp1.c_str(), _file, new_temp2.c_str(), _creation_props,
-                          detail::Einsums_Tensor_vars::get_singleton().link_property_list);
-            if (err < 0) {
-                H5Ldelete(_file, new_temp1.c_str(), H5P_DEFAULT);
-                H5Ldelete(_file, new_temp2.c_str(), H5P_DEFAULT);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Something went wrong when copying anonymous disk tensors!");
-            }
-
-            // Unlink the datasets so they are deleted from the file when the tensors are freed.
-            H5Ldelete(_file, new_temp1.c_str(), H5P_DEFAULT);
-            H5Ldelete(_file, new_temp2.c_str(), H5P_DEFAULT);
-        } else {
-            // Create temporary name.
-            auto new_temp = make_temp_path();
-
-            H5Dflush(other._dataset);
-
-            // Copy.
-            auto err = H5Ocopy(_file, other.name().c_str(), _file, new_temp.c_str(), _creation_props,
-                               detail::Einsums_Tensor_vars::get_singleton().link_property_list);
-            if (err < 0) {
-                H5Ldelete(_file, new_temp.c_str(), H5P_DEFAULT);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Something went wrong when copying disk tensors!");
-            }
-
-            // Unlink the datasets so they are deleted from the file when the tensors are freed.
-            H5Ldelete(_file, new_temp.c_str(), H5P_DEFAULT);
+        _constructed = false; // what is buffered is about to be replaced, so there is no point in writing it
+        if (_dims != other._dims) {
+            resize(other._dims);
         }
+        copy_elements_from(other);
 
-        _dataspace = H5Dget_space(_dataset);
         return *this;
     }
 
@@ -630,10 +525,12 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     template <CoreBasicTensorConcept TensorType>
         requires(RankTensorConcept<TensorType, rank>)
     void write(TensorType const &tensor) {
-
-        std::array<size_t, rank> dims, counts;
-
-        counts.fill(1);
+        // HDF5 compares only the number of elements, so it would take a transposed shape.
+        for (size_t i = 0; i < rank; i++) {
+            if (_dims[i] != tensor.dim(i)) {
+                EINSUMS_THROW_EXCEPTION(DimensionError, "dims do not match (i {} dim {} other {})", i, _dims[i], tensor.dim(i));
+            }
+        }
 
         hid_t mem_dataspace = H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(tensor.dims().data()),
                                                reinterpret_cast<hsize_t const *>(tensor.dims().data()));
@@ -644,10 +541,14 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
 
         herr_t err;
 
-        if (tensor.is_row_major()) {
+        auto lock = std::lock_guard(*this);
+        if (tensor.is_row_major() && tensor.impl().is_contiguous()) {
             err = H5Dwrite(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, tensor.data());
+            // A buffer already read in would otherwise be returned by get(), and written back over this.
+            if (_constructed) {
+                _tensor = tensor;
+            }
         } else {
-            auto lock = std::lock_guard(*this);
             if (!_constructed) {
                 _tensor      = BufferTensor<T, Rank>{true, _dims};
                 _constructed = true;
@@ -797,7 +698,7 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         if (_constructed) {
             put();
 
-            _tensor.~BufferTensor<T, rank>();
+            _tensor      = BufferTensor<T, rank>{};
             _constructed = false;
         }
     }
@@ -825,6 +726,66 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     void unlink() const { H5Ldelete(_file, _name.c_str(), H5P_DEFAULT); }
 
   private:
+    /// Make this tensor, which holds no dataset, a nameless copy of @p other.
+    void create_copy_of(DiskTensor const &other) {
+        _name.clear();
+        _file           = other._file;
+        _dims           = other._dims;
+        _strides        = other._strides;
+        _size           = other._size;
+        _data_type      = other._data_type;
+        _existed        = false;
+        _constructed    = false;
+        _creation_props = H5Dget_create_plist(other._dataset);
+        _dataspace      = H5Scopy(other._dataspace);
+        _dataset        = H5Dcreate_anon(_file, _data_type, _dataspace, _creation_props, H5P_DEFAULT);
+
+        if (_dataset == H5I_INVALID_HID) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create a data set to copy a disk tensor into!");
+        }
+
+        copy_elements_from(other);
+    }
+
+    /// Copy the elements of @p other, whose extents are this tensor's. The changes it has buffered are included.
+    /// What is not in memory goes through a buffer of bounded size, as a disk tensor may not fit.
+    void copy_elements_from(DiskTensor const &other) {
+        if (_size == 0) {
+            return;
+        }
+        auto lock = std::lock_guard(other);
+
+        std::array<hsize_t, Rank> start{}, count;
+        std::ranges::copy(_dims, count.begin());
+
+        size_t const   row  = _size / _dims[0];
+        size_t const   rows = other._constructed ? _dims[0] : std::clamp<size_t>((size_t{64} << 20) / (row * sizeof(T)), 1, _dims[0]);
+        std::vector<T> buffer(other._constructed ? 0 : rows * row);
+
+        for (size_t first = 0; first < _dims[0]; first += rows) {
+            start[0] = first;
+            count[0] = std::min<size_t>(rows, _dims[0] - first);
+
+            hid_t const memory = H5Screate_simple(Rank, count.data(), nullptr);
+            hid_t const file   = H5Scopy(_dataspace);
+            herr_t      err    = H5Sselect_hyperslab(file, H5S_SELECT_SET, start.data(), nullptr, count.data(), nullptr);
+            T const    *source = other._tensor.data();
+            if (err >= 0 && !other._constructed) {
+                err    = H5Dread(other._dataset, _data_type, memory, file, H5P_DEFAULT, buffer.data());
+                source = buffer.data();
+            }
+            if (err >= 0) {
+                err = H5Dwrite(_dataset, _data_type, memory, file, H5P_DEFAULT, source);
+            }
+            H5Sclose(file);
+            H5Sclose(memory);
+
+            if (err < 0) {
+                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Something went wrong when copying disk tensors!");
+            }
+        }
+    }
+
     /**
      * @var _name
      *
@@ -923,7 +884,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         }
 
         size_t prod2 = 1;
-        for (int i = 0; i < rank; i++) {
+        for (int i = 0; i < BaseRank; i++) {
             prod2 *= parent.dim(i);
         }
 
@@ -965,7 +926,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         }
 
         size_t prod2 = 1;
-        for (int i = 0; i < rank; i++) {
+        for (int i = 0; i < BaseRank; i++) {
             prod2 *= parent.dim(i);
         }
 
@@ -1008,7 +969,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         }
 
         size_t prod2 = 1;
-        for (int i = 0; i < rank; i++) {
+        for (int i = 0; i < BaseRank; i++) {
             prod2 *= parent.dim(i);
         }
 
@@ -1049,7 +1010,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         }
 
         size_t prod2 = 1;
-        for (int i = 0; i < rank; i++) {
+        for (int i = 0; i < BaseRank; i++) {
             prod2 *= parent.dim(i);
         }
 
@@ -1069,14 +1030,22 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     }
 
     /**
-     * Default copy constructor
+     * Copy constructor. Each view closes its own dataspaces, so the copy gets its own.
      */
-    DiskView(DiskView const &) = default;
+    DiskView(DiskView const &other)
+        : _dataspace(H5Scopy(other._dataspace)),
+          _mem_dataspace(other._mem_dataspace == H5S_ALL ? other._mem_dataspace : H5Scopy(other._mem_dataspace)), _dataset(other._dataset),
+          _data_type(other._data_type), _dims(other._dims), _size(other._size), _tensor(other._tensor), _name(other._name),
+          _readOnly(other._readOnly), _full_view(other._full_view), _constructed(other._constructed) {}
 
     /**
-     * Default move constructor
+     * Move constructor. The moved-from view has nothing left to write or close.
      */
-    DiskView(DiskView &&) noexcept = default;
+    DiskView(DiskView &&other) noexcept
+        : _dataspace(std::exchange(other._dataspace, H5I_INVALID_HID)), _mem_dataspace(std::exchange(other._mem_dataspace, H5S_ALL)),
+          _dataset(other._dataset), _data_type(other._data_type), _dims(other._dims), _size(other._size), _tensor(std::move(other._tensor)),
+          _name(std::move(other._name)), _readOnly(other._readOnly), _full_view(other._full_view),
+          _constructed(std::exchange(other._constructed, false)) {}
 
     /**
      * Destructor.
@@ -1224,7 +1193,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         if (_constructed) {
             put();
 
-            _tensor.~BufferTensor<T, rank>();
+            _tensor      = BufferTensor<T, rank>{};
             _constructed = false;
         }
     }
@@ -1480,12 +1449,22 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     /**
      * Set all of the values of the tensor to zero.
      */
-    void zero() { _tensor.zero(); }
+    void zero() { set_all(T{0}); }
 
     /**
      * Set all of the values of the tensor to the passed value.
      */
-    void set_all(T value) { _tensor.set_all(value); }
+    void set_all(T value) {
+        if (_readOnly) {
+            EINSUMS_THROW_EXCEPTION(AccessDenied, "Attempting to write data to a read only disk view.");
+        }
+        auto lock = std::lock_guard(*this);
+        if (!_constructed) { // nothing to read first: every element is replaced
+            _tensor      = BufferTensor<T, Rank>{true, _dims};
+            _constructed = true;
+        }
+        _tensor.set_all(value);
+    }
 
     /**
      * Gets whether the view is showing the whole tensor.

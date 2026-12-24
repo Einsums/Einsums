@@ -46,3 +46,34 @@ TEST_CASE("Function Tensor Mixed Einsum") {
         }
     }
 }
+
+namespace {
+double digits(std::array<std::ptrdiff_t, 3> const &index) {
+    return 100.0 * index[0] + 10.0 * index[1] + index[2];
+}
+} // namespace
+
+// An axis fixed after the view's last free one was never filled in, so the function was called with whatever
+// was on the stack.
+TEST_CASE("Function tensor views fix any axis") {
+    using namespace einsums;
+    auto const f = FuncPointerTensor<double, 3>("f", digits, 4, 4, 4);
+
+    auto const first = f(All, 2, 3), middle = f(1, All, 3), last = f(1, 2, All);
+    for (int i = 0; i < 4; i++) {
+        CHECK(first(i) == 100 * i + 23);
+        CHECK(middle(i) == 103 + 10 * i);
+        CHECK(last(i) == 120 + i);
+        CHECK(first(i - 4) == first(i));
+    }
+
+    auto const ranged = f(Range{1, 3}, -1, Range{2, 4});
+    CHECK(ranged(0, 0) == 132);
+    CHECK(ranged(1, 1) == 233);
+
+    CHECK_THROWS_AS(first(4), std::out_of_range);
+    CHECK_THROWS_AS(first(-5), std::out_of_range);
+    CHECK_THROWS_AS(f(All, 4, 0), std::out_of_range);
+    CHECK_THROWS_AS(f(All, -5, 0), std::out_of_range);
+    CHECK_THROWS_AS(f(4, 0, 0), std::out_of_range);
+}

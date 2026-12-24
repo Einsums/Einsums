@@ -140,8 +140,9 @@ struct StorageBlock final : StorageBase {
         }
     }
 
-    /// Resize owned storage. Not with @ref external set; callers detach first.
+    /// Resize owned storage, which becomes the live buffer: any external attachment is dropped.
     void resize_owned(size_t elems) {
+        detach_external();
         note_free();
         reserve_owned(elems);
         owned.resize(elems);

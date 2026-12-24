@@ -237,14 +237,16 @@ struct FunctionTensor : public CoreTensor {
     /**
      * @brief Subscript into the function tensor, wrapping negative indices and performing bounds checks.
      *
-     * Creates a view when one of the indices is All.
+     * Creates a view when one of the indices is All, or when ranges are mixed with single values.
      *
      * @param inds The index to use for the subscript.
      */
     template <typename... MultiIndex>
         requires requires {
             requires(sizeof...(MultiIndex) == Rank);
-            requires(AtLeastOneOfType<AllT, MultiIndex...>);
+            // Ranges alone are the overload below.
+            requires(AtLeastOneOfType<AllT, MultiIndex...> ||
+                     (AtLeastOneOfType<Range, MultiIndex...> && !NumOfType<Range, Rank, MultiIndex...>));
             requires(NoneOfType<std::array<int, Rank>, MultiIndex...>);
         }
     auto operator()(MultiIndex... inds) const
@@ -263,6 +265,12 @@ struct FunctionTensor : public CoreTensor {
                 auto tmp = static_cast<ptrdiff_t>(std::get<i>(indices));
                 if (tmp < 0)
                     tmp = _dims[i] + tmp;
+                // A negative entry in the template marks a free axis, so one left negative here would be read as that.
+                if (tmp < 0 || std::cmp_greater_equal(tmp, _dims[i])) {
+                    EINSUMS_THROW_EXCEPTION(std::out_of_range,
+                                            "Function tensor index out of range! Index at rank {} is {}, and the extent is {}.",
+                                            static_cast<int>(i), static_cast<ptrdiff_t>(std::get<i>(indices)), _dims[i]);
+                }
                 index_template[i] = tmp;
             } else if constexpr (std::is_same_v<AllT, std::tuple_element_t<i, std::tuple<MultiIndex...>>>) {
                 dims[counter]     = _dims[i];
@@ -472,24 +480,22 @@ struct FunctionTensorView : public tensor_base::FunctionTensor<T, rank> {
      */
     virtual std::array<ptrdiff_t, UnderlyingRank> apply_view(std::array<ptrdiff_t, rank> const &inds) const {
         std::array<ptrdiff_t, UnderlyingRank> out;
-        int                                   curr_rank = 0;
-        for (int i = 0; std::cmp_less(i, Rank) && curr_rank < UnderlyingRank; i++) {
-            while (_index_template.at(curr_rank) >= 0) {
-                out[curr_rank] = _index_template[curr_rank];
-                curr_rank++;
+        int                                   i = 0;
+        // Over the function's axes rather than the view's, so one fixed after the view's last is filled too.
+        for (int axis = 0; std::cmp_less(axis, UnderlyingRank); axis++) {
+            if (_index_template[axis] >= 0) {
+                out[axis] = _index_template[axis];
+                continue;
             }
-            out.at(curr_rank) = inds.at(i);
-            if (inds.at(i) < 0) {
-                out.at(curr_rank) = inds.at(i) + this->_dims[i];
-            }
-            if (out.at(curr_rank) >= this->_dims[i] || out.at(curr_rank) < 0) {
+            ptrdiff_t const extent = this->_dims.at(i);
+            ptrdiff_t const index  = inds[i] < 0 ? inds[i] + extent : inds[i];
+            if (index < 0 || index >= extent) {
                 EINSUMS_THROW_EXCEPTION(std::out_of_range,
                                         "Function tensor view index out of range! Index of rank {} is {}, which is < 0 or >= {}.", i,
-                                        inds.at(i), this->_dims[i]);
+                                        inds[i], extent);
             }
-
-            out.at(curr_rank) += _offsets[i];
-            curr_rank++;
+            out[axis] = index + _offsets[i];
+            i++;
         }
 
         return out;

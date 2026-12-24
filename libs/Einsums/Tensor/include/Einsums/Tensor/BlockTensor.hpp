@@ -83,7 +83,7 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
      *
      * @versionadded{1.0.0}
      */
-    BlockTensor(BlockTensor const &other) : _ranges{other._ranges}, _dims{other._dims}, _dim{other._dim} {
+    BlockTensor(BlockTensor const &other) : _name{other._name}, _ranges{other._ranges}, _dims{other._dims}, _dim{other._dim} {
         _blocks.reserve(other._blocks.size());
         for (int i = 0; i < other._blocks.size(); i++) {
             _blocks.emplace_back(static_cast<TensorType const &>(other._blocks[i]));
@@ -145,6 +145,7 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
      * @versionadded{1.0.0}
      */
     template <typename ArrayArg>
+        requires(!std::convertible_to<ArrayArg, size_t>) // one block's size is not a list of them
     explicit BlockTensor(std::string name, ArrayArg const &block_dims)
         : _name{std::move(name)}, _blocks(), _ranges(), _dims(block_dims.cbegin(), block_dims.cend()) {
 
@@ -464,29 +465,10 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
         EINSUMS_ASSERT(sizeof...(MultiIndex) <= Rank);
 
         auto index_list = std::array{static_cast<std::int64_t>(index)...};
-        int  block      = -1;
 
-        for (auto [i, _index] : enumerate(index_list)) {
-            if (_index < 0) {
-                index_list[i] = _dim + _index;
-            }
-
-            // Find the block.
-            if (block == -1) {
-                for (int j = 0; j < _ranges.size(); j++) {
-                    if (_ranges[j][0] <= _index && _index < _ranges[j][1]) {
-                        block = j;
-                        break;
-                    }
-                }
-            }
-
-            if (_ranges[block][0] <= _index && _index < _ranges[block][1]) {
-                // Remap the index to be in the block.
-                index_list[i] -= _ranges[block][0];
-            } else {
-                return nullptr; // The indices point outside of all the blocks.
-            }
+        int const block = find_block(index_list);
+        if (block < 0) {
+            return nullptr; // The indices point outside of all the blocks.
         }
 
         size_t ordinal = std::inner_product(index_list.begin(), index_list.end(), _blocks[block].strides().begin(), size_t{0});
@@ -517,27 +499,10 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
 
         auto index_list = std::array{static_cast<std::int64_t>(index)...};
 
-        int block = -1;
-        for (auto [i, _index] : enumerate(index_list)) {
-            if (_index < 0) {
-                index_list[i] = _dim + _index;
-            }
-
-            if (block == -1) {
-                for (int j = 0; j < _ranges.size(); j++) {
-                    if (_ranges[j][0] <= _index && _index < _ranges[j][1]) {
-                        block = j;
-                        break;
-                    }
-                }
-            }
-
-            if (_ranges[block][0] <= _index && _index < _ranges[block][1]) {
-                // Remap the index to be in the block.
-                index_list[i] -= _ranges[block][0];
-            } else {
-                return 0; // The indices point outside of all the blocks.
-            }
+        int const block = find_block(index_list);
+        if (block < 0) {
+            static T const zero{0};
+            return zero;
         }
         size_t ordinal = std::inner_product(index_list.begin(), index_list.end(), _blocks.at(block).strides().begin(), size_t{0});
         return _blocks.at(block).data()[ordinal];
@@ -557,30 +522,10 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
 
         auto index_list = std::array{static_cast<std::int64_t>(index)...};
 
-        int block = -1;
-        for (auto [i, _index] : enumerate(index_list)) {
-            if (_index < 0) {
-                index_list[i] = _dim + _index;
-            }
-
-            if (block == -1) {
-                for (int j = 0; j < _ranges.size(); j++) {
-                    if (_ranges[j][0] <= _index && _index < _ranges[j][1]) {
-                        block = j;
-                        break;
-                    }
-                }
-            }
-
-            if (_ranges.at(block)[0] <= _index && _index < _ranges.at(block)[1]) {
-                // Remap the index to be in the block.
-                index_list[i] -= _ranges.at(block)[0];
-            } else {
-                if (_zero_value != T(0.0)) {
-                    _zero_value = T(0.0);
-                }
-                return _zero_value;
-            }
+        int const block = find_block(index_list);
+        if (block < 0) {
+            _zero_value = T(0.0);
+            return _zero_value;
         }
 
         return subscript_tensor(_blocks.at(block), index_list);
@@ -622,30 +567,10 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
             index_list[i] = index[i];
         }
 
-        int block = -1;
-        for (auto [i, _index] : enumerate(index_list)) {
-            if (_index < 0) {
-                index_list[i] = _dim + _index;
-            }
-
-            if (block == -1) {
-                for (int j = 0; j < _ranges.size(); j++) {
-                    if (_ranges[j][0] <= _index && _index < _ranges[j][1]) {
-                        block = j;
-                        break;
-                    }
-                }
-            }
-
-            if (_ranges.at(block)[0] <= _index && _index < _ranges.at(block)[1]) {
-                // Remap the index to be in the block.
-                index_list[i] -= _ranges.at(block)[0];
-            } else {
-                if (_zero_value != T(0.0)) {
-                    _zero_value = T(0.0);
-                }
-                return _zero_value;
-            }
+        int const block = find_block(index_list);
+        if (block < 0) {
+            _zero_value = T(0.0);
+            return _zero_value;
         }
 
         return subscript_tensor(_blocks.at(block), index_list);
@@ -675,30 +600,10 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
             index_list[i] = index[i];
         }
 
-        int block = -1;
-        for (auto [i, _index] : enumerate(index_list)) {
-            if (_index < 0) {
-                index_list[i] = _dim + _index;
-            }
-
-            if (block == -1) {
-                for (int j = 0; j < _ranges.size(); j++) {
-                    if (_ranges[j][0] <= _index && _index < _ranges[j][1]) {
-                        block = j;
-                        break;
-                    }
-                }
-            }
-
-            if (_ranges.at(block)[0] <= _index && _index < _ranges.at(block)[1]) {
-                // Remap the index to be in the block.
-                index_list[i] -= _ranges.at(block)[0];
-            } else {
-                if (_zero_value != T(0.0)) {
-                    _zero_value = T(0.0);
-                }
-                return _zero_value;
-            }
+        int const block = find_block(index_list);
+        if (block < 0) {
+            static T const zero{0};
+            return zero;
         }
 
         return subscript_tensor(_blocks.at(block), index_list);
@@ -1126,6 +1031,27 @@ struct BlockTensor : public BlockTensorNoExtra, public design_pats::Lockable<std
     // template <typename T_, size_t Rank_>
     // friend struct BlockTensorViewBase;
 
+    /// The block an element is in, or -1 when it lies outside the diagonal blocks and so is zero. A negative index
+    /// counts from the end, and on return @p index is relative to the block.
+    [[nodiscard]] int find_block(std::array<std::int64_t, Rank> &index) const {
+        int  block   = -1;
+        bool outside = false;
+        for (size_t i = 0; i < Rank; i++) {
+            std::int64_t const position = index[i] < 0 ? index[i] + static_cast<std::int64_t>(_dim) : index[i];
+            if (position < 0 || std::cmp_greater_equal(position, _dim)) {
+                EINSUMS_THROW_EXCEPTION(std::out_of_range, "Index {} is out of range at rank {}, whose extent is {}.", index[i], i, _dim);
+            }
+            if (block < 0) {
+                while (std::cmp_greater_equal(position, _ranges[++block][1])) {
+                }
+            }
+            auto const &range = _ranges[block];
+            outside           = outside || std::cmp_less(position, range[0]) || std::cmp_greater_equal(position, range[1]);
+            index[i]          = position - range[0];
+        }
+        return outside ? -1 : block;
+    }
+
     /**
      * Go through the blocks of the tensor and make sure that the tensor's dimensions
      * matches the sum of the dimensions of the blocks. Also make sure that the stored
@@ -1230,6 +1156,7 @@ struct BlockTensor : public tensor_base::BlockTensor<T, Rank, Tensor<T, Rank>>, 
      * @versionadded{1.0.0}
      */
     template <typename ArrayArg>
+        requires(!std::convertible_to<ArrayArg, size_t>) // one block's size is not a list of them
     explicit BlockTensor(std::string name, ArrayArg const &block_dims)
         : tensor_base::BlockTensor<T, Rank, Tensor<T, Rank>>(name, block_dims) {}
 

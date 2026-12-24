@@ -293,3 +293,207 @@ TEMPLATE_TEST_CASE("DiskView 7x7x7x7", "[disktensor]", float, double, std::compl
         }
     }
 }
+
+namespace {
+
+template <typename T>
+einsums::Tensor<T, 2> numbered(size_t rows, size_t cols, bool row_major = false) {
+    einsums::Tensor<T, 2> a(row_major, "a", rows, cols);
+    for (size_t i = 0; i < rows; i++) {
+        for (size_t j = 0; j < cols; j++) {
+            a(i, j) = static_cast<T>(10 * i + j + 1);
+        }
+    }
+    return a;
+}
+
+template <typename T>
+void check_equal(einsums::DiskTensor<T, 2> &disk, einsums::Tensor<T, 2> const &want) {
+    REQUIRE(disk.dims() == want.dims());
+    // From the file, not from what is buffered.
+    auto const &got = disk.get_update();
+    for (size_t i = 0; i < want.dim(0); i++) {
+        for (size_t j = 0; j < want.dim(1); j++) {
+            CAPTURE(i, j);
+            CHECK(got(i, j) == want(i, j));
+        }
+    }
+}
+
+} // namespace
+
+// Copying handed HDF5 a dataset's properties where it takes a copy's, which it refuses, and had nowhere kept the
+// new dataset if it had not.
+TEMPLATE_TEST_CASE("a disk tensor copies", "[disktensor]", float, std::complex<double>) {
+    using namespace einsums;
+    auto const        path = fmt::format("/copy/{}", type_name<TestType>());
+    auto const        data = numbered<TestType>(2, 3);
+    std::string const name = GENERATE(std::string("named"), std::string());
+    CAPTURE(name);
+
+    DiskTensor<TestType, 2> source(name.empty() ? name : fmt::format("{}/{}", path, name), 2, 3);
+    source.write(data);
+
+    DiskTensor<TestType, 2> copy(source);
+    CHECK(copy.name().empty());
+    check_equal(copy, data);
+
+    // Changes a tensor has buffered are part of it.
+    source.get()(1, 2) = TestType{50};
+    DiskTensor<TestType, 2> changed(source);
+    CHECK(changed.get()(1, 2) == TestType{50});
+    check_equal(copy, data);
+
+    // The copy can be kept under a name of its own, and the source's stays where it was.
+    copy.set_name(fmt::format("{}/kept{}", path, name));
+    CHECK(copy.name() == fmt::format("{}/kept{}", path, name));
+    check_equal(copy, data);
+}
+
+TEST_CASE("a disk tensor is assigned", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> source("/assign/source", 2, 3);
+    source.write(data);
+
+    for (auto const &[rows, cols] : {std::pair<size_t, size_t>{2, 3}, {4, 1}, {1, 5}}) {
+        CAPTURE(rows, cols);
+        auto const name = fmt::format("/assign/target{}{}", rows, cols);
+        {
+            DiskTensor<double, 2> target(name, rows, cols);
+            target.write(numbered<double>(rows, cols));
+            (void)target.get(); // a buffer that must not be written over what is assigned
+            target = source;
+            CHECK(target.name() == name);
+            check_equal(target, data);
+        }
+        DiskTensor<double, 2> reopened(name, 2, 3);
+        CHECK(reopened.existed());
+        check_equal(reopened, data);
+    }
+    auto &same = source;
+    source     = same;
+    check_equal(source, data);
+}
+
+// The moved tensor lost its name, and with it the place in the file unlink and set_name act on.
+TEST_CASE("a disk tensor moves with its name", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> source("/move/source", 2, 3);
+    source.write(data);
+
+    DiskTensor<double, 2> moved(std::move(source));
+    CHECK(moved.name() == "/move/source");
+    check_equal(moved, data);
+
+    source = moved;
+    check_equal(source, data);
+}
+
+// unget destroyed the buffer in place, and the next use or the destructor went through what was left.
+TEST_CASE("a disk tensor lets go of its buffer and reads again", "[disktensor]") {
+    using namespace einsums;
+    DiskTensor<double, 2> a("/unget/a", 2, 3);
+    auto                  data = numbered<double>(2, 3);
+    a.write(data);
+    for (double const value : {7.0, 8.0}) {
+        a.get()(1, 2) = data(1, 2) = value;
+        a.unget();
+        CHECK(a.get()(1, 2) == value);
+    }
+    a.unget();
+    check_equal(a, data);
+
+    {
+        auto row     = a(1, All);
+        row.get()(0) = data(1, 0) = 9.0;
+        row.unget();
+        CHECK(row.get()(0) == 9.0);
+    }
+    check_equal(a, data);
+}
+
+// A row-major write went to the file but left an earlier buffer in place, which get() then returned and the
+// destructor wrote back over the new data.
+TEST_CASE("a write replaces what a disk tensor has buffered", "[disktensor]") {
+    using namespace einsums;
+    for (bool const row_major : {false, true}) {
+        CAPTURE(row_major);
+        auto const name = fmt::format("/stale/{}", row_major);
+        auto const data = numbered<double>(2, 3, row_major);
+        {
+            DiskTensor<double, 2> a(name, 2, 3);
+            Tensor<double, 2>     old("old", 2, 3);
+            old.set_all(-1.0);
+            a.write(old);
+            (void)a.get();
+            a.write(data);
+            CHECK(a.get()(1, 2) == data(1, 2));
+        }
+        DiskTensor<double, 2> reopened(name, 2, 3);
+        check_equal(reopened, data);
+    }
+}
+
+TEST_CASE("a disk tensor is written from a view, and only from its own shape", "[disktensor]") {
+    using namespace einsums;
+    for (bool const row_major : {false, true}) {
+        CAPTURE(row_major);
+        auto const            data = numbered<double>(4, 5, row_major);
+        DiskTensor<double, 2> a(fmt::format("/view/{}", row_major), 2, 3);
+        a.write(data(Range{1, 3}, Range{2, 5}));
+        check_equal(a, Tensor<double, 2>(data(Range{1, 3}, Range{2, 5})));
+        CHECK_THROWS_AS(a.write(numbered<double>(3, 2, row_major)), DimensionError);
+    }
+}
+
+TEST_CASE("disk views copy, move and fill", "[disktensor]") {
+    using namespace einsums;
+    auto                  data = numbered<double>(2, 3);
+    DiskTensor<double, 2> a("/viewcopy/a", 2, 3);
+    a.write(data);
+    {
+        auto view  = a(1, All);
+        auto copy  = view;
+        auto moved = std::move(view);
+        CHECK(copy(2) == data(1, 2));
+        CHECK(moved(2) == data(1, 2));
+        CHECK_FALSE(copy.full_view_of_underlying());
+        CHECK(a(All, All).full_view_of_underlying());
+    }
+    check_equal(a, data);
+
+    // Filled without having been read, which used to reach an empty buffer and change nothing.
+    a(0, All).set_all(4.0);
+    a(1, All).zero();
+    for (size_t j = 0; j < 3; j++) {
+        data(0, j) = 4.0;
+        data(1, j) = 0.0;
+    }
+    check_equal(a, data);
+
+    auto read_only = std::as_const(a)(0, All);
+    CHECK_THROWS_AS(read_only.zero(), AccessDenied);
+    check_equal(a, data);
+}
+
+TEST_CASE("a disk tensor grows, shrinks and may be empty", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> a("/resize/a", 2, 3);
+    a.write(data);
+    a.resize(4, 5);
+    CHECK(a.get()(1, 2) == data(1, 2));
+    CHECK(a.get()(3, 4) == 0.0);
+    a.resize(1, 2);
+    CHECK(a.get().size() == 2);
+    CHECK(a.get()(0, 1) == data(0, 1));
+
+    DiskTensor<double, 2> empty("/resize/empty", 0, 3);
+    CHECK(empty.get().size() == 0);
+    DiskTensor<double, 2> const copy(empty);
+    CHECK(copy.dim(1) == 3);
+    empty = a;
+    CHECK(empty.get()(0, 1) == data(0, 1));
+}

@@ -685,3 +685,81 @@ TEST_CASE("tiled einsum1", "[tensor]") {
         CHECK(C(2, 2) == 129.0);
     }
 }
+
+// A scalar added to a grid with absent tiles looked each one up as if it were stored, and so did set_all.
+TEST_CASE("TiledTensor scalar operations reach absent tiles", "[tensor]") {
+    using namespace einsums;
+    auto const make = [] {
+        TiledTensor<double, 2> a("a", std::vector<int>{1, 2}, std::vector<int>{2, 1});
+        a.tile(0, 0).set_all(1.0);
+        return a;
+    };
+    auto const check = [](TiledTensor<double, 2> const &a, double stored, double absent) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                CAPTURE(i, j);
+                CHECK(a(i, j) == (i < 1 && j < 2 ? stored : absent));
+            }
+        }
+    };
+
+    auto a = make();
+    a.set_all(3.0);
+    check(a, 3.0, 3.0);
+
+    a = make();
+    a += 3.0;
+    check(a, 4.0, 3.0);
+
+    a = make();
+    a -= 3.0;
+    check(a, -2.0, -3.0);
+
+    a = make();
+    a.set_all_existing(3.0);
+    check(a, 3.0, 0.0);
+
+    a = make();
+    a *= 4.0;
+    a /= 2.0;
+    check(a, 2.0, 0.0);
+}
+
+TEST_CASE("TiledTensor operations between tensors with different tiles", "[tensor]") {
+    using namespace einsums;
+    std::vector<int> const sizes{1, 2};
+    auto const             make = [&](double corner, double other, int row, int col) {
+        TiledTensor<double, 2> a("a", sizes, sizes);
+        a.tile(0, 0).set_all(corner);
+        a.tile(row, col).set_all(other);
+        return a;
+    };
+    auto const left = make(6.0, 5.0, 0, 1), right = make(2.0, 3.0, 1, 0);
+    // The tile both have, the one only the left has, and the one only the right has.
+    auto const check = [](TiledTensor<double, 2> const &a, double both, double only_left, double only_right) {
+        CHECK(a(0, 0) == both);
+        CHECK(a(0, 2) == only_left);
+        CHECK(a(2, 0) == only_right);
+        CHECK(a(2, 2) == 0.0);
+    };
+
+    auto a = left;
+    a += right;
+    check(a, 8.0, 5.0, 3.0);
+
+    a = left;
+    a -= right;
+    check(a, 4.0, 5.0, -3.0);
+
+    a = left;
+    a *= right;
+    check(a, 12.0, 0.0, 0.0);
+
+    // Dividing by an absent tile gives zero by definition here, not infinity.
+    a = left;
+    a /= right;
+    check(a, 3.0, 0.0, 0.0);
+
+    TiledTensor<double, 2> const other("other", std::vector<int>{3}, sizes);
+    CHECK_THROWS_AS(a += other, TensorCompatError);
+}

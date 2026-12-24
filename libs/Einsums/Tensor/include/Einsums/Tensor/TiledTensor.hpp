@@ -666,25 +666,9 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
             return;
         }
 
-        // Find the number of tiles.
-        long num_tiles = 1;
-        for (int i = 0; i < rank; i++) {
-            num_tiles *= _tile_offsets[i].size();
-        }
-
-        EINSUMS_OMP_PARALLEL_FOR
-        for (long i = 0; i < num_tiles; i++) {
-            std::array<int, rank> tile_index{};
-            long                  remaining = i;
-
-            // Turn sentinel into an index.
-            for (int j = 0; j < rank; j++) {
-                tile_index[j] = remaining % _tile_offsets[j].size();
-                remaining /= _tile_offsets[j].size();
-            }
-
-            // Set the tile index.
-            _tiles.at(tile_index).set_all(value);
+        add_missing_tiles();
+        for (auto &tile : _tiles) {
+            tile.second.set_all(value);
         }
     }
 
@@ -791,25 +775,10 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
             return *this;
         }
 
-        // Find the number of tiles.
-        long num_tiles = 1;
-        for (int i = 0; i < rank; i++) {
-            num_tiles *= _tile_offsets[i].size();
-        }
-
-        EINSUMS_OMP_PARALLEL_FOR
-        for (long i = 0; i < num_tiles; i++) {
-            std::array<int, rank> tile_index{};
-            long                  remaining = i;
-
-            // Turn sentinel into an index.
-            for (int j = 0; j < rank; j++) {
-                tile_index[j] = remaining % _tile_offsets[j].size();
-                remaining /= _tile_offsets[j].size();
-            }
-
-            // Set the tile index.
-            _tiles.at(tile_index) += value;
+        // An absent tile is all zeros, and the scalar applies to those too.
+        add_missing_tiles();
+        for (auto &tile : _tiles) {
+            tile.second += value;
         }
         return *this;
     }
@@ -824,25 +793,10 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
             return *this;
         }
 
-        // Find the number of tiles.
-        long num_tiles = 1;
-        for (int i = 0; i < rank; i++) {
-            num_tiles *= _tile_offsets[i].size();
-        }
-
-        EINSUMS_OMP_PARALLEL_FOR
-        for (long i = 0; i < num_tiles; i++) {
-            std::array<int, rank> tile_index{};
-            long                  remaining = i;
-
-            // Turn sentinel into an index.
-            for (int j = 0; j < rank; j++) {
-                tile_index[j] = remaining % _tile_offsets[j].size();
-                remaining /= _tile_offsets[j].size();
-            }
-
-            // Set the tile index.
-            _tiles.at(tile_index) -= value;
+        // An absent tile is all zeros, and the scalar applies to those too.
+        add_missing_tiles();
+        for (auto &tile : _tiles) {
+            tile.second -= value;
         }
         return *this;
     }
@@ -930,11 +884,12 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
             EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors do not have the same layouts.");
         }
 
-        for (auto const &tile : _tiles) {
-            if (other.has_tile(tile.first)) {
-                tile.second *= other._tiles.at(tile.first);
+        for (auto tile = _tiles.begin(); tile != _tiles.end();) {
+            if (other.has_tile(tile->first)) {
+                tile->second *= other._tiles.at(tile->first);
+                ++tile;
             } else {
-                _tiles.erase(tile.first);
+                tile = _tiles.erase(tile);
             }
         }
 
@@ -954,11 +909,12 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
             EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors do not have the same layouts.");
         }
 
-        for (auto const &tile : _tiles) {
-            if (other.has_tile(tile.first)) {
-                tile.second /= other._tiles.at(tile.first);
+        for (auto tile = _tiles.begin(); tile != _tiles.end();) {
+            if (other.has_tile(tile->first)) {
+                tile->second /= other._tiles.at(tile->first);
+                ++tile;
             } else {
-                tile.second /= T{0};
+                tile = _tiles.erase(tile);
             }
         }
 
@@ -1183,6 +1139,26 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
      * @param pos The position in the grid to place the tile.
      */
     virtual void add_tile(std::array<int, rank> const &pos) = 0;
+
+    /// Create, as zeros, every tile of the grid that is not stored.
+    void add_missing_tiles() {
+        long num_tiles = 1;
+        for (size_t i = 0; i < rank; i++) {
+            num_tiles *= static_cast<long>(_tile_offsets[i].size());
+        }
+        for (long i = 0; i < num_tiles; i++) {
+            std::array<int, rank> index{};
+            long                  remaining = i;
+            for (size_t j = 0; j < rank; j++) {
+                long const extent = static_cast<long>(_tile_offsets[j].size());
+                index[j]          = static_cast<int>(remaining % extent);
+                remaining /= extent;
+            }
+            if (!_tiles.contains(index)) {
+                add_tile(index);
+            }
+        }
+    }
 
     template <typename TOther, size_t RankOther, typename TensorTypeOther>
     friend struct TiledTensorBase;
