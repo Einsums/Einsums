@@ -59,7 +59,7 @@ extern void FC_GLOBAL(cgesvd, CGESVD)(char *jobu, char *jobvt, int_t *m, int_t *
         if (info != 0)                                                                                                                     \
             return info;                                                                                                                   \
                                                                                                                                            \
-        lwork = (int_t)work_query;                                                                                                         \
+        lwork = workspace_size(work_query);                                                                                                \
                                                                                                                                            \
         /* Allocate memory for work array */                                                                                               \
         BufferVector<Type> work(lwork);                                                                                                    \
@@ -117,7 +117,7 @@ GESVD(float, s, S);
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int_t)work_query.real();                                                                                                  \
+        lwork = workspace_size(work_query);                                                                                                \
                                                                                                                                            \
         /* Allocate memory for work array */                                                                                               \
         BufferVector<std::complex<Type>> work(lwork);                                                                                      \

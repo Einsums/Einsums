@@ -54,7 +54,7 @@ extern void FC_GLOBAL(zgees, ZGEES)(char *, char *, int_t (*)(double *, double *
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int_t)work_query;                                                                                                         \
+        lwork = workspace_size(work_query);                                                                                                \
         /* Allocate memory for work array */                                                                                               \
         BufferVector<Type> work(lwork);                                                                                                    \
         /* Call LAPACK function and adjust info */                                                                                         \
@@ -95,7 +95,7 @@ GEES(float, s, S);
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int_t)work_query.real(); /* Allocate memory for work array */                                                             \
+        lwork = workspace_size(work_query); /* Allocate memory for work array */                                                           \
         BufferVector<std::complex<Type>> work(lwork);                                                                                      \
                                                                                                                                            \
         /* Call LAPACK function and adjust info */                                                                                         \

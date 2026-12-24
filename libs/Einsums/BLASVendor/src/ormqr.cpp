@@ -43,7 +43,7 @@ extern void FC_GLOBAL(zunmqr, ZUNMQR)(char *, char *, int_t *, int_t *, int_t *,
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int_t)work_query;                                                                                                         \
+        lwork = workspace_size(work_query);                                                                                                \
         BufferVector<Type> work(lwork);                                                                                                    \
                                                                                                                                            \
         /* Call LAPACK function */                                                                                                         \
@@ -71,7 +71,7 @@ ORMQR(double, d, D);
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int_t)(work_query.real());                                                                                                \
+        lwork = workspace_size(work_query);                                                                                                \
         BufferVector<Type> work(lwork);                                                                                                    \
                                                                                                                                            \
         /* Call LAPACK function */                                                                                                         \

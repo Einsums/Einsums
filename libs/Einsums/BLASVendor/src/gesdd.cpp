@@ -45,7 +45,7 @@ extern void FC_GLOBAL(cgesdd, CGESDD)(char *, int_t *, int_t *, std::complex<flo
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int)work_query;                                                                                                           \
+        lwork = workspace_size(work_query);                                                                                                \
                                                                                                                                            \
         /* Allocate work array */                                                                                                          \
         BufferVector<Type> work(lwork);                                                                                                    \
@@ -103,7 +103,7 @@ extern void FC_GLOBAL(cgesdd, CGESDD)(char *, int_t *, int_t *, std::complex<flo
             return info;                                                                                                                   \
         }                                                                                                                                  \
                                                                                                                                            \
-        lwork = (int)(work_query.real());                                                                                                  \
+        lwork = workspace_size(work_query);                                                                                                \
                                                                                                                                            \
         work.resize(lwork);                                                                                                                \
                                                                                                                                            \

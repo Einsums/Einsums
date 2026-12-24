@@ -32,6 +32,7 @@
 #include <Einsums/TensorImpl/TensorImplOperations.hpp>
 #include <Einsums/TensorUtilities/CreateTensorLike.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <optional>
@@ -287,7 +288,7 @@ void syev(einsums::detail::TensorImpl<AType> *A, einsums::detail::TensorImpl<Rem
                 EINSUMS_THROW_EXCEPTION(std::runtime_error, "The query call to syev/heev returned an unknown error!");
             }
 
-            lwork = (blas::int_t)std::real(lwork_complex);
+            lwork = std::max(blas::int_t{1}, (blas::int_t)std::real(lwork_complex));
 
             work.resize(lwork);
 
@@ -367,7 +368,7 @@ void syev(einsums::detail::TensorImpl<AType> *A, einsums::detail::TensorImpl<Rem
                 EINSUMS_THROW_EXCEPTION(std::runtime_error, "The query call to syev/heev returned an unknown error!");
             }
 
-            lwork = (blas::int_t)lwork_real;
+            lwork = std::max(blas::int_t{1}, (blas::int_t)lwork_real);
 
             work.resize(lwork);
 

@@ -12,7 +12,9 @@
 #include <Einsums/HPTT/HPTT.hpp>
 #include <Einsums/HPTT/HPTTTypes.hpp>
 
+#include <algorithm>
 #include <cctype>
+#include <complex>
 
 #ifdef _OPENMP
 #    include <omp.h>
@@ -40,6 +42,13 @@ EINSUMS_NAMESPACE_BEGIN(blas::vendor)
 
 inline bool lsame(char ca, char cb) {
     return std::tolower(ca) == std::tolower(cb);
+}
+
+/// The length of the work array a LAPACK workspace query asked for. Some versions answer 0 for an empty matrix, then
+/// reject a work array that short or write to its first element.
+template <typename T>
+int_t workspace_size(T const &query) {
+    return std::max(int_t{1}, static_cast<int_t>(std::real(query)));
 }
 
 enum class OrderMajor { Column, Row, C = Row, Fortran = Column };

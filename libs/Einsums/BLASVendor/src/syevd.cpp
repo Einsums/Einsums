@@ -38,8 +38,8 @@ auto ssyevd(char jobz, char uplo, int_t n, float *a, int_t lda, float *w) -> int
         return info;
     }
 
-    lwork  = (int_t)work_query;
-    liwork = iwork_query;
+    lwork  = workspace_size(work_query);
+    liwork = workspace_size(iwork_query);
     BufferVector<float> work(lwork);
     BufferVector<int_t> iwork(liwork);
 
@@ -63,8 +63,8 @@ auto dsyevd(char jobz, char uplo, int_t n, double *a, int_t lda, double *w) -> i
         return info;
     }
 
-    lwork  = (int_t)work_query;
-    liwork = iwork_query;
+    lwork  = workspace_size(work_query);
+    liwork = workspace_size(iwork_query);
     BufferVector<double> work(lwork);
     BufferVector<int_t>  iwork(liwork);
 
@@ -91,9 +91,9 @@ auto cheevd(char jobz, char uplo, int_t n, std::complex<float> *a, int_t lda, fl
         return info;
     }
 
-    lwork  = (int_t)(work_query.real());
-    lrwork = (int_t)rwork_query;
-    liwork = iwork_query;
+    lwork  = workspace_size(work_query);
+    lrwork = workspace_size(rwork_query);
+    liwork = workspace_size(iwork_query);
     BufferVector<std::complex<float>> work(lwork);
     BufferVector<float>               rwork(lrwork);
     BufferVector<int_t>               iwork(liwork);
@@ -122,9 +122,9 @@ auto zheevd(char jobz, char uplo, int_t n, std::complex<double> *a, int_t lda, d
         return info;
     }
 
-    lwork  = (int_t)(work_query.real());
-    lrwork = (int_t)rwork_query;
-    liwork = iwork_query;
+    lwork  = workspace_size(work_query);
+    lrwork = workspace_size(rwork_query);
+    liwork = workspace_size(iwork_query);
     BufferVector<std::complex<double>> work(lwork);
     BufferVector<double>               rwork(lrwork);
     BufferVector<int_t>                iwork(liwork);

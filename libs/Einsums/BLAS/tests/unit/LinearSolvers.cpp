@@ -305,7 +305,18 @@ BLAS_TEST_CASE("factorizations of an empty matrix succeed", "[blas][empty]") {
     CHECK(blas::potri('u', int_t{0}, a.data(), int_t{1}) == 0);
     CHECK(blas::geqrf(int_t{3}, int_t{0}, a.data(), int_t{3}, tau.data()) == 0);
     CHECK(blas::geqrf(int_t{0}, int_t{3}, a.data(), int_t{1}, tau.data()) == 0);
+    // The workspace query of some LAPACKs answers 0 here, which was then passed on as the length of the work array.
     CHECK(blas::gelqf(int_t{0}, int_t{3}, a.data(), int_t{1}, tau.data()) == 0);
+    CHECK(blas::gelqf(int_t{3}, int_t{0}, a.data(), int_t{3}, tau.data()) == 0);
+    if constexpr (std::is_floating_point_v<T>) {
+        CHECK(blas::orgqr(int_t{3}, int_t{0}, int_t{0}, a.data(), int_t{3}, tau.data()) == 0);
+        CHECK(blas::orglq(int_t{0}, int_t{3}, int_t{0}, a.data(), int_t{1}, tau.data()) == 0);
+        CHECK(blas::ormqr('l', 'n', int_t{0}, int_t{3}, int_t{0}, a.data(), int_t{1}, tau.data(), a.data(), int_t{1}) == 0);
+    } else {
+        CHECK(blas::ungqr(int_t{3}, int_t{0}, int_t{0}, a.data(), int_t{3}, tau.data()) == 0);
+        CHECK(blas::unglq(int_t{0}, int_t{3}, int_t{0}, a.data(), int_t{1}, tau.data()) == 0);
+        CHECK(blas::unmqr('l', 'n', int_t{0}, int_t{3}, int_t{0}, a.data(), int_t{1}, tau.data(), a.data(), int_t{1}) == 0);
+    }
     CHECK(blas::trtri('u', 'n', int_t{0}, a.data(), int_t{1}) == 0);
     CHECK(blas::trtrs('u', 'n', 'n', int_t{0}, int_t{1}, a.data(), int_t{1}, a.data(), int_t{1}) == 0);
     CHECK(blas::gels('n', int_t{0}, int_t{0}, int_t{1}, a.data(), int_t{1}, a.data(), int_t{1}) == 0);

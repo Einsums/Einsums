@@ -38,7 +38,7 @@ auto ssygv(int_t itype, char jobz, char uplo, int_t n, float *a, int_t lda, floa
         return info;
     }
 
-    lwork = (int_t)work_query;
+    lwork = workspace_size(work_query);
     BufferVector<float> work(lwork);
 
     FC_GLOBAL(ssygv, SSYGV)(&itype, &jobz, &uplo, &n, a, &lda, b, &ldb, w, work.data(), &lwork, &info);
@@ -59,7 +59,7 @@ auto dsygv(int_t itype, char jobz, char uplo, int_t n, double *a, int_t lda, dou
         return info;
     }
 
-    lwork = (int_t)work_query;
+    lwork = workspace_size(work_query);
     BufferVector<double> work(lwork);
 
     FC_GLOBAL(dsygv, DSYGV)(&itype, &jobz, &uplo, &n, a, &lda, b, &ldb, w, work.data(), &lwork, &info);
@@ -83,7 +83,7 @@ auto chegv(int_t itype, char jobz, char uplo, int_t n, std::complex<float> *a, i
         return info;
     }
 
-    lwork = (int_t)(work_query.real());
+    lwork = workspace_size(work_query);
     BufferVector<std::complex<float>> work(lwork);
 
     FC_GLOBAL(chegv, CHEGV)(&itype, &jobz, &uplo, &n, a, &lda, b, &ldb, w, work.data(), &lwork, rwork.data(), &info);
@@ -107,7 +107,7 @@ auto zhegv(int_t itype, char jobz, char uplo, int_t n, std::complex<double> *a, 
         return info;
     }
 
-    lwork = (int_t)(work_query.real());
+    lwork = workspace_size(work_query);
     BufferVector<std::complex<double>> work(lwork);
 
     FC_GLOBAL(zhegv, ZHEGV)(&itype, &jobz, &uplo, &n, a, &lda, b, &ldb, w, work.data(), &lwork, rwork.data(), &info);

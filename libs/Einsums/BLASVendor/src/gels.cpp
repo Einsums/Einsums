@@ -36,7 +36,7 @@ auto sgels(char trans, int_t m, int_t n, int_t nrhs, float *a, int_t lda, float 
         return info;
     }
 
-    lwork = (int_t)work_query;
+    lwork = workspace_size(work_query);
     BufferVector<float> work(lwork);
 
     FC_GLOBAL(sgels, SGELS)(&trans, &m, &n, &nrhs, a, &lda, b, &ldb, work.data(), &lwork, &info);
@@ -65,7 +65,7 @@ auto dgels(char trans, int_t m, int_t n, int_t nrhs, double *a, int_t lda, doubl
         return info;
     }
 
-    lwork = (int_t)work_query;
+    lwork = workspace_size(work_query);
     BufferVector<double> work(lwork);
 
     FC_GLOBAL(dgels, DGELS)(&trans, &m, &n, &nrhs, a, &lda, b, &ldb, work.data(), &lwork, &info);
@@ -94,7 +94,7 @@ auto cgels(char trans, int_t m, int_t n, int_t nrhs, std::complex<float> *a, int
         return info;
     }
 
-    lwork = (int_t)(work_query.real());
+    lwork = workspace_size(work_query);
     BufferVector<std::complex<float>> work(lwork);
 
     FC_GLOBAL(cgels, CGELS)(&trans, &m, &n, &nrhs, a, &lda, b, &ldb, work.data(), &lwork, &info);
@@ -123,7 +123,7 @@ auto zgels(char trans, int_t m, int_t n, int_t nrhs, std::complex<double> *a, in
         return info;
     }
 
-    lwork = (int_t)(work_query.real());
+    lwork = workspace_size(work_query);
     BufferVector<std::complex<double>> work(lwork);
 
     FC_GLOBAL(zgels, ZGELS)(&trans, &m, &n, &nrhs, a, &lda, b, &ldb, work.data(), &lwork, &info);
