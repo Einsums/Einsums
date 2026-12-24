@@ -183,6 +183,10 @@ Checkpoints are available from C++ only.
 It refuses a file that holds the tensor dense, or on another grid of tiles.
 ``save`` passes over a tiled tensor any of whose tiles has been freed, as it passes over a dense tensor with no storage; that is what scratch tiles are once their last reader has run, so a tensor wanted in a checkpoint is declared as a result.
 
+A checkpoint finds each tensor by its name, so ``save`` throws ``std::invalid_argument`` when two different tensors it would write share one, and leaves any earlier file as it was.
+Rename one of them, or list the tensors to save and leave both out.
+A view needs no name of its own: its elements are saved with the tensor it is a view of.
+
 Next
 ====
 

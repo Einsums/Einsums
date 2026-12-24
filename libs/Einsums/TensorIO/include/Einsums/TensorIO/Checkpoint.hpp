@@ -47,10 +47,12 @@ EINSUMS_NAMESPACE_BEGIN(tensor_io::checkpoint)
 /// A tiled tensor is written as a tiled entry, its grid and every tile it stores, once all of
 /// them are allocated; one with a freed tile is passed over, as a dense tensor with no storage is.
 /// The tiles a graph lowered to dense tensors of their own are written only inside their tiled
-/// tensor's entry.
+/// tensor's entry, and a view only inside its parent's when the parent is written.
+/// @throws std::invalid_argument when two different tensors to be written share a name.
 EINSUMS_EXPORT void save(std::string const &path, compute_graph::Graph const &graph, std::vector<std::string> const &tensor_names = {});
 
 /// Save all tensors from a Workspace.
+/// @throws std::invalid_argument when two different tensors to be written share a name.
 EINSUMS_EXPORT void save(std::string const &path, compute_graph::Workspace const &workspace,
                          std::vector<std::string> const &tensor_names = {});
 
@@ -70,7 +72,8 @@ EINSUMS_EXPORT void restore(std::string const &path, compute_graph::Workspace &w
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /// Save distributed Graph tensors: replicated ones written once, distributed ones per-rank.
-/// @throws std::invalid_argument for a tiled tensor, which a distributed file cannot hold.
+/// @throws std::invalid_argument for a tiled tensor, which a distributed file cannot hold, and when
+///         two different tensors to be written share a name.
 EINSUMS_EXPORT void save_distributed(std::string const &path, compute_graph::Graph const &graph,
                                      std::vector<std::string> const &tensor_names = {});
 

@@ -1664,3 +1664,60 @@ TEST_CASE("TensorFile - the stored order is part of the format", "[TensorIO][Ord
     header.version = ETN_VERSION + 1;
     CHECK_FALSE(header.is_valid());
 }
+
+// An entry is found by its name. The second tensor of a name used to replace the first, and a restore
+// gave both the one that was left, with no error on either side.
+TEST_CASE("Checkpoint - two tensors of one name are refused", "[TensorIO][Checkpoint]") {
+    TempFile const tmp("checkpoint_names.etn");
+
+    cg::Graph graph("names");
+    auto     &X = graph.create_zero_tensor<double, 2>("tmp", 2, 2);
+    auto     &Y = graph.create_zero_tensor<double, 2>("tmp", 2, 2);
+    auto     &K = graph.create_zero_tensor<double, 2>("keep", 2, 2);
+    X(0, 0)     = 1.0;
+    Y(0, 0)     = 2.0;
+    K(0, 0)     = 3.0;
+
+    checkpoint::save(tmp.path, graph, {"keep"}); // the filter leaves both out
+
+    auto const refused = Catch::Matchers::ContainsSubstring("both named 'tmp'");
+    CHECK_THROWS_WITH(checkpoint::save(tmp.path, graph), refused);
+    CHECK_THROWS_WITH(checkpoint::save_distributed(tmp.path, graph), refused);
+
+    // A refused save leaves the checkpoint that was there.
+    K.zero();
+    checkpoint::restore(tmp.path, graph);
+    CHECK(K(0, 0) == 3.0);
+
+    cg::Workspace ws("names");
+    ws.declare_zero_tensor<double, 2>("tmp", 2, 2);
+    ws.declare_zero_tensor<double, 2>("tmp", 2, 2);
+    ws.materialize_all();
+    CHECK_THROWS_WITH(checkpoint::save(tmp.path, ws), refused);
+}
+
+// The views of one tensor share a name, and the parent's entry already holds their elements.
+TEST_CASE("Checkpoint - views of a saved tensor are saved with it", "[TensorIO][Checkpoint][Views]") {
+    TempFile const tmp("checkpoint_views.etn");
+
+    cg::Graph graph("views");
+    auto     &X = graph.create_zero_tensor<double, 2>("X", 4, 2);
+    auto     &O = graph.create_zero_tensor<double, 2>("O", 2, 2);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::axpby(1.0, cg::view(X, cg::ViewAxis::range(0, 2), cg::ViewAxis::full()), 0.0, &O);
+        cg::axpby(1.0, cg::view(X, cg::ViewAxis::range(2, 4), cg::ViewAxis::full()), 1.0, &O);
+    }
+    for (size_t i = 0; i < 4; ++i) {
+        X(i, 0) = static_cast<double>(i + 1);
+    }
+    graph.execute();
+    checkpoint::save(tmp.path, graph);
+    CHECK(TensorFile(tmp.path, TensorFile::Mode::Read).num_tensors() == 2);
+
+    X.zero();
+    checkpoint::restore(tmp.path, graph);
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(X(i, 0) == static_cast<double>(i + 1));
+    }
+}

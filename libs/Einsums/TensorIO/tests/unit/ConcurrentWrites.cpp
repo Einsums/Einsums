@@ -442,7 +442,8 @@ TEST_CASE("A checkpoint whose last commit fails throws", "[TensorIO][Concurrent]
     TempFile const tmp("checkpoint.etn");
     auto const     x = numbered(0);
     auto           y = numbered(0);
-    cg::Graph      graph("saved");
+    y.set_name("y"); // a checkpoint refuses two tensors of one name
+    cg::Graph graph("saved");
     {
         cg::CaptureGuard const guard(graph);
         cg::permute("i,j <- i,j", 0.0, &y, 2.0, x);

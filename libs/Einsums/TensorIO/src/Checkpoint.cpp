@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <complex>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -107,6 +108,12 @@ bool is_tile(compute_graph::TensorHandle const &handle, std::unordered_set<void 
     return !handle.is_tiled && tiles.contains(handle.live_ptr());
 }
 
+/// Whether every tile @p tensor stores has storage now.
+template <typename Tiled>
+bool holds_every_tile(Tiled const &tensor) {
+    return std::ranges::all_of(tensor.tiles(), [](auto const &kv) { return kv.second.is_materialized(); });
+}
+
 /**
  * Write the tiled tensor @p handle names as a tiled entry: its grid and every tile it stores.
  *
@@ -117,8 +124,7 @@ bool is_tile(compute_graph::TensorHandle const &handle, std::unordered_set<void 
  */
 void write_tiled(TensorFile &file, compute_graph::TensorHandle const &handle) {
     with_tiled(handle, [&](auto const &tensor) {
-        bool const held = std::ranges::all_of(tensor.tiles(), [](auto const &kv) { return kv.second.is_materialized(); });
-        if (held) {
+        if (holds_every_tile(tensor)) {
             file.write(handle.name, tensor);
         }
     });
@@ -231,6 +237,75 @@ bool passes_filter(std::string const &name, std::unordered_set<std::string> cons
     return filter.empty() || filter.count(name) > 0;
 }
 
+/// The tensor @p handle is a view of, when @p graph holds it; null for a tensor of its own.
+compute_graph::TensorHandle const *parent_of(compute_graph::Graph const &graph, compute_graph::TensorHandle const &handle) {
+    return handle.aliases != 0 ? graph.find_tensor(graph.buffer_of(handle.id)) : nullptr;
+}
+
+/**
+ * The tensors of @p graph a checkpoint writes an entry for.
+ *
+ * A view whose parent is written has no entry of its own: the parent's holds its elements, and the
+ * views of one tensor share a name, so their entries would replace each other.
+ */
+std::vector<compute_graph::TensorHandle const *> entries_of(compute_graph::Graph const            &graph,
+                                                            std::unordered_set<std::string> const &filter) {
+    std::vector<compute_graph::TensorHandle const *> out;
+    for (auto const &[tid, handle] : graph.tensors_map()) {
+        auto const *parent = parent_of(graph, handle);
+        if (passes_filter(handle.name, filter) && (parent == nullptr || !passes_filter(parent->name, filter))) {
+            out.push_back(&handle);
+        }
+    }
+    return out;
+}
+
+/// Whether the parent's entry in @p file fills the view @p handle.
+template <typename File>
+bool filled_by_parent(File const &file, compute_graph::Graph const &graph, compute_graph::TensorHandle const &handle) {
+    auto const *parent = parent_of(graph, handle);
+    return parent != nullptr && file.contains(parent->name);
+}
+
+/**
+ * Throw when two different tensors of @p handles would be written under one name.
+ *
+ * An entry is found by its name, so the second would replace the first, and a restore would give
+ * both tensors the one that was left. Called before the file is opened, so a refused save leaves an
+ * earlier checkpoint as it was. A tensor that holds nothing is not written and does not count, and
+ * two handles on one tensor's storage are one tensor.
+ */
+void require_distinct_names(std::vector<compute_graph::TensorHandle const *> const &handles, std::string_view operation) {
+    std::map<std::string_view, std::pair<void const *, std::vector<std::size_t>>> seen;
+    auto const add = [&](std::string const &name, void const *storage, std::vector<std::size_t> dims) {
+        auto const tensor       = std::pair{storage, std::move(dims)};
+        auto const [it, is_new] = seen.try_emplace(name, tensor);
+        if (!is_new && it->second != tensor) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                    "{}: two different tensors are both named '{}', and a checkpoint finds a tensor by its name, so only "
+                                    "one of them would be kept; give one a distinct name, or leave both out with the tensor_names filter",
+                                    operation, name);
+        }
+    };
+    for (auto const *handle : handles) {
+        if (handle->is_tiled) {
+            with_tiled(*handle, [&](auto const &tensor) {
+                if (holds_every_tile(tensor)) {
+                    add(handle->name, &tensor, {});
+                }
+            });
+        } else {
+            with_dense(*handle, [&](auto const &tensor) {
+                std::vector<std::size_t> dims;
+                for (std::size_t axis = 0; axis < tensor.rank(); ++axis) {
+                    dims.push_back(tensor.dim(axis));
+                }
+                add(handle->name, tensor.data(), std::move(dims));
+            });
+        }
+    }
+}
+
 } // namespace
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -238,21 +313,20 @@ bool passes_filter(std::string const &name, std::unordered_set<std::string> cons
 // ═══════════════════════════════════════════════════════════════════════════════
 
 void save(std::string const &path, compute_graph::Graph const &graph, std::vector<std::string> const &tensor_names) {
-    TensorFile                            file(path, TensorFile::Mode::Write);
     std::unordered_set<std::string> const filter(tensor_names.begin(), tensor_names.end());
 
-    auto const tiles = tiles_of(graph.tensors_map(), [](auto const &kv) -> auto const & { return kv.second; });
+    auto const tiles   = tiles_of(graph.tensors_map(), [](auto const &kv) -> auto const   &{ return kv.second; });
+    auto       entries = entries_of(graph, filter);
+    std::erase_if(entries, [&](auto const *handle) { return is_tile(*handle, tiles); });
+    require_distinct_names(entries, "checkpoint::save");
 
-    size_t count = 0;
-    for (auto const &[tid, handle] : graph.tensors_map()) {
-        if (passes_filter(handle.name, filter) && !is_tile(handle, tiles)) {
-            write_handle(file, handle);
-            count++;
-        }
+    TensorFile file(path, TensorFile::Mode::Write);
+    for (auto const *handle : entries) {
+        write_handle(file, *handle);
     }
     // The destructor could only log a commit that fails.
     file.close();
-    EINSUMS_LOG_INFO("checkpoint::save: wrote {} tensors to '{}'", count, path);
+    EINSUMS_LOG_INFO("checkpoint::save: wrote {} tensors to '{}'", entries.size(), path);
 }
 
 void restore(std::string const &path, compute_graph::Graph &graph) {
@@ -261,7 +335,7 @@ void restore(std::string const &path, compute_graph::Graph &graph) {
 
     size_t count = 0;
     for (auto const &[tid, handle] : graph.tensors_map()) {
-        if (!is_tile(handle, tiles)) {
+        if (!is_tile(handle, tiles) && !filled_by_parent(file, graph, handle)) {
             read_handle(file, handle);
             count++;
         }
@@ -274,22 +348,26 @@ void restore(std::string const &path, compute_graph::Graph &graph) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 void save(std::string const &path, compute_graph::Workspace const &workspace, std::vector<std::string> const &tensor_names) {
-    TensorFile                            file(path, TensorFile::Mode::Write);
     std::unordered_set<std::string> const filter(tensor_names.begin(), tensor_names.end());
 
     auto const &handles = workspace.tensor_handles();
     auto const  tiles   = tiles_of(handles, [](auto const &handle) -> auto const  &{ return handle; });
 
-    size_t count = 0;
+    std::vector<compute_graph::TensorHandle const *> entries;
     for (auto const &handle : handles) {
         if (passes_filter(handle.name, filter) && !is_tile(handle, tiles)) {
-            write_handle(file, handle);
-            count++;
+            entries.push_back(&handle);
         }
+    }
+    require_distinct_names(entries, "checkpoint::save");
+
+    TensorFile file(path, TensorFile::Mode::Write);
+    for (auto const *handle : entries) {
+        write_handle(file, *handle);
     }
     // The destructor could only log a commit that fails.
     file.close();
-    EINSUMS_LOG_INFO("checkpoint::save(workspace): wrote {} tensors to '{}'", count, path);
+    EINSUMS_LOG_INFO("checkpoint::save(workspace): wrote {} tensors to '{}'", entries.size(), path);
 }
 
 void restore(std::string const &path, compute_graph::Workspace &workspace) {
@@ -313,17 +391,15 @@ void restore(std::string const &path, compute_graph::Workspace &workspace) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 void save_distributed(std::string const &path, compute_graph::Graph const &graph, std::vector<std::string> const &tensor_names) {
-    DistributedTensorFile                 file(path, DistributedTensorFile::Mode::Write);
     std::unordered_set<std::string> const filter(tensor_names.begin(), tensor_names.end());
+    auto const                            entries = entries_of(graph, filter);
+    require_distinct_names(entries, "checkpoint::save_distributed");
 
-    size_t count = 0;
-    for (auto const &[tid, handle] : graph.tensors_map()) {
-        if (passes_filter(handle.name, filter)) {
-            write_handle_distributed(file, handle);
-            count++;
-        }
+    DistributedTensorFile file(path, DistributedTensorFile::Mode::Write);
+    for (auto const *handle : entries) {
+        write_handle_distributed(file, *handle);
     }
-    EINSUMS_LOG_INFO("checkpoint::save_distributed: wrote {} tensors to '{}' (rank {}/{})", count, path, comm::world_rank(),
+    EINSUMS_LOG_INFO("checkpoint::save_distributed: wrote {} tensors to '{}' (rank {}/{})", entries.size(), path, comm::world_rank(),
                      comm::world_size());
 }
 
@@ -332,8 +408,10 @@ void restore_distributed(std::string const &path, compute_graph::Graph &graph) {
 
     size_t count = 0;
     for (auto const &[tid, handle] : graph.tensors_map()) {
-        read_handle_distributed(file, handle);
-        count++;
+        if (!filled_by_parent(file, graph, handle)) {
+            read_handle_distributed(file, handle);
+            count++;
+        }
     }
     EINSUMS_LOG_INFO("checkpoint::restore_distributed: read {} tensors from '{}' (rank {}/{})", count, path, comm::world_rank(),
                      comm::world_size());

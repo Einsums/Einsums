@@ -220,6 +220,9 @@ Save/restore ComputeGraph or Workspace state:
    ckpt::save_distributed("checkpoint.etn", graph);
    ckpt::restore_distributed("checkpoint.etn", graph);
 
+Every ``save`` throws ``std::invalid_argument`` when two different tensors it would write share a
+name, since a tensor is found in the file by its name.
+
 ComputeGraph Integration
 =========================
 
