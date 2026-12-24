@@ -5,9 +5,12 @@
 
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
+#include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
+#include <atomic>
 #include <memory>
+#include <thread>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -809,4 +812,50 @@ TEST_CASE("RuntimeTensorView move", "[tensor][runtime][view]") {
         CHECK(view.data() == B.data());
         CHECK(B(3, 2) == 1.5);
     }
+}
+
+// Threads that capture one const tensor into graphs of their own each ask for its token. The first
+// request used to write an unguarded shared_ptr, so two threads could be given different tokens, one
+// of which expired at once and reported a live tensor as destroyed.
+TEMPLATE_TEST_CASE("the first request for a liveness token is safe from many threads", "[tensor][runtime][lifecycle]",
+                   einsums::RuntimeTensor<double>, einsums::RuntimeTensorView<double>, (einsums::Tensor<double, 2>),
+                   (einsums::Tensor<double, 0>), einsums::TiledRuntimeTensor<double>) {
+    constexpr int threads = 8;
+    int           bad     = 0;
+    for (int round = 0; round < 300; ++round) {
+        TestType const                   tensor;
+        std::vector<std::weak_ptr<void>> tokens(threads);
+        std::atomic<int>                 ready{0};
+        {
+            std::vector<std::jthread> pool;
+            for (int t = 0; t < threads; ++t) {
+                pool.emplace_back([&, t] {
+                    ++ready;
+                    while (ready.load() != threads) {
+                    }
+                    tokens[t] = tensor.liveness_token();
+                });
+            }
+        }
+        auto const token = tensor.liveness_token().lock();
+        for (auto const &seen : tokens) {
+            bad += static_cast<int>(token == nullptr || seen.lock() != token);
+        }
+    }
+    CHECK(bad == 0);
+}
+
+TEST_CASE("a copy has a liveness token of its own", "[tensor][runtime][lifecycle]") {
+    using namespace einsums;
+
+    RuntimeTensor<double>           A("A", std::vector<size_t>{3, 3});
+    RuntimeTensorView<double> const view  = A(All, All);
+    auto const                      token = view.liveness_token().lock();
+    RuntimeTensorView<double> const copy(view);
+    CHECK(copy.liveness_token().lock() != token);
+
+    TiledRuntimeTensor<double> const tiled("T", std::vector<std::vector<int>>{{2, 2}, {2, 2}});
+    auto const                       tiled_token = tiled.liveness_token().lock();
+    TiledRuntimeTensor<double> const tiled_copy(tiled);
+    CHECK(tiled_copy.liveness_token().lock() != tiled_token);
 }

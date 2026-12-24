@@ -19,6 +19,7 @@
 #include <Einsums/Print.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Python/Annotations.hpp>
+#include <Einsums/Tensor/LivenessToken.hpp>
 #include <Einsums/Tensor/PendingInit.hpp>
 #include <Einsums/Tensor/StorageBlock.hpp>
 #include <Einsums/Tensor/TensorForward.hpp>
@@ -1438,15 +1439,10 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     /// Lazily-created token whose lifetime tracks this object.
     ///
     /// The graph's validator watches it through a std::weak_ptr. Created on first request.
-    [[nodiscard]] std::weak_ptr<void> liveness_token() const {
-        if (!_life_token) {
-            _life_token = std::make_shared<char>();
-        }
-        return _life_token;
-    }
+    [[nodiscard]] std::weak_ptr<void> liveness_token() const { return _life_token.get(); }
 
   private:
-    mutable std::shared_ptr<void> _life_token;
+    detail::LivenessToken _life_token;
 
     std::string _name{"(unnamed)"};
 
@@ -1633,15 +1629,10 @@ struct GeneralTensor<T, 0, Alloc> final : tensor_base::CoreTensor,
     [[nodiscard]] Stride<0> strides() const { return Stride{}; }
 
     /// Lazily-created token whose lifetime tracks this object, watched by the graph's validator.
-    [[nodiscard]] std::weak_ptr<void> liveness_token() const {
-        if (!_life_token) {
-            _life_token = std::make_shared<char>();
-        }
-        return _life_token;
-    }
+    [[nodiscard]] std::weak_ptr<void> liveness_token() const { return _life_token.get(); }
 
   private:
-    mutable std::shared_ptr<void> _life_token;
+    detail::LivenessToken _life_token;
 
     /**
      * @var _name

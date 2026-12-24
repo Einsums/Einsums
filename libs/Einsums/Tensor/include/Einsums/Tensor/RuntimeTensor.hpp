@@ -17,6 +17,7 @@
 #include <Einsums/GPU/Runtime.hpp>
 #include <Einsums/Python/Protocol.hpp>
 #include <Einsums/Tensor/HostRead.hpp>
+#include <Einsums/Tensor/LivenessToken.hpp>
 #include <Einsums/Tensor/PendingInit.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TensorForward.hpp>
@@ -1499,12 +1500,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     /// see make_handle.
     ///
     /// The validator watches it through a std::weak_ptr. Created on first request.
-    [[nodiscard]] std::weak_ptr<void> liveness_token() const {
-        if (!_life_token) {
-            _life_token = std::make_shared<char>();
-        }
-        return _life_token;
-    }
+    [[nodiscard]] std::weak_ptr<void> liveness_token() const { return _life_token.get(); }
 
   protected:
     /// Refcounted backing storage, always non-null.
@@ -1529,7 +1525,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     /// Post-materialize init policy. See @ref GeneralTensor::_pending_init.
     PendingInit _pending_init{PendingInit::None};
 
-    mutable std::shared_ptr<void> _life_token;
+    detail::LivenessToken _life_token;
 
     template <typename TOther>
     friend struct RuntimeTensorView;
@@ -2301,12 +2297,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
      * ``name()`` read on freed storage -- a use-after-free; with it the executor
      * instead reports the view cleanly as destroyed.
      */
-    [[nodiscard]] std::weak_ptr<void> liveness_token() const {
-        if (!_life_token) {
-            _life_token = std::make_shared<char>();
-        }
-        return _life_token;
-    }
+    [[nodiscard]] std::weak_ptr<void> liveness_token() const { return _life_token.get(); }
 
     /// The storage block of the tensor this view was sliced from, or null when
     /// the view was built from a bare @c TensorImpl and has none.
@@ -2332,7 +2323,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
 
     /// @see liveness_token(). Lazily created; destroyed with the view so the
     /// graph-capture validator's weak_ptr observes the destruction.
-    mutable std::shared_ptr<void> _life_token;
+    detail::LivenessToken _life_token;
 };
 
 template <einsums::FileOrOStream Output, einsums::TensorConcept AType>

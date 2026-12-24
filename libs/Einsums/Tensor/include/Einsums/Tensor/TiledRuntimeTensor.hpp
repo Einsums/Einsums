@@ -11,6 +11,7 @@
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/Python/Annotations.hpp>
+#include <Einsums/Tensor/LivenessToken.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/TensorForward.hpp>
 #include <Einsums/TensorBase/HashFunctions.hpp>
@@ -410,12 +411,7 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
 
     /// Lazily-created liveness token for ComputeGraph's runtime validator (see
     /// TensorHandle::make_handle). Mirrors RuntimeTensor::liveness_token.
-    [[nodiscard]] std::weak_ptr<void> liveness_token() const {
-        if (!_life_token) {
-            _life_token = std::make_shared<char>();
-        }
-        return _life_token;
-    }
+    [[nodiscard]] std::weak_ptr<void> liveness_token() const { return _life_token.get(); }
 
   protected:
     /// True when @p coord is already a normalized key (one in-range index per axis), so a lookup
@@ -499,7 +495,7 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
     bool                          _row_major{true};
     map_type                      _tiles{};
 
-    mutable std::shared_ptr<void> _life_token;
+    detail::LivenessToken _life_token;
 };
 
 // Instantiated in TensorDefs.cpp; extern so the hidden-visibility bindings link libEinsums's copies.
