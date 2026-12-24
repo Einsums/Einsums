@@ -947,3 +947,35 @@ TEST_CASE("mixed-type elementwise operations on every pair of layouts", "[tensor
                                              [](double out, int in) { return out * in; });
     }
 }
+
+// Empty means rank 0 with no elements; a scalar is rank 0 with one.
+TEST_CASE("Operations on an empty tensor", "[tensor][empty]") {
+    using einsums::detail::TensorImpl;
+    TensorImpl<double>       none;
+    TensorImpl<double> const also_none;
+    double                   value = 5.0;
+    TensorImpl<double>       scalar(&value, std::vector<size_t>{});
+    REQUIRE(scalar.size() == 1);
+
+    CHECK_NOTHROW(einsums::detail::copy_to(also_none, none));
+    CHECK_NOTHROW(einsums::detail::add_assign(also_none, none));
+    CHECK_NOTHROW(einsums::detail::sub_assign(also_none, none));
+    CHECK_NOTHROW(einsums::detail::mult_assign(also_none, none));
+    CHECK_NOTHROW(einsums::detail::div_assign(also_none, none));
+    CHECK_NOTHROW(einsums::detail::copy_to(1.0, none));
+    CHECK_NOTHROW(einsums::detail::add_assign(1.0, none));
+    CHECK_NOTHROW(einsums::detail::mult_assign(2.0, none));
+
+    CHECK_THROWS_AS(einsums::detail::copy_to(also_none, scalar), einsums::RankError);
+    CHECK_THROWS_AS(einsums::detail::copy_to(scalar, none), einsums::RankError);
+    CHECK_THROWS_AS(einsums::detail::add_assign(also_none, scalar), einsums::RankError);
+    CHECK(value == 5.0);
+
+    // A tensor with no elements has nothing to receive, whatever its rank.
+    TensorImpl<double> no_rows(nullptr, std::vector<size_t>{0, 3});
+    CHECK_NOTHROW(einsums::detail::copy_to(also_none, no_rows));
+
+    // A pointer to reserved memory does not give an empty tensor an element.
+    none.set_data(&value);
+    CHECK(none.dim(0) == 0);
+}

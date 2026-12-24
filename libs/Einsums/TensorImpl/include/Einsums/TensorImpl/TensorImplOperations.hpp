@@ -115,6 +115,24 @@ void require_same_shape(TensorImpl<T> const &a, TensorImpl<U> const &b, char con
     }
 }
 
+/// Whether @p a is the empty tensor a default constructor makes. It has rank 0, as a scalar does, but a
+/// scalar has one element and this has none to read or write.
+template <typename T>
+bool holds_nothing(TensorImpl<T> const &a) {
+    return a.rank() == 0 && a.size() == 0;
+}
+
+/// For an operation whose input has rank 0: true when the input is empty and so is the output, whatever
+/// its rank, so there is nothing to do. Throws when only one of them is; @p verb names the operation.
+template <typename T, typename U>
+bool nothing_to_do(TensorImpl<T> const &in, TensorImpl<U> const &out, char const *verb) {
+    bool const nothing_in = holds_nothing(in);
+    if (nothing_in ? out.size() != 0 : holds_nothing(out)) {
+        EINSUMS_THROW_EXCEPTION(RankError, "Can not {} an empty tensor and one that has elements!", verb);
+    }
+    return nothing_in;
+}
+
 [[noreturn]] inline void throw_complex_to_real() {
     EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                             "Can not convert complex to real! Please extract the components you want to use before operating.");
@@ -460,6 +478,9 @@ void add_assign(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
         if (in.rank() == 0) {
+            if (nothing_to_do(in, out, "add")) {
+                return;
+            }
             if (out.rank() == 0) {
                 *out.data() += *in.data();
             } else {
@@ -484,6 +505,9 @@ void sub_assign(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
         if (in.rank() == 0) {
+            if (nothing_to_do(in, out, "subtract")) {
+                return;
+            }
             if (out.rank() == 0) {
                 *out.data() -= *in.data();
             } else {
@@ -508,6 +532,9 @@ void mult_assign(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
         if (in.rank() == 0) {
+            if (nothing_to_do(in, out, "multiply")) {
+                return;
+            }
             if (out.rank() == 0) {
                 *out.data() *= *in.data();
             } else {
@@ -532,6 +559,9 @@ void div_assign(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
         if (in.rank() == 0) {
+            if (nothing_to_do(in, out, "divide")) {
+                return;
+            }
             if (out.rank() == 0) {
                 *out.data() /= *in.data();
             } else {
@@ -556,6 +586,9 @@ void copy_to(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
         if (in.rank() == 0) {
+            if (nothing_to_do(in, out, "copy")) {
+                return;
+            }
             if (out.rank() == 0) {
                 *out.data() = *in.data();
             } else {
@@ -579,6 +612,9 @@ void add_assign(U in, TensorImpl<T> &out) {
         EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
+        if (holds_nothing(out)) {
+            return;
+        }
         if (out.rank() == 0) {
             *out.data() += in;
         } else {
@@ -599,6 +635,9 @@ void sub_assign(U in, TensorImpl<T> &out) {
         EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
+        if (holds_nothing(out)) {
+            return;
+        }
         if (out.rank() == 0) {
             *out.data() -= in;
         } else {
@@ -619,6 +658,9 @@ void mult_assign(U in, TensorImpl<T> &out) {
         EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
+        if (holds_nothing(out)) {
+            return;
+        }
         if (out.rank() == 0) {
             *out.data() *= in;
         } else {
@@ -639,6 +681,9 @@ void div_assign(U in, TensorImpl<T> &out) {
         EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
+        if (holds_nothing(out)) {
+            return;
+        }
         if (out.rank() == 0) {
             *out.data() /= in;
         } else {
@@ -659,6 +704,9 @@ void copy_to(U in, TensorImpl<T> &out) {
         EINSUMS_THROW_EXCEPTION(ComplexConversionError,
                                 "Can not convert complex to real! Please extract the components you want to use before operating.");
     } else {
+        if (holds_nothing(out)) {
+            return;
+        }
         if (out.rank() == 0) {
             *out.data() = in;
         } else {
@@ -669,6 +717,9 @@ void copy_to(U in, TensorImpl<T> &out) {
 
 template <typename T>
 void copy_real(TensorImpl<std::complex<T>> const &in, TensorImpl<T> &out) {
+    if (in.rank() == 0 && nothing_to_do(in, out, "copy")) {
+        return;
+    }
     if (out.rank() == 0 && in.rank() == 0) {
         *out.data() = std::real(*in.data());
     } else if (in.rank() == 0) {
@@ -680,6 +731,9 @@ void copy_real(TensorImpl<std::complex<T>> const &in, TensorImpl<T> &out) {
 
 template <typename T>
 void copy_imag(TensorImpl<std::complex<T>> const &in, TensorImpl<T> &out) {
+    if (in.rank() == 0 && nothing_to_do(in, out, "copy")) {
+        return;
+    }
     if (out.rank() == 0 && in.rank() == 0) {
         *out.data() = std::imag(*in.data());
     } else if (in.rank() == 0) {
@@ -691,6 +745,9 @@ void copy_imag(TensorImpl<std::complex<T>> const &in, TensorImpl<T> &out) {
 
 template <typename T, typename TOther>
 void copy_abs(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
+    if (in.rank() == 0 && nothing_to_do(in, out, "copy")) {
+        return;
+    }
     if (out.rank() == 0 && in.rank() == 0) {
         *out.data() = std::abs(*in.data());
     } else if (in.rank() == 0) {

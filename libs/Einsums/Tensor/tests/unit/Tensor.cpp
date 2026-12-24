@@ -5,14 +5,18 @@
 
 #include <Einsums/Config/CompilerSpecific.hpp>
 #include <Einsums/LinearAlgebra.hpp>
+#include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorBase/Options.hpp>
 #include <Einsums/TensorUtilities/ARange.hpp>
 #include <Einsums/TensorUtilities/CreateIncrementedTensor.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <complex>
 #include <limits>
+#include <type_traits>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -583,4 +587,66 @@ TEMPLATE_TEST_CASE("Tensor scaled by zero discards a NaN", "[tensor]", float, do
             REQUIRE(A(i, j) == TestType{0});
         }
     }
+}
+
+// A default-constructed tensor has rank 0, like a scalar, and assignment used to read the one element a
+// scalar has through its null pointer.
+TEMPLATE_TEST_CASE("An empty tensor can be assigned", "[tensor][empty]", (einsums::Tensor<double, 1>), (einsums::Tensor<double, 2>),
+                   (einsums::Tensor<std::complex<float>, 2>), einsums::RuntimeTensor<double>) {
+    auto const filled = [](size_t extent) {
+        TestType a;
+        if constexpr (std::is_same_v<TestType, einsums::RuntimeTensor<double>>) {
+            a = TestType("a", std::vector<size_t>{extent, extent});
+        } else if constexpr (TestType::Rank == 1) {
+            a = TestType("a", extent);
+        } else {
+            a = TestType("a", extent, extent);
+        }
+        a.set_all(3.0);
+        return a;
+    };
+    TestType const empty;
+    auto const     is_empty = [](TestType const &a) { return a.size() == 0 && a.dim(0) == 0; };
+
+    TestType a = filled(4);
+    a          = empty;
+    CHECK(is_empty(a));
+    a = empty;
+    CHECK(is_empty(a));
+
+    // One element is the size an emptied tensor could be mistaken for.
+    for (size_t const extent : {1, 4, 2}) {
+        TestType const b = filled(extent);
+        a                = empty;
+        a                = b;
+        REQUIRE(a.dim(0) == extent);
+        REQUIRE(a.size() == b.size());
+        CHECK(a.data() != b.data());
+        for (size_t i = 0; i < a.size(); i++) {
+            CHECK(a.data()[i] == b.data()[i]);
+        }
+    }
+
+    std::vector<TestType> many;
+    many.push_back(filled(2));
+    many.push_back(filled(3));
+    many.assign(2, {});
+    CHECK(std::ranges::all_of(many, is_empty));
+    many.assign(5, {});
+    CHECK(std::ranges::all_of(many, is_empty));
+
+    // Filling or scaling nothing does nothing.
+    TestType e;
+    e.zero();
+    e.set_all(1.0);
+    e *= 2.0;
+    CHECK(is_empty(e));
+}
+
+TEST_CASE("An empty tensor of another element type can be assigned", "[tensor][empty]") {
+    einsums::Tensor<double, 2>      a("a", 2, 2);
+    einsums::Tensor<float, 2> const empty;
+    a = empty;
+    CHECK(a.size() == 0);
+    CHECK(a.dim(0) == 0);
 }

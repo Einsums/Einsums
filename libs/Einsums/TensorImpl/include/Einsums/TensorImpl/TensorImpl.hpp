@@ -587,9 +587,10 @@ struct TensorImpl final {
      * @param i The axis to check.
      */
     [[nodiscard]] constexpr size_t dim(std::integral auto i) const {
-        // Rank 0: 0 with no storage, 1 for an allocated scalar. _dims is empty.
+        // Rank 0: 0 with no storage or no elements, 1 for an allocated scalar. _dims is empty. The size
+        // counts because a tensor emptied by assignment can keep a pointer to the memory it reserved.
         if (_rank == 0) {
-            return (_ptr == nullptr) ? 0 : 1;
+            return (_ptr == nullptr || _size == 0) ? 0 : 1;
         }
         // Null with a nonzero size is deferred: report 0. Null with size 0 is empty, and its extents
         // are real ((0, N) is not (0, 0)).
