@@ -8,7 +8,7 @@
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
-#include <atomic>
+#include <barrier>
 #include <memory>
 #include <thread>
 #include <type_traits>
@@ -825,14 +825,12 @@ TEMPLATE_TEST_CASE("the first request for a liveness token is safe from many thr
     for (int round = 0; round < 300; ++round) {
         TestType const                   tensor;
         std::vector<std::weak_ptr<void>> tokens(threads);
-        std::atomic<int>                 ready{0};
+        std::barrier                     start(threads); // blocks: spinning starved a runner with fewer cores
         {
             std::vector<std::jthread> pool;
             for (int t = 0; t < threads; ++t) {
                 pool.emplace_back([&, t] {
-                    ++ready;
-                    while (ready.load() != threads) {
-                    }
+                    start.arrive_and_wait();
                     tokens[t] = tensor.liveness_token();
                 });
             }
