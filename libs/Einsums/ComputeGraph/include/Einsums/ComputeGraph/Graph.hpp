@@ -672,6 +672,8 @@ class EINSUMS_EXPORT TensorRegistry {
     [[nodiscard]] TensorId next_id() const noexcept { return _next_tensor_id; }
 
     /// Give @p handle the next id, store it, and index the addresses it can be found by.
+    /// A bare scalar whose name another scalar holds is stored under the next free ``name_2``,
+    /// ``name_3``, ...: every ``cg::dot`` calls its result ``dot_result``, and an interface binds by name.
     /// @return The stored handle.
     TensorHandle const &insert(TensorHandle handle);
 
@@ -750,7 +752,19 @@ class EINSUMS_EXPORT TensorRegistry {
     [[nodiscard]] std::vector<TensorId> const &resync_ids(std::span<Node const> nodes, std::uint64_t version);
 
   private:
+    /// The name a bare scalar at @p ptr is registered under: @p name, or @p name with the next free suffix
+    /// when another scalar holds it. The same scalar registered again keeps the name it was given.
+    [[nodiscard]] std::string scalar_name(std::string const &name, void const *ptr);
+
     HandleMap _tensors;
+
+    /// What @ref scalar_name has handed out for one requested name.
+    struct ScalarNames {
+        std::unordered_map<void const *, std::string> given;
+        std::size_t                                   next{2};
+    };
+    std::unordered_map<std::string, ScalarNames> _scalar_names;
+    std::unordered_set<std::string>              _scalar_names_taken;
 
     /// Ownership-scope tables published by a declaring Workspace or Pipeline.
     /// Shared, so a declaration made after this graph was created still reaches it.

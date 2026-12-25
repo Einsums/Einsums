@@ -236,6 +236,11 @@ dot
    double result = 0.0;
    cg::dot(&result, A, B);
 
+In the graph's interface the result is called ``dot_result``, the name
+``bind_scalar`` takes. A second dot in the same graph writes ``dot_result_2``, a
+third ``dot_result_3``, in capture order. ``norm``, ``trace`` and ``det`` name
+their results the same way.
+
 norm
 ----
 

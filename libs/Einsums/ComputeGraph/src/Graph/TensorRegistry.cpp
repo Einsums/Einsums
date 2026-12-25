@@ -9,6 +9,8 @@
 #include <Einsums/ComputeGraph/Graph.hpp>
 #include <Einsums/Config/Namespace.hpp>
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <unordered_set>
 
@@ -26,7 +28,23 @@ TensorHandle *TensorRegistry::find(TensorId id) noexcept {
     return it == _tensors.end() ? nullptr : &it->second;
 }
 
+std::string TensorRegistry::scalar_name(std::string const &name, void const *ptr) {
+    ScalarNames &names = _scalar_names[name];
+    if (auto const known = names.given.find(ptr); known != names.given.end()) {
+        return known->second;
+    }
+    std::string unique = name;
+    while (!_scalar_names_taken.insert(unique).second) {
+        unique = fmt::format("{}_{}", name, names.next++);
+    }
+    names.given.emplace(ptr, unique);
+    return unique;
+}
+
 TensorHandle const &TensorRegistry::insert(TensorHandle handle) {
+    if (handle.raw_scalar) {
+        handle.name = scalar_name(handle.name, handle.tensor_ptr);
+    }
     TensorId const id  = _next_tensor_id++;
     handle.id          = id;
     auto const &stored = _tensors.emplace(id, std::move(handle)).first->second;

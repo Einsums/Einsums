@@ -16,9 +16,13 @@
 /// interface of their own and nothing here descends into one.
 
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/ComputeGraph/GraphIR.hpp>
+#include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
+#include <Einsums/Testing/ReferenceEinsum.hpp>
+#include <Einsums/Testing/TensorCompare.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -501,6 +505,98 @@ TEST_CASE("Manifest - binding one tensor to two input slots is rejected as undec
     // goes missing, which is the failure mode the full-cover alias bug had.
     REQUIRE_THROWS_WITH(graph.bind("B", shared), Catch::Matchers::ContainsSubstring("overlaps the storage") &&
                                                      Catch::Matchers::ContainsSubstring("declares no alias"));
+}
+
+TEST_CASE("Manifest - scalar results of one kind get names of their own", "[ComputeGraph][Manifest][Bind]") {
+    // Every cg::dot called its result "dot_result", so a graph with two of them had no manifest and
+    // refused every bind, even of an operand neither dot read.
+    auto A = create_random_tensor<double>("A", 4, 4);
+    auto B = create_random_tensor<double>("B", 4, 4);
+
+    double    first = 0.0, second = 0.0, norm_a = 0.0, norm_b = 0.0;
+    cg::Graph graph("two_dots");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::dot(&first, A, A);
+        cg::dot(&second, A, B);
+        cg::norm(&norm_a, linear_algebra::Norm::FROBENIUS, A);
+        cg::norm(&norm_b, linear_algebra::Norm::FROBENIUS, B);
+    }
+    {
+        // The same scalar captured again is the same slot.
+        cg::CaptureGuard const guard(graph);
+        cg::dot(&second, A, B);
+    }
+    REQUIRE(graph.manifest().names() == std::vector<std::string>{"A", "B", "dot_result", "dot_result_2", "norm_result", "norm_result_2"});
+
+    auto   A2    = create_random_tensor<double>("A2", 4, 4);
+    double moved = 0.0;
+    graph.bind("A", A2);
+    graph.bind_scalar("dot_result_2", &moved);
+    graph.execute();
+
+    double want = 0.0;
+    for (std::size_t i = 0; i < 4; ++i) {
+        for (std::size_t j = 0; j < 4; ++j) {
+            want += A2(i, j) * B(i, j);
+        }
+    }
+    CHECK(std::abs(moved - want) < 1e-12);
+}
+
+TEST_CASE("Manifest - numbered scalar results survive a save, and a loop body's gets its own", "[ComputeGraph][Manifest][Bind]") {
+    auto A = create_random_tensor<double>("A", 4, 4);
+    auto B = create_random_tensor<double>("B", 4, 4);
+
+    double first = 0.0, second = 0.0;
+    SECTION("saved and loaded") {
+        cg::Graph graph("saved_dots");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::dot(&first, A, A);
+            cg::dot(&second, A, B);
+        }
+        graph.execute();
+
+        auto const text = cg::save_graph_string(graph);
+        REQUIRE(text.has_value());
+        auto loaded = cg::load_graph_string(*text);
+        REQUIRE(loaded.has_value());
+
+        double first_again = 0.0, second_again = 0.0;
+        loaded->bind("A", A, "B", B);
+        loaded->bind_scalar("dot_result", &first_again);
+        loaded->bind_scalar("dot_result_2", &second_again);
+        loaded->execute();
+        CHECK(first_again == first);
+        CHECK(second_again == second);
+        CHECK(first != second);
+    }
+    SECTION("one in a loop body") {
+        cg::Graph graph("body_dot");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::dot(&first, A, A);
+        }
+        auto &body = graph.add_loop("once", 1, [](std::size_t) { return false; });
+        {
+            cg::CaptureGuard const guard(body);
+            cg::dot(&second, A, B);
+        }
+        auto const names = graph.manifest().names();
+        CHECK(std::ranges::count(names, "dot_result") == 1);
+
+        auto A2 = create_random_tensor<double>("A2", 4, 4);
+        graph.bind("A", A2);
+        graph.execute();
+        double want = 0.0;
+        for (std::size_t i = 0; i < 4; ++i) {
+            for (std::size_t j = 0; j < 4; ++j) {
+                want += A2(i, j) * B(i, j);
+            }
+        }
+        CHECK(std::abs(second - want) < 1e-12);
+    }
 }
 
 TEST_CASE("Manifest - a declared alias between two interface slots survives a bind", "[ComputeGraph][Manifest][Bind]") {
