@@ -805,15 +805,20 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     /**
      * @brief Resize a tensor.
      *
+     * Keeps the memory order, and does not keep the elements. A default-constructed or moved-from tensor
+     * gets storage in the default memory order. Resizing to the extents the tensor has does nothing.
+     *
      * @param dims The new dimensions of a tensor.
      */
     void resize(Dim<Rank> dims) {
-        if (std::equal(_impl.dims().cbegin(), _impl.dims().cend(), dims.cbegin())) {
+        // A default-constructed or moved-from tensor has a rank-0 impl: no extents to compare, no memory order to keep.
+        bool const empty = _impl.rank() != Rank;
+        if (!empty && std::ranges::equal(_impl.dims(), dims)) {
             return;
         }
 
         // Build new impl to compute the required size, but don't commit yet.
-        detail::TensorImpl<T> new_impl(nullptr, dims, _impl.is_row_major());
+        detail::TensorImpl<T> new_impl(nullptr, dims, empty ? default_row_major() : _impl.is_row_major());
 
         // Always into owned storage, dropping any external attachment.
         _storage->detach_external();

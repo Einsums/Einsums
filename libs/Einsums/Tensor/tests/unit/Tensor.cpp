@@ -650,3 +650,70 @@ TEST_CASE("An empty tensor of another element type can be assigned", "[tensor][e
     CHECK(a.size() == 0);
     CHECK(a.dim(0) == 0);
 }
+
+// An empty tensor, default-constructed or moved from, has rank 0 inside however many axes its type has. Comparing the
+// new extents with those it had found nothing that differed, and resize() returned without doing anything.
+TEST_CASE("Resizing an empty tensor gives it storage", "[tensor]") {
+    using namespace einsums;
+
+    auto const check = [](Tensor<double, 2> &tensor, size_t rows, size_t cols) {
+        tensor.resize(Dim<2>{rows, cols});
+        Tensor<double, 2> const fresh("fresh", rows, cols);
+        REQUIRE(tensor.dims() == fresh.dims());
+        REQUIRE(tensor.strides() == fresh.strides()); // The process's default memory order, as for any new tensor.
+        REQUIRE(tensor.size() == rows * cols);
+        REQUIRE(tensor.vector_data().size() == rows * cols);
+        for (size_t i = 0; i < rows; i++) {
+            for (size_t j = 0; j < cols; j++) {
+                tensor(i, j) = static_cast<double>((10 * i) + j);
+            }
+        }
+        for (size_t i = 0; i < rows; i++) {
+            for (size_t j = 0; j < cols; j++) {
+                CHECK(tensor(i, j) == static_cast<double>((10 * i) + j));
+            }
+        }
+    };
+
+    SECTION("default-constructed") {
+        Tensor<double, 2> tensor;
+        check(tensor, 3, 4);
+        check(tensor, 2, 5);
+    }
+    SECTION("default-constructed, first to no elements") {
+        Tensor<double, 2> tensor;
+        check(tensor, 0, 4);
+        check(tensor, 3, 4);
+    }
+    SECTION("moved from by a constructor") {
+        Tensor<double, 2>       tensor("source", 3, 4);
+        Tensor<double, 2> const taken(std::move(tensor));
+        check(tensor, 3, 4); // NOLINT(bugprone-use-after-move): resizing is what makes it usable again.
+        CHECK(taken.size() == 12);
+        CHECK(taken.data() != tensor.data());
+    }
+    SECTION("moved from by an assignment") {
+        Tensor<double, 2> tensor("source", 3, 4);
+        Tensor<double, 2> taken;
+        taken = std::move(tensor);
+        check(tensor, 5, 2); // NOLINT(bugprone-use-after-move)
+        CHECK(taken.size() == 12);
+    }
+}
+
+TEST_CASE("Resizing a tensor keeps its memory order", "[tensor]") {
+    using namespace einsums;
+
+    bool const row_major = GENERATE(false, true);
+    // Shapes whose strides alone do not say which order they are in.
+    auto const [rows, cols] = GENERATE(table<size_t, size_t>({{1, 1}, {1, 5}, {5, 1}, {0, 5}, {2, 3}}));
+
+    Tensor<double, 2> tensor(row_major, "tensor", rows, cols);
+    tensor.resize(3, 4);
+    CHECK(tensor.stride(0) == (row_major ? 4 : 1));
+    CHECK(tensor.stride(1) == (row_major ? 1 : 3));
+
+    double const *before = tensor.data();
+    tensor.resize(3, 4);
+    CHECK(tensor.data() == before);
+}
