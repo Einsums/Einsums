@@ -14,10 +14,15 @@
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 #include <Einsums/Tensor/TiledTensor.hpp>
 
+#include <H5Dpublic.h>
+#include <H5Fpublic.h>
+#include <H5Ipublic.h>
 #include <H5Lpublic.h>
 #include <H5Spublic.h>
 #include <algorithm>
 #include <complex>
+#include <cstddef>
+#include <cstring>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -100,6 +105,26 @@ hid_t select_on_disk(hid_t space, std::span<hsize_t const> start, std::span<hsiz
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
     }
     return space;
+}
+
+bool store_buffer(hid_t dataset, hid_t type, hid_t memory, hid_t space, void const *data, size_t bytes) {
+    if (bytes == 0) {
+        return true;
+    }
+
+    // HDF5 refuses any write to a file opened for reading, even one that would change nothing.
+    unsigned    intent = H5F_ACC_RDWR;
+    hid_t const file   = H5Iget_file_id(dataset);
+    if (file != H5I_INVALID_HID) {
+        H5Fget_intent(file, &intent);
+        H5Fclose(file);
+    }
+    if ((intent & H5F_ACC_RDWR) != 0) {
+        return H5Dwrite(dataset, type, memory, space, H5P_DEFAULT, data) >= 0;
+    }
+
+    std::vector<std::byte> stored(bytes);
+    return H5Dread(dataset, type, memory, space, H5P_DEFAULT, stored.data()) >= 0 && std::memcmp(stored.data(), data, bytes) == 0;
 }
 
 bool verify_exists(hid_t loc_id, std::string const &path, hid_t lapl_id) {

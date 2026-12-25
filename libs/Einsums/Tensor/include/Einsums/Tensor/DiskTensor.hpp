@@ -9,6 +9,7 @@
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
+#include <Einsums/Logging.hpp>
 #include <Einsums/Print.hpp>
 #include <Einsums/Tensor/ModuleVars.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
@@ -32,6 +33,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <mutex>
 #include <span>
 #include <stdexcept>
@@ -100,6 +102,14 @@ DiskSelection<ViewRank, BaseRank> disk_selection(Dim<BaseRank> const &dims, Mult
 /// Select a block of @p space, or nothing where the block is empty, and return @p space. Closes it before throwing.
 EINSUMS_EXPORT hid_t select_on_disk(hid_t space, std::span<hsize_t const> start, std::span<hsize_t const> extent);
 
+/**
+ * Write a buffer to the selected part of a dataset. A buffer that already matches a file opened for reading only needs no
+ * write, and counts as stored.
+ *
+ * @return Whether the dataset now holds what the buffer does.
+ */
+EINSUMS_EXPORT bool store_buffer(hid_t dataset, hid_t type, hid_t memory, hid_t space, void const *data, size_t bytes);
+
 } // namespace detail
 
 /**
@@ -142,11 +152,12 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
      * Default move constructor.
      */
     DiskTensor(DiskTensor &&other) noexcept
-        : _name(std::move(other._name)), _tensor(std::move(other._tensor)), _constructed(other._constructed),
+        : _name(std::move(other._name)), _tensor(std::move(other._tensor)), _constructed(other._constructed), _changed(other._changed),
           _creation_props(other._creation_props), _data_type(other._data_type), _dataset(other._dataset), _dataspace(other._dataspace),
           _dims(std::move(other._dims)), _existed(other._existed), _file(other._file), _size(other._size),
           _strides(std::move(other._strides)) {
         other._constructed    = false;
+        other._changed        = false;
         other._creation_props = H5I_INVALID_HID;
         other._dataset        = H5I_INVALID_HID;
         other._dataspace      = H5I_INVALID_HID;
@@ -160,8 +171,15 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
      */
     ~DiskTensor() { // NOLINT(bugprone-exception-escape)
         if (_dataset != H5I_INVALID_HID) {
-            put();
-            H5Dclose(_dataset);
+            try {
+                put();
+            } catch (std::exception const &error) {
+                EINSUMS_LOG_ERROR("The changes to the disk tensor \"{}\" are lost: {}", _name, error.what());
+            }
+            // HDF5 may hold data back until now, so a full disk can first show here.
+            if (H5Dclose(_dataset) < 0) {
+                EINSUMS_LOG_ERROR("Could not close the disk tensor \"{}\". Its latest changes may be lost.", _name);
+            }
         }
 
         if (_dataspace != H5I_INVALID_HID) {
@@ -313,6 +331,7 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     void resize(Dim<Rank> const &new_dims) {
         put();
         _constructed = false;
+        _changed     = false;
         H5Dflush(_dataset);
         auto err = H5Dset_extent(_dataset, reinterpret_cast<hsize_t const *>(new_dims.data()));
         if (err < 0) {
@@ -360,7 +379,7 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
             return *this;
         }
 
-        _constructed = false; // what is buffered is about to be replaced, so there is no point in writing it
+        _constructed = _changed = false; // what is buffered is about to be replaced, so there is no point in writing it
         if (_dims != other._dims) {
             resize(other._dims);
         }
@@ -520,33 +539,13 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     }
 
     /**
-     * Gets the underlying tensor holding the data.
+     * Gets the underlying tensor holding the data. What is changed through it reaches the disk with @ref put or
+     * @ref unget, or when this object is destroyed.
      */
     [[nodiscard]] BufferTensor<T, rank> &get() {
-        auto                     lock = std::lock_guard(*this);
-        std::array<size_t, rank> counts;
-
-        counts.fill(1);
-
-        hid_t mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims().data()), reinterpret_cast<hsize_t const *>(dims().data()));
-
-        if (mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
-        }
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-
-            auto err = H5Dread(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-            if (err < 0) {
-                H5Sclose(mem_dataspace);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-            }
-        }
-
-        H5Sclose(mem_dataspace);
+        auto lock = std::lock_guard(*this);
+        load(false);
+        _changed = true;
         return _tensor;
     }
 
@@ -554,29 +553,8 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
      * Gets the underlying tensor holding the data.
      */
     [[nodiscard]] BufferTensor<T, rank> const &get() const {
-        auto                     lock = std::lock_guard(*this);
-        std::array<size_t, rank> counts;
-
-        counts.fill(1);
-
-        hid_t mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims().data()), reinterpret_cast<hsize_t const *>(dims().data()));
-
-        if (mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
-        }
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-
-            auto err = H5Dread(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-            if (err < 0) {
-                H5Sclose(mem_dataspace);
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-            }
-        }
-        H5Sclose(mem_dataspace);
+        auto lock = std::lock_guard(*this);
+        load(false);
         return _tensor;
     }
 
@@ -585,29 +563,9 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
      * update it with what is stored on disk.
      */
     [[nodiscard]] BufferTensor<T, rank> &get_update() {
-        auto                     lock = std::lock_guard(*this);
-        std::array<size_t, rank> counts;
-
-        counts.fill(1);
-
-        hid_t mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims().data()), reinterpret_cast<hsize_t const *>(dims().data()));
-
-        if (mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
-        }
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-        }
-        auto err = H5Dread(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-        if (err < 0) {
-            H5Sclose(mem_dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-        }
-
-        H5Sclose(mem_dataspace);
+        auto lock = std::lock_guard(*this);
+        load(true);
+        _changed = true;
         return _tensor;
     }
 
@@ -616,36 +574,16 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
      * update it with what is stored on disk.
      */
     [[nodiscard]] BufferTensor<T, rank> const &get_update() const {
-        auto                     lock = std::lock_guard(*this);
-        std::array<size_t, rank> counts;
-
-        counts.fill(1);
-
-        hid_t mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims().data()), reinterpret_cast<hsize_t const *>(dims().data()));
-
-        if (mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
-        }
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-        }
-
-        auto err = H5Dread(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-        if (err < 0) {
-            H5Sclose(mem_dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-        }
-
-        H5Sclose(mem_dataspace);
+        auto lock = std::lock_guard(*this);
+        load(true);
         return _tensor;
     }
 
     /**
      * Writes the buffered tensor's data to the disk then destroys the buffered tensor.
      * There is no const version.
+     *
+     * @throws std::runtime_error If the data could not be written. The buffer is then kept.
      */
     void unget() {
         if (_constructed) {
@@ -653,26 +591,30 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
 
             _tensor      = BufferTensor<T, rank>{};
             _constructed = false;
+            _changed     = false;
         }
     }
 
     /**
-     * Push any changes to the view to the disk. There is no const version.
+     * Push any changes to the disk. There is no const version. Nothing is written if the data was only read, which is
+     * always so when only the const accessors were used.
+     *
+     * @throws std::runtime_error If the data could not be written, as when it was changed and the file is read only.
+     *
+     * @versionchangeddesc{2.0.0}
+     *      A failed write now throws. It was ignored before.
+     * @endversion
      */
     void put() {
-        if (_constructed) {
-            std::array<size_t, rank> counts;
-
-            counts.fill(1);
-
-            hid_t mem_dataspace =
-                H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims().data()), reinterpret_cast<hsize_t const *>(dims().data()));
-
-            if (mem_dataspace == H5I_INVALID_HID) {
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
-            }
-            H5Dwrite(_dataset, _data_type, mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-            H5Sclose(mem_dataspace);
+        auto lock = std::lock_guard(*this);
+        if (!_constructed || !_changed) {
+            return;
+        }
+        hid_t const memory = memory_space();
+        bool const  stored = detail::store_buffer(_dataset, _data_type, memory, _dataspace, _tensor.data(), _tensor.size() * sizeof(T));
+        H5Sclose(memory);
+        if (!stored) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not write the disk tensor \"{}\" to its file!", _name);
         }
     }
 
@@ -699,6 +641,34 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     }
 
   private:
+    /// A dataspace for the buffer, which the caller closes.
+    [[nodiscard]] hid_t memory_space() const {
+        hid_t const space = H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(_dims.data()), nullptr);
+        if (space == H5I_INVALID_HID) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create memory dataspace!");
+        }
+        return space;
+    }
+
+    /// Read the data into the buffer, if it is not there or @p again is set. The buffer counts as filled only once the
+    /// read has worked, so what a failed one leaves is never written back.
+    void load(bool again) const {
+        if (_constructed && !again) {
+            return;
+        }
+        hid_t const memory = memory_space();
+        if (!_constructed) {
+            _tensor = BufferTensor<T, Rank>{true, _dims};
+        }
+        _constructed   = false;
+        auto const err = H5Dread(_dataset, _data_type, memory, _dataspace, H5P_DEFAULT, _tensor.data());
+        H5Sclose(memory);
+        if (err < 0) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
+        }
+        _constructed = true;
+    }
+
     /// Make this tensor, which holds no dataset, a nameless copy of @p other.
     void create_copy_of(DiskTensor const &other) {
         _name.clear();
@@ -709,6 +679,7 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         _data_type      = other._data_type;
         _existed        = false;
         _constructed    = false;
+        _changed        = false;
         _creation_props = H5Dget_create_plist(other._dataset);
         _dataspace      = H5Scopy(other._dataspace);
         _dataset        = H5Dcreate_anon(_file, _data_type, _dataspace, _creation_props, H5P_DEFAULT);
@@ -798,6 +769,9 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
 
     mutable bool _constructed{false};
 
+    /// Whether the buffer was handed out for writing since it was filled, so that it may differ from the disk.
+    bool _changed{false};
+
     mutable BufferTensor<T, rank> _tensor;
 };
 
@@ -868,7 +842,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         : _dataspace(H5Scopy(other._dataspace)),
           _mem_dataspace(other._mem_dataspace == H5S_ALL ? other._mem_dataspace : H5Scopy(other._mem_dataspace)), _dataset(other._dataset),
           _data_type(other._data_type), _dims(other._dims), _size(other._size), _tensor(other._tensor), _name(other._name),
-          _readOnly(other._readOnly), _full_view(other._full_view), _constructed(other._constructed) {}
+          _readOnly(other._readOnly), _full_view(other._full_view), _constructed(other._constructed), _changed(other._changed) {}
 
     /**
      * Move constructor. The moved-from view has nothing left to write or close.
@@ -877,13 +851,17 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         : _dataspace(std::exchange(other._dataspace, H5I_INVALID_HID)), _mem_dataspace(std::exchange(other._mem_dataspace, H5S_ALL)),
           _dataset(other._dataset), _data_type(other._data_type), _dims(other._dims), _size(other._size), _tensor(std::move(other._tensor)),
           _name(std::move(other._name)), _readOnly(other._readOnly), _full_view(other._full_view),
-          _constructed(std::exchange(other._constructed, false)) {}
+          _constructed(std::exchange(other._constructed, false)), _changed(std::exchange(other._changed, false)) {}
 
     /**
      * Destructor.
      */
-    ~DiskView() {
-        put();
+    ~DiskView() { // NOLINT(bugprone-exception-escape)
+        try {
+            put();
+        } catch (std::exception const &error) {
+            EINSUMS_LOG_ERROR("The changes to a disk view are lost: {}", error.what());
+        }
 
         if (_dataspace != H5I_INVALID_HID) {
             H5Sclose(_dataspace);
@@ -947,38 +925,22 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     }
 
     /**
-     * Gets the underlying tensor holding the data.
+     * Gets the underlying tensor holding the data. What is changed through it reaches the disk with @ref put or
+     * @ref unget, or when this object is destroyed.
      */
-    [[nodiscard]] auto get() -> BufferTensor<T, rank> & {
+    [[nodiscard]] BufferTensor<T, rank> &get() {
         auto lock = std::lock_guard(*this);
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-
-            auto err = H5Dread(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-            if (err < 0) {
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-            }
-        }
+        load(false);
+        _changed = true;
         return _tensor;
     }
 
     /**
      * Gets the underlying tensor holding the data.
      */
-    [[nodiscard]] auto get() const -> BufferTensor<T, rank> const & {
+    [[nodiscard]] BufferTensor<T, rank> const &get() const {
         auto lock = std::lock_guard(*this);
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-
-            auto err = H5Dread(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-            if (err < 0) {
-                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-            }
-        }
+        load(false);
         return _tensor;
     }
 
@@ -986,19 +948,10 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
      * Gets the underlying tensor holding the data. If the tensor has already been created,
      * update it with what is stored on disk.
      */
-    [[nodiscard]] auto get_update() -> BufferTensor<T, rank> & {
+    [[nodiscard]] BufferTensor<T, rank> &get_update() {
         auto lock = std::lock_guard(*this);
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-        }
-
-        auto err = H5Dread(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-        if (err < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-        }
-
+        load(true);
+        _changed = true;
         return _tensor;
     }
 
@@ -1006,25 +959,17 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
      * Gets the underlying tensor holding the data. If the tensor has already been created,
      * update it with what is stored on disk.
      */
-    [[nodiscard]] auto get_update() const -> BufferTensor<T, rank> const & {
+    [[nodiscard]] BufferTensor<T, rank> const &get_update() const {
         auto lock = std::lock_guard(*this);
-        if (!_constructed) {
-            _tensor      = BufferTensor<T, Rank>{true, _dims};
-            _constructed = true;
-        }
-
-        auto err = H5Dread(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
-
-        if (err < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
-        }
-
+        load(true);
         return _tensor;
     }
 
     /**
      * Writes the buffered tensor's data to the disk then destroys the buffered tensor.
      * There is no const version.
+     *
+     * @throws std::runtime_error If the data could not be written. The buffer is then kept.
      */
     void unget() {
         if (_constructed) {
@@ -1032,15 +977,26 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
 
             _tensor      = BufferTensor<T, rank>{};
             _constructed = false;
+            _changed     = false;
         }
     }
 
     /**
-     * Push any changes to the view to the disk.
+     * Push any changes to the view to the disk. Nothing is written if the view is read only or its data was only read.
+     *
+     * @throws std::runtime_error If the data could not be written, as when it was changed and the file is read only.
+     *
+     * @versionchangeddesc{2.0.0}
+     *      A failed write now throws. It was ignored before.
+     * @endversion
      */
     void put() {
-        if (!_readOnly && _constructed) {
-            H5Dwrite(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data());
+        auto lock = std::lock_guard(*this);
+        if (_readOnly || !_constructed || !_changed) {
+            return;
+        }
+        if (!detail::store_buffer(_dataset, _data_type, _mem_dataspace, _dataspace, _tensor.data(), _tensor.size() * sizeof(T))) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not write a disk view to its file!");
         }
     }
 
@@ -1141,6 +1097,7 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
             _constructed = true;
         }
         _tensor.set_all(value);
+        _changed = true;
     }
 
     /**
@@ -1149,6 +1106,22 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     [[nodiscard]] bool full_view_of_underlying() const { return _full_view; }
 
   private:
+    /// Read the data into the buffer, if it is not there or @p again is set. The buffer counts as filled only once the
+    /// read has worked, so what a failed one leaves is never written back.
+    void load(bool again) const {
+        if (_constructed && !again) {
+            return;
+        }
+        if (!_constructed) {
+            _tensor = BufferTensor<T, Rank>{true, _dims};
+        }
+        _constructed = false;
+        if (H5Dread(_dataset, _data_type, _mem_dataspace, _dataspace, H5P_DEFAULT, _tensor.data()) < 0) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not read tensor data!");
+        }
+        _constructed = true;
+    }
+
     /// What the public constructors share. @p parent_full says whether the parent shows the whole of what it views.
     DiskView(Dim<rank> const &dims, hid_t dataset, hid_t dataspace, size_t parent_size, bool parent_full, bool read_only)
         : _dataspace(dataspace), _dataset(dataset), _dims(dims), _readOnly(read_only) {
@@ -1283,6 +1256,9 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     bool _full_view{false};
 
     mutable bool _constructed{false};
+
+    /// Whether the buffer was handed out for writing since it was filled, so that it may differ from the disk.
+    bool _changed{false};
 
     // std::unique_ptr<Tensor<ViewRank, T>> _tensor;
 };

@@ -9,6 +9,7 @@
 #include <Einsums/Tensor/Options.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
+#include <H5Fpublic.h>
 #include <H5Tpublic.h>
 #include <algorithm>
 #include <filesystem>
@@ -807,4 +808,76 @@ TEST_CASE("a disk tensor is renamed", "[disktensor]") {
     // The name is taken, and the tensor keeps the one it has.
     CHECK_THROWS_AS(a.set_name("/rename/before"), std::runtime_error);
     CHECK(a.name() == "/rename/after");
+}
+
+// A failed write was ignored, so a change to a tensor in a read-only file was lost without a word. Reading one and letting
+// go of the buffer is no failure: the write that HDF5 refuses there would have changed nothing.
+TEMPLATE_TEST_CASE("a disk tensor reports a change it cannot store", "[disktensor]", double, std::complex<float>) {
+    using namespace einsums;
+    auto const path = hdf5_scratch_path().string() + ".read-only.h5";
+    auto const data = numbered<TestType>(2, 3);
+    {
+        hid_t const file = H5Fcreate(path.c_str(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+        REQUIRE(file != H5I_INVALID_HID);
+        {
+            DiskTensor<TestType, 2> a(file, "/a", 2, 3);
+            a.write(data);
+        }
+        H5Fclose(file);
+    }
+
+    hid_t const file = H5Fopen(path.c_str(), H5F_ACC_RDONLY, H5P_DEFAULT);
+    REQUIRE(file != H5I_INVALID_HID);
+    {
+        DiskTensor<TestType, 2> a(file, "/a", 2, 3);
+        REQUIRE(a.existed());
+        check_equal(a, data);
+        CHECK_NOTHROW(a.put());
+        CHECK_NOTHROW(a.unget());
+
+        a.get()(1, 2) = TestType{50};
+        CHECK_THROWS_AS(a.put(), std::runtime_error);
+        CHECK_THROWS_AS(a.unget(), std::runtime_error);
+        CHECK(a.get()(1, 2) == TestType{50}); // the change is still there to be saved elsewhere
+        a.get()(1, 2) = data(1, 2);
+        CHECK_NOTHROW(a.unget());
+
+        auto row = a(1, All);
+        CHECK(row.get()(2) == data(1, 2));
+        CHECK_NOTHROW(row.unget());
+        row.set_all(TestType{7});
+        CHECK_THROWS_AS(row.put(), std::runtime_error);
+        // Destroying it with the change still unsaved logs the loss, as a destructor cannot throw.
+    }
+    {
+        DiskTensor<TestType, 2> a(file, "/a", 2, 3);
+        check_equal(a, data);
+    }
+    H5Fclose(file);
+    std::filesystem::remove(path);
+}
+
+// Reading through a const tensor leaves nothing to write, so letting go of it keeps what another handle stored meanwhile.
+TEST_CASE("a disk tensor that was only read writes nothing back", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> a("/onlyread/a", 2, 3);
+    a.write(data);
+    DiskTensor<double, 2> other("/onlyread/a", 2, 3);
+    CHECK(std::as_const(other).get()(1, 2) == data(1, 2));
+
+    Tensor<double, 2> later = data;
+    later(1, 2)             = 50.0;
+    a.write(later);
+    other.unget();
+    check_equal(a, later);
+    CHECK(other.get()(1, 2) == 50.0);
+
+    // A buffer handed out for writing is written each time, as the reference outlives the first put.
+    auto &buffer = other.get();
+    for (double const value : {60.0, 70.0}) {
+        buffer(0, 0) = later(0, 0) = value;
+        other.put();
+        check_equal(a, later);
+    }
 }
