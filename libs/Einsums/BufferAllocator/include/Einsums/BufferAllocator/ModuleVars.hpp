@@ -62,7 +62,7 @@ class EINSUMS_EXPORT Einsums_BufferAllocator_vars final : public design_pats::Lo
     size_t get_max_size() const;
 
     /**
-     * @brief Get the size for a work buffer.
+     * @brief Get the default size, in bytes, of the buffer copies between .etn entries use.
      *
      * @versionadded{2.0.0}
      */

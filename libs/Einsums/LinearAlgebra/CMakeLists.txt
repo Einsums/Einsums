@@ -15,11 +15,10 @@ set(LinearAlgebraHeaders
     Einsums/LinearAlgebra/Bases/direct_division.hpp
     Einsums/LinearAlgebra/Bases/layout_flag.hpp
     Einsums/LinearAlgebra/Bases/triangular.hpp
-    Einsums/LinearAlgebra/DiskAlgebra.hpp
     Einsums/LinearAlgebra/SymmetryDispatch.hpp
 )
 
-set(LinearAlgebraSources LinearAlgebra.cpp ForwardDeclarations.cpp)
+set(LinearAlgebraSources ForwardDeclarations.cpp)
 
 include(Einsums_AddModule)
 einsums_add_module(

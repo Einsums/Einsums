@@ -116,27 +116,3 @@ TEMPLATE_TEST_CASE("gesv", "[linear-algebra]", float, double) {
         }
     }
 }
-
-// TEMPLATE_TEST_CASE("disk gesv", "[linear-algebra]", float, double) {
-//     using namespace einsums;
-
-//     constexpr int size = 20;
-
-//     auto A = create_random_tensor<TestType>("coefficients", size, size);
-//     auto B = create_random_tensor<TestType>("results", size);
-
-//     DiskTensor<TestType, 2> A_disk(fmt::format("/test/gesv/{}/A", type_name<TestType>()), size, size);
-//     auto                    B_copy = B;
-
-//     A_disk.write(A);
-
-//     SECTION("Solve") {
-//         linear_algebra::gesv(&A_disk, &B_copy);
-
-//         linear_algebra::gesv(&A, &B);
-
-//         for (int i = 0; i < size; i++) {
-//             REQUIRE_THAT(B_copy(i), Catch::Matchers::WithinRel(B(i)));
-//         }
-//     }
-// }

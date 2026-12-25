@@ -3,7 +3,6 @@
 // Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 //----------------------------------------------------------------------------------------------
 
-#include <Einsums/BufferAllocator/Options.hpp>
 #include <Einsums/Concepts/Complex.hpp>
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
@@ -222,78 +221,6 @@ TEST_CASE("gemm_2") {
     }
     SECTION("complex<double>") {
         gemm_test_2<std::complex<double>>();
-    }
-}
-
-TEMPLATE_TEST_CASE("Disk gemm", "[linear-algebra]", double, std::complex<double>) {
-    using namespace einsums;
-    using namespace einsums::linear_algebra;
-
-    constexpr int size = 3;
-
-    auto A = einsums::create_random_tensor<TestType>("A", size, size);
-    auto B = einsums::create_random_tensor<TestType>("B", size, size);
-    auto C = einsums::create_tensor<TestType>("C", size, size);
-
-    DiskTensor<TestType, 2> A_disk(fmt::format("/test/gemm/{}/A", type_name<TestType>()), size, size);
-    DiskTensor<TestType, 2> B_disk(fmt::format("/test/gemm/{}/B", type_name<TestType>()), size, size);
-    DiskTensor<TestType, 2> C_disk(fmt::format("/test/gemm/{}/C", type_name<TestType>()), size, size);
-
-    A_disk.write(A);
-    B_disk.write(B);
-
-    config::set(option::BufferSize, std::string("4GB"));
-
-    SECTION("nn") {
-        gemm('n', 'n', TestType{1.0}, A, B, TestType{0.0}, &C);
-        gemm('n', 'n', TestType{1.0}, A_disk, B_disk, TestType{0.0}, &C_disk);
-
-        auto &C_tens = C_disk.get_update();
-
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                REQUIRE_THAT(C_tens(i, j), einsums::CheckWithinRel(C(i, j)));
-            }
-        }
-    }
-
-    SECTION("nt") {
-        gemm('n', 't', TestType{1.0}, A, B, TestType{0.0}, &C);
-        gemm('n', 't', TestType{1.0}, A_disk, B_disk, TestType{0.0}, &C_disk);
-
-        auto &C_tens = C_disk.get_update();
-
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                REQUIRE_THAT(C_tens(i, j), einsums::CheckWithinRel(C(i, j)));
-            }
-        }
-    }
-
-    SECTION("tn") {
-        gemm('t', 'n', TestType{1.0}, A, B, TestType{0.0}, &C);
-        gemm('t', 'n', TestType{1.0}, A_disk, B_disk, TestType{0.0}, &C_disk);
-
-        auto &C_tens = C_disk.get_update();
-
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                REQUIRE_THAT(C_tens(i, j), einsums::CheckWithinRel(C(i, j)));
-            }
-        }
-    }
-
-    SECTION("tt") {
-        gemm('t', 't', TestType{1.0}, A, B, TestType{0.0}, &C);
-        gemm('t', 't', TestType{1.0}, A_disk, B_disk, TestType{0.0}, &C_disk);
-
-        auto &C_tens = C_disk.get_update();
-
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                REQUIRE_THAT(C_tens(i, j), einsums::CheckWithinRel(C(i, j)));
-            }
-        }
     }
 }
 

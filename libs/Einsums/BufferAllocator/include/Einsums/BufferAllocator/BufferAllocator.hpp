@@ -300,21 +300,6 @@ struct BufferAllocator {
     }
 
     /**
-     * @brief Query the recommended work buffer size.
-     *
-     * This will give the recommended size of a work buffer.
-     *
-     * @versionadded{2.0.0}
-     */
-    [[nodiscard]] size_type work_buffer_size() const {
-        try {
-            return detail::Einsums_BufferAllocator_vars::get_singleton().get_work_buffer_size() / type_size;
-        } catch (std::runtime_error &) {
-            return 0;
-        }
-    }
-
-    /**
      * @brief Test whether two buffer allocators are the same.
      *
      * All buffer allocators are considered to be the same, so this will always return true.

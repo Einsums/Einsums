@@ -37,13 +37,13 @@ inline constinit cl::ConfigOption<std::string> MaxMemory = cl::config_opt_comput
 inline constinit cl::ConfigOption<std::string> BufferSize = cl::config_opt<std::string>(
     "einsums:buffer-size", "Total size of buffers allocated for tensor contractions", "Buffer Allocator", "64MB", "size");
 
-/// The largest piece of a disk-backed tensor a contraction reads into memory at once. Zero means an
-/// eighth of --einsums:buffer-size.
-inline constinit cl::ConfigOption<std::string> WorkBufferSize = cl::config_opt<std::string>(
-    "einsums:work-buffer-size",
-    "The largest piece of a disk-backed tensor a contraction reads into memory at once; it counts against --einsums:buffer-size. "
-    "Zero means an eighth of --einsums:buffer-size.",
-    "Buffer Allocator", "0", "size");
+/// The buffer a copy between .etn entries moves elements through when the call names no size. It is not
+/// charged to --einsums:buffer-size. Zero means an eighth of that option.
+inline constinit cl::ConfigOption<std::string> WorkBufferSize =
+    cl::config_opt<std::string>("einsums:work-buffer-size",
+                                "Default size of the buffer that copies between .etn file entries move elements through. "
+                                "Zero means an eighth of --einsums:buffer-size.",
+                                "Buffer Allocator", "0", "size");
 
 EINSUMS_NAMESPACE_END(option)
 
