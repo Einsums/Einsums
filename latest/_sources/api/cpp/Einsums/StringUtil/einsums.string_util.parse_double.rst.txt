@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.string_util.parse_double:
+
+==================================
+einsums::string_util::parse_double
+==================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/StringUtil/ParseDouble.hpp``.
+
+.. cpp:namespace:: einsums::string_util
+
+.. cpp:function:: std::errc parse_double(std::string_view text, double &value)
+
+   Read all of ``text`` as a double, whatever the locale.
+
+   ``std::from_chars`` where the standard library has it for floating point. libc++ gained that in
+   version 20; before it, ``detail::parse_double_strtod``.
+
+   .. versionadded:: 2.0.0
+
+   :param text: A decimal number the caller has already scanned: no surrounding space, no leading '+', no hexadecimal.
+   :param value: The number; unspecified on failure.
+   :returns: ``std::errc{}``, ``result_out_of_range``, or ``invalid_argument`` when ``text`` is not one whole number.

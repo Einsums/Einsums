@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -820,6 +820,10 @@ opaque <code class="docutils literal notranslate"><span class="pre">OpKind::Cust
 <span class="n">cg</span><span class="o">::</span><span class="n">dot</span><span class="p">(</span><span class="o">&amp;</span><span class="n">result</span><span class="p">,</span><span class="w"> </span><span class="n">A</span><span class="p">,</span><span class="w"> </span><span class="n">B</span><span class="p">);</span>
 </pre></div>
 </div>
+<p>In the graph’s interface the result is called <code class="docutils literal notranslate"><span class="pre">dot_result</span></code>, the name
+<code class="docutils literal notranslate"><span class="pre">bind_scalar</span></code> takes. A second dot in the same graph writes <code class="docutils literal notranslate"><span class="pre">dot_result_2</span></code>, a
+third <code class="docutils literal notranslate"><span class="pre">dot_result_3</span></code>, in capture order. <code class="docutils literal notranslate"><span class="pre">norm</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span></code> and <code class="docutils literal notranslate"><span class="pre">det</span></code> name
+their results the same way.</p>
 </section>
 <section id="norm">
 <h3>norm<a class="headerlink" href="#norm" title="Link to this heading">#</a></h3>
@@ -943,6 +947,9 @@ so <code class="docutils literal notranslate"><span class="pre">A</span></code> 
 returns the order of the first leading minor that is not positive, or 0; a
 replay throws instead. A symmetry declared on <code class="docutils literal notranslate"><span class="pre">A</span></code> is dropped, because the
 factor does not have it.</p>
+<p>A row-major <code class="docutils literal notranslate"><span class="pre">A</span></code> or <code class="docutils literal notranslate"><span class="pre">B</span></code> is factored and solved where it lies, in any
+combination with a column-major one. Only a view whose rows and columns both
+have gaps is copied. <code class="docutils literal notranslate"><span class="pre">trtrs</span></code> works the same way.</p>
 </section>
 <section id="trtrs">
 <h3>trtrs<a class="headerlink" href="#trtrs" title="Link to this heading">#</a></h3>

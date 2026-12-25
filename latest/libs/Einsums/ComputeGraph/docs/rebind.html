@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -618,6 +618,17 @@ update scalar prefactors, all without re-capturing the graph.</p>
 <li><p>Throws <code class="docutils literal notranslate"><span class="pre">std::invalid_argument</span></code> if dimensions don’t match</p></li>
 </ul>
 </section>
+<section id="binding-by-name">
+<h3>Binding by name<a class="headerlink" href="#binding-by-name" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">graph.bind(&quot;A&quot;,</span> <span class="pre">A2,</span> <span class="pre">&quot;B&quot;,</span> <span class="pre">B2)</span></code> replaces several operands in one call, by the names
+<code class="docutils literal notranslate"><span class="pre">graph.manifest()</span></code> lists. It throws <code class="docutils literal notranslate"><span class="pre">std::invalid_argument</span></code> when two of the graph’s
+operands would share memory without the interface declaring one a view of the other.
+The check looks at what every operand holds once the call is done, so one call may
+trade two tensors that separate calls could not. A tensor that has been destroyed no
+longer counts, even if a new one was allocated at its address. A <code class="docutils literal notranslate"><span class="pre">TensorView</span></code> is the
+exception, since the graph cannot tell that it is gone: give every operand that changes
+in one call.</p>
+</section>
 </section>
 <section id="prefactor-update">
 <h2>Prefactor Update<a class="headerlink" href="#prefactor-update" title="Link to this heading">#</a></h2>
@@ -718,6 +729,7 @@ that can be updated via <code class="docutils literal notranslate"><span class="
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tensor-rebind">Tensor Rebind</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#constraints">Constraints</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#binding-by-name">Binding by name</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prefactor-update">Prefactor Update</a></li>

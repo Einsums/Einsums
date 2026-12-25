@@ -34,6 +34,7 @@ Functions
 - :cpp:any:`~einsums::string_util::ltrim` - Trim whitespace from the start of the string.
 - :cpp:any:`~einsums::string_util::ltrim_copy` - Trim whitespace from the start of the string.
 - :cpp:any:`~einsums::string_util::memory_string` - Converts a memory specification string into a number of bytes.
+- :cpp:any:`~einsums::string_util::parse_double` - Read all of ``text`` as a double, whatever the locale.
 - :cpp:any:`~einsums::string_util::rtrim` - Trim whitespace from the end of the string.
 - :cpp:any:`~einsums::string_util::rtrim_copy` - Trim whitespace from the end of the string.
 - :cpp:any:`~einsums::string_util::trim` - Trim whitespace from the start and end of the string.
@@ -54,6 +55,7 @@ Functions
    einsums.string_util.ltrim
    einsums.string_util.ltrim_copy
    einsums.string_util.memory_string
+   einsums.string_util.parse_double
    einsums.string_util.rtrim
    einsums.string_util.rtrim_copy
    einsums.string_util.trim

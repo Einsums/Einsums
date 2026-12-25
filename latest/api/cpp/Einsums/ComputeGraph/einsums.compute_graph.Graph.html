@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 24, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1978,6 +1978,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.ltrim.html">einsums::string_util::ltrim</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.ltrim_copy.html">einsums::string_util::ltrim_copy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.memory_string.html">einsums::string_util::memory_string</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.parse_double.html">einsums::string_util::parse_double</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.rtrim.html">einsums::string_util::rtrim</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.rtrim_copy.html">einsums::string_util::rtrim_copy</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../StringUtil/einsums.string_util.trim.html">einsums::string_util::trim</a></li>
@@ -6904,11 +6905,12 @@ under new extents is that phase’s job rather than <code class="docutils litera
 <p>Spaces are checked only when the incoming tensor is already registered in this graph
 and its handle carries an annotation. Annotations live on handles, not on tensors, so
 a tensor the graph has never seen has nothing to check and is accepted in silence.</p>
-<p>The aliasing check compares BASE ADDRESSES only, which is sound (an identical base
-address is provable overlap) and incomplete (two genuinely overlapping slices of one
-parent are not caught). Structural alias reconstruction, which derives the relation
-from <code class="docutils literal notranslate"><span class="pre">View</span></code> nodes and manifest declarations with no address consulted at all, is
-what replaces this comparison; see <code class="docutils literal notranslate"><span class="pre">link_alias_structural</span></code>.</p>
+<p>Two slots may not be given storage that shares a byte unless the manifest declares one an
+alias of the other. The check looks at the storage every slot has once this call is done, so
+one call may trade two slots’ tensors, and a slot whose tensor has been destroyed is
+ignored: a tensor made in a loop often lands on the address of the last one freed. (A
+<code class="docutils literal notranslate"><span class="pre">TensorView</span></code> does not report its destruction, so one bound earlier always counts.) Binding
+the slots one call at a time instead checks each against what the others still hold.</p>
 <p>A partial bind is legal, exactly as a partial <code class="docutils literal notranslate"><span class="pre">rebind</span></code> is: slots not named keep
 whatever storage they already had. <code class="docutils literal notranslate"><span class="pre">unbound_manifest_entries</span></code> reports what a
 caller has not supplied; enforcing completeness is the loader’s job and arrives with

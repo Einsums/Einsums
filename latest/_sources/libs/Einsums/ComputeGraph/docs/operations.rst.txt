@@ -236,6 +236,11 @@ dot
    double result = 0.0;
    cg::dot(&result, A, B);
 
+In the graph's interface the result is called ``dot_result``, the name
+``bind_scalar`` takes. A second dot in the same graph writes ``dot_result_2``, a
+third ``dot_result_3``, in capture order. ``norm``, ``trace`` and ``det`` name
+their results the same way.
+
 norm
 ----
 
@@ -376,6 +381,10 @@ so ``A`` holds ``L`` itself and a later contraction may read it. An eager call
 returns the order of the first leading minor that is not positive, or 0; a
 replay throws instead. A symmetry declared on ``A`` is dropped, because the
 factor does not have it.
+
+A row-major ``A`` or ``B`` is factored and solved where it lies, in any
+combination with a column-major one. Only a view whose rows and columns both
+have gaps is copied. ``trtrs`` works the same way.
 
 trtrs
 -----

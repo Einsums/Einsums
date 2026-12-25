@@ -41,7 +41,7 @@ Modules
 - :ref:`Python <modules_Einsums_Python_api>` - 2 types
 - :ref:`Runtime <modules_Einsums_Runtime_api>` - 3 types, 16 functions
 - :ref:`SIMD <modules_Einsums_SIMD_api>` - 2 functions
-- :ref:`StringUtil <modules_Einsums_StringUtil_api>` - 2 types, 13 functions
+- :ref:`StringUtil <modules_Einsums_StringUtil_api>` - 2 types, 14 functions
 - :ref:`TaskPool <modules_Einsums_TaskPool_api>` - 8 types, 3 functions
 - :ref:`Tensor <modules_Einsums_Tensor_api>` - 22 types, 17 functions
 - :ref:`TensorAlgebra <modules_Einsums_TensorAlgebra_api>` - 6 types, 8 functions
