@@ -38,7 +38,7 @@ struct SharedState {
     std::condition_variable                              cv;
     std::optional<T>                                     result;
     std::exception_ptr                                   exception;
-    bool                                                 ready{false};
+    std::atomic<bool>                                    ready{false}; ///< Also polled without the lock.
     std::vector<std::function<void(T const &)>>          continuations;
     std::vector<std::function<void(std::exception_ptr)>> exc_continuations;
 
@@ -76,7 +76,7 @@ struct SharedState {
 
     T get() {
         std::unique_lock lock(mutex);
-        cv.wait(lock, [this] { return ready; });
+        cv.wait(lock, [this] { return ready.load(); });
         if (exception) {
             std::rethrow_exception(exception);
         }
@@ -85,16 +85,13 @@ struct SharedState {
 
     void wait() {
         std::unique_lock lock(mutex);
-        cv.wait(lock, [this] { return ready; });
+        cv.wait(lock, [this] { return ready.load(); });
         if (exception) {
             std::rethrow_exception(exception);
         }
     }
 
-    [[nodiscard]] bool is_ready() const {
-        // Relaxed is fine for a polling check
-        return ready;
-    }
+    [[nodiscard]] bool is_ready() const { return ready.load(); }
 
     /// Register completion handlers; exactly one of @p on_ok and @p on_err fires, immediately if
     /// already complete. Never called with the lock held, since user code may re-enter the pool.
@@ -128,7 +125,7 @@ struct SharedState<void> {
     std::mutex                                           mutex;
     std::condition_variable                              cv;
     std::exception_ptr                                   exception;
-    bool                                                 ready{false};
+    std::atomic<bool>                                    ready{false}; ///< Also polled without the lock.
     std::vector<std::function<void()>>                   continuations;
     std::vector<std::function<void(std::exception_ptr)>> exc_continuations;
 
@@ -165,7 +162,7 @@ struct SharedState<void> {
 
     void get() {
         std::unique_lock lock(mutex);
-        cv.wait(lock, [this] { return ready; });
+        cv.wait(lock, [this] { return ready.load(); });
         if (exception) {
             std::rethrow_exception(exception);
         }
@@ -173,7 +170,7 @@ struct SharedState<void> {
 
     void wait() { get(); }
 
-    [[nodiscard]] bool is_ready() const { return ready; }
+    [[nodiscard]] bool is_ready() const { return ready.load(); }
 
     /// See SharedState<T>::on_complete. Exactly one of @p on_ok / @p on_err
     /// fires; if already complete it runs after the lock is released.
@@ -296,7 +293,8 @@ TaskHandle<std::vector<T>> when_all(std::vector<TaskHandle<T>> handles) {
         return TaskHandle<std::vector<T>>(combined_state);
     }
 
-    auto results   = std::make_shared<std::vector<T>>(n);
+    // Inputs finish on different threads, and the elements of a vector<bool> share their storage.
+    auto results   = std::make_shared<std::vector<std::optional<T>>>(n);
     auto remaining = std::make_shared<std::atomic<size_t>>(n);
     auto failed    = std::make_shared<std::atomic<bool>>(false);
 
@@ -305,7 +303,12 @@ TaskHandle<std::vector<T>> when_all(std::vector<TaskHandle<T>> handles) {
             [i, results, remaining, combined_state, failed](T const &val) {
                 (*results)[i] = val;
                 if (remaining->fetch_sub(1) == 1 && !failed->load()) {
-                    combined_state->set_value(std::move(*results));
+                    std::vector<T> values;
+                    values.reserve(results->size());
+                    for (auto &result : *results) {
+                        values.push_back(std::move(*result));
+                    }
+                    combined_state->set_value(std::move(values));
                 }
             },
             [combined_state, failed](std::exception_ptr ep) {

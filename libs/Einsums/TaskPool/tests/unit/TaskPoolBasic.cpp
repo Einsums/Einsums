@@ -6,9 +6,13 @@
 #include <Einsums/TaskPool/TaskPool.hpp>
 
 #include <atomic>
+#include <exception>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include <Einsums/Testing.hpp>
@@ -381,4 +385,156 @@ TEST_CASE("TaskPool - parallel_reduce empty range", "[TaskPool]") {
     // With zero iterations, the result should be the merged initial values
     // (implementation-dependent, but should not crash)
     (void)result;
+}
+
+namespace {
+
+/// A handle whose task the test finishes itself, so what depends on it can be attached before or after.
+template <typename T>
+struct Promised {
+    std::shared_ptr<detail::SharedState<T>> state = std::make_shared<detail::SharedState<T>>();
+
+    TaskHandle<T> handle() const { return TaskHandle<T>(state); }
+    void          fail(char const *what) const { state->set_exception(std::make_exception_ptr(std::runtime_error(what))); }
+};
+
+template <typename T>
+void check_fails_with(TaskHandle<T> handle, std::string const &what) {
+    CHECK_THROWS_WITH(handle.wait(), what);
+    CHECK_THROWS_WITH(handle.get(), what);
+    CHECK(handle.ready());
+}
+
+} // namespace
+
+// A dependent of a failed task has to finish with the failure. One that never ran and never failed would leave whoever
+// waits on it waiting for good.
+TEMPLATE_TEST_CASE("TaskPool - a failure passes down a chain of continuations", "[TaskPool]", int, void) {
+    bool const already_failed = GENERATE(false, true);
+    CAPTURE(already_failed);
+
+    Promised<TestType> const task;
+    std::atomic<int>         ran{0};
+    if (already_failed) {
+        task.fail("first");
+    }
+
+    TaskHandle<int>  to_int;
+    TaskHandle<void> to_void;
+    if constexpr (std::is_void_v<TestType>) {
+        to_int  = task.handle().then([&ran] { return ++ran; });
+        to_void = task.handle().then("named", [&ran] { ++ran; });
+    } else {
+        to_int  = task.handle().then([&ran](int) { return ++ran; });
+        to_void = task.handle().then("named", [&ran](int) { ++ran; });
+    }
+    auto from_int  = to_int.then([&ran](int) { ++ran; });
+    auto from_void = to_void.then([&ran] { return ++ran; });
+
+    if (!already_failed) {
+        CHECK_FALSE(from_int.ready());
+        CHECK_FALSE(from_void.ready());
+        task.fail("first");
+    }
+    check_fails_with(task.handle(), "first");
+    check_fails_with(to_int, "first");
+    check_fails_with(to_void, "first");
+    check_fails_with(from_int, "first");
+    check_fails_with(from_void, "first");
+    CHECK(ran == 0);
+}
+
+TEST_CASE("TaskPool - a continuation's own failure reaches what follows it", "[TaskPool]") {
+    auto &pool = TaskPool::get_singleton();
+
+    auto from_int = pool.submit("one", [] { return 1; }).then([](int) -> int { throw std::runtime_error("second"); });
+    check_fails_with(from_int, "second");
+    check_fails_with(from_int.then([](int v) { return v; }), "second");
+
+    auto from_void = pool.submit("nothing", [] {}).then([] { throw std::runtime_error("third"); });
+    check_fails_with(from_void, "third");
+    check_fails_with(from_void.then([] { return 1; }), "third");
+}
+
+TEST_CASE("TaskPool - when_all fails with its first failure", "[TaskPool]") {
+    Promised<int> const    a, b;
+    Promised<double> const c;
+    Promised<void> const   d, e;
+
+    auto const same = when_all(std::vector<TaskHandle<int>>{a.handle(), b.handle()});
+    auto const each = when_all(a.handle(), c.handle());
+    auto const none = when_all(std::vector<TaskHandle<void>>{d.handle(), e.handle()});
+
+    a.state->set_value(1);
+    d.state->set_value();
+    CHECK_FALSE(same.ready());
+    CHECK_FALSE(each.ready());
+    CHECK_FALSE(none.ready());
+
+    b.fail("b");
+    c.fail("c");
+    e.fail("e");
+    check_fails_with(same, "b");
+    check_fails_with(each, "c");
+    check_fails_with(none, "e");
+
+    // The failure comes at once, a second one is dropped, and a success after it changes nothing.
+    Promised<int> const x, y, z;
+    auto const          many = when_all(std::vector<TaskHandle<int>>{x.handle(), y.handle(), z.handle()});
+    y.fail("y");
+    check_fails_with(many, "y");
+    x.fail("x");
+    z.state->set_value(3);
+    check_fails_with(many, "y");
+}
+
+TEST_CASE("TaskPool - dataflow does not run on a failed input", "[TaskPool]") {
+    auto                &pool = TaskPool::get_singleton();
+    std::atomic<int>     ran{0};
+    Promised<int> const  a, b;
+    Promised<void> const c;
+
+    auto const typed = pool.dataflow("typed", [&ran](int, int) { return ++ran; }, a.handle(), b.handle());
+    auto const plain = pool.dataflow("plain", [&ran] { ++ran; }, c.handle());
+    a.state->set_value(1);
+    b.fail("b");
+    c.fail("c");
+    check_fails_with(typed, "b");
+    check_fails_with(plain, "c");
+    CHECK(ran == 0);
+
+    check_fails_with(pool.dataflow("throws", [](int) { throw std::runtime_error("own"); }, make_ready_handle(1)), "own");
+}
+
+// The results were gathered into a vector<bool>, whose neighbouring elements the finishing threads could not write
+// without overwriting one another.
+TEST_CASE("TaskPool - when_all keeps every bool", "[TaskPool]") {
+    auto &pool = TaskPool::get_singleton();
+    for (int repeat = 0; repeat < 200; ++repeat) {
+        std::vector<TaskHandle<bool>> handles;
+        for (int i = 0; i < 128; ++i) {
+            handles.push_back(pool.submit("bool", [i] { return i % 3 != 0; }));
+        }
+        auto const values = when_all(handles).get();
+        REQUIRE(values.size() == 128);
+        for (int i = 0; i < 128; ++i) {
+            REQUIRE(values[i] == (i % 3 != 0));
+        }
+    }
+}
+
+TEST_CASE("TaskPool - a detached task runs, and one that throws takes nothing with it", "[TaskPool]") {
+    auto            &pool = TaskPool::get_singleton();
+    std::atomic<int> ran{0};
+    for (int i = 0; i < 20; ++i) {
+        pool.submit_detached("detached", [&ran, i] {
+            ++ran;
+            if (i % 2 == 0) {
+                throw std::runtime_error("dropped");
+            }
+        });
+    }
+    pool.help_until([&ran] { return ran == 20; });
+    CHECK(ran == 20);
+    CHECK(pool.submit("after", [] { return 1; }).get() == 1);
 }
