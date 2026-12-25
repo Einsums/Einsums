@@ -23,6 +23,7 @@
 #include <Einsums/TensorBase/Common.hpp>
 #include <Einsums/TensorPermute/Permute.hpp>
 #include <Einsums/TensorUtilities/CreateTensorLike.hpp>
+#include <Einsums/TensorUtilities/RMSD.hpp>
 
 #include <stdexcept>
 

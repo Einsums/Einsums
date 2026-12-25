@@ -14,6 +14,7 @@
 #include <Einsums/TensorAlgebra.hpp>
 #include <Einsums/TensorBase/Common.hpp>
 #include <Einsums/TensorUtilities/CreateTensorLike.hpp>
+#include <Einsums/TensorUtilities/RMSD.hpp>
 
 #include <stdexcept>
 

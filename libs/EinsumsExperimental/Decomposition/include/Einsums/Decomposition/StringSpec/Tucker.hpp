@@ -19,6 +19,7 @@
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorBase/Common.hpp>
 #include <Einsums/TensorBase/IndexUtilities.hpp>
+#include <Einsums/TensorUtilities/RMSD.hpp>
 
 EINSUMS_NAMESPACE_BEGIN(decomposition::string_spec)
 
@@ -198,25 +199,19 @@ auto tucker_ho_oi(Tensor<TType, TRank> const &tensor, Ranks &ranks, int n_iter_m
         for_sequence<TRank>([&](auto i) {
             // Make the workspace for the contraction
             Dim<TRank> dims_buffer = tensor.dims();
-            // Make buffers to form intermediates while forming new folds
-            Tensor<TType, TRank> *old_fold_buffer;
-            Tensor<TType, TRank> *new_fold_buffer;
-
-            // Initialize old fold buffer to the tensor
-            BufferAllocator<Tensor<TType, TRank>> allocator;
-            old_fold_buffer  = std::construct_at(allocator.allocate(1), dims_buffer);
-            *old_fold_buffer = tensor;
+            // The tensor with every mode but i projected, one mode at a time
+            Tensor<TType, TRank> projected = tensor;
 
             for_sequence<TRank>([&](auto j) {
                 if (j != i) {
-                    size_t rank     = ranks[j];
-                    dims_buffer[j]  = rank;
-                    new_fold_buffer = std::construct_at(allocator.allocate(1), dims_buffer);
-                    new_fold_buffer->zero();
+                    size_t rank    = ranks[j];
+                    dims_buffer[j] = rank;
+                    Tensor<TType, TRank> next(dims_buffer);
+                    next.zero();
 
                     std::array<size_t, TRank> index_strides;
 
-                    size_t elements = dims_to_strides(old_fold_buffer->dims(), index_strides);
+                    size_t elements = dims_to_strides(projected.dims(), index_strides);
 
                     for (size_t element = 0; element < elements; element++) {
                         std::array<size_t, TRank> source_combination;
@@ -225,23 +220,19 @@ auto tucker_ho_oi(Tensor<TType, TRank> const &tensor, Ranks &ranks, int n_iter_m
                             auto target_combination         = source_combination;
                             std::get<j>(target_combination) = r;
 
-                            TType &source = subscript_tensor(*old_fold_buffer, source_combination);
-                            TType &target = subscript_tensor(*new_fold_buffer, target_combination);
+                            TType &source = subscript_tensor(projected, source_combination);
+                            TType &target = subscript_tensor(next, target_combination);
 
                             target += source * factors[j](std::get<j>(source_combination), r);
                         }
                     }
 
-                    allocator.deallocate(old_fold_buffer, 1);
-                    old_fold_buffer = new_fold_buffer;
+                    projected = std::move(next);
                 }
             });
 
-            Tensor<TType, 2> new_fold = detail::unfolded(i, *new_fold_buffer);
+            Tensor<TType, 2> new_fold = detail::unfolded(i, projected);
             new_folds.push_back(new_fold);
-
-            // Only delete once to avoid a double free
-            allocator.deallocate(new_fold_buffer, 1);
         });
 
         // Reformulate guess based on HO SVD of new_folds
