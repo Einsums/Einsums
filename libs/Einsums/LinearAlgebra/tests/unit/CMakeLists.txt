@@ -77,3 +77,11 @@ foreach(test ${linear_algebra_tests})
     "Modules.LinearAlgebra" ${TestName} ${${TestName}_${TestExtension}_PARAMETERS}
   )
 endforeach()
+
+# Again with tensors row-major by default (--einsums:row-major), which is the order of every workspace that names none.
+einsums_add_test(
+  Tests.Unit.Modules.LinearAlgebra OperandLayouts.RowMajor TESTING
+  EXECUTABLE OperandLayouts
+  ARGS --einsums:row-major
+)
+einsums_set_test_properties(Tests.Unit.Modules.LinearAlgebra.OperandLayouts.RowMajor "UNIT_ONLY")

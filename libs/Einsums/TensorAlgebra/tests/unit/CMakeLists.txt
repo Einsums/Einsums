@@ -73,3 +73,11 @@ endforeach()
 # dispatch rung (no-op on single-TU builds).
 include(Einsums_AddSIMDDispatch)
 einsums_add_simd_rung_tests("Modules.TensorAlgebra" Sort)
+
+# Again with tensors row-major by default (--einsums:row-major), which is the order of the sorted temporaries.
+einsums_add_test(
+  Tests.Unit.Modules.TensorAlgebra EinsumLayouts.RowMajor TESTING
+  EXECUTABLE EinsumLayouts
+  ARGS --einsums:row-major
+)
+einsums_set_test_properties(Tests.Unit.Modules.TensorAlgebra.EinsumLayouts.RowMajor "UNIT_ONLY")

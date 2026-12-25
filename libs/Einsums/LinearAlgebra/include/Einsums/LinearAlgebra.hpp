@@ -1630,7 +1630,8 @@ template <MatrixConcept AType>
     auto omega = create_random_tensor<T>("omega", n, k + 5);
 
     // Matrix Y = A * Omega
-    Tensor<T, 2> Y("Y", m, k + 5);
+    // LAPACK takes column-major workspaces, whatever order tensors default to.
+    Tensor<T, 2> Y(false, "Y", m, k + 5);
     gemm<false, false>(T{1.0}, _A, omega, T{0.0}, &Y);
 
     Tensor<T, 1> tau("tau", std::min(m, k + 5));
@@ -1645,7 +1646,7 @@ template <MatrixConcept AType>
     }
 
     // B = first k+5 rows of Q^T A, via ormqr/unmqr without forming Q.
-    Tensor<T, 2> A_work("A_work", m, n);
+    Tensor<T, 2> A_work(false, "A_work", m, n);
     for (size_t col = 0; col < n; ++col) {
         for (size_t row = 0; row < m; ++row) {
             A_work(row, col) = _A(row, col);
@@ -1666,7 +1667,7 @@ template <MatrixConcept AType>
     }
 
     // Extract first (k+5) rows of Q^T * A into B.
-    Tensor<T, 2> B("B", k + 5, n);
+    Tensor<T, 2> B(false, "B", k + 5, n);
     for (size_t col = 0; col < n; ++col) {
         for (size_t row = 0; row < k + 5; ++row) {
             B(row, col) = A_work(row, col);
@@ -1678,7 +1679,7 @@ template <MatrixConcept AType>
 
     // Apply Q to Utilde to get U = Q * Utilde, again without forming Q.
     // Place Utilde ((k+5)×(k+5)) into an m×(k+5) workspace with zero padding.
-    Tensor<T, 2> U("U", m, k + 5);
+    Tensor<T, 2> U(false, "U", m, k + 5);
     U.zero();
     auto &Ut = Utilde.value();
     for (size_t col = 0; col < k + 5; ++col) {
@@ -1740,7 +1741,8 @@ template <MatrixConcept AType>
     Tensor<T, 2> omega = create_random_tensor<T>("omega", n, k + 5);
 
     // Matrix Y = A * Omega
-    Tensor<T, 2> Y("Y", n, k + 5);
+    // LAPACK takes column-major workspaces, whatever order tensors default to.
+    Tensor<T, 2> Y(false, "Y", n, k + 5);
     gemm<false, false>(T{1.0}, A, omega, T{0.0}, &Y);
 
     Tensor<T, 1> tau("tau", std::min(n, k + 5));
@@ -1758,7 +1760,7 @@ template <MatrixConcept AType>
     // B = Q^T * A * Q: first compute Q^T * A, then multiply by Q from the right.
 
     // Step 1: Btemp = Q^T * A  (apply Q^T from the left to a copy of A)
-    Tensor<T, 2> A_work("A_work", n, n);
+    Tensor<T, 2> A_work(false, "A_work", n, n);
     for (size_t col = 0; col < n; ++col) {
         for (size_t row = 0; row < n; ++row) {
             A_work(row, col) = A(row, col);
@@ -1781,7 +1783,7 @@ template <MatrixConcept AType>
     // Step 2: B = (Q^T * A) * Q, applying Q from the right to the first (k+5) rows of A_work
     // A_work is now Q^T * A (n×n). We need B = (first k+5 rows) * Q = Btemp * Q.
     // Use ormqr with side='R' on the first (k+5) rows.
-    Tensor<T, 2> Btemp("Btemp", k + 5, n);
+    Tensor<T, 2> Btemp(false, "Btemp", k + 5, n);
     for (size_t col = 0; col < n; ++col) {
         for (size_t row = 0; row < k + 5; ++row) {
             Btemp(row, col) = A_work(row, col);
@@ -1804,7 +1806,7 @@ template <MatrixConcept AType>
     }
 
     // Extract (k+5)×(k+5) block: B = Btemp[:, :k+5]
-    Tensor<T, 2> B("B", k + 5, k + 5);
+    Tensor<T, 2> B(false, "B", k + 5, k + 5);
     for (size_t col = 0; col < k + 5; ++col) {
         for (size_t row = 0; row < k + 5; ++row) {
             B(row, col) = Btemp(row, col);
@@ -1819,7 +1821,7 @@ template <MatrixConcept AType>
 
     // Apply Q to B (eigenvectors) to get U = Q * B, without forming Q.
     // B is (k+5)×(k+5), result U is n×(k+5).
-    Tensor<T, 2> U("U", n, k + 5);
+    Tensor<T, 2> U(false, "U", n, k + 5);
     U.zero();
     for (size_t col = 0; col < k + 5; ++col) {
         for (size_t row = 0; row < k + 5; ++row) {
