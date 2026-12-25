@@ -156,7 +156,8 @@ struct ScaledLyingEqualDescriptor {
 
 /// Writes the diagonal tiles of a 2-D tiled output, each filled with ``v(0) * (1 + 10 I + J)``,
 /// and zeroes any other tile it finds stored. @c lie makes its hooks misreport: 1 names only the
-/// first diagonal tile, 2 describes tiles that compute one more than the whole node does.
+/// first diagonal tile, 2 describes tiles that compute one more than the whole node does, 3 cannot say
+/// which tiles, 4 names a tile outside the grid, 5 cannot describe a tile.
 struct BlockFillDescriptor {
     static constexpr std::string_view descriptor_name = "hooks_test.BlockFill";
     int                               lie{0};
@@ -575,10 +576,17 @@ void register_hook_descriptors() {
             auto all = diagonal(*query.tile_sizes);
             if (desc.lie == 1) {
                 all.resize(1);
+            } else if (desc.lie == 3) {
+                return std::optional<std::vector<cg::TileCoord>>{};
+            } else if (desc.lie == 4) {
+                all.back()[1] = static_cast<int>((*query.tile_sizes)[1].size());
             }
             return std::optional<std::vector<cg::TileCoord>>{all};
         };
         auto block_tile = [](auto const &desc, cg::TileCoord const &coord) {
+            if (desc.lie == 5) {
+                return std::optional<cg::OpData>{};
+            }
             return std::optional<cg::OpData>{
                 cg::OpData{BlockFillTileDescriptor{.row = coord[0], .col = coord[1], .offset = desc.lie == 2 ? 1.0 : 0.0}}};
         };
@@ -1150,6 +1158,37 @@ TEST_CASE("Descriptor hooks - a producer that does not overwrite its tiles is no
     chain.graph.apply(pm);
     CHECK(chain.count(cg::OpKind::Einsum) == 0);
     CHECK(std::ranges::any_of(chain.graph.nodes(), [](cg::Node const &node) { return node.label == "fill"; }));
+}
+
+// Neither is one whose hooks cannot say what it writes, name a tile that is not there, or name more tiles than the
+// budget has nodes for. The graph then runs whole and gives what it always did.
+TEST_CASE("Descriptor hooks - a producer whose tiling cannot be used is not expanded", "[ComputeGraph][DescriptorHooks][Tiled]") {
+    register_hook_descriptors();
+
+    ProducerChain reference(BlockFillDescriptor{});
+    reference.graph.execute();
+    auto const want = gather(reference.Dt, 5, 4);
+
+    struct Case {
+        char const *name;
+        int         lie;
+        std::size_t max_nodes;
+    };
+    for (Case const &test : {Case{"unsaid tiles", 3, 4096}, Case{"a tile outside the grid", 4, 4096}, Case{"an undescribed tile", 5, 4096},
+                             Case{"over the budget", 0, 1}}) {
+        CAPTURE(test.name);
+        ProducerChain   chain(BlockFillDescriptor{.lie = test.lie});
+        cg::PassManager pm;
+        auto            pass =
+            std::make_shared<cg::passes::TiledExpansion>(test.max_nodes, -1.0, cg::passes::Densify::Never, cg::passes::FuseTiles::Never);
+        pm.add(pass);
+        chain.graph.apply(pm);
+        CHECK(pass->num_expanded() == 0);
+        CHECK(pass->num_declined() >= 1);
+        CHECK(std::ranges::any_of(chain.graph.nodes(), [](cg::Node const &node) { return node.label == "fill"; }));
+        chain.graph.execute();
+        CHECK(gather(chain.Dt, 5, 4) == want);
+    }
 }
 
 namespace {

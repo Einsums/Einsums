@@ -12,6 +12,7 @@
 #include <Einsums/Tensor/Options.hpp>
 
 #include <H5Fpublic.h>
+#include <H5Lpublic.h>
 #include <H5Ppublic.h>
 #include <H5Tdevelop.h>
 #include <H5public.h>
@@ -60,186 +61,45 @@ EINSUMS_EXPORT int register_Einsums_Tensor_options() {
     return 0;
 }
 
+/// Creates the compound type of a complex number, members "x" and "y" of type @p real, and commits it to the open file as @p name.
+static hid_t commit_complex_type(char const *name, hid_t real, std::size_t real_size) {
+    auto &singleton = einsums::detail::Einsums_Tensor_vars::get_singleton();
+
+    hid_t const type = H5Tcreate(H5T_COMPOUND, 2 * real_size);
+
+    if (type == H5I_INVALID_HID || H5Tinsert(type, "x", 0, real) < 0 || H5Tinsert(type, "y", real_size, real) < 0 ||
+        H5Tcommit(singleton.hdf5_file, name, type, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT) < 0) {
+        EINSUMS_LOG_ERROR("Could not create the HDF5 data type '{}'!", name);
+        if (type != H5I_INVALID_HID) {
+            H5Tclose(type);
+        }
+        H5Pclose(singleton.link_property_list);
+        H5Fclose(singleton.hdf5_file);
+        std::terminate();
+    }
+    return type;
+}
+
 static void create_complex_types() {
     auto &singleton = einsums::detail::Einsums_Tensor_vars::get_singleton();
 
-    singleton.double_complex_type = H5Tcreate(H5T_COMPOUND, 2 * sizeof(double));
-    singleton.float_complex_type  = H5Tcreate(H5T_COMPOUND, 2 * sizeof(float));
-
-    if (singleton.double_complex_type == H5I_INVALID_HID) {
-        EINSUMS_LOG_ERROR("Could not create HDF5 double complex number data type!");
-        H5Fclose(singleton.hdf5_file);
-        H5Pclose(singleton.link_property_list);
-        std::terminate();
-    } else {
-        int err = 1;
-        err     = H5Tinsert(singleton.double_complex_type, "x", 0, H5T_NATIVE_DOUBLE);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not assign members to double complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            std::terminate();
-        }
-
-        err = H5Tinsert(singleton.double_complex_type, "y", 8, H5T_NATIVE_DOUBLE);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not assign members to double complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            std::terminate();
-        }
-
-        err = H5Tcommit(singleton.hdf5_file, "double-complex", singleton.double_complex_type, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not commit double complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            std::terminate();
-        }
-    }
-
-    if (singleton.float_complex_type == H5I_INVALID_HID) {
-        EINSUMS_LOG_ERROR("Could not create HDF5 float complex number data type!");
-        H5Fclose(singleton.hdf5_file);
-        H5Pclose(singleton.link_property_list);
-        H5Fclose(singleton.double_complex_type);
-        std::terminate();
-    } else {
-        int err = 1;
-        err     = H5Tinsert(singleton.float_complex_type, "x", 0, H5T_NATIVE_FLOAT);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not assign members to float complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            H5Fclose(singleton.float_complex_type);
-            std::terminate();
-        }
-
-        err = H5Tinsert(singleton.float_complex_type, "y", 4, H5T_NATIVE_FLOAT);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not assign members to float complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            H5Fclose(singleton.float_complex_type);
-            std::terminate();
-        }
-
-        err = H5Tcommit(singleton.hdf5_file, "float-complex", singleton.float_complex_type, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
-
-        if (err < 0) {
-            EINSUMS_LOG_ERROR("Could not commit float complex data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            H5Fclose(singleton.float_complex_type);
-            std::terminate();
-        }
-    }
+    singleton.double_complex_type = commit_complex_type("double-complex", H5T_NATIVE_DOUBLE, sizeof(double));
+    singleton.float_complex_type  = commit_complex_type("float-complex", H5T_NATIVE_FLOAT, sizeof(float));
 }
 
+/// The types an existing file holds. One that Einsums did not write has neither, and gets them.
 static void open_complex_types() {
     auto &singleton = einsums::detail::Einsums_Tensor_vars::get_singleton();
 
-    singleton.double_complex_type = H5Topen(singleton.hdf5_file, "double-complex", H5P_DEFAULT);
-    singleton.float_complex_type  = H5Topen(singleton.hdf5_file, "float-complex", H5P_DEFAULT);
-
-    if (singleton.double_complex_type == H5I_INVALID_HID) {
-        singleton.double_complex_type = H5Tcreate(H5T_COMPOUND, 2 * sizeof(double));
-
-        if (singleton.double_complex_type == H5I_INVALID_HID) {
-            EINSUMS_LOG_ERROR("Could not create HDF5 double complex number data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            std::terminate();
-        } else {
-            int err = 1;
-            err     = H5Tinsert(singleton.double_complex_type, "x", 0, H5T_NATIVE_DOUBLE);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not assign members to double complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                std::terminate();
-            }
-
-            err = H5Tinsert(singleton.double_complex_type, "y", 8, H5T_NATIVE_DOUBLE);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not assign members to double complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                std::terminate();
-            }
-
-            err = H5Tcommit(singleton.hdf5_file, "double-complex", singleton.double_complex_type, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not commit double complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                std::terminate();
-            }
+    auto const open_or_commit = [&singleton](char const *name, hid_t real, std::size_t real_size) {
+        hid_t type = H5I_INVALID_HID;
+        if (H5Lexists(singleton.hdf5_file, name, H5P_DEFAULT) > 0) {
+            type = H5Topen(singleton.hdf5_file, name, H5P_DEFAULT);
         }
-    }
-
-    if (singleton.float_complex_type == H5I_INVALID_HID) {
-        singleton.float_complex_type = H5Tcreate(H5T_COMPOUND, 2 * sizeof(float));
-
-        if (singleton.float_complex_type == H5I_INVALID_HID) {
-            EINSUMS_LOG_ERROR("Could not create HDF5 float complex number data type!");
-            H5Fclose(singleton.hdf5_file);
-            H5Pclose(singleton.link_property_list);
-            H5Fclose(singleton.double_complex_type);
-            std::terminate();
-        } else {
-            int err = 1;
-            err     = H5Tinsert(singleton.float_complex_type, "x", 0, H5T_NATIVE_FLOAT);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not assign members to float complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                H5Fclose(singleton.float_complex_type);
-                std::terminate();
-            }
-
-            err = H5Tinsert(singleton.float_complex_type, "y", 4, H5T_NATIVE_FLOAT);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not assign members to float complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                H5Fclose(singleton.float_complex_type);
-                std::terminate();
-            }
-
-            err = H5Tcommit(singleton.hdf5_file, "float-complex", singleton.float_complex_type, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
-
-            if (err < 0) {
-                EINSUMS_LOG_ERROR("Could not commit float complex data type!");
-                H5Fclose(singleton.hdf5_file);
-                H5Pclose(singleton.link_property_list);
-                H5Fclose(singleton.double_complex_type);
-                H5Fclose(singleton.float_complex_type);
-                std::terminate();
-            }
-        }
-    }
+        return type != H5I_INVALID_HID ? type : commit_complex_type(name, real, real_size);
+    };
+    singleton.double_complex_type = open_or_commit("double-complex", H5T_NATIVE_DOUBLE, sizeof(double));
+    singleton.float_complex_type  = open_or_commit("float-complex", H5T_NATIVE_FLOAT, sizeof(float));
 }
 
 bool open_hdf5_file(std::string const &fname) {

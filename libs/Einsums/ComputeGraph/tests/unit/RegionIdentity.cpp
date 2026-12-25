@@ -32,6 +32,7 @@
 #include <Einsums/Testing/TensorCompare.hpp>
 
 #include <complex>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -856,4 +857,124 @@ TEST_CASE("raise_region refuses a contraction whose operands differ in element t
     auto const raised = cg::raise_region(graph, regions[0]);
     REQUIRE_FALSE(raised.has_value());
     CHECK(raised.error().reason == "a contraction's operands hold different element types");
+}
+
+TEST_CASE("identity round-trip - a grouped batch of transposed operands", "[ComputeGraph][RegionRewrite][Identity][Grouped]") {
+    std::vector<std::size_t> const rows{2, 3, 4};
+    std::vector<std::size_t> const links{5, 2, 3};
+    std::vector<std::size_t> const cols{4, 4, 2};
+    for (bool const trans_a : {false, true}) {
+        for (bool const trans_b : {false, true}) {
+            CAPTURE(trans_a, trans_b);
+            auto       A    = trans_a ? ragged_pool("A", links, rows) : ragged_pool("A", rows, links);
+            auto       B    = trans_b ? ragged_pool("B", cols, links) : ragged_pool("B", links, cols);
+            auto       C    = ragged_pool("C", rows, cols);
+            auto const seed = C;
+            require_identity(
+                [&](cg::Graph &graph) {
+                    cg::CaptureGuard const guard(graph);
+                    cg::grouped_batched_gemm(2.0, as_inputs(A), as_inputs(B), 0.5, as_outputs(C), trans_a, trans_b);
+                },
+                [&] { C = seed; }, [&] { return flatten_pool(C); });
+        }
+    }
+}
+
+// A node whose lists contradict its descriptor cannot come from capture. A producer or a pass that gets one wrong is
+// refused by name, and never raised into an algebra that reads the wrong member.
+TEST_CASE("raise_region refuses a node that contradicts its descriptor", "[ComputeGraph][RegionRewrite][Identity][Grouped]") {
+    std::vector<std::size_t> const rows{2, 3}, links{5, 2}, cols{4, 4}, ones{1, 1};
+    auto                           A = ragged_pool("A", rows, links), B = ragged_pool("B", links, cols), C = ragged_pool("C", rows, cols);
+    auto                           X = ragged_pool("X", rows, cols), Y = ragged_pool("Y", rows, cols), P = ragged_pool("P", cols, rows),
+                                   r = ragged_pool("r", ones, ones);
+
+    auto const gemm    = [&] { cg::grouped_batched_gemm(1.0, as_inputs(A), as_inputs(B), 0.0, as_outputs(C)); };
+    auto const dot     = [&] { cg::grouped_dot(as_outputs(r), as_inputs(X), as_inputs(Y)); };
+    auto const axpby   = [&] { cg::grouped_axpby({2.0, 1.0}, as_inputs(X), {0.0, 1.0}, as_outputs(Y)); };
+    auto const permute = [&] { cg::grouped_permute("ba <- ab", as_outputs(P), as_inputs(X), {0.0, 0.0}, {1.0, 1.0}); };
+    auto const einsum  = [&] { cg::einsum("ik;kj->ij", &C[0], A[0], B[0]); };
+    auto const forget  = [](cg::Node &node) { node.op_data = {}; };
+
+    struct Case {
+        char const                     *name;
+        std::function<void()>           capture;
+        std::function<void(cg::Node &)> spoil;
+        char const                     *reason;
+    };
+    std::vector<Case> const cases{
+        {"no group table", gemm, [](cg::Node &node) { node.op_data.get_if<cg::GroupedBatchedGemmDescriptor>()->groups.clear(); },
+         "carries no group table"},
+        {"a short batch", gemm, [](cg::Node &node) { node.inputs.pop_back(); }, "a grouped batch's operand lists do not match"},
+        {"two prefactors", gemm, [](cg::Node &node) { node.op_data.get_if<cg::GroupedBatchedGemmDescriptor>()->groups[1].alpha = 3.0; },
+         "disagree on a shape contract"},
+        {"a bare reduction", dot, forget, "a grouped reduction carries no descriptor"},
+        {"a short reduction", dot, [](cg::Node &node) { node.inputs.pop_back(); }, "a grouped reduction's operand lists do not match"},
+        {"a bare accumulation", axpby, forget, "a grouped accumulation carries no descriptor"},
+        {"a missing destination", axpby, [](cg::Node &node) { node.outputs.pop_back(); }, "a grouped family's operand lists do not match"},
+        {"a missing source", axpby, [](cg::Node &node) { node.inputs.resize(1); }, "a grouped family's operand lists do not match"},
+        {"an unread destination", axpby, [](cg::Node &node) { node.inputs.back() = node.inputs.front(); },
+         "a grouped family's operand lists do not match"},
+        {"an extra source", axpby, [](cg::Node &node) { node.inputs.push_back(node.inputs.front()); },
+         "a grouped family's operand lists do not match"},
+        {"a bare permute", permute, forget, "a grouped element-wise node carries no descriptor"},
+        {"a permute with no letters", permute,
+         [](cg::Node &node) { node.op_data.get_if<cg::GroupedElementwiseDescriptor>()->c_indices.clear(); }, "carries no index lists"},
+        {"a bare contraction", einsum, forget, "a contraction carries no einsum descriptor"},
+        {"nothing written", einsum, [](cg::Node &node) { node.outputs.clear(); }, "a region node writes nothing"},
+        {"another node", einsum, [](cg::Node &node) { ++node.id; }, "the graph moved under the region"},
+    };
+    for (auto const &test : cases) {
+        CAPTURE(test.name);
+        cg::Graph graph("spoiled");
+        {
+            cg::CaptureGuard const guard(graph);
+            test.capture();
+        }
+        auto const regions = grouped_regions(graph);
+        REQUIRE(regions.size() == 1);
+        REQUIRE(cg::raise_region(graph, regions[0]).has_value());
+        test.spoil(cg::detail::GraphBackdoor::nodes(graph)[0]);
+        auto const raised = cg::raise_region(graph, regions[0]);
+        REQUIRE_FALSE(raised.has_value());
+        INFO("decline: " << raised.error().reason << " (" << raised.error().detail << ")");
+        CHECK(raised.error().reason.find(test.reason) != std::string::npos);
+    }
+}
+
+// A rewrite builds sums and scales that no captured node raises to, and its dump is how a reader sees what it did.
+TEST_CASE("an expression renders sums, scales and missing operands", "[ComputeGraph][TensorExpr]") {
+    cg::TensorExpr expr;
+    auto const     leaf = [&](char const *name) {
+        cg::ExprTerm term;
+        term.name    = name;
+        term.indices = {{.letter = "i", .space = {}}, {.letter = "j", .space = {}}};
+        return expr.add(std::move(term));
+    };
+    auto const over = [&](cg::TermKind kind, double factor, std::vector<cg::TermId> operands) {
+        cg::ExprTerm term;
+        term.kind     = kind;
+        term.factor   = cg::PrefactorScalar{factor};
+        term.operands = std::move(operands);
+        return expr.add(std::move(term));
+    };
+    auto const statement = [&](cg::TermId value) {
+        cg::ExprStatement out;
+        out.target_name = "R";
+        out.value       = value;
+        expr.statements.push_back(std::move(out));
+    };
+    auto const a = leaf("A"), b = leaf("B");
+    statement(over(cg::TermKind::Sum, 1.0, {a, over(cg::TermKind::Scale, 1.0, {b})}));
+    statement(over(cg::TermKind::Scale, 1.0, {}));
+    statement(cg::invalid_term);
+    CHECK(expr.to_string() == "R = A[i,j] + B[i,j]\nR = <none>\nR = <none>\n");
+
+    expr.statements.clear();
+    statement(over(cg::TermKind::Scale, 2.5, {a}));
+    CHECK(expr.to_string().find("2.5") != std::string::npos);
+    CHECK(expr.to_string().find(" * A[i,j]") != std::string::npos);
+
+    using cg::TermKind;
+    CHECK(fmt::format("{} {} {} {} {}", TermKind::Leaf, TermKind::Contraction, TermKind::Elementwise, TermKind::Scale, TermKind::Sum) ==
+          "leaf contraction elementwise scale sum");
 }

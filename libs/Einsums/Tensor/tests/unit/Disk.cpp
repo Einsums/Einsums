@@ -13,6 +13,7 @@
 #include <H5Tpublic.h>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <tuple>
 #include <type_traits>
@@ -51,6 +52,56 @@ TEST_CASE("File opening and closing") {
     REQUIRE(H5Tget_size(singleton.float_complex_type) == sizeof(std::complex<float>));
 
     REQUIRE_NOTHROW([]() { DiskTensor<double, 2> A("/open-test", 3, 3); }());
+}
+
+TEST_CASE("Opening a file Einsums did not write") {
+    using namespace einsums;
+
+    auto &singleton = detail::Einsums_Tensor_vars::get_singleton();
+
+    // The rest of this program's tests use the scratch file, so it comes back at the end.
+    hid_t const file = singleton.hdf5_file, links = singleton.link_property_list;
+    hid_t const complex_double = singleton.double_complex_type, complex_float = singleton.float_complex_type;
+
+    auto const path = hdf5_scratch_path().string() + ".bare.h5";
+
+    // No complex types in it: they are committed, so complex tensors work, and a second opening finds them.
+    H5Fclose(H5Fcreate(path.c_str(), H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT));
+    for (int opening = 0; opening < 2; opening++) {
+        CAPTURE(opening);
+        REQUIRE(open_hdf5_file(path));
+        CHECK(H5Tcommitted(singleton.double_complex_type) > 0);
+        CHECK(H5Tcommitted(singleton.float_complex_type) > 0);
+        CHECK(H5Tget_size(singleton.double_complex_type) == sizeof(std::complex<double>));
+        CHECK(H5Tget_size(singleton.float_complex_type) == sizeof(std::complex<float>));
+        {
+            DiskTensor<std::complex<double>, 1> stored("/stored", 2);
+            if (opening == 0) {
+                Tensor<std::complex<double>, 1> values("values", 2);
+                values(0) = {1.0, 2.0};
+                values(1) = {3.0, -4.0};
+                stored.write(values);
+            } else {
+                CHECK(stored.get()(1) == std::complex<double>{3.0, -4.0});
+            }
+        }
+        H5Tclose(singleton.double_complex_type);
+        H5Tclose(singleton.float_complex_type);
+        H5Pclose(singleton.link_property_list);
+        H5Fclose(singleton.hdf5_file);
+    }
+
+    // Not an HDF5 file at all: the caller is told, and recreates it.
+    {
+        std::ofstream(path, std::ios::trunc) << "not an HDF5 file";
+    }
+    CHECK_FALSE(open_hdf5_file(path));
+    std::filesystem::remove(path);
+
+    singleton.hdf5_file           = file;
+    singleton.link_property_list  = links;
+    singleton.double_complex_type = complex_double;
+    singleton.float_complex_type  = complex_float;
 }
 
 TEMPLATE_TEST_CASE("disktensor-creation", "[disktensor]", float, double, std::complex<float>, std::complex<double>) {

@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <tuple>
@@ -2789,5 +2790,79 @@ TEST_CASE("TiledExpansion - Densify::Auto groups the blocks that pay and leaves 
         INFO("replay " << replay);
         graph.execute();
         require_close(C, reference_einsum(kj ? "ij <- ik ; kj" : "ij <- ik ; jk", to_dense(A, 30, 30), to_dense(B, 30, 30)), 30, 30);
+    }
+}
+
+// Every operation counts the nodes it would become, and one over the budget stays whole and still runs.
+TEST_CASE("TiledExpansion - each operation declines over the node budget", "[ComputeGraph][Passes][Tiled]") {
+    Grid const g{{2, 2}, {2, 2}};
+    auto const all = full_coords(g);
+
+    using Tiled = TiledRuntimeTensor<double>;
+    struct Case {
+        char const                                    *name;
+        std::function<void(Tiled &, Tiled &, Tiled &)> record;
+    };
+    std::vector<Case> const cases{
+        {"scale", [](Tiled &, Tiled &, Tiled &C) { cg::scale(2.0, &C); }},
+        {"axpy", [](Tiled &A, Tiled &, Tiled &C) { cg::axpy(2.0, A, &C); }},
+        {"divide", [](Tiled &A, Tiled &B, Tiled &C) { cg::direct_division(1.5, A, B, 0.25, &C); }},
+        {"permute", [](Tiled &A, Tiled &, Tiled &C) { cg::permute("ij <- ji", 0.5, &C, 2.0, A); }},
+    };
+    for (auto const &test : cases) {
+        CAPTURE(test.name);
+        auto const run = [&](bool expand) {
+            auto A = make_tiled("A", g, all), B = make_tiled("B", g, all), C = make_tiled("C", g, all);
+            fill_det(A, 1.0);
+            fill_det(C, 2.0);
+            fill(B, [](int r, int c) { return 3.0 + r + c; });
+            cg::Graph graph("budget");
+            {
+                cg::CaptureGuard const guard(graph);
+                test.record(A, B, C);
+            }
+            if (expand) {
+                cg::PassManager pm;
+                auto            pass = std::make_shared<cg::passes::TiledExpansion>(/*max_nodes=*/3, -1.0, kPerTile, kNoFuse);
+                pm.add(pass);
+                CHECK_FALSE(graph.apply(pm));
+                CHECK(pass->num_expanded() == 0);
+                CHECK(pass->num_declined() == 1);
+                CHECK(graph.nodes().size() == 1);
+                auto const said = pass->explain();
+                REQUIRE(said.size() == 1);
+                CHECK(said[0].find("declined 1 tiled op(s)") != std::string::npos);
+            }
+            graph.execute();
+            return C;
+        };
+        require_tiles_match(run(true), run(false));
+    }
+}
+
+// The runtime refuses both, so the node has to survive the pass to do it.
+TEST_CASE("TiledExpansion - a division the runtime refuses is left to it", "[ComputeGraph][Passes][Tiled]") {
+    Grid const g{{2, 2}, {2, 2}}, other{{4}, {4}};
+    auto const all = full_coords(g);
+    auto       A = make_tiled("A", g, all), C = make_tiled("C", g, all);
+    auto       regridded = make_tiled("regridded", other, full_coords(other));
+    auto       holed     = make_tiled("holed", g, {{0, 0}});
+    fill(regridded, [](int, int) { return 1.0; });
+    fill(holed, [](int, int) { return 1.0; });
+
+    for (auto *B : {&regridded, &holed}) {
+        CAPTURE(B->name());
+        cg::Graph graph("refused");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::direct_division(1.0, A, *B, 0.0, &C);
+        }
+        cg::PassManager pm;
+        auto            pass = std::make_shared<cg::passes::TiledExpansion>(4096, -1.0, kPerTile, kNoFuse);
+        pm.add(pass);
+        graph.apply(pm);
+        CHECK(pass->num_expanded() == 0);
+        CHECK(pass->num_declined() == 1);
+        CHECK_THROWS_AS(graph.execute(), std::invalid_argument);
     }
 }
