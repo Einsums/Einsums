@@ -354,6 +354,48 @@ std::vector<PermutationTerm> expand_permutation_operators(std::vector<std::strin
     return terms;
 }
 
+namespace detail {
+
+std::optional<std::string> einsum_letters_problem(std::vector<std::string> const &c, std::vector<std::string> const &a,
+                                                  std::vector<std::string> const &b, std::vector<PermutationOperator> const &operators) {
+    if (a.empty()) {
+        return "first operand has no indices";
+    }
+    if (b.empty()) {
+        return "second operand has no indices";
+    }
+    // An output index has to come from an input. The engine has no rule for one that does not: the generic loop
+    // broadcasts the result along it while a BLAS route writes one element, so two routes disagreed. numpy
+    // rejects it too.
+    for (auto const &letter : c) {
+        if (std::ranges::find(a, letter) == a.end() && std::ranges::find(b, letter) == b.end()) {
+            return fmt::format("output index '{}' appears in neither operand", letter);
+        }
+    }
+    return validate_operators(operators, c);
+}
+
+std::optional<std::string> permute_letters_problem(std::vector<std::string> const &c, std::vector<std::string> const &a,
+                                                   std::vector<PermutationOperator> const &operators) {
+    if (a.empty()) {
+        return "input has no indices";
+    }
+    if (c.empty()) {
+        return "output has no indices";
+    }
+    if (c.size() != a.size()) {
+        return fmt::format("output has {} indices but input has {}", c.size(), a.size());
+    }
+    for (auto const &letter : c) {
+        if (std::ranges::find(a, letter) == a.end()) {
+            return fmt::format("output index '{}' does not appear in the input", letter);
+        }
+    }
+    return validate_operators(operators, c);
+}
+
+} // namespace detail
+
 expected<ParsedEinsumSpec, GraphError> parse_einsum_spec(std::string_view spec) {
     std::string const stripped = strip_whitespace(spec);
     auto const        sides    = split_arrow(stripped, "einsum", spec);
@@ -427,24 +469,7 @@ expected<ParsedEinsumSpec, GraphError> parse_einsum_spec(std::string_view spec) 
         }
     }
 
-    if (result.a_indices.empty()) {
-        return unexpected(GraphError::parse(fmt::format("einsum spec '{}': first operand has no indices", spec)));
-    }
-    if (result.b_indices.empty()) {
-        return unexpected(GraphError::parse(fmt::format("einsum spec '{}': second operand has no indices", spec)));
-    }
-
-    // An output index has to come from an input. The engine has no rule for one that does not: the generic loop
-    // broadcasts the result along it while a BLAS route writes one element, so two routes disagreed. numpy
-    // rejects it too.
-    for (auto const &idx : result.c_indices) {
-        if (std::ranges::find(result.a_indices, idx) == result.a_indices.end() &&
-            std::ranges::find(result.b_indices, idx) == result.b_indices.end()) {
-            return unexpected(GraphError::parse(fmt::format("einsum spec '{}': output index '{}' appears in neither operand", spec, idx)));
-        }
-    }
-
-    if (auto const bad = validate_operators(result.operators, result.c_indices)) {
+    if (auto const bad = detail::einsum_letters_problem(result.c_indices, result.a_indices, result.b_indices, result.operators)) {
         return unexpected(GraphError::parse(fmt::format("einsum spec '{}': {}", spec, *bad)));
     }
 
@@ -704,31 +729,13 @@ expected<ParsedPermuteSpec, GraphError> parse_permute_spec(std::string_view spec
     result.a_indices = parse_index_group(input_part, has_commas(input_part));
     result.operators = std::move(operators);
 
-    if (result.a_indices.empty()) {
-        return unexpected(GraphError::parse(fmt::format("permute spec '{}': input has no indices", spec)));
-    }
-    if (result.c_indices.empty()) {
-        return unexpected(GraphError::parse(fmt::format("permute spec '{}': output has no indices", spec)));
-    }
     for (auto const &[group, which] : {std::pair{std::cref(result.c_indices), "output"}, std::pair{std::cref(result.a_indices), "input"}}) {
         if (auto const bad = first_non_alphanumeric(group, /*underscore=*/true)) {
             return unexpected(GraphError::parse(
                 fmt::format("permute spec '{}': {} index '{}' has a character other than a letter, a digit or '_'", spec, which, *bad)));
         }
     }
-    if (result.c_indices.size() != result.a_indices.size()) {
-        return unexpected(GraphError::parse(fmt::format("permute spec '{}': output has {} indices but input has {}", spec,
-                                                        result.c_indices.size(), result.a_indices.size())));
-    }
-
-    for (auto const &idx : result.c_indices) {
-        if (std::ranges::find(result.a_indices, idx) == result.a_indices.end()) {
-            return unexpected(
-                GraphError::parse(fmt::format("permute spec '{}': output index '{}' does not appear in the input", spec, idx)));
-        }
-    }
-
-    if (auto const bad = validate_operators(result.operators, result.c_indices)) {
+    if (auto const bad = detail::permute_letters_problem(result.c_indices, result.a_indices, result.operators)) {
         return unexpected(GraphError::parse(fmt::format("permute spec '{}': {}", spec, *bad)));
     }
 

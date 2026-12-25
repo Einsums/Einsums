@@ -276,6 +276,7 @@ set(ComputeGraphTests
     test_hyp_largerank_diff_python.py
     test_hyp_spec_rejection_python.py
     test_hyp_ir_mutation_python.py
+    test_graph_file_values_python.py
     test_pass_audit_reproducers_python.py
     test_pass_audit_reproducers_fusion_python.py
     test_pass_audit_reproducers_resource_python.py

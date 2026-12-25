@@ -19,6 +19,7 @@
 
 #include <Einsums/ComputeGraph/DescriptorRegistry.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarTypes.hpp>
+#include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
@@ -783,11 +784,14 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
     }
     case OpKind::Permute: {
         PermuteDescriptor desc;
-        desc.alpha      = fields.prefactor("alpha", PrefactorScalar{double{1}});
-        desc.beta       = fields.prefactor("beta", PrefactorScalar{double{0}});
-        desc.c_indices  = fields.strings("c_indices");
-        desc.a_indices  = fields.strings("a_indices");
-        desc.operators  = read_permutation_operators(fields);
+        desc.alpha     = fields.prefactor("alpha", PrefactorScalar{double{1}});
+        desc.beta      = fields.prefactor("beta", PrefactorScalar{double{0}});
+        desc.c_indices = fields.strings("c_indices");
+        desc.a_indices = fields.strings("a_indices");
+        desc.operators = read_permutation_operators(fields);
+        if (auto const problem = compute_graph::detail::permute_letters_problem(desc.c_indices, desc.a_indices, desc.operators)) {
+            fields.note(*problem);
+        }
         node.descriptor = std::move(desc);
         return;
     }
@@ -967,8 +971,12 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         desc.spec.conj_b         = desc.conj_b;
         desc.operators           = read_permutation_operators(fields);
         desc.spec.scalar_type    = node.dtype;
-        desc.c_prefactor         = fields.prefactor("c_prefactor", PrefactorScalar{double{0}});
-        desc.ab_prefactor        = fields.prefactor("ab_prefactor", PrefactorScalar{double{1}});
+        if (auto const problem = compute_graph::detail::einsum_letters_problem(desc.spec.c_indices, desc.spec.a_indices,
+                                                                               desc.spec.b_indices, desc.operators)) {
+            fields.note(*problem);
+        }
+        desc.c_prefactor  = fields.prefactor("c_prefactor", PrefactorScalar{double{0}});
+        desc.ab_prefactor = fields.prefactor("ab_prefactor", PrefactorScalar{double{1}});
 
         fields.each_object("letter_spaces", [&](Fields const &entry) {
             std::string const letter = entry.str("letter");

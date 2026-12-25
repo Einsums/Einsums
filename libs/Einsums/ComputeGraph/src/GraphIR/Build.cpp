@@ -36,6 +36,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -184,6 +185,37 @@ LoadedTensor materialize_tensor(Graph &root, Graph &graph, IrTensor const &spec,
 
 std::vector<LoadedTensor> build_frame(Graph &root, Graph &graph, std::vector<IrTensor> const &tensors, std::vector<IrNode> const &nodes,
                                       std::vector<LoadedTensor> const *parent, GateFlagTable const &gates, SpaceRegistry const &registry);
+
+/// One operand's index letters, and the tensor they name the axes of.
+struct NamedAxes {
+    char const                     *role;
+    std::vector<std::string> const *letters;
+    TensorId                        tensor;
+};
+
+/// Refuse a node whose letters do not fit its tensors, as capturing it would have: each operand has one letter
+/// per axis, and a letter has one extent wherever it appears. An output with no letters is a scalar, which a
+/// one-element rank-1 tensor may hold.
+void check_axes(Graph const &graph, std::string const &label, std::initializer_list<NamedAxes> operands) {
+    std::unordered_map<std::string_view, std::size_t> extents;
+    for (auto const &[role, letters, id] : operands) {
+        TensorHandle const *handle = graph.find_tensor(id);
+        if (handle == nullptr) {
+            continue; // Reported when the node's executor is built.
+        }
+        if (letters->size() != handle->rank && !(letters->empty() && handle->rank == 1)) {
+            throw BuildFailure(fmt::format("node '{}' gives its {} {} indices, and '{}' has rank {}", label, role, letters->size(),
+                                           handle->name, handle->rank));
+        }
+        for (std::size_t axis = 0; axis < std::min(letters->size(), handle->dims.size()); ++axis) {
+            auto const [known, added] = extents.try_emplace((*letters)[axis], handle->dims[axis]);
+            if (!added && known->second != handle->dims[axis]) {
+                throw BuildFailure(fmt::format("node '{}' uses index '{}' for {} elements, and for {} in '{}'", label, (*letters)[axis],
+                                               known->second, handle->dims[axis], handle->name));
+            }
+        }
+    }
+}
 
 /// Turn one fragment into a live sub-graph.
 ///
@@ -362,7 +394,18 @@ std::vector<LoadedTensor> build_frame(Graph &root, Graph &graph, std::vector<IrT
             alloc->size_bytes  = handle->total_bytes();
         }
 
+        if (auto const *permute = node.op_data.get_if<PermuteDescriptor>();
+            permute != nullptr && !node.inputs.empty() && !node.outputs.empty()) {
+            check_axes(graph, spec.label,
+                       {{"input", &permute->a_indices, node.inputs[0]}, {"output", &permute->c_indices, node.outputs[0]}});
+        }
         if (auto *einsum = node.op_data.get_if<EinsumDescriptor>()) {
+            if (node.inputs.size() >= 2 && !node.outputs.empty()) {
+                check_axes(graph, spec.label,
+                           {{"operand A", &einsum->spec.a_indices, node.inputs[0]},
+                            {"operand B", &einsum->spec.b_indices, node.inputs[1]},
+                            {"output", &einsum->spec.c_indices, node.outputs[0]}});
+            }
             // The link, target and all-index lists are derived data. A file written before the
             // target list followed C's order holds it sorted, so they are derived again here and
             // a loaded contraction describes itself exactly as the same one captured would.

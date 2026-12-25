@@ -47,6 +47,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -345,6 +346,21 @@ constexpr bool validate_einsum_spec(std::string_view spec);
 // ─── Implementation of constexpr validator ──────────────────────────────────
 
 namespace detail {
+
+/// @brief What is wrong with the index lists of a two-operand einsum, or nothing.
+///
+/// The rules that need no tensor: both operands have letters, every output letter comes from an operand, and
+/// every permutation operator permutes output letters. Asked by the spec parser and by the graph file reader,
+/// so a saved contraction is held to what a written one is.
+[[nodiscard]] EINSUMS_EXPORT std::optional<std::string> einsum_letters_problem(std::vector<std::string> const         &c,
+                                                                               std::vector<std::string> const         &a,
+                                                                               std::vector<std::string> const         &b,
+                                                                               std::vector<PermutationOperator> const &operators);
+
+/// @brief @ref einsum_letters_problem for a permute, whose two lists name the same letters.
+[[nodiscard]] EINSUMS_EXPORT std::optional<std::string> permute_letters_problem(std::vector<std::string> const         &c,
+                                                                                std::vector<std::string> const         &a,
+                                                                                std::vector<PermutationOperator> const &operators);
 
 constexpr bool is_einsum_char(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ',' || c == ';' || c == '-' || c == '<' ||
