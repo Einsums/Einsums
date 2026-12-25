@@ -536,35 +536,65 @@ void Graph::validate_bind_spaces(ManifestEntry const &entry, std::vector<SpaceId
     }
 }
 
-void Graph::note_bound_operand(InterfaceManifest const &contract, ManifestEntry const &entry, BoundSpan const &span) {
+bool Graph::bound_tensor_destroyed(TensorId id) const {
+    TensorHandle const *handle = find_tensor(id);
+    return handle != nullptr && !detail::untracked(handle->live_token) && handle->live_token.expired();
+}
+
+void Graph::refuse_undeclared_overlap(InterfaceManifest const &contract, DimSolution const &solution) const {
     // Byte-span OVERLAP, not pointer equality. Two overlapping slices of one
     // buffer share no base address unless one happens to start where the other
     // does, so an identity test calls them unrelated and the hazard edges
     // between the two slots are silently lost - the same failure shape as the
     // full-cover alias bug, arriving through a different door.
+    auto const check = [&](TensorId id, BoundSpan const &span, TensorId other_id, BoundSpan const &other_span) {
+        if (!span.overlaps(other_span)) {
+            return;
+        }
+        ManifestEntry const *entry = contract.find_by_id(id);
+        ManifestEntry const *other = contract.find_by_id(other_id);
+        if (entry == nullptr || other == nullptr || entry->aliases_input == other->id || other->aliases_input == entry->id) {
+            return;
+        }
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "Graph '{}': bind('{}'): the given tensor overlaps the storage of the tensor {} bound to "
+                                "'{}' by {} bytes, and the manifest declares no alias between them. Silently accepting an "
+                                "undeclared aliasing bind is what loses the hazard edges between the two slots; declare the "
+                                "relation on the manifest entry if it is intended, or, to move both slots to other tensors, name both "
+                                "in one bind",
+                                _name, entry->name, solution.spans.contains(other_id) ? "being" : "already", other->name,
+                                span.overlap_bytes(other_span));
+    };
+
+    for (auto const &[id, span] : solution.spans) {
+        for (auto const &[other_id, other_span] : solution.spans) {
+            if (id < other_id) {
+                check(id, span, other_id, other_span);
+            }
+        }
+        for (auto const &[other_id, other_span] : _binding.bound_spans()) {
+            if (!solution.spans.contains(other_id) && !bound_tensor_destroyed(other_id)) {
+                check(id, span, other_id, other_span);
+            }
+        }
+    }
+}
+
+void Graph::note_bound_operand(InterfaceManifest const &contract, ManifestEntry const &entry, BoundSpan const &span) {
     for (auto const &[other_id, other_span] : _binding.bound_spans()) {
-        if (other_id == entry.id || !span.overlaps(other_span)) {
+        if (other_id == entry.id || !span.overlaps(other_span) || bound_tensor_destroyed(other_id)) {
             continue;
         }
         ManifestEntry const *other = contract.find_by_id(other_id);
         if (other == nullptr) {
             continue;
         }
-        bool const child_is_entry = entry.aliases_input == other->id;
-        bool const child_is_other = other->aliases_input == entry.id;
-        if (!child_is_entry && !child_is_other) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                    "Graph '{}': bind('{}'): the given tensor overlaps the storage of the tensor already bound to "
-                                    "'{}' by {} bytes, and the manifest declares no alias between them. Silently accepting an "
-                                    "undeclared aliasing bind is what loses the hazard edges between the two slots; declare the "
-                                    "relation on the manifest entry if it is intended",
-                                    _name, entry.name, other->name, span.overlap_bytes(other_span));
-        }
         // Declared, so install the link the declaration promises. A loaded graph
         // has no addresses and this pair has no View node, so this record is the
         // ONLY thing that can make the hazard scan order the two slots against
         // each other; leaving the declaration as documentation would accept the
         // bind and still race.
+        bool const child_is_entry = entry.aliases_input == other->id;
         declare_alias(child_is_entry ? entry.id : other->id, child_is_entry ? other->id : entry.id);
     }
 

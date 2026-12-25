@@ -507,6 +507,66 @@ TEST_CASE("Manifest - binding one tensor to two input slots is rejected as undec
                                                      Catch::Matchers::ContainsSubstring("declares no alias"));
 }
 
+TEST_CASE("Manifest - one bind may trade the tensors of two slots", "[ComputeGraph][Manifest][Bind]") {
+    // Each slot was compared with what the other held before the bind, so handing both their new
+    // tensors at once was refused as an undeclared alias.
+    auto A = create_random_tensor<double>("A", 4, 4);
+    auto B = create_random_tensor<double>("B", 4, 4);
+    auto C = create_zero_tensor<double>("C", 4, 4);
+
+    cg::Graph graph("bind_trade");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &C, A, B);
+    }
+
+    auto first  = create_random_tensor<double>("first", 4, 4);
+    auto second = create_random_tensor<double>("second", 4, 4);
+    graph.bind("A", first, "B", second);
+    graph.bind("A", second, "B", first);
+    graph.execute();
+    testing::require_tensors_close(C, testing::reference_einsum("i,j <- i,k ; k,j", second, first));
+
+    // One slot at a time, the other still holds the tensor.
+    CHECK_THROWS_WITH(graph.bind("A", first), Catch::Matchers::ContainsSubstring("name both in one bind"));
+
+    // One tensor for both is still an alias nobody declared, and a refusal repoints nothing.
+    auto third = create_random_tensor<double>("third", 4, 4);
+    CHECK_THROWS_WITH(graph.bind("A", third, "B", third), Catch::Matchers::ContainsSubstring("declares no alias"));
+    graph.execute();
+    testing::require_tensors_close(C, testing::reference_einsum("i,j <- i,k ; k,j", second, first));
+}
+
+TEST_CASE("Manifest - a bind ignores the address of a destroyed tensor", "[ComputeGraph][Manifest][Bind]") {
+    // A loop that makes its tensors afresh gets freed addresses back from malloc. The arena stands in
+    // for malloc, so the reuse happens every time.
+    auto A = create_random_tensor<double>("A", 4, 4);
+    auto B = create_random_tensor<double>("B", 4, 4);
+    auto C = create_zero_tensor<double>("C", 4, 4);
+
+    cg::Graph graph("bind_reused_address");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &C, A, B);
+    }
+
+    std::vector<double> arena(32);
+    for (std::size_t i = 0; i < arena.size(); ++i) {
+        arena[i] = 1.0 + static_cast<double>(i);
+    }
+    for (int pass = 0; pass < 3; ++pass) {
+        bool const            odd = pass % 2 == 1;
+        TensorView<double, 2> a_elements(arena.data() + (odd ? 16 : 0), Dim<2>{4, 4}, Stride<2>{1, 4});
+        TensorView<double, 2> b_elements(arena.data() + (odd ? 0 : 16), Dim<2>{4, 4}, Stride<2>{1, 4});
+        // The runtime view, because a TensorView cannot tell the graph it was destroyed.
+        RuntimeTensorView<double> a(a_elements), b(b_elements);
+        REQUIRE_NOTHROW(graph.bind("A", a));
+        REQUIRE_NOTHROW(graph.bind("B", b));
+        graph.execute();
+        testing::require_tensors_close(C, testing::reference_einsum("i,j <- i,k ; k,j", a_elements, b_elements));
+    }
+}
+
 TEST_CASE("Manifest - scalar results of one kind get names of their own", "[ComputeGraph][Manifest][Bind]") {
     // Every cg::dot called its result "dot_result", so a graph with two of them had no manifest and
     // refused every bind, even of an operand neither dot read.

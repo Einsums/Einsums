@@ -37,6 +37,18 @@ Constraints
 - Type must match (checked at compile time via template)
 - Throws ``std::invalid_argument`` if dimensions don't match
 
+Binding by name
+^^^^^^^^^^^^^^^
+
+``graph.bind("A", A2, "B", B2)`` replaces several operands in one call, by the names
+``graph.manifest()`` lists. It throws ``std::invalid_argument`` when two of the graph's
+operands would share memory without the interface declaring one a view of the other.
+The check looks at what every operand holds once the call is done, so one call may
+trade two tensors that separate calls could not. A tensor that has been destroyed no
+longer counts, even if a new one was allocated at its address. A ``TensorView`` is the
+exception, since the graph cannot tell that it is gone: give every operand that changes
+in one call.
+
 Prefactor Update
 ================
 

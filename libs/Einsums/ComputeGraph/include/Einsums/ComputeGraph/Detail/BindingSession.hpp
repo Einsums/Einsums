@@ -61,8 +61,7 @@ class EINSUMS_EXPORT BindingSession {
     /**
      * @brief What one bind's first walk worked out about the symbols.
      *
-     * Values only, no storage identities: the second walk repoints, this one decides
-     * whether it may.
+     * Nothing is repointed yet: the second walk does that, and this one decides whether it may.
      */
     struct DimSolution {
         /// Symbol name to the extent this bind solved it at.
@@ -76,6 +75,8 @@ class EINSUMS_EXPORT BindingSession {
         /// expensive below this is gated on it, so the ordinary same-shape bind - a replay
         /// loop's - pays for one comparison per axis and nothing else.
         bool extents_changed{false};
+        /// The storage this bind gives each slot it names.
+        std::unordered_map<TensorId, BoundSpan> spans;
     };
 
     /// One slot handed to a multi-slot bind, held until the commit runs the transaction.
@@ -112,6 +113,9 @@ class EINSUMS_EXPORT BindingSession {
 
     /// Record @p id as bound to @p span; an empty span still counts as bound.
     void mark_bound(TensorId id, BoundSpan span) { _bound.insert_or_assign(id, span); }
+
+    /// Forget what @p id was bound to.
+    void unmark_bound(TensorId id) { _bound.erase(id); }
 
     // ── Interface names ───────────────────────────────────────────────────
 

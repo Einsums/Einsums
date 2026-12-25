@@ -952,7 +952,12 @@ void Graph::run_bind(std::vector<PendingBind> const &pending) {
     for (auto const &slot : pending) {
         slot.collect(*this, contract, solution);
     }
+    refuse_undeclared_overlap(contract, solution);
     prepare_bind_solution(solution);
+    // What these slots held is replaced as one, so none of them is compared with another's old storage.
+    for (auto const &[id, span] : solution.spans) {
+        _binding.unmark_bound(id);
+    }
     for (auto const &slot : pending) {
         slot.apply(*this, contract, solution);
     }

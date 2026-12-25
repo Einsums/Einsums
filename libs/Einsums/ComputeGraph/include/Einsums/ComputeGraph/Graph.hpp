@@ -4865,11 +4865,12 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      * and its handle carries an annotation. Annotations live on handles, not on tensors, so
      * a tensor the graph has never seen has nothing to check and is accepted in silence.
      *
-     * The aliasing check compares BASE ADDRESSES only, which is sound (an identical base
-     * address is provable overlap) and incomplete (two genuinely overlapping slices of one
-     * parent are not caught). Structural alias reconstruction, which derives the relation
-     * from ``View`` nodes and manifest declarations with no address consulted at all, is
-     * what replaces this comparison; see @ref link_alias_structural.
+     * Two slots may not be given storage that shares a byte unless the manifest declares one an
+     * alias of the other. The check looks at the storage every slot has once this call is done, so
+     * one call may trade two slots' tensors, and a slot whose tensor has been destroyed is
+     * ignored: a tensor made in a loop often lands on the address of the last one freed. (A
+     * ``TensorView`` does not report its destruction, so one bound earlier always counts.) Binding
+     * the slots one call at a time instead checks each against what the others still hold.
      *
      * A partial bind is legal, exactly as a partial @ref rebind is: slots not named keep
      * whatever storage they already had. @ref unbound_manifest_entries reports what a
@@ -5487,9 +5488,18 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
     /// An empty @p incoming is "unannotated" and passes.
     void validate_bind_spaces(ManifestEntry const &entry, std::vector<SpaceId> const &incoming) const;
 
-    /// Record @p entry as bound to the storage @p span covers, rejecting a bind that
-    /// makes two entries share storage the manifest does not declare as aliases, and
-    /// installing the alias link for a pair that DOES declare it.
+    /// Throw when a bind would make two entries share storage the manifest does not declare as aliases.
+    ///
+    /// Run before anything is repointed, over the storage every slot will have once the bind is
+    /// done: a slot this bind replaces counts with its new storage only, and one whose tensor has been
+    /// destroyed does not count, since the address it was given may be anyone's by now.
+    void refuse_undeclared_overlap(InterfaceManifest const &contract, DimSolution const &solution) const;
+
+    /// Whether the tensor bound to @p id is known to have been destroyed.
+    [[nodiscard]] bool bound_tensor_destroyed(TensorId id) const;
+
+    /// Record @p entry as bound to the storage @p span covers, installing the alias link for each
+    /// slot it shares storage with. @ref refuse_undeclared_overlap has already seen the pair.
     void note_bound_operand(InterfaceManifest const &contract, ManifestEntry const &entry, BoundSpan const &span);
 
     /// The byte span used for the undeclared-aliasing check, or an empty span when the
@@ -6375,6 +6385,7 @@ auto Graph::bind_collect_one(InterfaceManifest const &contract, DimSolution &sol
     std::vector<std::size_t> const incoming_dims = detail::tensor_dims(tensor);
     validate_bind_shape(entry, packed_gemm::get_scalar_type<typename Clean::ValueType>(), incoming_rank, incoming_dims);
     solve_bind_dims(solution, entry, incoming_dims);
+    solution.spans.insert_or_assign(entry.id, bind_storage_span(tensor));
 
     // Space annotations live on handles, so only a tensor this graph already
     // knows can carry one; anything else is unannotated and skipped.
