@@ -7,12 +7,14 @@
 
 #include <Einsums/BLAS.hpp>
 #include <Einsums/BufferAllocator/BufferAllocator.hpp>
+#include <Einsums/Concepts/Complex.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/Print.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <algorithm>
+#include <complex>
 #include <cstddef>
 #include <cstring>
 #include <stdexcept>
@@ -32,6 +34,21 @@ template <typename T>
         return false;
     }
     return X.rank() == 1 || X.dim(1) <= 1 || static_cast<std::ptrdiff_t>(X.stride(1)) >= std::max<std::ptrdiff_t>(rows, 1);
+}
+
+/**
+ * @brief Whether LAPACK can address the transpose of a rank-1 or rank-2 tensor where it lies.
+ *
+ * The elements of a row are adjacent: a row-major matrix, or a vector of any positive stride, which is
+ * one row of a matrix with that leading dimension.
+ */
+template <typename T>
+[[nodiscard]] bool lapack_transpose_addressable(einsums::detail::TensorImpl<T> const &X) {
+    auto const cols = static_cast<std::ptrdiff_t>(X.rank() == 1 ? 1 : X.dim(1));
+    if (cols > 1 && static_cast<std::ptrdiff_t>(X.stride(1)) != 1) {
+        return false;
+    }
+    return X.dim(0) <= 1 || static_cast<std::ptrdiff_t>(X.stride(0)) >= std::max<std::ptrdiff_t>(cols, 1);
 }
 
 /// The leading dimension of @p X where it lies, or of the packed copy that stands in for it.
@@ -69,6 +86,85 @@ void lapack_unpack(BufferVector<T> const &work, einsums::detail::TensorImpl<T> &
                 X.subscript_no_check(i, j) = work[i + j * rows];
             }
         }
+    }
+}
+
+/**
+ * @brief The column-major matrix LAPACK is given for a tensor, copying only when it has to.
+ *
+ * A row-major matrix is its own transpose stored by columns, so it is handed over where it lies with
+ * @ref transposed set, and the caller asks LAPACK for the transposed problem. Only a tensor with a gap
+ * in both directions is copied.
+ */
+template <typename T>
+struct LapackOperand {
+    T              *data{nullptr};
+    blas::int_t     ld{1};
+    bool            transposed{false}; ///< @ref data holds the transpose of the tensor.
+    BufferVector<T> work;              ///< The copy, when neither the tensor nor its transpose can be addressed.
+
+    explicit LapackOperand(einsums::detail::TensorImpl<T> const &X) {
+        // An input is only ever read through data; the kernels take their inputs as const.
+        data = const_cast<T *>(X.data());
+        if (lapack_addressable(X)) {
+            ld = lapack_leading_dimension(X);
+        } else if (lapack_transpose_addressable(X)) {
+            transposed      = true;
+            auto const cols = X.rank() == 1 ? std::size_t{1} : X.dim(1);
+            ld = static_cast<blas::int_t>(X.dim(0) > 1 ? static_cast<std::size_t>(X.stride(0)) : std::max<std::size_t>(cols, 1));
+        } else {
+            lapack_pack(X, work);
+            data = work.data();
+            ld   = static_cast<blas::int_t>(std::max<std::size_t>(X.dim(0), 1));
+        }
+    }
+
+    LapackOperand(LapackOperand const &)            = delete;
+    LapackOperand &operator=(LapackOperand const &) = delete;
+
+    /// Bring a result back from the copy, if there was one.
+    void finish(einsums::detail::TensorImpl<T> &X) const {
+        if (!work.empty()) {
+            lapack_unpack(work, X);
+        }
+    }
+};
+
+/**
+ * @brief Solve @f$op(A) X = B@f$ over @p b for a triangular @p A of order @p n, both non-empty.
+ */
+template <typename T>
+void solve_triangular(bool lower, char trans, bool unit, std::size_t n, std::size_t nrhs, LapackOperand<T> const &a, LapackOperand<T> &b) {
+    // A transposed B is solved for from the right, X^T op(A)^T = B^T, so op(A) reaches LAPACK
+    // transposed when exactly one of the two operands is.
+    bool const flip        = a.transposed != b.transposed;
+    bool const conjugates  = trans == 'c' || trans == 'C';
+    bool const plain       = trans == 'n' || trans == 'N';
+    char       op          = conjugates ? 'C' : (plain != flip ? 'N' : 'T');
+    bool const conjugate_b = conjugates && flip;
+    if (conjugate_b) {
+        // op(A) is then conj(A) as stored, which no flag names; conj(A) X = B is A conj(X) = conj(B).
+        op = 'N';
+    }
+
+    auto const rows      = static_cast<blas::int_t>(b.transposed ? nrhs : n);
+    auto const cols      = static_cast<blas::int_t>(b.transposed ? n : nrhs);
+    auto const conjugate = [&] {
+        if constexpr (IsComplexV<T>) {
+            for (std::size_t j = 0; j < static_cast<std::size_t>(cols); ++j) {
+                T *column = b.data + j * static_cast<std::size_t>(b.ld);
+                std::transform(column, column + rows, column, [](T value) { return std::conj(value); });
+            }
+        }
+    };
+
+    if (conjugate_b) {
+        conjugate();
+    }
+    blas::trsm<T>(b.transposed ? 'R' : 'L', lower != a.transposed ? 'L' : 'U', op, unit ? 'U' : 'N', rows, cols, T{1}, a.data, a.ld, b.data,
+                  b.ld);
+    if (conjugate_b) {
+        conjugate();
     }
 }
 
@@ -123,25 +219,24 @@ template <typename T>
         return 0;
     }
 
-    BufferVector<T> work;
-    bool const      in_place = lapack_addressable(*A);
-    if (!in_place) {
-        lapack_pack(*A, work);
-    }
-    T                *a    = in_place ? A->data() : work.data();
-    blas::int_t const lda  = lapack_leading_dimension(*A);
-    blas::int_t const info = blas::potrf<T>('L', static_cast<blas::int_t>(n), a, lda);
+    // The lower triangle of a row-major A is the upper one of the matrix LAPACK is given, A^T, and
+    // A^T = U^H U with U = L^T, which leaves L where it belongs.
+    LapackOperand<T>  a(*A);
+    blas::int_t const info = blas::potrf<T>(a.transposed ? 'U' : 'L', static_cast<blas::int_t>(n), a.data, a.ld);
     check_lapack_arguments("potrf", info);
     if (info > 0) {
         return static_cast<int>(info);
     }
 
-    for (std::size_t j = 1; j < n; ++j) {
-        std::fill_n(a + j * static_cast<std::size_t>(lda), j, T{0});
+    for (std::size_t j = 0; j < n; ++j) {
+        T *column = a.data + j * static_cast<std::size_t>(a.ld);
+        if (a.transposed) {
+            std::fill_n(column + j + 1, n - j - 1, T{0});
+        } else {
+            std::fill_n(column, j, T{0});
+        }
     }
-    if (!in_place) {
-        lapack_unpack(work, *A);
-    }
+    a.finish(*A);
     return 0;
 }
 
@@ -160,21 +255,17 @@ void potrs(einsums::detail::TensorImpl<T> const &L, einsums::detail::TensorImpl<
         return;
     }
 
-    BufferVector<T> l_work, b_work;
-    bool const      l_in_place = lapack_addressable(L), b_in_place = lapack_addressable(*B);
-    if (!l_in_place) {
-        lapack_pack(L, l_work);
+    LapackOperand<T> const l(L);
+    LapackOperand<T>       b(*B);
+    if (!l.transposed && !b.transposed) {
+        blas::int_t const info =
+            blas::potrs<T>('L', static_cast<blas::int_t>(n), static_cast<blas::int_t>(nrhs), l.data, l.ld, b.data, b.ld);
+        check_lapack_arguments("potrs", info);
+    } else {
+        solve_triangular(true, 'N', false, n, nrhs, l, b);
+        solve_triangular(true, 'C', false, n, nrhs, l, b);
     }
-    if (!b_in_place) {
-        lapack_pack(*B, b_work);
-    }
-    blas::int_t const info =
-        blas::potrs<T>('L', static_cast<blas::int_t>(n), static_cast<blas::int_t>(nrhs), l_in_place ? L.data() : l_work.data(),
-                       lapack_leading_dimension(L), b_in_place ? B->data() : b_work.data(), lapack_leading_dimension(*B));
-    check_lapack_arguments("potrs", info);
-    if (!b_in_place) {
-        lapack_unpack(b_work, *B);
-    }
+    b.finish(*B);
 }
 
 /**
@@ -216,23 +307,19 @@ template <typename T>
         return 0;
     }
 
-    BufferVector<T> a_work, b_work;
-    bool const      a_in_place = lapack_addressable(A), b_in_place = lapack_addressable(*B);
-    if (!a_in_place) {
-        lapack_pack(A, a_work);
+    if (!unit) {
+        for (std::size_t i = 0; i < n; ++i) {
+            if (A.subscript_no_check(i, i) == T{0}) {
+                return static_cast<int>(i + 1);
+            }
+        }
     }
-    if (!b_in_place) {
-        lapack_pack(*B, b_work);
-    }
-    blas::int_t const info =
-        blas::trtrs<T>(lower ? 'L' : 'U', trans, unit ? 'U' : 'N', static_cast<blas::int_t>(n), static_cast<blas::int_t>(nrhs),
-                       a_in_place ? A.data() : a_work.data(), lapack_leading_dimension(A), b_in_place ? B->data() : b_work.data(),
-                       lapack_leading_dimension(*B));
-    check_lapack_arguments("trtrs", info);
-    if (info == 0 && !b_in_place) {
-        lapack_unpack(b_work, *B);
-    }
-    return static_cast<int>(info);
+
+    LapackOperand<T> const a(A);
+    LapackOperand<T>       b(*B);
+    solve_triangular(lower, trans, unit, n, nrhs, a, b);
+    b.finish(*B);
+    return 0;
 }
 
 EINSUMS_NAMESPACE_END(linear_algebra::detail)

@@ -12,11 +12,13 @@
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 
+#include <array>
 #include <cmath>
 #include <complex>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -256,6 +258,139 @@ TEMPLATE_LIST_TEST_CASE("Cholesky - operands LAPACK cannot address are solved in
         CHECK(M(0, i) == M0(0, i));
         CHECK(M(2, i) == M0(2, i));
     }
+}
+
+namespace {
+
+/// How the elements of an operand lie: columns adjacent, rows adjacent, or neither.
+enum class Layout { Column, Row, Gapped };
+
+/// An n by m operand in one of the layouts, inside a buffer whose other elements must not change.
+template <typename T>
+struct Laid {
+    size_t         rows, cols;
+    Layout         layout;
+    std::vector<T> buffer;
+
+    Laid(size_t n, size_t m, Layout how) : rows(n), cols(m), layout(how), buffer(4 * (n + 1) * (m + 1), T{77}) {}
+
+    [[nodiscard]] size_t                offset(size_t i, size_t j) const { return i * strides()[0] + j * strides()[1]; }
+    [[nodiscard]] std::array<size_t, 2> strides() const {
+        switch (layout) {
+        case Layout::Column:
+            return {1, rows + 1};
+        case Layout::Row:
+            return {cols + 1, 1};
+        case Layout::Gapped:
+            break;
+        }
+        return {2, 2 * (rows + 1)};
+    }
+
+    T               &operator()(size_t i, size_t j) { return buffer[offset(i, j)]; }
+    T const         &operator()(size_t i, size_t j) const { return buffer[offset(i, j)]; }
+    TensorView<T, 2> view() { return TensorView<T, 2>(buffer.data(), Dim<2>{rows, cols}, Stride<2>{strides()[0], strides()[1]}); }
+
+    /// Whether every element that is not the operand's still holds its filler.
+    [[nodiscard]] bool gaps_untouched() const {
+        std::vector<bool> mine(buffer.size(), false);
+        for (size_t i = 0; i < rows; ++i) {
+            for (size_t j = 0; j < cols; ++j) {
+                mine[offset(i, j)] = true;
+            }
+        }
+        for (size_t k = 0; k < buffer.size(); ++k) {
+            if (!mine[k] && buffer[k] != T{77}) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+} // namespace
+
+TEMPLATE_LIST_TEST_CASE("Cholesky - every pair of layouts solves the same system", "[ComputeGraph][Cholesky]", testing::AllScalarTypes) {
+    // A row-major operand is handed to LAPACK where it lies, as the transposed problem. Each operand's
+    // layout decides its own flag, and the conjugate transpose in mixed layouts has no flag at all.
+    using T = TestType;
+
+    auto const a_layout = GENERATE(Layout::Column, Layout::Row, Layout::Gapped);
+    auto const b_layout = GENERATE(Layout::Column, Layout::Row, Layout::Gapped);
+
+    SECTION("potrf and potrs") {
+        Laid<T>    A(N, N, a_layout), B(N, 3, b_layout);
+        auto const B0 = create_random_tensor<T>("B0", N, 3);
+        for (size_t i = 0; i < N; ++i) {
+            for (size_t j = 0; j < N; ++j) {
+                A(i, j) = i >= j ? definite_element<T>(i, j) : T{99};
+            }
+            for (size_t j = 0; j < 3; ++j) {
+                B(i, j) = B0(i, j);
+            }
+        }
+        auto a = A.view(), b = B.view();
+        REQUIRE(cg::potrf(&a) == 0);
+        for (size_t i = 0; i < N; ++i) {
+            for (size_t j = i + 1; j < N; ++j) {
+                CHECK(A(i, j) == T{0});
+            }
+        }
+        REQUIRE(cg::potrs(a, &b) == 0);
+        check_solution<T>(B, B0, 3);
+        CHECK(A.gaps_untouched());
+        CHECK(B.gaps_untouched());
+    }
+
+    SECTION("trtrs") {
+        bool const lower = GENERATE(true, false);
+        bool const unit  = GENERATE(true, false);
+        auto const trans = GENERATE(Transpose::N, Transpose::T, Transpose::C);
+
+        Laid<T>    A(N, N, a_layout), B(N, 2, b_layout);
+        auto const A0 = create_random_tensor<T>("A0", N, N);
+        auto const B0 = create_random_tensor<T>("B0", N, 2);
+        for (size_t i = 0; i < N; ++i) {
+            for (size_t j = 0; j < N; ++j) {
+                A(i, j) = i == j ? T{static_cast<RemoveComplexT<T>>(5 + i)} : A0(i, j);
+            }
+            for (size_t j = 0; j < 2; ++j) {
+                B(i, j) = B0(i, j);
+            }
+        }
+        auto a = A.view(), b = B.view();
+        cg::trtrs(a, &b, lower, trans, unit);
+
+        auto const element = [&](size_t i, size_t j) -> T {
+            if (i == j) {
+                return unit ? T{1} : A(i, i);
+            }
+            return (i > j) == lower ? A(i, j) : T{0};
+        };
+        for (size_t j = 0; j < 2; ++j) {
+            for (size_t i = 0; i < N; ++i) {
+                T product{0};
+                for (size_t k = 0; k < N; ++k) {
+                    T const op = trans == Transpose::N ? element(i, k) : trans == Transpose::T ? element(k, i) : conjugated(element(k, i));
+                    product += op * B(k, j);
+                }
+                CHECK(near<T>(product, B0(i, j)));
+            }
+        }
+        CHECK(A.gaps_untouched());
+        CHECK(B.gaps_untouched());
+    }
+}
+
+TEST_CASE("Cholesky - a row-major operand is not copied", "[ComputeGraph][Cholesky]") {
+    // Copying it to columns and back cost more than the solve on the small fits of a local correlation method.
+    Laid<double> column(N, 3, Layout::Column), row(N, 3, Layout::Row), gapped(N, 3, Layout::Gapped);
+    auto         column_view = column.view(), row_view = row.view(), gapped_view = gapped.view();
+
+    linear_algebra::detail::LapackOperand<double> const as_column(column_view.impl()), as_row(row_view.impl()), as_copy(gapped_view.impl());
+    CHECK((as_column.data == column.buffer.data() && !as_column.transposed));
+    CHECK((as_row.data == row.buffer.data() && as_row.transposed));
+    CHECK((as_copy.data != gapped.buffer.data() && !as_copy.transposed));
 }
 
 TEST_CASE("Cholesky - a matrix that is not positive definite is reported", "[ComputeGraph][Cholesky]") {

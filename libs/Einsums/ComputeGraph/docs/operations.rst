@@ -377,6 +377,10 @@ returns the order of the first leading minor that is not positive, or 0; a
 replay throws instead. A symmetry declared on ``A`` is dropped, because the
 factor does not have it.
 
+A row-major ``A`` or ``B`` is factored and solved where it lies, in any
+combination with a column-major one. Only a view whose rows and columns both
+have gaps is copied. ``trtrs`` works the same way.
+
 trtrs
 -----
 
