@@ -355,6 +355,35 @@ TEST_CASE("Operand ownership: a view of a declared tensor reads correctly after 
     }
 }
 
+// A slice of a fixed-rank tensor did not hold its storage, so the node read freed memory.
+TEST_CASE("Operand ownership: a fixed-rank slice outlives its tensor", "[ComputeGraph][Ownership]") {
+    cg::Graph         graph("orphaned_slice");
+    Tensor<double, 2> C("C", 3, 2);
+    C.zero();
+    {
+        Tensor<double, 2> A("A", 4, 2);
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 2; j++) {
+                A(i, j) = 10 * i + j;
+            }
+        }
+        auto rows = A(Range{1, 4}, All);
+
+        cg::CaptureGuard const guard(graph);
+        cg::axpy(1.0, rows, &C);
+    }
+    // Take the memory a freed tensor would have given back.
+    Tensor<double, 2> reuse("reuse", 4, 2);
+    reuse.set_all(-1.0);
+
+    graph.execute();
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 2; j++) {
+            CHECK(C(i, j) == 10 * (i + 1) + j);
+        }
+    }
+}
+
 TEST_CASE("Operand ownership: a view outlives the parent it was taken from", "[ComputeGraph][Ownership]") {
     // A view captured as an operand holds a strong reference to its parent's
     // storage, so the parent wrapper going out of scope is not a use-after-free.

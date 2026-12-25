@@ -135,7 +135,9 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     /**
      * @brief Construct a new Tensor object. Default copy constructor
      */
-    GeneralTensor(GeneralTensor const &other) : _name(other.name()), _impl(other._impl) {
+    GeneralTensor(GeneralTensor const &other)
+        : _name(other.name()), _impl(other._impl), _global_dims(other._global_dims), _local_offset(other._local_offset),
+          _is_distributed_tensor(other._is_distributed_tensor) {
         // A copy gets its own storage block. Sharing is opt-in, through
         // shallow_alias(); copy construction keeps value semantics.
         _storage->copy_owned_from(other._storage->owned);
@@ -207,7 +209,8 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     GeneralTensor(GeneralTensor &&other) noexcept
         : _name{std::move(other._name)}, _storage{std::exchange(other._storage, detail::make_storage_block<T, Vector>())},
           _dim_array{std::move(other._dim_array)}, _stride_array{std::move(other._stride_array)}, _impl{std::move(other._impl)},
-          _symmetry{std::move(other._symmetry)} {}
+          _symmetry{std::move(other._symmetry)}, _global_dims(other._global_dims), _local_offset(other._local_offset),
+          _is_distributed_tensor(std::exchange(other._is_distributed_tensor, false)) {}
 
     /**
      * @brief Default move assignment.
@@ -223,6 +226,10 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
         _stride_array = std::move(other._stride_array);
         _symmetry     = std::move(other._symmetry);
         _impl         = std::move(other._impl);
+        _global_dims  = other._global_dims;
+        _local_offset = other._local_offset;
+
+        _is_distributed_tensor = std::exchange(other._is_distributed_tensor, false);
 
         return *this;
     }
@@ -784,6 +791,7 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
             return;
 
         detail::TensorImpl<T> restored(state.saved_data, state.saved_dims, _impl.is_row_major());
+        restored.set_strides(state.saved_strides); // a view inside another one does not have the strides of its dimensions
         _impl = std::move(restored);
 
         for (size_t d = 0; d < Rank; d++) {
@@ -1038,7 +1046,7 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
         -> TensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> {
         // A view from the given leading indices: T(0, 0) is T(0, 0, :, :).
         return TensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>{
-            _impl.template subscript<true>(index...), data()};
+            _impl.template subscript<true>(index...), _storage, data()};
     }
 
     /**
@@ -1056,7 +1064,7 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
         -> TensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> const {
         // A view from the given leading indices: T(0, 0) is T(0, 0, :, :).
         return TensorView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(
-            _impl.template subscript<true>(index...));
+            _impl.template subscript<true>(index...), _storage, const_cast<T *>(data()));
     }
 
     /**
@@ -1356,7 +1364,8 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     /// The in-place form. See @ref einsums::detail::SharedStorageTag for why
     /// building an alias through @c make_shared needs its own constructor.
     GeneralTensor(detail::SharedStorageTag /*unused*/, GeneralTensor const &src)
-        : _name(src._name), _storage(src._storage), _impl(src._impl), _dim_array(src._dim_array), _stride_array(src._stride_array) {
+        : _name(src._name), _storage(src._storage), _impl(src._impl), _dim_array(src._dim_array), _stride_array(src._stride_array),
+          _global_dims(src._global_dims), _local_offset(src._local_offset), _is_distributed_tensor(src._is_distributed_tensor) {
         if (src._symmetry)
             _symmetry = std::make_unique<SymmetryDescriptor>(*src._symmetry);
     }
@@ -1906,9 +1915,15 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
      * the view self-sufficient, which is what lets a sliced-then-orphaned view
      * still be read (and still be a valid graph operand) after the tensor it
      * came from is gone.
+     *
+     * @param impl The implementation to wrap.
+     * @param storage The storage block to hold.
+     * @param parent What @ref full_data returns. By default, the data of @p impl.
      */
-    explicit TensorView(detail::TensorImpl<T> const &impl, std::shared_ptr<detail::StorageBase> storage)
-        : _impl(impl), _parent{const_cast<T *>(impl.data())}, _storage_ref(std::move(storage)) {
+    explicit TensorView(detail::TensorImpl<T> const &impl, std::shared_ptr<detail::StorageBase> storage, T *parent = nullptr)
+        : _impl(impl), _parent{parent != nullptr ? parent : const_cast<T *>(impl.data())}, _storage_ref(std::move(storage)) {
+        _offsets.fill(0);
+        _source_dims = Dim<Rank>(impl.dims().begin(), impl.dims().end());
         for (int i = 0; std::cmp_less(i, Rank); i++) {
             _dim_array[i]    = _impl.dim(i);
             _stride_array[i] = _impl.stride(i);
@@ -2149,7 +2164,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
 
         return TensorView<T, count_of_type<AllT, std::remove_cvref_t<MultiIndex>...>() +
                                  count_of_type<Range, std::remove_cvref_t<MultiIndex>...>()>(
-            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _parent);
+            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _storage_ref, _parent);
     }
 
     template <typename... MultiIndex>
@@ -2160,7 +2175,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
 
         return TensorView<T, count_of_type<AllT, std::remove_cvref_t<MultiIndex>...>() +
                                  count_of_type<Range, std::remove_cvref_t<MultiIndex>...>()>(
-            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _parent);
+            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _storage_ref, _parent);
     }
 
     template <typename... MultiIndex>
@@ -2171,7 +2186,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
 
         return TensorView<T, count_of_type<AllT, std::remove_cvref_t<MultiIndex>...>() +
                                  count_of_type<Range, std::remove_cvref_t<MultiIndex>...>()>(
-            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _parent);
+            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _storage_ref, _parent);
     }
 
     template <typename... MultiIndex>
@@ -2182,7 +2197,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
 
         return TensorView<T, count_of_type<AllT, std::remove_cvref_t<MultiIndex>...>() +
                                  count_of_type<Range, std::remove_cvref_t<MultiIndex>...>()>(
-            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _parent);
+            _impl.template subscript<true>(std::forward<MultiIndex>(index)...), _storage_ref, _parent);
     }
 
     /**
@@ -2591,7 +2606,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
             }
 
             _offset_ordinal = indices_to_sentinel(_strides, _offsets); // Only counts offsets that are in the view
-            ordinal -= _offset_ordinal;
+            ordinal -= _offset_ordinal;                                // The part along the dimensions the view leaves out
         }
 
         if (Rank > 0 && _strides[Rank - 1] == 0) {
@@ -2605,7 +2620,7 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
         }
 
         // Determine the ordinal using the offsets provided (if any) and the strides of the parent
-        _data = &(other.data()[_offset_ordinal]);
+        _data = other.data() + _offset_ordinal + ordinal;
 
         _impl = detail::TensorImpl<T>(_data, _dims, _strides);
 
