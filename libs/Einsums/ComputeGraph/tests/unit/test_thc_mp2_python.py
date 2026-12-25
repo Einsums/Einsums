@@ -587,6 +587,5 @@ def test_the_grid_chain_the_design_block_writes_is_not_what_the_search_is_handed
     manager = cg.PassManager()
     manager.add(factorization)
     assert not graph.apply(manager)
-    assert factorization.num_joint == 0
     assert any("provider declined" in reason for reason, _count in factorization.skip_reasons), (
         factorization.skip_reasons)

@@ -10,18 +10,15 @@
  * @brief The quadrature substitution, as a function over a @ref TensorExpr.
  *
  * Private to the pass sources. `LaplaceTransform` applies it to a live region and
- * `FactorizationPass` applies it to a TRIAL expression, because on the canonical MP2 shape
- * neither rewrite pays on its own and both together do: the fit has no candidate until the
- * integral is a contraction operand, and the transform's numerator is a leaf until the fit has
- * made one. A veto taken on either alone refuses a rewrite the pair makes profitable, so the
- * profitability question has to be asked of the pair, which means one rewrite has to be
- * callable on an expression that is not yet in the graph.
+ * `FactorizationPass` applies it to a TRIAL expression to price it together with a fit: on the
+ * canonical MP2 shape the fit has no candidate until the integral is a contraction operand, and
+ * the transform's numerator is a leaf until the fit has made one. That takes one rewrite which
+ * is callable on an expression that is not in the graph.
  *
  * The two callers differ in exactly one thing, and it is a callback rather than a mode: where
  * the tensors the rewrite introduces come from. A live run declares them on the graph; a trial
- * invents ids and records the shapes, so costing a rewrite that is then declined leaves no
- * shells behind. Everything else, the recognizer, the refusals and the algebra, is one
- * implementation.
+ * invents ids and records the shapes, so pricing a rewrite leaves no shells behind. Everything else, the recognizer, the refusals and the
+ * algebra, is one implementation.
  */
 
 #include <Einsums/ComputeGraph/Passes/LaplaceTransform.hpp>

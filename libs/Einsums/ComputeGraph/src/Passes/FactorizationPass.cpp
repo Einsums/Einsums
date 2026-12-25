@@ -337,9 +337,8 @@ std::vector<std::string> FactorizationPass::describe() const {
         return {};
     }
     return {fmt::format("FactorizationPass: re-associated {} contraction(s) around a provider's factors, dissolving {} captured "
-                        "intermediate(s) into the cone, {} of them substituting more than one tagged tensor at once and {} decided "
-                        "jointly with a quadrature",
-                        _stats.num_factorized, _stats.num_dissolved, _stats.num_multi, _stats.num_joint)};
+                        "intermediate(s) into the cone, {} of them substituting more than one tagged tensor at once",
+                        _stats.num_factorized, _stats.num_dissolved, _stats.num_multi)};
 }
 
 bool FactorizationPass::applicable(Graph const &graph) const {
@@ -380,23 +379,10 @@ bool FactorizationPass::transform(Graph &graph) {
         }
         modified = true;
     }
-    // The quadratures a joint rewrite fitted, behind the fittings for the same reason those go
-    // at the front: a body reading tensors nothing here produces depends on nothing this graph
-    // computes, and every reader of what it writes comes later.
-    for (auto const &pending : _stats.pending_quadrature) {
-        Graph *body = setup_body_for(graph, pending.label);
-        if (body == nullptr) {
-            continue;
-        }
-        pending.emit(graph, *body);
-        modified = true;
-    }
-    if (!_stats.pending.empty() || !_stats.pending_quadrature.empty()) {
-        report(1, fmt::format("emitted {} setup bod(y/ies) holding the fittings and {} holding a quadrature", _stats.pending.size(),
-                              _stats.pending_quadrature.size()));
+    if (!_stats.pending.empty()) {
+        report(1, fmt::format("emitted {} setup bod(y/ies) holding the fittings", _stats.pending.size()));
     }
     _stats.pending.clear();
-    _stats.pending_quadrature.clear();
 
     // A tag no contraction ever offered is a decline rather than a silence. Every other refusal
     // here reports itself because it happens with a candidate in hand; this one happens because
@@ -429,22 +415,11 @@ bool FactorizationPass::rewrite(Graph &graph, Region const &region, TensorExpr &
     ComparisonContext ctx;
     ctx.registry = &graph.space_registry();
 
-    // ── The joint shape, first ────────────────────────────────────────────────────────────
-    //
-    // A tagged tensor multiplied by a tagged denominator is the one candidate whose worth
-    // cannot be decided here alone, so it is decided with the quadrature that follows it. A
-    // whole rescan after each one, because the accepted rewrite dissolves a statement and
-    // splices several, and every index into the list is stale afterwards. Bounded by the number
-    // of such products, which is small, and terminating because an accepted rewrite leaves no
-    // direct product reading the tagged tensor.
-    for (bool joint = _laplace != nullptr; joint;) {
-        joint = false;
+    // A tagged tensor multiplied by a tagged denominator has no contraction to re-associate. With a transform to price it
+    // with, say what the fit and the quadrature would cost together.
+    if (_laplace != nullptr) {
         for (std::size_t position = 0; position < expr.statements.size(); ++position) {
-            if (rewrite_denominator_product(graph, region, expr, position).has_value()) {
-                changed = true;
-                joint   = true;
-                break;
-            }
+            price_denominator_product(graph, region, expr, position);
         }
     }
 
@@ -1304,7 +1279,6 @@ bool FactorizationPass::rewrite(Graph &graph, Region const &region, TensorExpr &
                               fits.size() > 1 ? fmt::format(" and {} more fit(s) in one decision", fits.size() - 1) : std::string{}));
     }
 
-    (void)region;
     if (changed) {
         EINSUMS_LOG_INFO("FactorizationPass: re-associated {} contraction(s)", _stats.num_factorized);
     }
@@ -1312,9 +1286,6 @@ bool FactorizationPass::rewrite(Graph &graph, Region const &region, TensorExpr &
 }
 
 /// Emit the substituted product into @p numerator and point the direct product at it.
-///
-/// Shared by the trial and the rewrite that follows it, because a trial priced by one code path
-/// and applied by another is a measurement of the wrong program.
 namespace {
 
 bool substitute_product_operand(
@@ -1364,14 +1335,13 @@ bool substitute_product_operand(
 
 } // namespace
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity): the joint decision is one argument
+// NOLINTNEXTLINE(readability-function-cognitive-complexity): the joint price is one argument
 // and splitting it would put the halves out of sight of each other.
-std::optional<std::size_t> FactorizationPass::rewrite_denominator_product(Graph &graph, Region const &region, TensorExpr &expr,
-                                                                          std::size_t position) {
+void FactorizationPass::price_denominator_product(Graph &graph, Region const &region, TensorExpr const &expr, std::size_t position) {
     ExprStatement const statement = expr.statements[position];
     ExprTerm const      product   = expr.at(statement.value);
     if (product.kind != TermKind::Elementwise || product.element_kind != OpKind::DirectProduct || product.operands.size() != 2) {
-        return std::nullopt;
+        return;
     }
 
     // One operand tagged for a provider, the other a Laplace denominator. That pairing is what
@@ -1391,7 +1361,7 @@ std::optional<std::size_t> FactorizationPass::rewrite_denominator_product(Graph 
         }
     }
     if (tagged_slot == 2) {
-        return std::nullopt;
+        return;
     }
 
     TensorId const    tagged_id   = expr.at(product.operands[tagged_slot]).tensor;
@@ -1406,10 +1376,10 @@ std::optional<std::size_t> FactorizationPass::rewrite_denominator_product(Graph 
     }
     if (written_anywhere(graph, tagged_id)) {
         note_skip("the tagged tensor is written by this graph, so its factors could go stale", fmt::format("tensor '{}'", tagged_name));
-        return std::nullopt;
+        return;
     }
     if (!setup_may_escape(graph, {tagged_id})) {
-        return std::nullopt;
+        return;
     }
 
     ComparisonContext ctx;
@@ -1423,20 +1393,7 @@ std::optional<std::size_t> FactorizationPass::rewrite_denominator_product(Graph 
     // is then declined.
     TensorId trial_next = TensorId{1} << 60U;
 
-    struct Candidate {
-        FactorizationPlan           plan;
-        std::vector<search::Factor> pieces;
-        search::LetterTable         table;
-        search::TreePlan            tree;
-        SymbolicCost                after;
-        std::size_t                 quadrature_points{0};
-        double                      quadrature_measured{0};
-        double                      quadrature_tolerance{0};
-        std::string                 quadrature_label;
-        CompareRung                 rung{CompareRung::Lexicographic};
-    };
-    std::optional<Candidate> best;
-    SymbolicCost const       before = expression_cost(graph, expr, {}, {});
+    SymbolicCost const before = expression_cost(graph, expr, {}, {});
 
     for (auto const &provider : registry().for_tag(tag)) {
         auto offer = provider->propose(graph, tagged_id);
@@ -1615,113 +1572,10 @@ std::optional<std::size_t> FactorizationPass::rewrite_denominator_product(Graph 
                                   after.flops.to_string(ctx.registry), before.flops.to_string(ctx.registry), verdict.rung));
             continue;
         }
-        ExtentLookup const extent_of    = table.lookup();
-        auto const         before_flops = before.flops.evaluate(extent_of);
-        auto const         after_flops  = after.flops.evaluate(extent_of);
-        if (any_symbolic_extent) {
-            report(2, fmt::format("the extent veto abstains on '{}' ({}): a symbolic axis makes the captured size a "
-                                  "placeholder, so the verdict by {} stands alone",
-                                  tagged_name, provider->name(), verdict.rung));
-        } else if (before_flops.has_value() && after_flops.has_value() && *after_flops >= *before_flops) {
-            note_skip("the fit and the quadrature together are not cheaper at the extents this graph holds",
-                      fmt::format("'{}' on '{}': {:g} vs {:g} flops", provider->name(), tagged_name, *after_flops, *before_flops));
-            continue;
-        }
-        if (best.has_value() && compare(after, best->after, accept_ctx) >= 0) {
-            continue;
-        }
-
-        best = Candidate{.plan                 = std::move(plan),
-                         .pieces               = std::move(pieces),
-                         .table                = std::move(table),
-                         .tree                 = tree,
-                         .after                = after,
-                         .quadrature_points    = applied->points,
-                         .quadrature_measured  = applied->measured,
-                         .quadrature_tolerance = applied->tolerance,
-                         .quadrature_label     = applied->setup_label,
-                         .rung                 = verdict.rung};
+        note_skip("the fit and the quadrature together would be cheaper, but this pass does not apply the pair",
+                  fmt::format("'{}' on '{}': {} vs {}, decided by {}", provider->name(), tagged_name, after.flops.to_string(ctx.registry),
+                              before.flops.to_string(ctx.registry), verdict.rung));
     }
-
-    if (!best.has_value()) {
-        return std::nullopt;
-    }
-
-    // Both accuracy statements, before anything is rewritten, and both through the one place a
-    // lossy pass refuses. A budget that will not pay for the pair leaves the region exactly as
-    // it was, which is why neither record is written until both are accepted.
-    ApproximationRecord fit = best->plan.accuracy;
-    fit.pass_name           = best->plan.provider;
-    if (fit.setup.empty()) {
-        fit.setup = fmt::format("{}({})", best->plan.provider, tagged_name);
-    }
-    ApproximationRecord quad =
-        make_approximation_record(_laplace->name(), ApproximationEffect::NormRelative, best->quadrature_tolerance,
-                                  best->quadrature_measured, {}, {}, best->quadrature_label, ApproximationOrigin::Measured);
-    if (!approximate(record_host(graph), fit) || !approximate(record_host(graph), quad)) {
-        return std::nullopt;
-    }
-
-    // ── The real thing, with the tensors declared this time ───────────────────────────
-    std::size_t const                             count = best->plan.factors.size();
-    std::vector<TensorId>                         factor_ids(count);
-    std::vector<std::pair<std::string, TensorId>> declared;
-    for (std::size_t which = 0; which < count; ++which) {
-        std::string const &factor_name = best->plan.factors[which].name;
-        auto const         found = std::ranges::find_if(declared, [&factor_name](auto const &entry) { return entry.first == factor_name; });
-        if (found != declared.end()) {
-            factor_ids[which] = found->second;
-            continue;
-        }
-        factor_ids[which] = expr::declare_scratch(graph, fmt::format("{}_{}", best->plan.provider, factor_name),
-                                                  best->plan.factors[which].dtype, best->plan.factors[which].dims);
-        declared.emplace_back(factor_name, factor_ids[which]);
-    }
-    for (std::size_t which = 0; which < count; ++which) {
-        best->pieces[which].tensor = factor_ids[which];
-    }
-
-    auto const declare = [&graph](std::string const &name, packed_gemm::ScalarType dtype, std::vector<std::size_t> const &dims) {
-        return expr::declare_scratch(graph, name, dtype, dims);
-    };
-    std::vector<std::size_t> numerator_dims;
-    for (auto const &index : tagged_index) {
-        numerator_dims.push_back(best->table.extent.at(index.letter));
-    }
-    TensorId const numerator =
-        declare(fmt::format("{}_{}_num", best->plan.provider, tagged_name), best->plan.factors[0].dtype, numerator_dims);
-
-    std::size_t const inserted = expr.statements.size();
-    if (!substitute_product_operand(graph, expr, position, tagged_slot, best->plan.provider, tagged_name, best->plan, best->pieces,
-                                    best->tree, best->table, tagged_index, numerator, declare)) {
-        return std::nullopt;
-    }
-    std::size_t const grew = expr.statements.size() - inserted;
-
-    std::vector<TensorId> internal = region.internal;
-    internal.push_back(numerator);
-    quadrature::RewriteOptions options;
-    options.epsilon     = _laplace->epsilon();
-    options.points      = _laplace->points();
-    options.energy      = [this](std::string const &wanted) { return _laplace->energy(wanted); };
-    options.understands = [this, &graph](Node const &node) { return understands(graph, node); };
-    options.declare     = declare;
-    std::vector<TensorId> claimed;
-
-    auto const outcomes = quadrature::rewrite_denominators(graph, internal, expr, options, claimed);
-    for (auto const &outcome : outcomes) {
-        if (outcome.applied && outcome.emit_setup) {
-            _stats.pending_quadrature.push_back(PendingQuadrature{.label = quad.setup, .emit = outcome.emit_setup});
-        }
-    }
-
-    _stats.pending.push_back(PendingSetup{.label = fit.setup, .factors = factor_ids, .emit = best->plan.emit_setup});
-    ++_stats.num_factorized;
-    _stats.accept_rung = best->rung;
-    ++_stats.num_joint;
-    report(1, fmt::format("factorized '{}' through {} and decoupled its denominator in one decision: neither pays alone", tagged_name,
-                          best->plan.provider));
-    return grew;
 }
 
 EINSUMS_NAMESPACE_END(compute_graph::passes)

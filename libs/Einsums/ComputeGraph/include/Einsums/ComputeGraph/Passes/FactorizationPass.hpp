@@ -58,8 +58,8 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::passes)
  * writes a chain whose leaves are the three-index integral twice and the doubles amplitude once,
  * so the tags land on the leaves the flattening exposes. Every such leaf is offered to its own
  * providers, every combination of one plan per leaf is bracketed, and the cost of the whole
- * doubly substituted cone is what decides. Neither fit pays alone there, which is the same shape
- * the joint quadrature decision has: replacing the amplitude leaves the integral's indices to be
+ * doubly substituted cone is what decides. Neither fit pays alone there:
+ * replacing the amplitude leaves the integral's indices to be
  * carried through and replacing the integral leaves the amplitude's, and only both together
  * collapse the contraction onto the grid letters.
  *
@@ -170,35 +170,26 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     }
 
     /**
-     * @brief Decide profitability jointly with this transform, and emit both rewrites together.
+     * @brief Price a tagged tensor times a tagged denominator together with this transform, and report the result.
      *
-     * On canonical MP2 the tagged integral is read elementwise and never as a contraction
-     * operand, so this pass has no candidate at all; and until the integral is factored the
-     * transform's numerator is a leaf and it has nothing to ride on. Neither can go first, and
-     * a veto taken on either alone refuses a rewrite that only the pair could make pay.
+     * On canonical MP2 the tagged integral is read elementwise and never as a contraction operand, so this pass has
+     * nothing to re-associate; and until the integral is factored the transform's numerator is a leaf and it has nothing
+     * to ride on. With a transform set, this pass prices the two rewrites as one and records why the pair is declined.
      *
-     * With a transform set, a tagged tensor multiplied by a tagged denominator becomes a
-     * candidate: the substituted product is emitted into an intermediate, the transform is
-     * applied to the TRIAL expression, and the cost of the pair is what decides. Both rewrites
-     * are then emitted together and both records land on the output.
+     * The pair is never applied. The product is one elementwise multiply, and the pair rebuilds the same tensor as a sum
+     * over the auxiliary and quadrature indices, so it cannot cost less. What would pay is never forming that tensor,
+     * which @ref MultiTermFactorization can reach.
      *
-     * The transform supplies its tolerance, its point override and its energy vectors, so it
-     * has to be handed the energies through @ref LaplaceTransform::add_energy exactly as it
-     * would be if it were running on its own. It does NOT need to be in the same pass manager;
-     * adding it there as well is harmless and reports the denominator as unclaimed, because
-     * this pass has already taken it.
+     * The transform supplies its tolerance, its point override and its energy vectors, so it has to be handed the
+     * energies through @ref LaplaceTransform::add_energy. It does not need to be in the same pass manager.
      *
-     * @param[in] transform The transform, or null to take every fit on its own merits.
+     * @param[in] transform The transform, or null to price nothing.
      */
     /// @note Keeps the transform alive for as long as the pass, because a Python caller has no
     ///       other reason to keep a reference to it.
     APIARY_EXPOSE APIARY_KEEP_ALIVE(1, 2) void set_laplace_transform(std::shared_ptr<LaplaceTransform> transform) {
         _laplace = std::move(transform);
     }
-
-    /// @brief How many rewrites were taken as one decision with a following quadrature.
-    /// @return The count.
-    APIARY_EXPOSE APIARY_GETTER("num_joint") [[nodiscard]] std::size_t num_joint() const { return _stats.num_joint; }
 
     /**
      * @brief Which rung of the symbolic comparison decided the last rewrite this pass took.
@@ -246,30 +237,20 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
         bool refit{false};
     };
 
-    /// A setup body a quadrature this pass applied still needs emitted. Separate from
-    /// @ref PendingSetup because a quadrature's body takes no factor list: it writes tensors
-    /// this pass declared and the callback closed over them when it was built.
-    struct PendingQuadrature {
-        std::string                           label;
-        std::function<void(Graph &, Graph &)> emit;
-    };
-
     /// The registry to query, or null for the process-wide one.
     FactorizationRegistry *_registry{nullptr};
 
-    /// The transform this pass decides profitability with, or null.
+    /// The transform this pass prices denominator products with, or null.
     std::shared_ptr<LaplaceTransform> _laplace;
 
     /// What one run found, which reset_stats starts afresh.
     struct Stats {
         std::size_t num_factorized{0};
         /// What decided the accept comparison of the last rewrite taken. See @ref accept_rung.
-        std::optional<CompareRung>     accept_rung;
-        std::size_t                    num_dissolved{0};
-        std::size_t                    num_multi{0};
-        std::size_t                    num_joint{0};
-        std::vector<PendingSetup>      pending;
-        std::vector<PendingQuadrature> pending_quadrature;
+        std::optional<CompareRung> accept_rung;
+        std::size_t                num_dissolved{0};
+        std::size_t                num_multi{0};
+        std::vector<PendingSetup>  pending;
         /// Every tagged tensor some contraction offered this pass, whatever became of it. What the
         /// end-of-run sweep subtracts from the tagged tensors the graph holds, so a tag nothing
         /// ever offered is reported rather than silently doing nothing.
@@ -286,16 +267,15 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
     [[nodiscard]] FactorizationRegistry &registry() const;
 
     /**
-     * @brief Try the joint rewrite on a direct product of a tagged tensor and a denominator.
+     * @brief Price the fit and the quadrature of a tagged tensor times a denominator as one rewrite, and record why the
+     *        pair is declined.
      *
-     * @param[in,out] graph    The graph, for shapes and for the tensors the rewrite declares.
-     * @param[in]     region   The region being offered, for its dissolvable tensors.
-     * @param[in,out] expr     The algebra, rewritten in place when the pair is taken.
-     * @param[in]     position The statement to examine.
-     * @return How many statements were inserted ahead of @p position, or nothing when the
-     *         shape did not match or the pair was declined.
+     * @param[in] graph    The graph, for shapes.
+     * @param[in] region   The region being offered, for its dissolvable tensors.
+     * @param[in] expr     The algebra, which is only read.
+     * @param[in] position The statement to examine.
      */
-    std::optional<std::size_t> rewrite_denominator_product(Graph &graph, Region const &region, TensorExpr &expr, std::size_t position);
+    void price_denominator_product(Graph &graph, Region const &region, TensorExpr const &expr, std::size_t position);
 };
 
 EINSUMS_NAMESPACE_END(compute_graph::passes)

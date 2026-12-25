@@ -685,7 +685,6 @@ def test_the_pair_is_costed_as_one_decision_and_declines_on_the_joint_number(wat
 
     assert not graph.apply(manager)
     assert factorization.num_factorized == 0
-    assert factorization.num_joint == 0
     assert graph.approximations() == [], "a declined pair must record no approximation"
 
     # The joint verdict, not either half's: the fit now HAS a candidate and the

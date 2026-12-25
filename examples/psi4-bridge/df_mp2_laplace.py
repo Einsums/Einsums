@@ -49,7 +49,7 @@ both decline with their reasons: the integral is read elementwise and through a
 dot, never as a contraction operand, so there is nothing for the fit to
 re-associate, and the amplitude's numerator is then a stored tensor rather than
 a contraction, so the transform has no operands to ride on. It then runs the same
-form again with the two costed as ONE decision, which is what
+form again with the two priced as ONE rewrite, which is what
 ``FactorizationPass.set_laplace_transform`` is for, and prints the joint number:
 the pair is a whole scale order worse, because the amplitude is a stored tensor
 and the decoupled form has to rebuild it as a sum over the quadrature and
@@ -698,16 +698,14 @@ def _report_naive(problem, exact):
     print(f"  energy {value:.12f}, which is the exact one to {abs(value - exact):.2e}: "
           "nothing was approximated because nothing was rewritten")
 
-    # The same form again, with the two passes asked TOGETHER. Handing the
-    # transform to the fit makes a tagged integral multiplied by a tagged
-    # denominator a candidate the fit did not have on its own: the substituted
-    # product is emitted into an intermediate, the quadrature is applied to the
-    # trial, and the cost of the pair is what decides. It still declines, and
-    # the one line it prints is what two unrelated silences used to be.
-    print("\n  and again with the pair costed as one decision:")
+    # The same form again, with the two priced TOGETHER. Handing the transform to
+    # the fit makes it emit the substituted product into an intermediate, apply
+    # the quadrature to that trial, and report what the pair would cost. The one
+    # line it prints is what two unrelated silences used to be.
+    print("\n  and again with the pair priced as one rewrite:")
     energy_joint = einsums.create_zero_tensor("E_joint", [1])
     tagged_joint = _denominator(problem, "D_joint")
-    joint_graph = cg.Graph("mp2 dense, jointly costed")
+    joint_graph = cg.Graph("mp2 dense, jointly priced")
     _capture_dense(joint_graph, problem, dense, tagged_joint, energy_joint)
     joint_graph.annotate_tag(dense, _G.ProvenanceTag.make("eri"))
     joint_graph.annotate_tag(tagged_joint, _TAG)
@@ -716,8 +714,7 @@ def _report_naive(problem, exact):
     paired.set_laplace_transform(_transform(problem, 1e-6))
     joint_manager = cg.PassManager()
     joint_manager.add(paired)
-    print(f"  modified={joint_graph.apply(joint_manager)}, "
-          f"joint rewrites={paired.num_joint}")
+    print(f"  modified={joint_graph.apply(joint_manager)}")
     for reason, count in paired.skip_reasons:
         print(f"  pair declines ({count}): {reason}")
     print("  the amplitude is a stored o^2 v^2 tensor, so the decoupled form rebuilds it as a")
