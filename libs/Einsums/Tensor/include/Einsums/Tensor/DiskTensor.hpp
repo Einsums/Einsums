@@ -29,9 +29,11 @@
 #include <H5Tpublic.h>
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -43,7 +45,62 @@ namespace detail {
 
 EINSUMS_EXPORT bool verify_exists(hid_t loc_id, std::string const &path, hid_t lapl_id);
 
+/// The part of a disk tensor or view that a list of indices picks out, in the coordinates of what is indexed.
+template <size_t ViewRank, size_t BaseRank>
+struct DiskSelection {
+    std::array<hsize_t, BaseRank> start{};
+    std::array<hsize_t, BaseRank> extent{};
+    Dim<ViewRank>                 dims{}; ///< The extents of the axes that All and Range keep.
+};
+
+/**
+ * Work out what a list of indices picks out of @p dims. Negative indices and bounds count from the end, as they do for
+ * a view of a tensor in memory.
+ *
+ * @throws std::out_of_range If an index or a bound lies outside @p dims.
+ */
+template <size_t ViewRank, size_t BaseRank, typename... MultiIndex>
+DiskSelection<ViewRank, BaseRank> disk_selection(Dim<BaseRank> const &dims, MultiIndex const &...index) {
+    static_assert(sizeof...(MultiIndex) == BaseRank, "A disk tensor needs one index for each of its axes.");
+
+    DiskSelection<ViewRank, BaseRank> out;
+    size_t                            axis = 0, kept = 0;
+
+    auto select = [&](auto const &item) {
+        using Item             = std::remove_cvref_t<decltype(item)>;
+        auto const   length    = static_cast<std::int64_t>(dims[axis]);
+        std::int64_t start     = 0;
+        std::int64_t stop      = length;
+        bool constexpr dropped = !std::is_base_of_v<AllT, Item> && !std::is_base_of_v<Range, Item>;
+
+        if constexpr (std::is_base_of_v<Range, Item>) {
+            start = item[0] < 0 ? item[0] + length : item[0];
+            stop  = item[1] < 0 ? item[1] + length : item[1];
+        } else if constexpr (dropped) {
+            start = static_cast<std::int64_t>(item);
+            start = start < 0 ? start + length : start;
+            stop  = start + 1;
+        }
+        if (start < 0 || stop < start || stop > length) {
+            EINSUMS_THROW_EXCEPTION(std::out_of_range, "A disk view was asked for elements {} to {} of axis {}, which has {}.", start, stop,
+                                    axis, length);
+        }
+        out.start[axis]  = static_cast<hsize_t>(start);
+        out.extent[axis] = static_cast<hsize_t>(stop - start);
+        if constexpr (!dropped) {
+            out.dims[kept++] = static_cast<size_t>(stop - start);
+        }
+        axis++;
+    };
+    (select(index), ...);
+
+    return out;
 }
+
+/// Select a block of @p space, or nothing where the block is empty, and return @p space. Closes it before throwing.
+EINSUMS_EXPORT hid_t select_on_disk(hid_t space, std::span<hsize_t const> start, std::span<hsize_t const> extent);
+
+} // namespace detail
 
 /**
  * @struct DiskTensor
@@ -400,65 +457,10 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
     template <typename... MultiIndex>
         requires(count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>() != 0)
     auto operator()(MultiIndex... index) -> DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> {
-        // Get positions of All
-        auto all_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<AllT, MultiIndex...>()>>(
-            arguments::positions_of_type<AllT, MultiIndex...>());
-        auto index_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<size_t, MultiIndex...>()>>(
-            arguments::positions_of_type<size_t, MultiIndex...>());
-        auto range_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<Range, MultiIndex...>()>>(
-            arguments::positions_of_type<Range, MultiIndex...>());
-
-        auto const &indices = std::forward_as_tuple(index...);
-
-        // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Count<Rank>  counts{};
-        Dim<Rank>    block{};
-
-        std::fill(counts.begin(), counts.end(), 1);
-
-        // Need the dim of the smaller tensor
-        Dim<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> dims_all{};
-
-        for (auto [i, value] : enumerate(index_positions)) {
-            // printf("i, value: %d %d\n", i, value);
-            offsets[value] = arguments::get_from_tuple<size_t>(indices, value);
-            block[value]   = 1;
-        }
-        for (auto [i, value] : enumerate(all_positions)) {
-            // println("here");
-            block[value] = _dims[value];
-        }
-        for (auto [i, value] : enumerate(range_positions)) {
-            offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
-            block[value]   = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
-        }
-
-        // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (int i = 0; std::cmp_less(i, Rank); i++) {
-            if (!is_in(i, index_positions)) {
-                dims_all[dims_index] = block[i];
-                dims_index++;
-            }
-        }
-
-        hid_t dataspace = H5Dget_space(_dataset);
-
-        if (dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create a copy of the data space for view creation!");
-        }
-
-        auto err = H5Sselect_hyperslab(dataspace, H5S_SELECT_SET, reinterpret_cast<hsize_t const *>(offsets.data()), nullptr,
-                                       reinterpret_cast<hsize_t const *>(counts.data()), reinterpret_cast<hsize_t const *>(block.data()));
-
-        if (err < 0) {
-            H5Sclose(dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
-        }
-
-        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, dims_all, _dataset,
-                                                                                                         dataspace);
+        auto const selection =
+            detail::disk_selection<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(_dims, index...);
+        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(
+            *this, selection.dims, _dataset, detail::select_on_disk(H5Dget_space(_dataset), selection.start, selection.extent));
     }
 
     /// This creates a Disk object with its Rank being equal to the number of All{} parameters
@@ -467,64 +469,10 @@ struct DiskTensor final : public tensor_base::DiskTensor, design_pats::Lockable<
         requires(count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>() != 0)
     auto operator()(MultiIndex... index) const
         -> DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> const {
-        auto all_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<AllT, MultiIndex...>()>>(
-            arguments::positions_of_type<AllT, MultiIndex...>());
-        auto index_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<size_t, MultiIndex...>()>>(
-            arguments::positions_of_type<size_t, MultiIndex...>());
-        auto range_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<Range, MultiIndex...>()>>(
-            arguments::positions_of_type<Range, MultiIndex...>());
-
-        auto const &indices = std::forward_as_tuple(index...);
-
-        // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Count<Rank>  counts{};
-        Dim<Rank>    block{};
-
-        std::fill(counts.begin(), counts.end(), 1);
-
-        // Need the dim of the smaller tensor
-        Dim<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> dims_all{};
-
-        for (auto [i, value] : enumerate(index_positions)) {
-            // printf("i, value: %d %d\n", i, value);
-            offsets[value] = arguments::get_from_tuple<size_t>(indices, value);
-            block[value]   = 1;
-        }
-        for (auto [i, value] : enumerate(all_positions)) {
-            // println("here");
-            block[value] = _dims[value];
-        }
-        for (auto [i, value] : enumerate(range_positions)) {
-            offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
-            block[value]   = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
-        }
-
-        // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (int i = 0; std::cmp_less(i, Rank); i++) {
-            if (!is_in(i, index_positions)) {
-                dims_all[dims_index] = block[i];
-                dims_index++;
-            }
-        }
-
-        hid_t dataspace = H5Dget_space(_dataset);
-
-        if (dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create a copy of the data space for view creation!");
-        }
-
-        auto err = H5Sselect_hyperslab(dataspace, H5S_SELECT_SET, reinterpret_cast<hsize_t const *>(offsets.data()), nullptr,
-                                       reinterpret_cast<hsize_t const *>(counts.data()), reinterpret_cast<hsize_t const *>(block.data()));
-
-        if (err < 0) {
-            H5Sclose(dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
-        }
-
-        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, dims_all, _dataset,
-                                                                                                         dataspace);
+        auto const selection =
+            detail::disk_selection<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(_dims, index...);
+        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(
+            *this, selection.dims, _dataset, detail::select_on_disk(H5Dget_space(_dataset), selection.start, selection.extent));
     }
 
     template <CoreBasicTensorConcept TensorType>
@@ -889,170 +837,29 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
      */
     template <size_t BaseRank>
     DiskView(einsums::DiskTensor<T, BaseRank> &parent, Dim<rank> const &dims, hid_t dataset, hid_t dataspace)
-        : _dims(dims), _dataset(dataset), _dataspace(dataspace) {
-
-        _data_type = H5I_INVALID_HID;
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
-        }
-
-        size_t prod = 1;
-        for (int i = 0; i < rank; i++) {
-            prod *= _dims[i];
-        }
-
-        size_t prod2 = 1;
-        for (int i = 0; i < BaseRank; i++) {
-            prod2 *= parent.dim(i);
-        }
-
-        _full_view = (prod == prod2);
-
-        _mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims.data()), reinterpret_cast<hsize_t const *>(dims.data()));
-
-        if (_data_type == H5I_INVALID_HID || dataspace == H5I_INVALID_HID || dataset == H5I_INVALID_HID ||
-            _mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not initialize disk view!");
-        }
-
-        _size = prod;
-    }
+        : DiskView(dims, dataset, dataspace, parent.size(), true, false) {}
 
     /**
-     * Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+     * Construct a view of a tensor with the given dimensions and with the given dataset and dataspace. The view is read only.
      */
     template <size_t BaseRank>
     DiskView(einsums::DiskTensor<T, BaseRank> const &parent, Dim<rank> const &dims, hid_t dataset, hid_t dataspace)
-        : _dims(dims), _dataset(dataset), _dataspace(dataspace) {
-
-        _data_type = H5I_INVALID_HID;
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
-        }
-
-        size_t prod = 1;
-        for (int i = 0; i < rank; i++) {
-            prod *= _dims[i];
-        }
-
-        size_t prod2 = 1;
-        for (int i = 0; i < BaseRank; i++) {
-            prod2 *= parent.dim(i);
-        }
-
-        _full_view = (prod == prod2);
-
-        _mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims.data()), reinterpret_cast<hsize_t const *>(dims.data()));
-
-        if (_data_type == H5I_INVALID_HID || dataspace == H5I_INVALID_HID || dataset == H5I_INVALID_HID ||
-            _mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not initialize disk view!");
-        }
-
-        set_read_only(true);
-        _size = prod;
-    }
+        : DiskView(dims, dataset, dataspace, parent.size(), true, true) {}
 
     /**
-     * Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+     * Construct a view of a view with the given dimensions and with the given dataset and dataspace. It is read only if the
+     * parent is.
      */
     template <size_t BaseRank>
     DiskView(einsums::DiskView<T, BaseRank> &parent, Dim<rank> const &dims, hid_t dataset, hid_t dataspace)
-        : _dims(dims), _dataset(dataset), _dataspace(dataspace) {
-
-        _data_type = H5I_INVALID_HID;
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
-        }
-
-        size_t prod = 1;
-        for (int i = 0; i < rank; i++) {
-            prod *= _dims[i];
-        }
-
-        size_t prod2 = 1;
-        for (int i = 0; i < BaseRank; i++) {
-            prod2 *= parent.dim(i);
-        }
-
-        _full_view = (prod == prod2) && parent.full_view_of_underlying();
-
-        _mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims.data()), reinterpret_cast<hsize_t const *>(dims.data()));
-
-        if (_data_type == H5I_INVALID_HID || dataspace == H5I_INVALID_HID || dataset == H5I_INVALID_HID ||
-            _mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not initialize disk view!");
-        }
-        _size = prod;
-    }
+        : DiskView(dims, dataset, dataspace, parent.size(), parent.full_view_of_underlying(), parent.is_read_only()) {}
 
     /**
-     * Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+     * Construct a view of a view with the given dimensions and with the given dataset and dataspace. The view is read only.
      */
     template <size_t BaseRank>
     DiskView(einsums::DiskView<T, BaseRank> const &parent, Dim<rank> const &dims, hid_t dataset, hid_t dataspace)
-        : _dims(dims), _dataset(dataset), _dataspace(dataspace) {
-
-        _data_type = H5I_INVALID_HID;
-
-        if constexpr (std::is_same_v<T, float>) {
-            _data_type = H5T_NATIVE_FLOAT;
-        } else if constexpr (std::is_same_v<T, double>) {
-            _data_type = H5T_NATIVE_DOUBLE;
-        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
-        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
-            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
-        }
-
-        size_t prod = 1;
-        for (int i = 0; i < rank; i++) {
-            prod *= _dims[i];
-        }
-
-        size_t prod2 = 1;
-        for (int i = 0; i < BaseRank; i++) {
-            prod2 *= parent.dim(i);
-        }
-
-        _full_view = (prod == prod2) && parent.full_view_of_underlying();
-
-        _mem_dataspace =
-            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims.data()), reinterpret_cast<hsize_t const *>(dims.data()));
-
-        if (_data_type == H5I_INVALID_HID || dataspace == H5I_INVALID_HID || dataset == H5I_INVALID_HID ||
-            _mem_dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not initialize disk view!");
-        }
-
-        set_read_only(true);
-
-        _size = prod;
-    }
+        : DiskView(dims, dataset, dataspace, parent.size(), parent.full_view_of_underlying(), true) {}
 
     /**
      * Copy constructor. Each view closes its own dataspaces, so the copy gets its own.
@@ -1093,6 +900,11 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
      * Make the tensor view read only.
      */
     void set_read_only(bool readOnly) { _readOnly = readOnly; }
+
+    /**
+     * Check whether the view is read only. A view of a read-only view starts out read only as well.
+     */
+    [[nodiscard]] bool is_read_only() const { return _readOnly; }
 
     /**
      * Copy data from a pointer to the view.
@@ -1253,90 +1065,10 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     template <typename... MultiIndex>
         requires(count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>() != 0)
     auto operator()(MultiIndex... index) -> DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> {
-        // Get positions of All
-        auto all_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<AllT, MultiIndex...>()>>(
-            arguments::positions_of_type<AllT, MultiIndex...>());
-        auto index_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<size_t, MultiIndex...>()>>(
-            arguments::positions_of_type<size_t, MultiIndex...>());
-        auto range_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<Range, MultiIndex...>()>>(
-            arguments::positions_of_type<Range, MultiIndex...>());
-
-        auto const &indices = std::forward_as_tuple(index...);
-
-        // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Count<Rank>  counts{};
-        Dim<Rank>    block{};
-
-        std::fill(counts.begin(), counts.end(), 1);
-
-        // Need the dim of the smaller tensor
-        Dim<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> dims_all{};
-
-        for (auto [i, value] : enumerate(index_positions)) {
-            // printf("i, value: %d %d\n", i, value);
-            offsets[value] = arguments::get_from_tuple<size_t>(indices, value);
-            block[value]   = 1;
-        }
-        for (auto [i, value] : enumerate(all_positions)) {
-            // println("here");
-            block[value] = _dims[value];
-        }
-        for (auto [i, value] : enumerate(range_positions)) {
-            offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
-            block[value]   = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
-        }
-
-        // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (int i = 0; std::cmp_less(i, Rank); i++) {
-            if (!is_in(i, index_positions)) {
-                dims_all[dims_index] = block[i];
-                dims_index++;
-            }
-        }
-
-        hid_t dataspace = H5Scopy(_dataspace);
-
-        if (dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create a copy of the data space for view creation!");
-        }
-
-        int parent_rank = H5Sget_simple_extent_ndims(_dataspace);
-
-        if (parent_rank < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not query properties of the dataspace!");
-        }
-
-        std::vector<hsize_t> start_vec(parent_rank), count_vec(parent_rank), block_vec(parent_rank);
-
-        auto err = H5Sget_regular_hyperslab(dataspace, start_vec.data(), nullptr, count_vec.data(), block_vec.data());
-
-        if (err < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not query properties of the dataspace!");
-        }
-
-        for (int i = 0, j = 0; i < parent_rank && j < rank; i++) {
-            if (block_vec[i] != 1) {
-                start_vec[i] += offsets[j];
-                j++;
-            }
-
-            while (j < rank && block[j] == 1) {
-                j++;
-            }
-        }
-
-        err = H5Sselect_hyperslab(dataspace, H5S_SELECT_SET, reinterpret_cast<hsize_t const *>(offsets.data()), nullptr,
-                                  reinterpret_cast<hsize_t const *>(counts.data()), reinterpret_cast<hsize_t const *>(block.data()));
-
-        if (err < 0) {
-            H5Sclose(dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
-        }
-
-        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, dims_all, _dataset,
-                                                                                                         dataspace);
+        auto const selection =
+            detail::disk_selection<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(_dims, index...);
+        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, selection.dims, _dataset,
+                                                                                                         select_within(selection));
     }
 
     /// This creates a Disk object with its Rank being equal to the number of All{} parameters
@@ -1345,90 +1077,10 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
         requires(count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>() != 0)
     auto operator()(MultiIndex... index) const
         -> DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> const {
-        // Get positions of All
-        auto all_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<AllT, MultiIndex...>()>>(
-            arguments::positions_of_type<AllT, MultiIndex...>());
-        auto index_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<size_t, MultiIndex...>()>>(
-            arguments::positions_of_type<size_t, MultiIndex...>());
-        auto range_positions = arguments::get_array_from_tuple<std::array<int, count_of_type<Range, MultiIndex...>()>>(
-            arguments::positions_of_type<Range, MultiIndex...>());
-
-        auto const &indices = std::forward_as_tuple(index...);
-
-        // Need the offset and stride into the large tensor
-        Offset<Rank> offsets{};
-        Count<Rank>  counts{};
-        Dim<Rank>    block{};
-
-        std::fill(counts.begin(), counts.end(), 1);
-
-        // Need the dim of the smaller tensor
-        Dim<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()> dims_all{};
-
-        for (auto [i, value] : enumerate(index_positions)) {
-            // printf("i, value: %d %d\n", i, value);
-            offsets[value] = arguments::get_from_tuple<size_t>(indices, value);
-            block[value]   = 1;
-        }
-        for (auto [i, value] : enumerate(all_positions)) {
-            // println("here");
-            block[value] = _dims[value];
-        }
-        for (auto [i, value] : enumerate(range_positions)) {
-            offsets[value] = arguments::get_from_tuple<Range>(indices, value)[0];
-            block[value]   = arguments::get_from_tuple<Range>(indices, value)[1] - arguments::get_from_tuple<Range>(indices, value)[0];
-        }
-
-        // Go through counts and anything that isn't equal to 1 is copied to the dims_all
-        int dims_index = 0;
-        for (int i = 0; std::cmp_less(i, Rank); i++) {
-            if (!is_in(i, index_positions)) {
-                dims_all[dims_index] = block[i];
-                dims_index++;
-            }
-        }
-
-        hid_t dataspace = H5Scopy(_dataspace);
-
-        if (dataspace == H5I_INVALID_HID) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not create a copy of the data space for view creation!");
-        }
-
-        int parent_rank = H5Sget_simple_extent_ndims(_dataspace);
-
-        if (parent_rank < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not query properties of the dataspace!");
-        }
-
-        std::vector<hsize_t> start_vec(parent_rank), count_vec(parent_rank), block_vec(parent_rank);
-
-        auto err = H5Sget_regular_hyperslab(dataspace, start_vec.data(), nullptr, count_vec.data(), block_vec.data());
-
-        if (err < 0) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not query properties of the dataspace!");
-        }
-
-        for (int i = 0, j = 0; i < parent_rank && j < rank; i++) {
-            if (block_vec[i] != 1) {
-                start_vec[i] += offsets[j];
-                j++;
-            }
-
-            while (j < rank && block[j] == 1) {
-                j++;
-            }
-        }
-
-        err = H5Sselect_hyperslab(dataspace, H5S_SELECT_SET, reinterpret_cast<hsize_t const *>(offsets.data()), nullptr,
-                                  reinterpret_cast<hsize_t const *>(counts.data()), reinterpret_cast<hsize_t const *>(block.data()));
-
-        if (err < 0) {
-            H5Sclose(dataspace);
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
-        }
-
-        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, dims_all, _dataset,
-                                                                                                         dataspace);
+        auto const selection =
+            detail::disk_selection<count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(_dims, index...);
+        return DiskView<T, count_of_type<AllT, MultiIndex...>() + count_of_type<Range, MultiIndex...>()>(*this, selection.dims, _dataset,
+                                                                                                         select_within(selection));
     }
 
     /**
@@ -1497,6 +1149,69 @@ struct DiskView final : tensor_base::DiskTensor, design_pats::Lockable<std::recu
     [[nodiscard]] bool full_view_of_underlying() const { return _full_view; }
 
   private:
+    /// What the public constructors share. @p parent_full says whether the parent shows the whole of what it views.
+    DiskView(Dim<rank> const &dims, hid_t dataset, hid_t dataspace, size_t parent_size, bool parent_full, bool read_only)
+        : _dataspace(dataspace), _dataset(dataset), _dims(dims), _readOnly(read_only) {
+        if constexpr (std::is_same_v<T, float>) {
+            _data_type = H5T_NATIVE_FLOAT;
+        } else if constexpr (std::is_same_v<T, double>) {
+            _data_type = H5T_NATIVE_DOUBLE;
+        } else if constexpr (std::is_same_v<T, std::complex<float>>) {
+            _data_type = detail::Einsums_Tensor_vars::get_singleton().float_complex_type;
+        } else if constexpr (std::is_same_v<T, std::complex<double>>) {
+            _data_type = detail::Einsums_Tensor_vars::get_singleton().double_complex_type;
+        }
+
+        _size = 1;
+        for (size_t i = 0; i < rank; i++) {
+            _size *= _dims[i];
+        }
+        _full_view = parent_full && _size == parent_size;
+
+        _mem_dataspace =
+            H5Screate_simple(rank, reinterpret_cast<hsize_t const *>(dims.data()), reinterpret_cast<hsize_t const *>(dims.data()));
+
+        if (_data_type == H5I_INVALID_HID || dataspace == H5I_INVALID_HID || dataset == H5I_INVALID_HID ||
+            _mem_dataspace == H5I_INVALID_HID) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not initialize disk view!");
+        }
+    }
+
+    /// The part of the dataset that @p selection, given in this view's own coordinates, covers. The caller closes it.
+    template <size_t ViewRank>
+    [[nodiscard]] hid_t select_within(detail::DiskSelection<ViewRank, rank> const &selection) const {
+        int const            axes = H5Sget_simple_extent_ndims(_dataspace);
+        std::vector<hsize_t> start(std::max(axes, 0)), count(start.size()), block(start.size(), 0);
+
+        // A view with no elements selects nothing, and neither does any part of it.
+        if (_size != 0) {
+            if (axes < 0 || H5Sget_regular_hyperslab(_dataspace, start.data(), nullptr, count.data(), block.data()) < 0) {
+                EINSUMS_THROW_EXCEPTION(std::runtime_error, "Could not query properties of the dataspace!");
+            }
+
+            // The dataset's axes this view fixed with an index have length one and are not among the view's. A view
+            // axis of length one can only start at zero, so it need not be told apart from those.
+            size_t mine = 0;
+            for (size_t axis = 0; axis < start.size(); axis++) {
+                if (block[axis] == 1) {
+                    continue;
+                }
+                while (mine < rank && _dims[mine] == 1) {
+                    mine++;
+                }
+                if (mine == rank) {
+                    EINSUMS_THROW_EXCEPTION(std::runtime_error, "The dimensions of a disk view do not match its dataspace!");
+                }
+                start[axis] += selection.start[mine];
+                block[axis] = selection.extent[mine];
+                mine++;
+            }
+            if (std::ranges::find(selection.extent, hsize_t{0}) != selection.extent.end()) {
+                std::ranges::fill(block, hsize_t{0});
+            }
+        }
+        return detail::select_on_disk(H5Scopy(_dataspace), start, block);
+    }
     /**
      * @var _dataspace
      *
@@ -1628,12 +1343,12 @@ auto create_disk_tensor(std::string const &name, Args &&...args) -> DiskTensor<T
  */
 template <typename T, size_t Rank>
 auto create_disk_tensor_like(hid_t file, Tensor<T, Rank> const &tensor) -> DiskTensor<T, Rank> {
-    return DiskTensor(file, tensor.name(), tensor.dims());
+    return DiskTensor<T, Rank>(file, tensor.name(), tensor.dims());
 }
 
 template <typename T, size_t Rank>
 auto create_disk_tensor_like(Tensor<T, Rank> const &tensor) -> DiskTensor<T, Rank> {
-    return DiskTensor(detail::Einsums_Tensor_vars::get_singleton().hdf5_file, tensor.name(), tensor.dims());
+    return DiskTensor<T, Rank>(detail::Einsums_Tensor_vars::get_singleton().hdf5_file, tensor.name(), tensor.dims());
 }
 
 TENSOR_EXPORT(DiskTensor)

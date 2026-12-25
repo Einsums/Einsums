@@ -517,3 +517,294 @@ TEST_CASE("a stored disk tensor opens only with its own dimensions", "[disktenso
     DiskTensor<double, 2> grown("/reopen/a", 4, 3);
     CHECK(grown.get()(1, 2) == data(1, 2));
 }
+
+namespace {
+
+/// Every element of a rank-3 tensor differs, and names its own indices.
+template <typename T>
+einsums::Tensor<T, 3> labelled(size_t d0, size_t d1, size_t d2) {
+    einsums::Tensor<T, 3> a("a", d0, d1, d2);
+    for (size_t i = 0; i < d0; i++) {
+        for (size_t j = 0; j < d1; j++) {
+            for (size_t k = 0; k < d2; k++) {
+                a(i, j, k) = static_cast<T>(100 * i + 10 * j + k + 1);
+            }
+        }
+    }
+    return a;
+}
+
+} // namespace
+
+// The part of the file a view of a view covered was chosen as if its parent were the whole tensor, so it read and wrote
+// elsewhere. The expected values come from the tensor that was stored, as a view agrees with itself wherever it points.
+TEMPLATE_TEST_CASE("a view of a disk view lies inside its parent", "[disktensor]", float, double, std::complex<float>,
+                   std::complex<double>) {
+    using namespace einsums;
+    auto const              data = labelled<TestType>(3, 4, 5);
+    DiskTensor<TestType, 3> a(fmt::format("/nested/{}", type_name<TestType>()), 3, 4, 5);
+    a.write(data);
+
+    SECTION("all axes kept") {
+        auto parent = a(Range{1, 3}, All, Range{1, 5});
+        auto view   = parent(Range{1, 2}, Range{2, 4}, Range{2, 4});
+        REQUIRE(view.dims() == Dim{1, 2, 2});
+        for (size_t j = 0; j < 2; j++) {
+            for (size_t k = 0; k < 2; k++) {
+                CHECK(view(0, j, k) == data(2, 2 + j, 3 + k));
+            }
+        }
+    }
+
+    SECTION("an axis fixed by the parent") {
+        auto first  = a(1, All, All);
+        auto middle = a(All, 2, All);
+        auto last   = a(All, All, 3);
+        for (size_t i = 0; i < 2; i++) {
+            for (size_t j = 0; j < 2; j++) {
+                CHECK(first(Range{1, 3}, Range{2, 4})(i, j) == data(1, 1 + i, 2 + j));
+                CHECK(middle(Range{1, 3}, Range{2, 4})(i, j) == data(1 + i, 2, 2 + j));
+                CHECK(last(Range{1, 3}, Range{2, 4})(i, j) == data(1 + i, 2 + j, 3));
+            }
+        }
+    }
+
+    SECTION("an axis fixed by the view, and one of each") {
+        auto parent = a(1, Range{1, 4}, All);
+        auto view   = parent(2, Range{1, 4});
+        for (size_t k = 0; k < 3; k++) {
+            CHECK(view(k) == data(1, 3, 1 + k));
+        }
+    }
+
+    SECTION("axes of length one") {
+        // The parent keeps one that the dataset does not tell from an axis fixed by an index.
+        auto parent = a(1, Range{2, 3}, All);
+        CHECK(parent(All, Range{3, 5})(0, 1) == data(1, 2, 4));
+        CHECK(parent(0, Range{3, 5})(1) == data(1, 2, 4));
+        auto other = a(Range{2, 3}, All, 4);
+        CHECK(other(All, Range{1, 3})(0, 1) == data(2, 2, 4));
+    }
+
+    SECTION("three deep") {
+        auto rows  = a(Range{1, 3}, All, All);
+        auto plane = rows(1, Range{1, 4}, All);
+        auto line  = plane(Range{1, 3}, 2);
+        CHECK(line(0) == data(2, 2, 2));
+        CHECK(line(1) == data(2, 3, 2));
+    }
+
+    SECTION("of a const view") {
+        auto const parent = a(2, All, All);
+        auto       view   = parent(Range{1, 3}, All);
+        CHECK(view(1, 4) == data(2, 2, 4));
+        CHECK(view.is_read_only());
+        CHECK_THROWS_AS(view.set_all(TestType{0}), AccessDenied);
+    }
+
+    SECTION("written") {
+        auto want = data;
+        {
+            auto                parent = a(1, All, All);
+            auto                view   = parent(Range{2, 4}, Range{1, 3});
+            Tensor<TestType, 2> block("block", 2, 2);
+            for (size_t j = 0; j < 2; j++) {
+                for (size_t k = 0; k < 2; k++) {
+                    block(j, k) = want(1, 2 + j, 1 + k) = static_cast<TestType>(-1.0 - 2.0 * j - k);
+                }
+            }
+            view = block;
+        }
+        auto const &got = a.get_update();
+        for (size_t i = 0; i < 3; i++) {
+            for (size_t j = 0; j < 4; j++) {
+                for (size_t k = 0; k < 5; k++) {
+                    CAPTURE(i, j, k);
+                    CHECK(got(i, j, k) == want(i, j, k));
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("a disk view knows whether it shows the whole tensor", "[disktensor]") {
+    using namespace einsums;
+    DiskTensor<double, 3> a("/full/a", 3, 1, 5);
+    auto                  whole = a(All, All, All);
+    auto                  flat  = a(All, 0, All);
+    auto                  part  = a(Range{0, 2}, All, All);
+    CHECK(whole(All, All, All).full_view_of_underlying());
+    CHECK(flat.full_view_of_underlying());
+    CHECK(flat(All, All).full_view_of_underlying());
+    CHECK_FALSE(part.full_view_of_underlying());
+    CHECK_FALSE(part(All, All, All).full_view_of_underlying());
+    CHECK_FALSE(whole(All, All, 0).full_view_of_underlying());
+    CHECK(part.size() == 10);
+    CHECK(part.dim(-1) == 5);
+}
+
+// A view reaching past the end failed only once it was read, and one that was filled without being read lost the data. A
+// view of a view that ran past its parent's end returned what lay beyond.
+TEST_CASE("a disk view stays inside what it views", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(4, 5);
+    DiskTensor<double, 2> a("/bounds/a", 4, 5);
+    a.write(data);
+    auto view = a(Range{1, 3}, Range{1, 4});
+
+    CHECK_THROWS_AS(a(Range{2, 5}, All), std::out_of_range);
+    CHECK_THROWS_AS(a(4, All), std::out_of_range);
+    CHECK_THROWS_AS(a(-5, All), std::out_of_range);
+    CHECK_THROWS_AS(a(Range{3, 2}, All), std::out_of_range);
+    CHECK_THROWS_AS(std::as_const(a)(All, Range{0, 6}), std::out_of_range);
+    CHECK_THROWS_AS(view(Range{1, 3}, All), std::out_of_range);
+    CHECK_THROWS_AS(view(2, All), std::out_of_range);
+    CHECK_THROWS_AS(std::as_const(view)(All, 3), std::out_of_range);
+
+    // From the end, as for a tensor in memory.
+    CHECK(a(-1, All)(2) == data(3, 2));
+    CHECK(a(Range{-2, 4}, Range{1, -1})(1, 2) == data(3, 3));
+    CHECK(view(-1, All)(0) == data(2, 1));
+}
+
+TEST_CASE("an empty disk view reads and writes nothing", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(3, 4);
+    DiskTensor<double, 2> a("/emptyview/a", 3, 4);
+    a.write(data);
+    {
+        auto view = a(Range{1, 1}, All);
+        CHECK(view.get().size() == 0);
+        CHECK(view.dim(1) == 4);
+        CHECK(view(All, Range{1, 3}).get().size() == 0);
+        auto parent = a(Range{2, 3}, All);
+        CHECK(parent(Range{0, 0}, All).get().size() == 0);
+        view.set_all(-1.0);
+    }
+    check_equal(a, data);
+}
+
+TEST_CASE("a read-only disk view cannot be written, nor can a view of it", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(3, 4);
+    DiskTensor<double, 2> a("/readonly/a", 3, 4);
+    a.write(data);
+    Tensor<double, 1> row("row", 4);
+    row.zero();
+    double const raw[4] = {0.0, 0.0, 0.0, 0.0};
+    {
+        auto view = std::as_const(a)(All, All);
+        auto part = view(1, All); // the view object itself is not const
+        CHECK(view.is_read_only());
+        CHECK(part.is_read_only());
+        CHECK_THROWS_AS(part = row, AccessDenied);
+        CHECK_THROWS_AS(part = raw, AccessDenied);
+        CHECK_THROWS_AS(part.zero(), AccessDenied);
+        part.get()(2) = -1.0; // changes the buffer, and must not reach the file
+    }
+    {
+        auto view = a(1, All);
+        CHECK_FALSE(view.is_read_only());
+        view.set_read_only(true);
+        CHECK_THROWS_AS(view = row, AccessDenied);
+    }
+    check_equal(a, data);
+}
+
+TEST_CASE("a disk view takes a pointer or a tensor of its own shape", "[disktensor]") {
+    using namespace einsums;
+    auto                  data = numbered<double>(3, 4);
+    DiskTensor<double, 2> a("/pointer/a", 3, 4);
+    a.write(data);
+    double const raw[4] = {-1.0, -2.0, -3.0, -4.0};
+    {
+        // Row major, so the two rows of the block follow each other.
+        auto view = a(Range{1, 3}, Range{1, 3});
+        view      = raw;
+        CHECK_THROWS_AS(view = numbered<double>(3, 2), DimensionError);
+    }
+    data(1, 1) = -1.0;
+    data(1, 2) = -2.0;
+    data(2, 1) = -3.0;
+    data(2, 2) = -4.0;
+    check_equal(a, data);
+}
+
+// get() keeps what it read, and get_update() reads again.
+TEST_CASE("a const disk tensor or view is read and updated", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> writer("/update/a", 2, 3);
+    writer.write(data);
+
+    DiskTensor<double, 2> const reader("/update/a", 2, 3);
+    auto const                  row         = std::as_const(writer)(1, All);
+    auto                        mutable_row = writer(1, All);
+    auto const                  unread      = std::as_const(writer)(1, All);
+    CHECK(reader.existed());
+    CHECK(reader.get()(1, 2) == data(1, 2));
+    CHECK(row(2) == data(1, 2));
+    CHECK(mutable_row(2) == data(1, 2));
+
+    auto changed  = data;
+    changed(1, 2) = 70.0;
+    writer.write(changed);
+    CHECK(reader.get()(1, 2) == data(1, 2));
+    CHECK(row.get()(2) == data(1, 2));
+    CHECK(reader.get_update()(1, 2) == 70.0);
+    CHECK(row.get_update()(2) == 70.0);
+    CHECK(mutable_row.get_update()(2) == 70.0);
+    // Nothing was buffered before these.
+    CHECK(unread.get_update()(2) == 70.0);
+    CHECK(DiskTensor<double, 2>("/update/a", 2, 3).get_update()(1, 2) == 70.0);
+
+    BufferTensor<double, 1> const &as_const_tensor = row;
+    BufferTensor<double, 1>       &as_tensor       = mutable_row;
+    CHECK(as_const_tensor(2) == 70.0);
+    CHECK(as_tensor(2) == 70.0);
+
+    mutable_row.set_name("row");
+    CHECK(mutable_row.name() == "row");
+}
+
+// These named a tensor of doubles with one axis for the whole of the dimensions, and so never compiled.
+TEMPLATE_TEST_CASE("a disk tensor is made like one in memory", "[disktensor]", float, std::complex<double>) {
+    using namespace einsums;
+    Tensor<TestType, 3> const like(fmt::format("/like/{}", type_name<TestType>()), 2, 3, 4);
+
+    {
+        auto made = create_disk_tensor_like(like);
+        static_assert(std::is_same_v<decltype(made), DiskTensor<TestType, 3>>);
+        CHECK(made.name() == like.name());
+        CHECK(made.dims() == like.dims());
+        CHECK_FALSE(made.existed());
+        CHECK(made.file() == detail::Einsums_Tensor_vars::get_singleton().hdf5_file);
+        CHECK(made.strides() == Stride{12, 4, 1});
+        CHECK(made.stride(1) == 4);
+    }
+    auto again = create_disk_tensor_like(detail::Einsums_Tensor_vars::get_singleton().hdf5_file, like);
+    static_assert(std::is_same_v<decltype(again), DiskTensor<TestType, 3>>);
+    CHECK(again.existed());
+
+    auto sized = create_disk_tensor<TestType>(fmt::format("/sized/{}", type_name<TestType>()), 2, 3);
+    static_assert(std::is_same_v<decltype(sized), DiskTensor<TestType, 2>>);
+    CHECK(sized.dims() == Dim{2, 3});
+    sized.unlink();
+    CHECK_FALSE((DiskTensor<TestType, 2>(sized.name(), 5, 6).existed()));
+}
+
+TEST_CASE("a disk tensor is renamed", "[disktensor]") {
+    using namespace einsums;
+    auto const            data = numbered<double>(2, 3);
+    DiskTensor<double, 2> a("/rename/before", 2, 3);
+    a.write(data);
+    a.set_name("/rename/after");
+    CHECK(a.name() == "/rename/after");
+    DiskTensor<double, 2> moved("/rename/after", 2, 3);
+    CHECK(moved.existed());
+    check_equal(moved, data);
+    CHECK_FALSE((DiskTensor<double, 2>("/rename/before", 4, 4).existed()));
+    // The name is taken, and the tensor keeps the one it has.
+    CHECK_THROWS_AS(a.set_name("/rename/before"), std::runtime_error);
+    CHECK(a.name() == "/rename/after");
+}

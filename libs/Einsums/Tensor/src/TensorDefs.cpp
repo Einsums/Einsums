@@ -15,9 +15,14 @@
 #include <Einsums/Tensor/TiledTensor.hpp>
 
 #include <H5Lpublic.h>
+#include <H5Spublic.h>
+#include <algorithm>
 #include <complex>
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 EINSUMS_NAMESPACE_BEGIN()
 
@@ -81,6 +86,21 @@ bool verify_path(std::string const &path) {
 } // namespace
 
 namespace detail {
+
+hid_t select_on_disk(hid_t space, std::span<hsize_t const> start, std::span<hsize_t const> extent) {
+    std::vector<hsize_t> const count(start.size(), 1);
+    herr_t                     err = -1;
+    if (space != H5I_INVALID_HID) {
+        err = std::ranges::find(extent, hsize_t{0}) != extent.end()
+                  ? H5Sselect_none(space)
+                  : H5Sselect_hyperslab(space, H5S_SELECT_SET, start.data(), nullptr, count.data(), extent.data());
+    }
+    if (err < 0) {
+        H5Sclose(space);
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "Disk view creation failed!");
+    }
+    return space;
+}
 
 bool verify_exists(hid_t loc_id, std::string const &path, hid_t lapl_id) {
     if (!verify_path(path)) {
