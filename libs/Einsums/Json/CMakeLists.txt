@@ -13,6 +13,6 @@ einsums_add_module(
   SOURCES ${JsonSources}
   HEADERS ${JsonHeaders}
   DEPENDENCIES
-  MODULE_DEPENDENCIES Einsums_Config Einsums_CXX23 Einsums_Errors
+  MODULE_DEPENDENCIES Einsums_Config Einsums_CXX23 Einsums_Errors Einsums_StringUtil
   CMAKE_SUBDIRS examples tests
 )

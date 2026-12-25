@@ -6,6 +6,7 @@
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/Json/Json.hpp>
+#include <Einsums/StringUtil/ParseDouble.hpp>
 
 #include <fmt/format.h>
 
@@ -690,9 +691,8 @@ class Parser {
             }
             return Value{value};
         }
-        double value         = 0.0;
-        auto const [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
-        if (ec != std::errc{} || end != text.data() + text.size()) {
+        double value = 0.0;
+        if (string_util::parse_double(text, value) != std::errc{}) {
             return unexpected(fail_at(fmt::format("'{}' is not a representable number", text), where));
         }
         return Value{value};

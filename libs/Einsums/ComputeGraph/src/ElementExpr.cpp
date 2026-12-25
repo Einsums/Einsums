@@ -7,13 +7,13 @@
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
+#include <Einsums/StringUtil/ParseDouble.hpp>
 
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cmath>
 #include <stdexcept>
 #include <system_error>
@@ -416,11 +416,11 @@ class Parser {
             digits();
         }
         std::string const text(_spec.substr(start, _at - start));
-        auto const [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+        std::errc const   error = string_util::parse_double(text, value);
         if (error == std::errc::result_out_of_range) {
             fail(start, fmt::format("'{}' is out of range", text));
         }
-        if (error != std::errc{} || end != text.data() + text.size()) {
+        if (error != std::errc{}) {
             fail(start, fmt::format("'{}' is not a number", text));
         }
         if (_at < _spec.size() && is_name_char(_spec[_at])) {

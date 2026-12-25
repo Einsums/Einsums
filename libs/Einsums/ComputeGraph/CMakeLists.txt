@@ -327,6 +327,7 @@ einsums_add_module(
     Einsums_PackedGemm
     Einsums_Profile
     Einsums_SIMD
+    Einsums_StringUtil
     Einsums_TaskPool
     Einsums_Tensor
     Einsums_TensorPermute
