@@ -372,3 +372,18 @@ TEMPLATE_LIST_TEST_CASE("Decompositions - a saved graph loads and runs on the bo
     }
     CHECK(near<T>(d(0), T{product}));
 }
+
+TEMPLATE_TEST_CASE("pow of a fixed-rank tensor takes a real power of any type", "[ComputeGraph][pow]", float, double, std::complex<float>,
+                   std::complex<double>) {
+    using Real = RemoveComplexT<TestType>;
+    Tensor<TestType, 2> A("a", 2, 2);
+    A.zero();
+    A(0, 0)         = TestType{4};
+    A(1, 1)         = TestType{9};
+    auto const root = cg::pow(A, Real{0.5});
+    auto const tiny = 100 * std::numeric_limits<Real>::epsilon();
+    CHECK(std::abs(root(0, 0) - TestType{2}) <= tiny);
+    CHECK(std::abs(root(1, 1) - TestType{3}) <= tiny);
+    CHECK(std::abs(root(0, 1)) <= tiny);
+    CHECK(std::abs(root(1, 0)) <= tiny);
+}

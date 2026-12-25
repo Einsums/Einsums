@@ -6834,8 +6834,9 @@ auto qr(AType const &A) -> std::tuple<einsums::GeneralRuntimeTensor<typename ATy
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
-auto pow(AType const &A, typename AType::ValueType alpha,
-         typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon()) -> RemoveViewT<AType> {
+auto pow(AType const &A, RemoveComplexT<typename AType::ValueType> alpha,
+         RemoveComplexT<typename AType::ValueType> cutoff = std::numeric_limits<RemoveComplexT<typename AType::ValueType>>::epsilon())
+    -> RemoveViewT<AType> {
     detail::reject_if_capturing(
         "cg::pow(A, alpha) returning form cannot be used during graph capture. Use cg::pow(&out, A, alpha) instead.", "cg::pow", A);
     return linear_algebra::pow(A, alpha, cutoff);

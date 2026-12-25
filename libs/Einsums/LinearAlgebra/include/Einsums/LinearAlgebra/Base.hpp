@@ -1056,8 +1056,9 @@ void direct_division(typename AType::ValueType alpha, AType const &A, BType cons
 
 template <CoreBasicTensorConcept AType>
     requires MatrixConcept<AType>
-[[nodiscard]] auto pow(AType const &a, typename AType::ValueType alpha,
-                       typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon())
+[[nodiscard]] auto
+pow(AType const &a, RemoveComplexT<typename AType::ValueType> alpha,
+    RemoveComplexT<typename AType::ValueType> cutoff = std::numeric_limits<RemoveComplexT<typename AType::ValueType>>::epsilon())
     -> Tensor<typename AType::ValueType, 2> {
     EINSUMS_ASSERT(a.dim(0) == a.dim(1));
 
@@ -1085,7 +1086,7 @@ template <CoreBasicTensorConcept AType>
 
     // Determine the largest magnitude of the eigenvalues to use as a scaling factor for the cutoff.
 
-    T max_e{0.0};
+    RemoveComplexT<T> max_e{0.0};
     // Block tensors don't have sorted eigenvalues, so we can't make assumptions about ordering.
     for (int i = 0; i < n; i++) {
         if (std::fabs(e(i)) > max_e) {
@@ -1103,10 +1104,10 @@ template <CoreBasicTensorConcept AType>
             }
         }
 
-        scale_column(i, e(i), &a2);
+        scale_column(i, T{e(i)}, &a2);
     }
 
-    gemm('n', 'c', 1.0, a2, a1, 0.0, &result);
+    gemm('n', 'c', T{1.0}, a2, a1, T{0.0}, &result);
 
     return result;
 }

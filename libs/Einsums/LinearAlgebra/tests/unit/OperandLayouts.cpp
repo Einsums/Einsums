@@ -523,3 +523,162 @@ TEMPLATE_TEST_CASE("the matrix routines refuse operands that do not fit", "[line
     copy = singular;
     CHECK_THROWS_AS(la::gesv(&copy, &x3), std::runtime_error);
 }
+
+// The rank-erased entries take a tensor of any rank, so a wrong rank reaches them at run time.
+TEMPLATE_TEST_CASE("the rank-erased matrix routines refuse the wrong rank", "[linear-algebra][runtime]", double, std::complex<double>) {
+    using T    = TestType;
+    using Real = RemoveComplexT<T>;
+    using C    = AddComplexT<T>;
+    RuntimeTensor<T> vector("v", {3}), square("a", {3, 3}), other("b", {4, 4}), cube("c", {3, 3, 3});
+    vector.zero();
+    square.zero();
+    other.zero();
+    cube.zero();
+    Tensor<Real, 1>           w3("w", 3), w4("w", 4);
+    Tensor<Real, 2>           w33("w", 3, 3);
+    Tensor<C, 1>              eigenvalues("w", 3);
+    Tensor<C, 2>              eigenvalue_matrix("w", 3, 3), wide("v", 3, 4);
+    Tensor<C, 1>              flat("v", 3);
+    BufferVector<blas::int_t> pivots(3);
+
+    CHECK_THROWS_AS(la::detail::syev(&vector.impl(), &w3.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::syev(&square.impl(), &w33.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::syev(&square.impl(), &w4.impl()), TensorCompatError);
+    CHECK_THROWS_AS(la::detail::syev(&RuntimeTensor<T>("r", {3, 4}).impl(), &w3.impl()), DimensionError);
+
+    einsums::detail::TensorImpl<C> *const none = nullptr;
+    CHECK_THROWS_AS(la::detail::geev(&vector.impl(), &eigenvalues.impl(), none, none), RankError);
+    CHECK_THROWS_AS(la::detail::geev(&square.impl(), &eigenvalue_matrix.impl(), none, none), RankError);
+    CHECK_THROWS_AS(la::detail::geev(&square.impl(), &eigenvalues.impl(), &flat.impl(), none), RankError);
+    CHECK_THROWS_AS(la::detail::geev(&square.impl(), &eigenvalues.impl(), none, &flat.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::geev(&square.impl(), &eigenvalues.impl(), &wide.impl(), none), DimensionError);
+    CHECK_THROWS_AS(la::detail::geev(&square.impl(), &eigenvalues.impl(), none, &wide.impl()), DimensionError);
+
+    CHECK_THROWS_AS(la::detail::gesv(&vector.impl(), &vector.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::gesv(&square.impl(), &cube.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::getrf(&vector.impl(), &pivots), RankError);
+    CHECK_THROWS_AS(la::detail::getrs(vector.impl(), pivots, &vector.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::getrs(square.impl(), pivots, &cube.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::getri(&vector.impl(), pivots), RankError);
+    CHECK_THROWS_AS(la::detail::invert(&vector.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::svd(vector.impl(), 'a', 'a'), RankError);
+    CHECK_THROWS_AS(la::detail::svd_dd(vector.impl(), 'a'), RankError);
+    CHECK_THROWS_AS(la::detail::norm('f', cube.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::norm('q', square.impl()), EnumError);
+    CHECK_THROWS_AS(la::detail::dot(vector.impl(), square.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::dot(square.impl(), other.impl()), DimensionError);
+    CHECK_THROWS_AS(la::detail::true_dot(vector.impl(), square.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::true_dot(square.impl(), other.impl()), DimensionError);
+    CHECK_THROWS_AS(la::detail::symm_gemm('n', 'n', false, square.impl(), vector.impl(), &square.impl()), RankError);
+    CHECK_THROWS_AS(la::detail::symm_gemm('n', 'n', false, square.impl(), other.impl(), &square.impl()), TensorCompatError);
+}
+
+// Each extent of op(A) op(B) = C, off by one in turn, for each pair of transposes.
+TEMPLATE_TEST_CASE("gemm refuses each extent that does not fit", "[linear-algebra]", double, std::complex<double>) {
+    using T = TestType;
+    for (char const ta : {'n', 't', 'c'}) {
+        for (char const tb : {'n', 't', 'c'}) {
+            CAPTURE(ta, tb);
+            auto run = [&](size_t a_row, size_t a_link, size_t b_link, size_t b_col, size_t c_row, size_t c_col) {
+                Tensor<T, 2> a("a", ta == 'n' ? a_row : a_link, ta == 'n' ? a_link : a_row);
+                Tensor<T, 2> b("b", tb == 'n' ? b_link : b_col, tb == 'n' ? b_col : b_link);
+                Tensor<T, 2> c("c", c_row, c_col);
+                a.zero();
+                b.zero();
+                c.zero();
+                la::gemm(ta, tb, T{1}, a, b, T{0}, &c);
+            };
+            CHECK_NOTHROW(run(2, 3, 3, 4, 2, 4));
+            CHECK_NOTHROW(run(0, 3, 3, 4, 0, 4));
+            CHECK_THROWS_AS(run(2, 3, 5, 4, 2, 4), TensorCompatError);
+            CHECK_THROWS_AS(run(2, 3, 3, 4, 5, 4), TensorCompatError);
+            CHECK_THROWS_AS(run(2, 3, 3, 4, 2, 5), TensorCompatError);
+        }
+    }
+    auto         a = random_matrix<T>(2, 2);
+    Tensor<T, 2> c("c", 2, 2);
+    CHECK_THROWS_AS(la::gemm('q', 'n', T{1}, a, a, T{0}, &c), std::invalid_argument);
+}
+
+TEMPLATE_TEST_CASE("the matrix routines take the smallest shapes", "[linear-algebra]", EVERY_TYPE) {
+    using T    = TestType;
+    using Real = RemoveComplexT<T>;
+
+    SECTION("empty") {
+        Tensor<T, 2>    a("a", 0, 0);
+        Tensor<Real, 1> w("w", 0);
+        CHECK_NOTHROW(la::detail::syev(&a.impl(), &w.impl()));
+        CHECK(la::pow(a, Real{2}).size() == 0);
+    }
+    SECTION("one equation, one right-hand side as a vector") {
+        Tensor<T, 2> a("a", 1, 1);
+        Tensor<T, 1> b("b", 1);
+        a(0, 0) = T{4};
+        b(0)    = T{2};
+        CHECK(la::gesv(&a, &b) == 0);
+        CHECK(b(0) == T{0.5});
+    }
+    SECTION("no right-hand sides, in the layout LAPACK is not given") {
+        auto const values = random_matrix<T>(3, 3);
+        Laid<T>    a(Layout::RowMajor, values);
+        Laid<T>    none(Layout::RowMajor, Tensor<T, 2>("b", 3, 0));
+        CHECK(la::gesv(&a.view, &none.view) == 0);
+    }
+    SECTION("a singular matrix in every layout") {
+        auto singular  = identity<T>(3);
+        singular(1, 1) = T{0};
+        for (auto const layout : layouts) {
+            CAPTURE(static_cast<int>(layout));
+            Laid<T> a(layout, singular);
+            Laid<T> b(layout, identity<T>(3));
+            CHECK_THROWS_AS(la::gesv(&a.view, &b.view), std::runtime_error);
+        }
+    }
+    SECTION("norms of a vector") {
+        RuntimeTensor<T> v("v", {3});
+        v(0) = T{3};
+        v(1) = T{-4};
+        v(2) = T{0};
+        CHECK(la::detail::norm('i', v.impl()) == Real{4});
+        CHECK(std::abs(la::detail::norm('2', v.impl()) - Real{5}) <= 10 * std::numeric_limits<Real>::epsilon());
+    }
+}
+
+// A power the eigenvalue has no finite value for is dropped, which makes pow(A, -1) of a singular matrix its
+// pseudoinverse.
+TEMPLATE_TEST_CASE("a negative power of a singular matrix skips its null space", "[linear-algebra]", float, double) {
+    using T = TestType;
+    Tensor<T, 2> a("a", 3, 3);
+    a.zero();
+    a(0, 0)              = T{2};
+    a(2, 2)              = T{4};
+    auto const   inverse = la::pow(a, T{-1});
+    Tensor<T, 2> want("want", 3, 3);
+    want.zero();
+    want(0, 0) = T{0.5};
+    want(2, 2) = T{0.25};
+    check_close(inverse, want);
+
+    // A negative eigenvalue has no real square root.
+    a(1, 1)         = T{-9};
+    auto const root = la::pow(a, T{0.5});
+    want(0, 0)      = std::sqrt(T{2});
+    want(2, 2)      = T{2};
+    check_close(root, want);
+}
+
+TEMPLATE_TEST_CASE("powers of a Hermitian matrix", "[linear-algebra]", EVERY_TYPE) {
+    using Real   = RemoveComplexT<TestType>;
+    auto const a = hermitian_matrix<TestType>(4);
+    // The square of a Hermitian matrix has a real square root, and its inverse is its power of minus one.
+    auto const square = product(a, a);
+    check_close(la::pow(a, Real{2}), square, 10.0);
+    auto const root = la::pow(square, Real{0.5});
+    check_close(product(root, root), square, 10.0);
+
+    auto shifted = square;
+    for (size_t i = 0; i < 4; i++) {
+        shifted(i, i) += TestType{1};
+    }
+    check_close(product(la::pow(shifted, Real{-1}), shifted), identity<TestType>(4), 10.0);
+}

@@ -851,9 +851,9 @@ void scale_column(size_t col, typename AType::ValueType scale, AType *A) {
  * matrix.
  *
  * @tparam AType
- * @param[in] a Matrix to take power of
+ * @param[in] a Matrix to take power of. It must be symmetric, or Hermitian if it is complex.
  * @param[in] alpha The power to take
- * @param[in] cutoff If an eigenvalue is below this value after exponentiation, it is set to zero.
+ * @param[in] cutoff For a negative power, an eigenvalue smaller than this fraction of the largest one counts as zero and is left out.
  *
  * @return The matrix power.
  *
@@ -872,8 +872,10 @@ void scale_column(size_t col, typename AType::ValueType scale, AType *A) {
  * @endversion
  */
 template <MatrixConcept AType>
-[[nodiscard]] auto pow(AType const &a, typename AType::ValueType alpha,
-                       typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon()) -> RemoveViewT<AType> {
+[[nodiscard]] auto
+pow(AType const &a, RemoveComplexT<typename AType::ValueType> alpha,
+    RemoveComplexT<typename AType::ValueType> cutoff = std::numeric_limits<RemoveComplexT<typename AType::ValueType>>::epsilon())
+    -> RemoveViewT<AType> {
     WAGGLE_ZONE_FUNC();
 
     return detail::pow(a, alpha, cutoff);
