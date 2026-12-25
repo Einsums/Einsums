@@ -145,7 +145,9 @@ def _einsum_problem(draw):
         return (a_idx, b_idx, c_idx, extent, False,
                 dt, c_pf, ab_pf,
                 draw(st.booleans()), draw(st.booleans()), draw(st.booleans()), draw(st.booleans()),
-                draw(st.booleans()))
+                draw(st.booleans()),
+                # no operator, B and C held in memory, then view_c
+                None, False, False, draw(st.booleans()))
     if shape_kind in ("hadamard", "full_contraction"):
         n_h    = draw(st.integers(1, 3))
         hl     = draw(st.permutations(list(_LETTERS)))[:n_h]
@@ -169,7 +171,9 @@ def _einsum_problem(draw):
         return (a_idx, b_idx, c_idx, extent, alias_ab,
                 dt, c_pf, ab_pf,
                 draw(st.booleans()), draw(st.booleans()), draw(st.booleans()), draw(st.booleans()),
-                draw(st.booleans()))
+                draw(st.booleans()),
+                # no operator, B and C held in memory, then view_c
+                None, False, False, draw(st.booleans()))
 
     n_batch = draw(st.integers(0, 1))
     # 0 is drawable for both: an absent M or N is a GEMV- or batch-dot-shaped
@@ -283,6 +287,8 @@ def _einsum_problem(draw):
             # for the same reason.
             draw(st.booleans()),
             # written: C is produced into an .etn file, last for the same reason.
+            draw(st.booleans()),
+            # view_c: C is a permuted view, last for the same reason.
             draw(st.booleans()))
 
 
@@ -329,6 +335,10 @@ def _run_einsum_diff(prob, exact):
     written = written and not eager and bool(c_idx) and len(c_idx) <= 8
     if written:
         c_pf = 0.0
+    # C as a permuted view, so the result lands in every memory order, row-major included. A
+    # write-backed C is declared on the graph, so there is no tensor here to view.
+    view_c = bool(rest[4]) if len(rest) > 4 else False
+    view_c = view_c and not written
     # Recorded so --hypothesis-show-statistics shows how often each storage path runs.
     # Only under a test: a reproduction calls this helper directly, outside one.
     if currently_in_test_context():
@@ -363,7 +373,7 @@ def _run_einsum_diff(prob, exact):
     # Aliased operands: the SAME tensor object appears as both inputs, so
     # the capture sees one TensorId twice in a single einsum node.
     Bt = At if alias_ab else _mk_maybe_view(B0, view_b, dt, rng)
-    Ct = einsums.asarray(C0, dtype=dt)
+    Ct = _mk_maybe_view(C0, view_c, dt, rng)
     if eager:
         # Eager: no graph capture. Runs immediately through the runtime
         # string-einsum dispatch, exercising that path directly instead of
@@ -432,7 +442,7 @@ def _run_einsum_diff(prob, exact):
         np.testing.assert_allclose(
             np.asarray(Ct), oracle, rtol=rt, atol=at,
             err_msg=f"einsums '{es_spec}' dt={dt} c_pf={c_pf} ab_pf={ab_pf} "
-                    f"view_a={view_a} view_b={view_b} passes={passes} eager={eager} "
+                    f"view_a={view_a} view_b={view_b} view_c={view_c} passes={passes} eager={eager} "
                     f"disjoint={disjoint} backed={backed} written={written} extents={extent}")
 
 
