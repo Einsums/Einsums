@@ -7,6 +7,10 @@
 #include <Einsums/Options/Options.hpp>
 #include <Einsums/Utilities/SetEnv.hpp>
 
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -32,6 +36,20 @@ struct ScopedEnv {
     ScopedEnv &operator=(ScopedEnv const &) = delete;
     ~ScopedEnv() { einsums::unset_env_var(name); }
 };
+
+/// A config file that lasts for a scope.
+struct ScopedFile {
+    std::string path;
+
+    ScopedFile(std::string const &name, std::string const &text) : path((std::filesystem::temp_directory_path() / name).string()) {
+        std::ofstream(path, std::ios::binary) << text;
+    }
+    ScopedFile(ScopedFile const &)            = delete;
+    ScopedFile &operator=(ScopedFile const &) = delete;
+    ~ScopedFile() { std::remove(path.c_str()); }
+};
+
+using ConfigMap = std::map<std::string, std::string, std::less<>>;
 
 std::vector<std::string> to_args(std::initializer_list<char const *> il) {
     return {il.begin(), il.end()};
@@ -894,4 +912,90 @@ TEST_CASE("Every option write moves the write generation, and a read does not", 
     auto const after_typed = einsums::config::write_generation();
     einsums::config::set_dynamic<bool>("t29-flag", true);
     REQUIRE(einsums::config::write_generation() > after_typed);
+}
+
+TEST_CASE("A key = value config file is read", "[config][file]") {
+    ScopedFile const file("einsums_cl_keyvalue.conf", "# a comment\n"
+                                                      "  # another, indented = yes\n"
+                                                      "\n"
+                                                      "Threads = 6\r\n"
+                                                      "\tpath=/a dir/b=c  \n"
+                                                      "not a setting\n"
+                                                      "threads-again=1\n"
+                                                      "threads-again=2\n"
+                                                      "empty=\n"
+                                                      "last=no newline");
+    REQUIRE(read_config(file.path) ==
+            ConfigMap{{"threads", "6"}, {"path", "/a dir/b=c"}, {"threads-again", "2"}, {"empty", ""}, {"last", "no newline"}});
+}
+
+TEST_CASE("A flat JSON config file is read", "[config][file]") {
+    ScopedFile const file("einsums_cl_flat.json", R"(
+        { "Threads": 6, "scale":-1.5e-3, "on" : true, "off": false,
+          "text": "a \"quoted\" C:\\dir, {x}", "lines": "a\nb\tc" })");
+    REQUIRE(read_config(file.path) == ConfigMap{{"threads", "6"},
+                                                {"scale", "-1.5e-3"},
+                                                {"on", "true"},
+                                                {"off", "false"},
+                                                {"text", "a \"quoted\" C:\\dir, {x}"},
+                                                {"lines", "a\nb\tc"}});
+}
+
+// The first comma or brace inside a nested value was taken for the end of it, and everything after it was lost. The
+// entry itself, and one set to null, came back as empty text, which turns a flag on.
+TEST_CASE("A JSON config file's nested and null entries are skipped, and only those", "[config][file]") {
+    for (auto const *value : {R"([1, 2])", R"({"x": 1, "y": {"z": [2, 3]}})", R"([{"a": "]}"}, "\"]"])", "null", "[]", "{}"}) {
+        CAPTURE(value);
+        ScopedFile const file("einsums_cl_nested.json", std::string(R"({"before": 1, "skipped": )") + value + R"(, "after": "2"})");
+        CHECK(read_config(file.path) == ConfigMap{{"before", "1"}, {"after", "2"}});
+    }
+}
+
+TEST_CASE("A config file that is missing, empty or cut short gives what it holds", "[config][file]") {
+    CHECK(read_config("").empty());
+    CHECK(read_config((std::filesystem::temp_directory_path() / "einsums_cl_no_such_file").string()).empty());
+
+    for (auto const *text : {"", "  \n", "{}", "{", R"({"a")", R"({"a":)", R"({"a": [1)", "{a: 1}"}) {
+        CAPTURE(text);
+        ScopedFile const file("einsums_cl_short.json", text);
+        CHECK(read_config(file.path).empty());
+    }
+    ScopedFile const file("einsums_cl_cut.json", R"({"a": 1, "b": )");
+    CHECK(read_config(file.path) == ConfigMap{{"a", "1"}});
+}
+
+TEST_CASE("Options take their values from a config file", "[config][file][precedence]") {
+    CLITestFixture const _;
+    OptionCategory       Cat{"T8F"};
+    Opt<int>             Threads{"t8f-threads", {}, "threads", Default(2), Cat};
+    Opt<int>             Depth{"t8f-depth", {}, "depth", Default(3), Cat};
+    Flag                 Verbose{"t8f-verbose", {}, "verbose", Default(false), Cat};
+
+    SECTION("Below the command line") {
+        ScopedFile const file("einsums_cl_options.json", R"({"T8F-Threads": 6, "t8f-depth": 7, "t8f-verbose": null, "unknown": 1})");
+        auto const       args = to_args({"prog", "--t8f-depth=9"});
+        REQUIRE(parse_with_config(args, "prog", "1.0", file.path).ok);
+        CHECK(Threads.get() == 6);
+        CHECK(Threads.value_source == Source::ConfigFile);
+        CHECK(Depth.get() == 9);
+        CHECK_FALSE(Verbose.get());
+    }
+    SECTION("A flag") {
+        ScopedFile const file("einsums_cl_flag.conf", "t8f-verbose = yes\n");
+        auto const       args = to_args({"prog"});
+        REQUIRE(parse_with_config(args, "prog", "1.0", file.path).ok);
+        CHECK(Verbose.get());
+    }
+    SECTION("A value of the wrong type fails the parse") {
+        ScopedFile const file("einsums_cl_bad.conf", "t8f-threads = many\n");
+        auto const       args = to_args({"prog"});
+        auto const       pr   = parse_with_config(args, "prog", "1.0", file.path);
+        CHECK_FALSE(pr.ok);
+        CHECK(pr.exit_code == 1);
+    }
+    SECTION("No file") {
+        auto const args = to_args({"prog"});
+        REQUIRE(parse_with_config(args, "prog", "1.0").ok);
+        CHECK(Threads.value_source == Source::Default);
+    }
 }

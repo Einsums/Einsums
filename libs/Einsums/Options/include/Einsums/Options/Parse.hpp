@@ -78,7 +78,8 @@ EINSUMS_EXPORT std::vector<RegisteredOption> registered_options();
 /**
  * @brief Read a `key = value` or flat-JSON config file into a map.
  *
- * Keys are lower-cased; a missing or unreadable file yields an empty map.
+ * Keys are lower-cased; a missing or unreadable file yields an empty map. Lines starting with `#` are comments. A JSON
+ * entry whose value is null, an object or an array is skipped.
  */
 EINSUMS_EXPORT std::map<std::string, std::string, std::less<>> read_config(std::string_view path);
 

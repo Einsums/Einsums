@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstring>
 #include <fstream>
+#include <optional>
 #include <ranges>
 #include <set>
 #include <sstream>
@@ -543,7 +544,7 @@ bool looks_like_json(std::string_view s) {
     return false;
 }
 
-/// Parse a flat `{"key": value}` object. Nested objects and arrays are skipped.
+/// Parse a flat `{"key": value}` object. An entry whose value is null, an object or an array is skipped.
 void parse_flat_json(std::string_view s, std::map<std::string, std::string, std::less<>> &kv) {
     std::size_t i = 0;
 
@@ -558,7 +559,19 @@ void parse_flat_json(std::string_view s, std::map<std::string, std::string, std:
         ++i; // opening quote
         while (i < s.size() && s[i] != '"') {
             if (s[i] == '\\' && i + 1 < s.size()) {
-                out.push_back(s[i + 1]);
+                switch (char const escaped = s[i + 1]; escaped) {
+                case 'n':
+                    out.push_back('\n');
+                    break;
+                case 'r':
+                    out.push_back('\r');
+                    break;
+                case 't':
+                    out.push_back('\t');
+                    break;
+                default:
+                    out.push_back(escaped);
+                }
                 i += 2;
             } else {
                 out.push_back(s[i++]);
@@ -568,6 +581,27 @@ void parse_flat_json(std::string_view s, std::map<std::string, std::string, std:
             ++i; // closing quote
         }
         return out;
+    };
+
+    // Past an object or array, or anything else up to the end of the entry. Its commas and braces are its own.
+    auto skip_value = [&] {
+        std::size_t depth = 0;
+        while (i < s.size()) {
+            char const c = s[i];
+            if (c == '"') {
+                (void)read_quoted();
+                continue;
+            }
+            if (depth == 0 && (c == ',' || c == '}')) {
+                return;
+            }
+            if (c == '{' || c == '[') {
+                ++depth;
+            } else if ((c == '}' || c == ']') && depth > 0) {
+                --depth;
+            }
+            ++i;
+        }
     };
 
     skip_space();
@@ -592,7 +626,7 @@ void parse_flat_json(std::string_view s, std::map<std::string, std::string, std:
         ++i;
         skip_space();
 
-        std::string val;
+        std::optional<std::string> val;
         if (i < s.size() && s[i] == '"') {
             val = read_quoted();
         } else if (i < s.size() && (std::isdigit(static_cast<unsigned char>(s[i])) != 0 || s[i] == '-' || s[i] == '+')) {
@@ -609,16 +643,13 @@ void parse_flat_json(std::string_view s, std::map<std::string, std::string, std:
         } else if (starts_with_at("false")) {
             val = "false";
             i += 5;
-        } else if (starts_with_at("null")) {
-            i += 4;
         } else {
-            // Unsupported value shape (nested object or array): skip it.
-            while (i < s.size() && s[i] != ',' && s[i] != '}') {
-                ++i;
-            }
+            skip_value();
         }
 
-        kv[to_lower(key)] = val;
+        if (val.has_value()) {
+            kv[to_lower(key)] = *val;
+        }
 
         skip_space();
         if (i < s.size() && s[i] == ',') {
@@ -653,9 +684,7 @@ std::map<std::string, std::string, std::less<>> read_config(std::string_view pat
     std::istringstream lines{buf};
     std::string        line;
     while (std::getline(lines, line)) {
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
+        trim(line);
         if (line.empty() || line[0] == '#') {
             continue;
         }
