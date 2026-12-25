@@ -1254,6 +1254,72 @@ TEMPLATE_LIST_TEST_CASE("TiledRuntimeTensor - permutation operators on a tiled e
     }
 }
 
+// Into a view the operator needs a stand-in: the terms write whole tiles, and only the view's slices may change. Those
+// are scaled by c_pf once, also in the tiles no term reaches.
+TEMPLATE_LIST_TEST_CASE("TiledRuntimeTensor - a permutation operator writes through a view", "[ComputeGraph][TiledRuntime]",
+                        testing::AllScalarTypes) {
+    using T             = TestType;
+    T const    ab_pf    = testing::prefactor<T>(0.75, 0.25);
+    auto const c_pf_val = GENERATE(0.0, 0.5, 1.0);
+    T const    c_pf     = testing::prefactor<T>(c_pf_val, 0.0);
+    bool const captured = GENERATE(false, true);
+    CAPTURE(c_pf_val, captured);
+
+    std::vector<int> const nmo{3, 2};
+    std::vector<int> const nocc{2, 1};
+    auto const [o, v] = occ_vir(nmo, nocc);
+
+    // C_ij <- P(i/j) A_im B_mj over the occupied slice of a tensor over all orbitals.
+    TiledRuntimeTensor<T> A("A", Grid{nocc, nocc}), B("B", Grid{nocc, nocc}), F("F", Grid{nmo, nmo});
+    fill_symmetric(A, 2, 0.4);
+    fill_symmetric(B, 2, -0.6);
+    fill_tiled(F, [](int r, int c) { return static_cast<T>(1 + 10 * r + c); });
+
+    auto const before = densify(F);
+    // Where the occupied orbitals of each irrep sit among all of them.
+    std::vector<size_t> const rows{0, 1, 3};
+    RuntimeTensor<T>          c0("c0", std::vector<size_t>{3, 3});
+    for (size_t i = 0; i < 3; ++i) {
+        for (size_t j = 0; j < 3; ++j) {
+            c0(std::vector<size_t>{i, j}) = before(std::vector<size_t>{rows[i], rows[j]});
+        }
+    }
+    auto const want = operator_reference<T>("ij <- im ; mj", "ij", {{"ij", 1.0}, {"ji", -1.0}}, c_pf, c0, ab_pf, densify(A), densify(B));
+
+    auto const run = [&] {
+        auto oo = F.view({o, o});
+        cg::einsum("i,j <- P(i/j) i,m ; m,j", c_pf, &oo, ab_pf, A, B);
+    };
+    if (captured) {
+        cg::Graph graph("operator through a view");
+        {
+            cg::CaptureGuard const guard(graph);
+            run();
+        }
+        graph.optimize();
+        graph.execute();
+    } else {
+        run();
+    }
+
+    auto const       after = densify(F);
+    RuntimeTensor<T> got("got", std::vector<size_t>{3, 3});
+    for (size_t i = 0; i < 3; ++i) {
+        for (size_t j = 0; j < 3; ++j) {
+            got(std::vector<size_t>{i, j}) = after(std::vector<size_t>{rows[i], rows[j]});
+        }
+    }
+    einsums::testing::require_tensors_close(got, want);
+    for (size_t r = 0; r < 5; ++r) {
+        for (size_t c = 0; c < 5; ++c) {
+            if (r == 2 || r == 4 || c == 2 || c == 4) { // a virtual orbital
+                CAPTURE(r, c);
+                CHECK(after(std::vector<size_t>{r, c}) == before(std::vector<size_t>{r, c}));
+            }
+        }
+    }
+}
+
 // The same expansion on a tiled permute: every term reads the input, so the terms add into the
 // output directly, the first carrying beta.
 TEMPLATE_LIST_TEST_CASE("TiledRuntimeTensor - a permutation operator on a tiled permute", "[ComputeGraph][TiledRuntime]",

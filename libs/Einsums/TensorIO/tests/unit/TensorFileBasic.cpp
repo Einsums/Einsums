@@ -1721,3 +1721,61 @@ TEST_CASE("Checkpoint - views of a saved tensor are saved with it", "[TensorIO][
         CHECK(X(i, 0) == static_cast<double>(i + 1));
     }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Moves
+// ═══════════════════════════════════════════════════════════════════════════════
+
+TEST_CASE("TensorFile - assigning over an open file commits it and takes the other", "[TensorIO][Move]") {
+    TempFile const first("move_first.etn"), second("move_second.etn");
+    auto const     A = create_random_tensor<double>("A", 4, 5);
+    auto const     B = create_random_tensor<double>("B", 3);
+    auto const     C = create_random_tensor<double>("C", 2, 2);
+
+    auto const check = [](TensorFile &file, char const *name, auto const &want) {
+        auto got = want;
+        got.zero();
+        file.read(name, got);
+        for (size_t i = 0; i < want.size(); ++i) {
+            CHECK(got.data()[i] == want.data()[i]);
+        }
+    };
+
+    {
+        TensorFile file(first.path, TensorFile::Mode::Write);
+        file.write("A", A);
+        TensorFile other(second.path, TensorFile::Mode::Write);
+        other.write("B", B);
+
+        file = std::move(other);
+        CHECK(file.path() == second.path);
+        CHECK(file.contains("B"));
+        CHECK_FALSE(file.contains("A"));
+
+        // What was written before the assignment is on disk, and its file is free for another writer.
+        {
+            TensorFile again(first.path, TensorFile::Mode::ReadWrite);
+            check(again, "A", A);
+            again.write("C", C);
+        }
+
+        // The write that was pending in the other file, and one made since, both go to it.
+        file.write("C", C);
+
+        auto &same = file;
+        file       = std::move(same);
+        CHECK(file.contains("C"));
+
+        // The mode comes along too.
+        file.close();
+        file = TensorFile(first.path, TensorFile::Mode::Read);
+        CHECK(file.num_tensors() == 2);
+        check(file, "C", C);
+        CHECK_THROWS(file.write("B", B));
+    }
+
+    TensorFile in(second.path, TensorFile::Mode::Read);
+    CHECK(in.num_tensors() == 2);
+    check(in, "B", B);
+    check(in, "C", C);
+}

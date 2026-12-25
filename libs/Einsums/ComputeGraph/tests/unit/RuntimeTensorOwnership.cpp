@@ -19,6 +19,8 @@
 
 #include <cstddef>
 #include <new>
+#include <set>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -172,4 +174,26 @@ TEST_CASE("Graph::find_tensor_by_ptr — names the tensor that lives at an addre
     CHECK(graph.find_tensor(first_id)->name == "first"); // the dead one keeps its handle
 
     second->~GeneralRuntimeTensor();
+}
+
+TEST_CASE("Workspace::declare_random_runtime_tensor fills the tensor when it is first needed", "[ComputeGraph][RuntimeTensor]") {
+    cg::Workspace ws("rt_ws_random");
+
+    auto &t = ws.declare_random_runtime_tensor<double>("random", std::vector<size_t>{4, 5});
+    REQUIRE_FALSE(t.is_materialized());
+
+    auto const &h = ws.tensor_handles().back();
+    REQUIRE(h.init_kind == cg::InitKind::Random);
+
+    h.ops->fill_random(h.live_ptr());
+    REQUIRE(t.is_materialized());
+    REQUIRE(t.rank() == 2);
+    // Twenty draws, not one value twenty times.
+    std::set<double> values;
+    for (size_t i = 0; i < 4; i++) {
+        for (size_t j = 0; j < 5; j++) {
+            values.insert(t(i, j));
+        }
+    }
+    REQUIRE(values.size() > 10);
 }
