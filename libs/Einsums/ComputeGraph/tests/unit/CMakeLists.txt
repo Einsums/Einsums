@@ -32,6 +32,7 @@ set(ComputeGraphTests
     AntisymmetrizerLinearity.cpp
     AxisTiling.cpp
     SlabStreaming.cpp
+    StringEinsumLayouts.cpp
     BisectDriver.cpp
     Factorization.cpp
     MetricFit.cpp

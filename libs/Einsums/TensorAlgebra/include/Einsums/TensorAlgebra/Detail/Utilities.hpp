@@ -8,11 +8,13 @@
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Hardware/CpuInfo.hpp>
+#include <Einsums/Iterator/Enumerate.hpp>
 #include <Einsums/TensorBase/Common.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 #include <Einsums/TypeSupport/Arguments.hpp>
 #include <Einsums/TypeSupport/TypeName.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <tuple>
@@ -424,6 +426,53 @@ template <typename XType, typename... PositionsInX>
     requires(!TensorConcept<XType>)
 constexpr auto last_stride(std::tuple<PositionsInX...> const & /*indices*/, XType const & /*X*/) -> size_t {
     return 0UL;
+}
+
+/**
+ * @brief Whether two tensors lay out a group of indices the same way, so that each may be read as one long index.
+ *
+ * Flattening reads the group in memory order. Two contiguous tensors still disagree on that order when one is
+ * row-major and the other column-major: element 1 of the flattened ``kl`` is then ``(0, 1)`` in one and ``(1, 0)``
+ * in the other. They agree when their strides over the group are proportional. An axis of extent one is never
+ * stepped along, so its stride does not count.
+ *
+ * @param[in] in_x The group's indices and their positions in @p X, from find_type_with_position.
+ * @param[in] X The first tensor.
+ * @param[in] in_y The same indices, in any order, and their positions in @p Y.
+ * @param[in] Y The second tensor.
+ */
+template <typename XType, typename YType, typename... PositionsInX, typename... PositionsInY>
+bool flattens_alike(std::tuple<PositionsInX...> const &in_x, XType const &X, std::tuple<PositionsInY...> const &in_y, YType const &Y) {
+    if constexpr (sizeof...(PositionsInX) != sizeof...(PositionsInY)) {
+        return false; // an index one of them repeats
+    } else if constexpr (sizeof...(PositionsInX) <= 2) {
+        return true;
+    } else {
+        size_t least_x = 0, least_y = 0;
+        auto   each_stepped_axis = [&](auto const &visit) {
+            for_sequence<sizeof...(PositionsInX) / 2>([&](auto n) {
+                using Index        = std::decay_t<std::tuple_element_t<2 * n, std::tuple<PositionsInX...>>>;
+                constexpr int slot = find_position<Index, 0, PositionsInY...>();
+                static_assert(slot >= 0, "Both tensors need to have every index of the group.");
+                int const axis_x = std::get<2 * n + 1>(in_x), axis_y = std::get<slot + 1>(in_y);
+                if (X.dim(axis_x) > 1) {
+                    visit(static_cast<size_t>(X.stride(axis_x)), static_cast<size_t>(Y.stride(axis_y)));
+                }
+            });
+        };
+        each_stepped_axis([&](size_t x, size_t y) {
+            least_x = least_x == 0 ? x : std::min(least_x, x);
+            least_y = least_y == 0 ? y : std::min(least_y, y);
+        });
+        bool alike = true;
+        each_stepped_axis([&](size_t x, size_t y) {
+            if (least_x == 0 || least_y == 0) {
+                return; // an empty tensor
+            }
+            alike = alike && x % least_x == 0 && y % least_y == 0 && x / least_x == y / least_y;
+        });
+        return alike;
+    }
 }
 
 template <typename LHS, typename RHS>

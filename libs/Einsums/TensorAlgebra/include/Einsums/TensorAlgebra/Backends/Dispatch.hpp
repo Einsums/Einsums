@@ -327,6 +327,12 @@ bool einsum_do_outer_product(ValueTypeT<CType> const C_prefactor, std::tuple<CIn
         return false;
     }
 
+    if (!detail::flattens_alike(detail::find_type_with_position(A_indices, A_indices), A, A_target_position_in_C, *C) ||
+        !detail::flattens_alike(detail::find_type_with_position(B_indices, B_indices), B, B_target_position_in_C, *C)) {
+        EINSUMS_LOG_TRACE("the operands lay out an index group differently.");
+        return false;
+    }
+
     constexpr bool swap_AB = std::get<1>(A_target_position_in_C) != 0;
     EINSUMS_LOG_TRACE("swap_AB {}", swap_AB);
 
@@ -504,6 +510,11 @@ bool einsum_do_matrix_vector(ValueTypeT<CType> const C_prefactor, std::tuple<CIn
     constexpr bool transpose_A = std::get<1>(link_position_in_A) == 0;
 
     if (!B.is_totally_vectorable() || !C->is_totally_vectorable()) {
+        return false;
+    }
+    if (!detail::flattens_alike(link_position_in_A, A, link_position_in_B, B) ||
+        !detail::flattens_alike(target_position_in_A, A, A_target_position_in_C, *C)) {
+        EINSUMS_LOG_TRACE("the operands lay out an index group differently.");
         return false;
     }
 
@@ -685,6 +696,13 @@ bool einsum_do_matrix_product(ValueTypeT<CType> const C_prefactor, std::tuple<CI
     constexpr bool transpose_A = std::get<1>(link_position_in_A) == 0;
     constexpr bool transpose_B = std::get<1>(link_position_in_B) != 0;
     constexpr bool transpose_C = std::get<1>(A_target_position_in_C) != 0;
+
+    if (!detail::flattens_alike(link_position_in_A, A, link_position_in_B, B) ||
+        !detail::flattens_alike(target_position_in_A, A, A_target_position_in_C, *C) ||
+        !detail::flattens_alike(target_position_in_B, B, B_target_position_in_C, *C)) {
+        EINSUMS_LOG_TRACE("the operands lay out an index group differently.");
+        return false;
+    }
 
     Dim<2>    dA, dB, dC;
     Stride<2> sA, sB, sC;
@@ -1088,11 +1106,21 @@ bool einsum_do_sort_gemm(ValueTypeT<CType> const C_prefactor, std::tuple<CIndice
     cached_permute<ConjA, CDataType, ARank>(A_sorted_indices, &A_s, A_indices, A);
     cached_permute<ConjB, CDataType, BRank>(B_sorted_indices, &B_s, B_indices, B);
 
+    // C in canonical order may still lay out a group unlike the sorted operands, as a row-major C does. Contracting
+    // into it would decline every direct route and come straight back here.
+    bool const c_is_direct = !c_needs_permute &&
+                             detail::flattens_alike(detail::find_type_with_position(M_indices_t{}, A_sorted_indices), A_s,
+                                                    detail::find_type_with_position(M_indices_t{}, C_indices), *C) &&
+                             detail::flattens_alike(detail::find_type_with_position(N_indices_t{}, B_sorted_indices), B_s,
+                                                    detail::find_type_with_position(N_indices_t{}, C_indices), *C);
+
     if constexpr (NumBatch == 0) {
         // No batch dims: original path.
-        if constexpr (!c_needs_permute) {
-            detail::einsum<false, false, false, false>(C_prefactor, C_indices, C, AB_prefactor, A_sorted_indices, A_s, B_sorted_indices,
-                                                       B_s);
+        if (c_is_direct) {
+            if constexpr (!c_needs_permute) {
+                detail::einsum<false, false, false, false>(C_prefactor, C_indices, C, AB_prefactor, A_sorted_indices, A_s, B_sorted_indices,
+                                                           B_s);
+            }
         } else {
             constexpr auto c_sorted_pos_in_C = detail::find_type_with_position(C_sorted_t{}, C_indices);
             Dim<CRank>     c_sorted_dims;
@@ -1141,34 +1169,36 @@ bool einsum_do_sort_gemm(ValueTypeT<CType> const C_prefactor, std::tuple<CIndice
             total_batches *= batch_dims[i];
         });
 
-        if constexpr (!c_needs_permute) {
-            // C is already in canonical (Batch..., M..., N...) order.
-            // The sorted C order matches C_indices, so we work directly on C.
-            Dim<InnerCRank>    c_inner_dims;
-            Stride<InnerCRank> c_inner_strides;
-            for_sequence<InnerCRank>([&](auto i) {
-                c_inner_dims[i]    = C->dim(NumBatch + i);
-                c_inner_strides[i] = C->stride(NumBatch + i);
-            });
+        if (c_is_direct) {
+            if constexpr (!c_needs_permute) {
+                // C is already in canonical (Batch..., M..., N...) order.
+                // The sorted C order matches C_indices, so we work directly on C.
+                Dim<InnerCRank>    c_inner_dims;
+                Stride<InnerCRank> c_inner_strides;
+                for_sequence<InnerCRank>([&](auto i) {
+                    c_inner_dims[i]    = C->dim(NumBatch + i);
+                    c_inner_strides[i] = C->stride(NumBatch + i);
+                });
 
-            for (size_t batch = 0; batch < total_batches; batch++) {
-                // Decompose flat batch index into per-dim indices and compute data offsets.
-                size_t a_offset = 0, b_offset = 0, c_offset = 0;
-                size_t remaining = batch;
-                for (size_t d = NumBatch; d > 0; d--) {
-                    size_t idx = remaining % batch_dims[d - 1];
-                    remaining /= batch_dims[d - 1];
-                    a_offset += idx * A_s.stride(d - 1);
-                    b_offset += idx * B_s.stride(d - 1);
-                    c_offset += idx * C->stride(d - 1);
+                for (size_t batch = 0; batch < total_batches; batch++) {
+                    // Decompose flat batch index into per-dim indices and compute data offsets.
+                    size_t a_offset = 0, b_offset = 0, c_offset = 0;
+                    size_t remaining = batch;
+                    for (size_t d = NumBatch; d > 0; d--) {
+                        size_t idx = remaining % batch_dims[d - 1];
+                        remaining /= batch_dims[d - 1];
+                        a_offset += idx * A_s.stride(d - 1);
+                        b_offset += idx * B_s.stride(d - 1);
+                        c_offset += idx * C->stride(d - 1);
+                    }
+
+                    TensorView<CDataType, InnerARank> a_slice(A_s.data() + a_offset, a_inner_dims, a_inner_strides);
+                    TensorView<CDataType, InnerBRank> b_slice(B_s.data() + b_offset, b_inner_dims, b_inner_strides);
+                    TensorView<CDataType, InnerCRank> c_slice(C->data() + c_offset, c_inner_dims, c_inner_strides);
+
+                    detail::einsum<false, false, false, false>(C_prefactor, C_inner_indices, &c_slice, AB_prefactor, A_inner_indices,
+                                                               a_slice, B_inner_indices, b_slice);
                 }
-
-                TensorView<CDataType, InnerARank> a_slice(A_s.data() + a_offset, a_inner_dims, a_inner_strides);
-                TensorView<CDataType, InnerBRank> b_slice(B_s.data() + b_offset, b_inner_dims, b_inner_strides);
-                TensorView<CDataType, InnerCRank> c_slice(C->data() + c_offset, c_inner_dims, c_inner_strides);
-
-                detail::einsum<false, false, false, false>(C_prefactor, C_inner_indices, &c_slice, AB_prefactor, A_inner_indices, a_slice,
-                                                           B_inner_indices, b_slice);
             }
         } else {
             // C needs permutation: work in canonical order, then permute back.

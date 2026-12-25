@@ -17,6 +17,7 @@ set(TensorAlgebraTests
     Einsum5.cpp
     Einsum6.cpp
     Einsum7.cpp
+    EinsumLayouts.cpp
     Element.cpp
     GenericCrash.cpp
     Hadamard.cpp
