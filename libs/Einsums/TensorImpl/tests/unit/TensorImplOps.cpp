@@ -929,6 +929,28 @@ TEMPLATE_TEST_CASE("complex-to-real operations on every pair of layouts", "[tens
     SECTION("abs") {
         check_every_layout_pair<R, C>([](auto const &in, auto &out) { detail::impl_abs(in, out); }, [](R, C in) { return std::abs(in); });
     }
+    // The same through what callers use, which also takes a scalar.
+    SECTION("copy_real") {
+        check_every_layout_pair<R, C>([](auto const &in, auto &out) { detail::copy_real(in, out); }, [](R, C in) { return std::real(in); });
+    }
+    SECTION("copy_imag") {
+        check_every_layout_pair<R, C>([](auto const &in, auto &out) { detail::copy_imag(in, out); }, [](R, C in) { return std::imag(in); });
+    }
+    SECTION("copy_abs") {
+        check_every_layout_pair<R, C>([](auto const &in, auto &out) { detail::copy_abs(in, out); }, [](R, C in) { return std::abs(in); });
+    }
+    SECTION("a scalar fills the output") {
+        C                           value{3, -4};
+        std::vector<R>              result(6, R{0});
+        detail::TensorImpl<C> const in(&value, std::vector<size_t>{}, std::vector<size_t>{});
+        detail::TensorImpl<R>       out(result.data(), std::vector<size_t>{2, 3}, false);
+        detail::copy_real(in, out);
+        CHECK(result == std::vector<R>(6, R{3}));
+        detail::copy_imag(in, out);
+        CHECK(result == std::vector<R>(6, R{-4}));
+        detail::copy_abs(in, out);
+        CHECK(result == std::vector<R>(6, R{5}));
+    }
 }
 
 // An input of another type converts on the way, so these never reach a same-type vector call.

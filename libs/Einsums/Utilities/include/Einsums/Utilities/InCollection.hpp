@@ -81,8 +81,7 @@ constexpr bool is_in(T &&needle, std::initializer_list<std::decay_t<T>> haystack
  */
 template <typename T, detail::IsTupleOrArray Haystack>
 constexpr bool not_in(T &&needle, Haystack const &haystack) {
-    return !detail::is_in(std::forward<T>(needle), std::forward<Haystack>(haystack),
-                          std::make_index_sequence<std::tuple_size_v<Haystack>>());
+    return !is_in(std::forward<T>(needle), haystack);
 }
 
 /**

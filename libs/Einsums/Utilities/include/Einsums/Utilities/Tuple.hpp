@@ -40,18 +40,18 @@ template <typename T, typename... TupleTypes, size_t... __I>
     requires(std::is_convertible_v<TupleTypes, T> && ...)
 constexpr inline std::array<T, sizeof...(TupleTypes)> create_array_from_tuple_impl(std::tuple<TupleTypes...> const &tuple,
                                                                                    std::index_sequence<__I...> const &) {
-    return {{std::get<__I>(tuple)...}};
+    return {{static_cast<T>(std::get<__I>(tuple))...}};
 }
 
 template <typename T, typename... TupleTypes, size_t... __I>
     requires(std::is_convertible_v<TupleTypes, T> && ...)
 constexpr inline std::array<T, sizeof...(TupleTypes)> create_array_from_tuple_impl(std::tuple<TupleTypes...> &&tuple,
                                                                                    std::index_sequence<__I...> const &) {
-    return {{std::move(std::get<__I>(tuple))...}};
+    return {{static_cast<T>(std::get<__I>(std::move(tuple)))...}};
 }
 
 template <typename NewT, typename OldT, size_t N, size_t... __I>
-constexpr inline std::array<std::remove_cv_t<NewT>, N> convert_array_impl(std::array<std::remove_cv_t<OldT>, N> const &arr,
+constexpr inline std::array<std::remove_cv_t<NewT>, N> convert_array_impl(std::array<OldT, N> const &arr,
                                                                           std::index_sequence<__I...> const &) {
     return {{static_cast<std::remove_cv_t<NewT>>(arr[__I])...}};
 }
@@ -171,8 +171,8 @@ constexpr inline std::array<T, sizeof...(TupleTypes)> create_array_from_tuple(st
  */
 template <typename NewT, typename OldT, size_t N>
     requires(std::is_convertible_v<OldT, NewT>)
-constexpr inline std::array<std::remove_cv_t<NewT>, N> convert_array(std::array<std::remove_cv_t<OldT>, N> const &arr) {
-    return detail::convert_array_impl(arr, std::make_index_sequence<N>());
+constexpr inline std::array<std::remove_cv_t<NewT>, N> convert_array(std::array<OldT, N> const &arr) {
+    return detail::convert_array_impl<NewT, OldT>(arr, std::make_index_sequence<N>());
 }
 
 EINSUMS_NAMESPACE_END()

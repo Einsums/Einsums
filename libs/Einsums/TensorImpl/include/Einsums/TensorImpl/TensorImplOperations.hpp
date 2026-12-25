@@ -753,7 +753,7 @@ void copy_abs(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
     } else if (in.rank() == 0) {
         copy_to(std::abs(*in.data()), out);
     } else {
-        impl_bas(in, out);
+        impl_abs(in, out);
     }
 }
 
