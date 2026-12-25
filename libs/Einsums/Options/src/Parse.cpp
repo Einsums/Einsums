@@ -815,7 +815,7 @@ std::string format_help(std::string_view prog) {
     auto render = [&](HelpEntry const &e) {
         if (e.invocation.size() > inv_w) {
             // Too long for its column: give the description a line of its own.
-            out += fmt::format("  {}\n", e.invocation);
+            out += e.shorts.empty() ? fmt::format("  {}\n", e.invocation) : fmt::format("  {}  {}\n", e.invocation, e.shorts);
             out.append(indent, ' ');
         } else {
             out += fmt::format("  {:<{}}  {:<{}}  ", e.invocation, inv_w, e.shorts, shorts_w);
@@ -1024,8 +1024,7 @@ ParseResult parse_internal(std::span<std::string const> args, char const *progra
             return false;
         }
 
-        // A positional List keeps gathering; anything else advances.
-        if (dynamic_cast<List<std::string> *>(p) == nullptr) {
+        if (!p->gathers_tokens()) {
             ++pos_index;
         }
         return true;
@@ -1096,8 +1095,16 @@ ParseResult parse_internal(std::span<std::string const> args, char const *progra
             continue;
         }
 
-        // Short options, possibly bundled: -abc, -o value, -ovalue
-        if (tok.size() >= 2 && tok[0] == '-') {
+        // Short options, possibly bundled: -abc, -o value, -ovalue. A token whose first letter is not one of
+        // ours is not a bundle of ours: a number is a value, and anything else is handed back as it was written.
+        bool const ours = tok.size() >= 2 && tok[0] == '-' && detail::find_short(tok[1]) != nullptr;
+        if (!ours && looks_like_option_token(tok)) {
+            if (unknown_args != nullptr) {
+                unknown_args->emplace_back(tok);
+            }
+            continue;
+        }
+        if (ours) {
             for (std::size_t j = 1; j < tok.size(); ++j) {
                 char const  c = tok[j];
                 OptionBase *o = detail::find_short(c);

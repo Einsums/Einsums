@@ -352,6 +352,9 @@ struct EINSUMS_EXPORT OptionBase {
 
     [[nodiscard]] virtual bool validate(std::string &error) const;
 
+    /// Whether, as a positional, it takes every token that is left rather than one.
+    [[nodiscard]] virtual bool gathers_tokens() const noexcept { return false; }
+
     virtual void finalize_default();
 
     /**
@@ -730,6 +733,8 @@ struct List : OptionBase {
                          .description = help,
                          .annotations = format_annotations({})};
     }
+
+    [[nodiscard]] bool gathers_tokens() const noexcept override { return true; }
 
     [[nodiscard]] std::vector<T> const &values() const { return vals; }
 

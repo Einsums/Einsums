@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -998,4 +999,145 @@ TEST_CASE("Options take their values from a config file", "[config][file][preced
         REQUIRE(parse_with_config(args, "prog", "1.0").ok);
         CHECK(Threads.value_source == Source::Default);
     }
+}
+
+TEST_CASE("A positional list of any element type gathers every token", "[positional][list]") {
+    CLITestFixture _;
+
+    List<int> Sizes{"t30-sizes", Positional{}, "sizes"};
+
+    std::vector<std::string> unknown;
+    auto                     pr = parse(to_args({"prog", "3", "4,5", "-6"}), "prog", "1.0", &unknown);
+    REQUIRE(pr.ok);
+    CHECK(Sizes.values() == std::vector<int>{3, 4, 5, -6});
+    CHECK(unknown.empty());
+
+    REQUIRE_FALSE(parse(to_args({"prog", "3", "x"})).ok);
+}
+
+TEST_CASE("Help lists the positional arguments", "[positional][help]") {
+    CLITestFixture _;
+
+    List<std::string> First{"t31-first", Positional{}, "first"};
+    CHECK(format_help("prog").find("Usage: prog [options] <t31-first>") != std::string::npos);
+    CHECK(format_help("prog").find("Positional arguments:\n  <t31-first>...") != std::string::npos);
+}
+
+// An argument the parser does not know belongs to the program that called it, so it comes back as it was written.
+TEST_CASE("An unknown argument is handed back whole", "[unknown]") {
+    CLITestFixture _;
+
+    OptionCategory Cat{"T32"};
+    Flag           Known{"t32-known", {'k'}, "known", Cat};
+
+    std::vector<std::string> unknown;
+    auto                     pr = parse(to_args({"prog", "-12", "-foo", "-3.5", "-k", "--bar=1", "word"}), "prog", "1.0", &unknown);
+    REQUIRE(pr.ok);
+    CHECK(Known.get());
+    CHECK(unknown == std::vector<std::string>{"-12", "-foo", "-3.5", "--bar=1", "word"});
+}
+
+TEST_CASE("Help keeps the short form of an option whose name is too long for its column", "[help]") {
+    CLITestFixture  _;
+    ScopedEnv const columns{"COLUMNS", "80"};
+
+    OptionCategory Cat{"T33"};
+    Flag           Long{"t33-a-name-that-is-longer-than-the-forty-four-columns-help-gives-it", {'x'}, "Its description", Cat};
+    Flag           Short{"t33-short", {'s'}, "One two three four five six seven eight nine ten eleven twelve thirteen", Cat};
+    Flag           Hidden{"t33-hidden", {}, "Not shown", Cat, Visibility::Hidden};
+
+    auto const help = format_help("prog");
+    INFO(help);
+    CHECK(help.find("gives-it  -x\n") != std::string::npos);
+    CHECK(help.find("Its description") != std::string::npos);
+    CHECK_FALSE(help.find("t33-hidden") != std::string::npos);
+    std::istringstream lines(help);
+    for (std::string line; std::getline(lines, line);) {
+        CHECK((line.size() <= 80 || (line.find("t33-a-name") != std::string::npos)));
+    }
+}
+
+TEST_CASE("A required option has to be given, from any source", "[required]") {
+    CLITestFixture _;
+
+    OptionCategory    Cat{"T34"};
+    Opt<int>          Needed{"t34-needed", {}, "needed", Cat, Occurrence::Required};
+    List<std::string> Some{"t34-some", {'I'}, "at least one", Cat, Occurrence::OneOrMore};
+
+    CHECK_FALSE(parse(to_args({"prog"})).ok);
+    CHECK_FALSE(parse(to_args({"prog", "--t34-needed=1"})).ok);
+    CHECK_FALSE(parse(to_args({"prog", "--t34-some=a"})).ok);
+    CHECK(parse(to_args({"prog", "--t34-needed=1", "--t34-some=a"})).ok);
+
+    ConfigMap const config{{"t34-needed", "2"}, {"t34-some", "b,c"}};
+    CHECK(parse_internal(to_args({"prog"}), "prog", "1.0", &config, nullptr).ok);
+    CHECK(Needed.get() == 2);
+    CHECK(Some.values() == std::vector<std::string>{"b", "c"});
+}
+
+TEST_CASE("A named list takes its items together or one at a time", "[list]") {
+    CLITestFixture _;
+
+    OptionCategory    Cat{"T35"};
+    List<std::string> Names{"t35-names", {'I'}, "names", Cat, Env("T35_NAMES")};
+    List<double>      Numbers{"t35-numbers", {}, "numbers", Cat, NoEnv};
+
+    REQUIRE(parse(to_args({"prog", "--t35-names=a,b", "-I", "c", "-Id", "--t35-names", "e,,f", "--t35-numbers=1.5,-2"})).ok);
+    CHECK(Names.values() == std::vector<std::string>{"a", "b", "c", "d", "e", "f"});
+    CHECK(Numbers.values() == std::vector<double>{1.5, -2.0});
+
+    CHECK_FALSE(parse(to_args({"prog", "--t35-names"})).ok);
+    CHECK_FALSE(parse(to_args({"prog", "--t35-numbers=1,two"})).ok);
+
+    auto const help = format_help("prog");
+    CHECK(help.find("--t35-names <v1,v2,...>") != std::string::npos);
+    CHECK(help.find("[env: T35_NAMES]") != std::string::npos);
+
+    ScopedEnv const names{"T35_NAMES", "x,y"};
+    REQUIRE(parse(to_args({"prog"})).ok);
+    CHECK(Names.values() == std::vector<std::string>{"x", "y"});
+}
+
+TEST_CASE("Options of any kind exclude one another", "[exclusive]") {
+    CLITestFixture _;
+
+    OptionCategory    Cat{"T36"};
+    ExclusiveCategory OneOf;
+    Flag              Quiet{"t36-quiet", {'q'}, "quiet", Cat, OneOf};
+    Opt<int>          Level{"t36-level", {}, "level", Cat, OneOf};
+    List<std::string> Topics{"t36-topics", {}, "topics", Cat, OneOf};
+
+    CHECK(parse(to_args({"prog"})).ok);
+    CHECK(parse(to_args({"prog", "-q"})).ok);
+    CHECK(parse(to_args({"prog", "--t36-topics=a", "--t36-topics=b"})).ok);
+    CHECK_FALSE(parse(to_args({"prog", "-q", "--t36-level=2"})).ok);
+    CHECK_FALSE(parse(to_args({"prog", "--t36-level=2", "--t36-topics=a"})).ok);
+}
+
+TEST_CASE("A value of the wrong form is an error", "[errors]") {
+    CLITestFixture _;
+
+    enum struct Mode { Fast, Slow };
+
+    OptionCategory Cat{"T37"};
+    Flag           On{"t37-on", {'o'}, "on", Cat};
+    Flag           Bare{"t37-bare", {}, "bare", Cat, ValueExpected::ValueDisallowed};
+    Opt<int>       Count{"t37-count", {'n'}, "count", Cat};
+    Opt<double>    Ratio{"t37-ratio", {}, "ratio", Cat};
+    OptEnum<Mode>  Which{"t37-mode", {}, {{"fast", Mode::Fast}, {"slow", Mode::Slow}}, "mode", Cat};
+
+    auto const bad = GENERATE("--t37-on=maybe", "--t37-bare=true", "--t37-count=1.5", "--t37-count=", "--t37-count", "-n", "-n3x",
+                              "--t37-ratio=1.5x", "--t37-ratio=", "--t37-ratio", "--t37-mode=medium", "--t37-mode");
+    INFO(bad);
+    auto const pr = parse(to_args({"prog", bad}));
+    CHECK_FALSE(pr.ok);
+    CHECK(pr.exit_code == 1);
+
+    // A failed parse leaves nothing behind for the next one.
+    REQUIRE(parse(to_args({"prog", "-on7", "--t37-ratio=-0.5", "--t37-mode", "slow"})).ok);
+    CHECK(On.get());
+    CHECK(Count.get() == 7);
+    CHECK(Ratio.get() == -0.5);
+    CHECK(Which.get() == Mode::Slow);
+    CHECK(format_help("prog").find("--t37-mode <fast|slow>") != std::string::npos);
 }
