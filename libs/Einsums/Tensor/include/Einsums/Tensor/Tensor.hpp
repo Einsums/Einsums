@@ -1463,14 +1463,16 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
 
     [[nodiscard]] bool is_totally_vectorable(size_t *incx = nullptr) const { return _impl.is_totally_vectorable(incx); }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&...index) {
-        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...));
+        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage);
     }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] TensorView<T, Rank - sizeof...(MultiIndex) + 1> const tie_indices(MultiIndex &&...index) const {
-        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...));
+        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage);
     }
 
     /// Lazily-created token whose lifetime tracks this object.
@@ -2382,17 +2384,18 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
         if constexpr (Rank == 1) {
             return *this;
         } else {
-            if (std::min(_impl.stride(0), _impl.stride(-1)) != 1) {
+            // Reached in memory order at one increment, or not a vector at all: a block of a larger matrix has gaps.
+            size_t incx = 1;
+            if (!_impl.is_totally_vectorable(&incx)) {
                 EINSUMS_THROW_EXCEPTION(TensorCompatError, "Creating a Rank-1 TensorView for this Tensor(View) is not supported.");
             }
-            size_t size = Rank == 0 ? 0 : std::max(stride(0) * dim(0), stride(-1) * dim(-1));
-            Dim<1> dim{size};
+            Dim<1> dim{size()};
 
 #if defined(EINSUMS_SHOW_WARNING)
             println("Creating a Rank-1 TensorView of an existing TensorView may not work. Be careful!");
 #endif
 
-            return TensorView<T, 1>{*this, dim, Stride{1}};
+            return TensorView<T, 1>{*this, dim, Stride{incx}};
         }
     }
 
@@ -2440,14 +2443,16 @@ struct TensorView final : tensor_base::CoreTensor, design_pats::Lockable<std::re
 
     [[nodiscard]] bool is_totally_vectorable(size_t *incx = nullptr) const { return _impl.is_totally_vectorable(incx); }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&...index) {
-        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...));
+        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage_ref);
     }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] TensorView<T, Rank - sizeof...(MultiIndex) + 1> const tie_indices(MultiIndex &&...index) const {
-        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...));
+        return TensorView<T, Rank - sizeof...(MultiIndex) + 1>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage_ref);
     }
 
     /// The storage block of the tensor this view was sliced from, or null when

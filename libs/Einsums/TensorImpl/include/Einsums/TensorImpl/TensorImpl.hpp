@@ -1639,88 +1639,16 @@ struct TensorImpl final {
      *
      * This could be useful for Hadamard indices.
      *
-     * @param index The index positions to tie together. Negative numbers will be wrapped.
+     * @param index The index positions to tie together. Negative numbers will be wrapped, and a position named twice counts once.
+     * @throws std::out_of_range If a position names no axis.
      */
     template <typename... MultiIndex>
-        requires(std::is_integral_v<MultiIndex> && ... && true)
+        requires(std::is_integral_v<std::remove_cvref_t<MultiIndex>> && ... && true)
     [[nodiscard]] constexpr TensorImpl<T> tie_indices(MultiIndex &&...index) {
         if constexpr (sizeof...(MultiIndex) <= 1) {
             return *this;
         } else {
-            size_t new_stride = 0, new_dim = std::numeric_limits<size_t>::max();
-
-            auto index_array = std::to_array<ptrdiff_t>({static_cast<ptrdiff_t>(index)...});
-
-            ShapeVector<size_t> new_strides(_strides), new_dims(_dims);
-
-            // Calculate the tied stride.
-            for (size_t i = 0; i < index_array.size(); i++) {
-                // Deal with negatives.
-                auto temp = index_array[i];
-                if (index_array[i] < 0) {
-                    index_array[i] += _rank;
-                }
-
-                if (index_array[i] < 0 || index_array[i] >= _rank) {
-                    EINSUMS_THROW_EXCEPTION(std::out_of_range,
-                                            "Attempting to tie indices that are out of bounds! Got {}, expected between {} and {}.", temp,
-                                            -static_cast<ptrdiff_t>(_rank), _rank - 1);
-                }
-
-                new_stride += _strides[index_array[i]];
-                new_strides[index_array[i]] = 0;
-
-                if (_dims[index_array[i]] < new_dim) {
-                    new_dim = _dims[index_array[i]];
-                }
-            }
-
-            // Insert the dim and stride.
-            if (is_row_major()) {
-                bool found = false;
-                for (int i = 0; i < _rank - 1; i++) {
-                    if (new_strides[i] == 0 && new_stride >= _strides[i + 1]) {
-                        new_strides[i] = new_stride;
-                        new_dims[i]    = new_dim;
-                        found          = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
-                    new_strides[_rank - 1] = new_stride;
-                    new_dims[_rank - 1]    = new_dim;
-                }
-            } else {
-                bool found = false;
-                for (int i = 0; i < _rank - 1; i++) {
-                    if (new_strides[i] == 0 && new_stride < _strides[i + 1]) {
-                        new_strides[i] = new_stride;
-                        new_dims[i]    = new_dim;
-                        found          = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
-                    new_strides[_rank - 1] = new_stride;
-                    new_dims[_rank - 1]    = new_dim;
-                }
-            }
-
-            // Remove all the zero indices.
-            ShapeVector<size_t> temp_strides, temp_dims;
-            temp_strides.reserve(_rank);
-            temp_dims.reserve(_rank);
-
-            for (int i = 0; std::cmp_less(i, _rank); i++) {
-                if (new_strides[i] != 0) {
-                    temp_strides.push_back(new_strides[i]);
-                    temp_dims.push_back(new_dims[i]);
-                }
-            }
-
-            return TensorImpl<T>(_ptr, temp_dims, temp_strides);
+            return tied(std::to_array<ptrdiff_t>({static_cast<ptrdiff_t>(index)...}));
         }
     }
 
@@ -1729,89 +1657,16 @@ struct TensorImpl final {
      *
      * This could be useful for Hadamard indices.
      *
-     * @param index The index positions to tie together. Negative numbers will be wrapped.
+     * @param index The index positions to tie together. Negative numbers will be wrapped, and a position named twice counts once.
+     * @throws std::out_of_range If a position names no axis.
      */
     template <typename... MultiIndex>
-        requires(std::is_integral_v<MultiIndex> && ... && true)
+        requires(std::is_integral_v<std::remove_cvref_t<MultiIndex>> && ... && true)
     [[nodiscard]] constexpr TensorImpl<T> const tie_indices(MultiIndex &&...index) const {
         if constexpr (sizeof...(MultiIndex) <= 1) {
             return *this;
         } else {
-            size_t new_stride = 0, new_dim = std::numeric_limits<size_t>::max();
-
-            auto index_array = std::to_array<ptrdiff_t>({static_cast<ptrdiff_t>(index)...});
-
-            ShapeVector<size_t> new_strides(_strides), new_dims(_dims);
-
-            // Calculate the tied stride.
-            for (size_t i = 0; i < index_array.size(); i++) {
-                // Deal with negatives.
-                auto temp = index_array[i];
-                if (index_array[i] < 0) {
-                    index_array[i] += _rank;
-                }
-
-                if (index_array[i] < 0 || index_array[i] >= _rank) {
-                    EINSUMS_THROW_EXCEPTION(std::out_of_range,
-                                            "Attempting to tie indices that are out of bounds! Got {}, expected between {} and {}.", temp,
-                                            -static_cast<ptrdiff_t>(_rank), _rank - 1);
-                }
-
-                // This takes care of duplicates.
-                new_stride += new_strides[index_array[i]];
-                new_strides[index_array[i]] = 0;
-
-                if (_dims[index_array[i]] < new_dim) {
-                    new_dim = _dims[index_array[i]];
-                }
-            }
-
-            // Insert the dim and stride.
-            if (is_row_major()) {
-                bool found = false;
-                for (int i = 0; i < _rank - 1; i++) {
-                    if (new_strides[i] == 0 && new_stride >= _strides[i + 1]) {
-                        new_strides[i] = new_stride;
-                        new_dims[i]    = new_dim;
-                        found          = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
-                    new_strides[_rank - 1] = new_stride;
-                    new_dims[_rank - 1]    = new_dim;
-                }
-            } else {
-                bool found = false;
-                for (int i = 0; i < _rank - 1; i++) {
-                    if (new_strides[i] == 0 && new_stride < _strides[i + 1]) {
-                        new_strides[i] = new_stride;
-                        new_dims[i]    = new_dim;
-                        found          = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
-                    new_strides[_rank - 1] = new_stride;
-                    new_dims[_rank - 1]    = new_dim;
-                }
-            }
-
-            // Remove all the zero strides.
-            ShapeVector<size_t> temp_strides, temp_dims;
-            temp_strides.reserve(_rank);
-            temp_dims.reserve(_rank);
-
-            for (int i = 0; std::cmp_less(i, _rank); i++) {
-                if (new_strides[i] != 0) {
-                    temp_strides.push_back(new_strides[i]);
-                    temp_dims.push_back(new_dims[i]);
-                }
-            }
-
-            return TensorImpl<T>(_ptr, temp_dims, temp_strides);
+            return tied(std::to_array<ptrdiff_t>({static_cast<ptrdiff_t>(index)...}));
         }
     }
 
@@ -1822,6 +1677,54 @@ struct TensorImpl final {
     [[nodiscard]] bool try_lock() const { return _mutex.try_lock(); }
 
   private:
+    /// The view with the axes at @p positions tied together, for both forms of @ref tie_indices.
+    template <size_t N>
+    [[nodiscard]] constexpr TensorImpl<T> tied(std::array<ptrdiff_t, N> const &positions) const {
+        // Which axes are tied is kept apart from the strides: a stride may itself be zero, past an extent of zero.
+        ShapeVector<bool> is_tied(_rank, false);
+        size_t            new_stride = 0, new_dim = std::numeric_limits<size_t>::max(), last_tied = 0;
+
+        for (ptrdiff_t const position : positions) {
+            ptrdiff_t const axis = position < 0 ? position + static_cast<ptrdiff_t>(_rank) : position;
+            if (axis < 0 || axis >= static_cast<ptrdiff_t>(_rank)) {
+                EINSUMS_THROW_EXCEPTION(std::out_of_range,
+                                        "Attempting to tie indices that are out of bounds! Got {}, expected between {} and {}.", position,
+                                        -static_cast<ptrdiff_t>(_rank), static_cast<ptrdiff_t>(_rank) - 1);
+            }
+            if (is_tied[axis]) {
+                continue;
+            }
+            is_tied[axis] = true;
+            new_stride += _strides[axis];
+            new_dim   = std::min(new_dim, _dims[axis]);
+            last_tied = std::max(last_tied, static_cast<size_t>(axis));
+        }
+
+        // The new axis goes where its stride is in order, or in place of the last tied axis when it is in order nowhere.
+        bool const row_major = is_row_major();
+        size_t     place     = last_tied;
+        for (size_t i = 0; i + 1 < _rank; i++) {
+            if (is_tied[i] && (row_major ? new_stride >= _strides[i + 1] : new_stride < _strides[i + 1])) {
+                place = i;
+                break;
+            }
+        }
+
+        ShapeVector<size_t> new_strides, new_dims;
+        new_strides.reserve(_rank);
+        new_dims.reserve(_rank);
+        for (size_t i = 0; i < _rank; i++) {
+            if (i == place) {
+                new_strides.push_back(new_stride);
+                new_dims.push_back(new_dim);
+            } else if (!is_tied[i]) {
+                new_strides.push_back(_strides[i]);
+                new_dims.push_back(_dims[i]);
+            }
+        }
+        return TensorImpl<T>(_ptr, new_dims, new_strides);
+    }
+
     /// Report why @ref reshape_view could not produce a view. Never returns.
     [[noreturn]] void throw_reshape_failure(std::vector<size_t> const &new_dims) const {
         size_t const new_size = std::accumulate(new_dims.begin(), new_dims.end(), size_t{1}, std::multiplies<>());

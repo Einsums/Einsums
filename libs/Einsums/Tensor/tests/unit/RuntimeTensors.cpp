@@ -10,6 +10,7 @@
 
 #include <barrier>
 #include <memory>
+#include <optional>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -884,4 +885,125 @@ TEST_CASE("RuntimeTensor slices are named after what they cover", "[RuntimeTenso
     top.set_name("top");
     CHECK(top.name() == "top");
     CHECK(top(1, All).name() == "top[1,:]");
+}
+
+// Every way to make a view, from a tensor and from a view, const and not: each names the same elements and keeps the
+// storage alive once the tensor is gone.
+TEST_CASE("RuntimeTensor views name the right elements and keep the storage", "[tensor][runtime][view]") {
+    using namespace einsums;
+    using View = RuntimeTensorView<double>;
+
+    auto check = [](auto const &make, std::vector<size_t> const &dims, auto const &parent_index) {
+        std::optional<View> view;
+        {
+            RuntimeTensor<double> tensor("a", {2, 3});
+            for (size_t j = 0; j < 3; j++) {
+                for (size_t i = 0; i < 2; i++) {
+                    tensor(i, j) = static_cast<double>(10 * i + j);
+                }
+            }
+            view.emplace(make(tensor));
+            CHECK(view->storage() == tensor.storage());
+        }
+        REQUIRE(view->dims() == dims);
+        for (size_t j = 0; j < (dims.size() > 1 ? dims[1] : 1); j++) {
+            for (size_t i = 0; i < dims[0]; i++) {
+                std::vector<size_t> at{i, j};
+                at.resize(dims.size());
+                auto const [row, column] = parent_index(i, j);
+                CHECK(view->impl().subscript(at) == static_cast<double>(10 * row + column));
+            }
+        }
+    };
+
+    auto const same      = [](size_t i, size_t j) { return std::pair{i, j}; };
+    auto const swapped   = [](size_t i, size_t j) { return std::pair{j, i}; };
+    auto const flattened = [](size_t i, size_t) { return std::pair{i % 2, i / 2}; };
+    auto const reshaped  = [](size_t i, size_t j) { return std::pair{(i + 3 * j) % 2, (i + 3 * j) / 2}; };
+
+    // The operation on the tensor, on a const tensor, on a view of it, and on a const view.
+    auto each = [&](auto const &op, std::vector<size_t> const &dims, auto const &parent_index) {
+        check([&](RuntimeTensor<double> &a) -> View { return op(a); }, dims, parent_index);
+        check([&](RuntimeTensor<double> &a) -> View { return op(std::as_const(a)); }, dims, parent_index);
+        check(
+            [&](RuntimeTensor<double> &a) -> View {
+                View v(a);
+                return op(v);
+            },
+            dims, parent_index);
+        check(
+            [&](RuntimeTensor<double> &a) -> View {
+                View const v(a);
+                return op(v);
+            },
+            dims, parent_index);
+    };
+    each([](auto &a) { return a.transpose_view(); }, {3, 2}, swapped);
+    each([](auto &a) { return a.to_column_major(); }, {2, 3}, same);
+    each([](auto &a) { return a.to_row_major(); }, {3, 2}, swapped);
+    each([](auto &a) { return a.reshape_view(std::vector<size_t>{3, 2}); }, {3, 2}, reshaped);
+    each([](auto &a) { return a.to_rank_1_view(); }, {6}, flattened);
+    each([](auto &a) { return a.tie_indices(0, 1); }, {2}, [](size_t i, size_t) { return std::pair{i, i}; });
+}
+
+TEST_CASE("RuntimeTensorView flattens only what one increment reaches", "[tensor][runtime][view]") {
+    using namespace einsums;
+    RuntimeTensor<double> tensor("a", {4, 3});
+    for (size_t n = 0; n < tensor.size(); n++) {
+        tensor.data()[n] = static_cast<double>(n);
+    }
+
+    // One row: every fourth element.
+    auto const row = tensor(Range{1, 2}, All).to_rank_1_view();
+    REQUIRE(row.dims() == std::vector<size_t>{3});
+    CHECK(row(0) == 1.0);
+    CHECK(row(1) == 5.0);
+    CHECK(row(2) == 9.0);
+
+    // A block has gaps, and used to come back as the first four elements of the tensor's memory.
+    auto const block = tensor(Range{0, 2}, Range{0, 2});
+    CHECK_THROWS_AS(block.to_rank_1_view(), TensorCompatError);
+}
+
+TEST_CASE("RuntimeTensor element and slice access from Python's side", "[tensor][runtime]") {
+    using namespace einsums;
+    RuntimeTensor<double> tensor("a", {2, 3});
+    tensor.zero();
+    tensor(1, 2) = 7.0;
+    RuntimeTensorView<double> view(tensor);
+
+    CHECK(tensor.at_element({1, 2}) == 7.0);
+    CHECK(view.at_element({1, 2}) == 7.0);
+    CHECK_THROWS_AS(tensor.at_view({}), std::invalid_argument);
+    CHECK_THROWS_AS(view.at_view({}), std::invalid_argument);
+    CHECK(tensor.strides() == view.strides());
+    CHECK(tensor.is_column_major());
+    CHECK(view.is_column_major());
+    CHECK_FALSE(view.is_row_major());
+    CHECK(tensor.full_view_of_underlying());
+    CHECK(view.full_view_of_underlying());
+
+    double sum = 0.0;
+    for (double &value : tensor) {
+        value += 1.0;
+    }
+    for (double const value : std::as_const(tensor)) {
+        sum += value;
+    }
+    CHECK(sum == 13.0);
+    CHECK(tensor.cend() - tensor.cbegin() == 6);
+    CHECK(tensor.exported_begin() == tensor.begin());
+
+    TensorView<double, 2> const typed = view;
+    CHECK(typed(1, 2) == 8.0);
+    CHECK_THROWS_AS((static_cast<TensorView<double, 3>>(view)), DimensionError);
+
+    // A rank-0 tensor's one element.
+    RuntimeTensor<double> scalar("s", std::vector<size_t>{});
+    scalar() = 3.0;
+    CHECK(std::as_const(scalar)() == 3.0);
+    RuntimeTensorView<double> one(scalar);
+    one() = 4.0;
+    CHECK(std::as_const(one)() == 4.0);
+    CHECK(scalar() == 4.0);
 }

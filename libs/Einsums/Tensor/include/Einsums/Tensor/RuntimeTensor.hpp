@@ -1462,13 +1462,15 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
         return RuntimeTensorView<T>(detail::viewable(*this, "to_column_major").impl().to_column_major(), _storage);
     }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] RuntimeTensorView<T> tie_indices(MultiIndex &&...index) {
         return RuntimeTensorView<T>(detail::viewable(*this, "tie_indices").impl().tie_indices(std::forward<MultiIndex>(index)...),
                                     _storage);
     }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] RuntimeTensorView<T> const tie_indices(MultiIndex &&...index) const {
         return RuntimeTensorView<T>(detail::viewable(*this, "tie_indices").impl().tie_indices(std::forward<MultiIndex>(index)...),
                                     _storage);
@@ -2263,12 +2265,19 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
     /**
      * @brief Gets the rank-1 view of the tensor.
      *
-     * This does not work well for tensor views due to the variation in strides.
+     * The elements come in memory order.
+     *
+     * @throws TensorCompatError If no single increment reaches every element, as in a block of a larger matrix.
      */
     [[nodiscard]] virtual auto to_rank_1_view() const -> RuntimeTensorView<T> {
-        std::vector<size_t> dim{_impl.size()};
-
-        return RuntimeTensorView<T>{*this, dim};
+        size_t incx = 1;
+        if (!_impl.is_totally_vectorable(&incx)) {
+            EINSUMS_THROW_EXCEPTION(TensorCompatError, "A view with dims {} and strides {} has gaps, so it has no rank-1 view.",
+                                    _impl.dims(), _impl.strides());
+        }
+        return RuntimeTensorView<T>(
+            detail::TensorImpl<T>(const_cast<Pointer>(_impl.data()), std::vector<size_t>{_impl.size()}, std::vector<size_t>{incx}),
+            _storage_ref);
     }
 
     /**
@@ -2424,12 +2433,14 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
 
     [[nodiscard]] RuntimeTensorView<T> const to_column_major() const { return RuntimeTensorView<T>(_impl.to_column_major(), _storage_ref); }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] RuntimeTensorView<T> tie_indices(MultiIndex &&...index) {
         return RuntimeTensorView<T>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage_ref);
     }
 
-    template <std::integral... MultiIndex>
+    template <typename... MultiIndex>
+        requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
     [[nodiscard]] RuntimeTensorView<T> const tie_indices(MultiIndex &&...index) const {
         return RuntimeTensorView<T>(_impl.tie_indices(std::forward<MultiIndex>(index)...), _storage_ref);
     }

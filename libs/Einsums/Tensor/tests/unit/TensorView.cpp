@@ -373,3 +373,44 @@ TEST_CASE("a tensor that is part of a larger one", "[tensor][local-view]") {
     auto alias = taken.shallow_alias();
     check(alias);
 }
+
+TEST_CASE("tied and flattened views keep the storage of their tensor", "[tensor][view]") {
+    using namespace einsums;
+    Tensor<double, 2> tensor("a", 3, 3);
+    for (size_t n = 0; n < tensor.size(); n++) {
+        tensor.data()[n] = static_cast<double>(n);
+    }
+    TensorView<double, 2> whole = tensor(All, All);
+
+    int const first = 0, second = 1; // positions held in variables, not only literals
+    for (auto const &diagonal : {tensor.tie_indices(first, second), std::as_const(tensor).tie_indices(0, 1), whole.tie_indices(0, 1),
+                                 std::as_const(whole).tie_indices(0, 1)}) {
+        CHECK(diagonal.storage() == tensor.storage());
+        CHECK(diagonal(0) == 0.0);
+        CHECK(diagonal(1) == 4.0);
+        CHECK(diagonal(2) == 8.0);
+    }
+
+    auto const flat = whole.to_rank_1_view();
+    CHECK(flat.storage() == tensor.storage());
+    REQUIRE(flat.dim(0) == 9);
+    CHECK(flat(5) == 5.0);
+}
+
+TEST_CASE("a view flattens only what one increment reaches", "[tensor][view]") {
+    using namespace einsums;
+    Tensor<double, 2> tensor("a", 4, 3);
+    for (size_t n = 0; n < tensor.size(); n++) {
+        tensor.data()[n] = static_cast<double>(n);
+    }
+
+    auto const row = tensor(Range{1, 2}, All).to_rank_1_view();
+    REQUIRE(row.dim(0) == 3);
+    CHECK(row(0) == 1.0);
+    CHECK(row(1) == 5.0);
+    CHECK(row(2) == 9.0);
+
+    // A block has gaps. Its smallest stride is one, which used to be the only thing checked, and the view then ran
+    // over the elements between its columns.
+    CHECK_THROWS_AS(tensor(Range{0, 2}, Range{0, 2}).to_rank_1_view(), TensorCompatError);
+}

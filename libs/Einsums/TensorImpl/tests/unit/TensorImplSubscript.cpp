@@ -5,7 +5,10 @@
 
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
+#include <array>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <utility>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -287,4 +290,113 @@ TEMPLATE_TEST_CASE("TensorImpl const tied view subscript", "[tensor]", float, do
             }
         }
     }
+}
+
+// The tied axis against the definition: element (.., i, ..) of the view is element (i, .., i) of the tensor. The
+// shapes hold an extent of one, where every stride ties with its neighbour's and a search by stride finds no place
+// for the new axis: it then overwrote the last axis, tied or not.
+TEST_CASE("TensorImpl ties any two axes of any shape", "[tensor]") {
+    for (auto const &dims : std::vector<std::vector<size_t>>{{3, 3, 3}, {2, 3, 4}, {1, 1, 3}, {1, 3, 4}, {3, 1, 4}, {2, 2, 1}}) {
+        for (bool const row_major : {false, true}) {
+            std::vector<double> data(64);
+            for (size_t n = 0; n < data.size(); n++) {
+                data[n] = static_cast<double>(n);
+            }
+            detail::TensorImpl<double> base(data.data(), dims, row_major);
+            for (int first = 0; first < 3; first++) {
+                for (int second = first + 1; second < 3; second++) {
+                    int const other = 3 - first - second;
+                    CAPTURE(dims, row_major, first, second);
+                    auto const view = base.tie_indices(first, second);
+                    // Negative positions count from the end, and naming an axis twice ties it once.
+                    auto const from_end = std::as_const(base).tie_indices(first - 3, second - 3);
+                    auto const repeated = base.tie_indices(first, second, first);
+                    REQUIRE(view.rank() == 2);
+                    CHECK(from_end.dims() == view.dims());
+                    CHECK(from_end.strides() == view.strides());
+                    CHECK(repeated.dims() == view.dims());
+                    CHECK(repeated.strides() == view.strides());
+
+                    // The axis left alone keeps its place among the axes; find it from the side it stayed on.
+                    size_t const tied       = std::min(dims[first], dims[second]);
+                    size_t const kept       = dims[other];
+                    bool const   tied_first = other > first && (other > second || row_major);
+                    REQUIRE(view.dim(tied_first ? 0 : 1) == tied);
+                    REQUIRE(view.dim(tied_first ? 1 : 0) == kept);
+                    for (size_t t = 0; t < tied; t++) {
+                        for (size_t o = 0; o < kept; o++) {
+                            std::array<size_t, 3> at{};
+                            at[first] = at[second] = t;
+                            at[other]              = o;
+                            CHECK((tied_first ? view.subscript(t, o) : view.subscript(o, t)) == base.subscript(at[0], at[1], at[2]));
+                        }
+                    }
+                }
+            }
+            CHECK_THROWS_AS(base.tie_indices(0, 3), std::out_of_range);
+            CHECK_THROWS_AS(base.tie_indices(-4, 0), std::out_of_range);
+        }
+    }
+}
+
+TEST_CASE("TensorImpl ties axes of an empty tensor", "[tensor]") {
+    // Every stride past an extent of zero is zero, which must not read as an axis already tied.
+    std::vector<double>        data(1);
+    detail::TensorImpl<double> base(data.data(), {2, 0, 3}, false);
+    for (int first = 0; first < 3; first++) {
+        for (int second = first + 1; second < 3; second++) {
+            CAPTURE(first, second);
+            auto const view = base.tie_indices(first, second);
+            CHECK(view.rank() == 2);
+            CHECK(view.size() == 0);
+        }
+    }
+}
+
+TEST_CASE("TensorImpl refuses the wrong number of indices", "[tensor]") {
+    std::vector<double>              data(6);
+    detail::TensorImpl<double>       matrix(data.data(), {2, 3});
+    detail::TensorImpl<double> const fixed(data.data(), {2, 3});
+    std::vector<size_t> const        few{1}, many{1, 1, 1};
+
+    auto check = [&](auto &impl) {
+        CHECK_THROWS_AS(impl.data(1), NotEnoughArgs);
+        CHECK_THROWS_AS(impl.data(1, 1, 1), TooManyArgs);
+        CHECK_THROWS_AS(impl.data_no_check(1), NotEnoughArgs);
+        CHECK_THROWS_AS(impl.data_no_check(1, 1, 1), TooManyArgs);
+        CHECK_THROWS_AS(impl.data(few), NotEnoughArgs);
+        CHECK_THROWS_AS(impl.data(many), TooManyArgs);
+        CHECK_THROWS_AS(impl.data_no_check(few), NotEnoughArgs);
+        CHECK_THROWS_AS(impl.data_no_check(many), TooManyArgs);
+        CHECK_THROWS_AS(impl.data({1}), NotEnoughArgs);
+        CHECK_THROWS_AS(impl.data({1, 1, 1}), TooManyArgs);
+        CHECK_THROWS_AS(impl.stride(2), std::out_of_range);
+        CHECK_THROWS_AS(impl.stride(-3), std::out_of_range);
+        CHECK(impl.stride(-1) == impl.stride(1));
+    };
+    check(matrix);
+    check(fixed);
+}
+
+TEST_CASE("TensorImpl ranges wrap and are bounded", "[tensor]") {
+    std::vector<double>        data(12);
+    detail::TensorImpl<double> matrix(data.data(), {3, 4});
+
+    auto const block = matrix.subscript(Range{-2, -1}, Range{1, 4});
+    CHECK(block.data() == matrix.data(1, 1));
+    CHECK(block.dim(0) == 1);
+    CHECK(block.dim(1) == 3);
+
+    CHECK_THROWS_AS(matrix.subscript(Range{-4, 2}, All), std::out_of_range);
+    CHECK_THROWS_AS(matrix.subscript(Range{4, 4}, All), std::out_of_range);
+    CHECK_THROWS_AS(matrix.subscript(Range{0, 4}, All), std::out_of_range);
+    CHECK_THROWS_AS(matrix.subscript(Range{2, 1}, All), std::out_of_range);
+    CHECK_THROWS_AS(matrix.subscript(3, All), std::out_of_range);
+
+    // A tensor with no storage yet slices to shapes with none either.
+    detail::TensorImpl<double> const shape(nullptr, {3, 4});
+    auto const                       part = shape.subscript(Range{1, 3}, All);
+    CHECK(part.data() == nullptr);
+    CHECK(part.dims()[0] == 2); // dim() reports 0 until there is storage
+    CHECK(part.dims()[1] == 4);
 }
