@@ -66,7 +66,7 @@ template <typename T>
 File write_plan() {
     auto           a = source<T>();
     std::vector<T> b(a.size());
-    auto           plan = hptt::create_plan(perm, 3, T(1), a.data(), size_a, size_a, T(0), b.data(), size_b, hptt::ESTIMATE, 1);
+    auto           plan = hptt::create_plan(perm, 3, T(1), a.data(), size_a, size_a, T(0), b.data(), size_b, 1);
     File           fp(std::tmpfile());
     REQUIRE(fp != nullptr);
     hptt::setup_file(fp.get());

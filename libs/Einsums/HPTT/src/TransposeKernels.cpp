@@ -79,27 +79,6 @@
 EINSUMS_NAMESPACE_BEGIN(hptt)
 namespace STRIPES_ARCH_NS {
 
-// std::abs has no overload for __fp16 / __bf16, so promote those to float
-// before calling. Real and complex types pass straight through.
-namespace detail_hptt {
-template <typename T>
-EINSUMS_FORCEINLINE auto abs_promoted(T x) {
-#if defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC) || defined(__AVX512FP16__)
-    if constexpr (std::is_same_v<T, stripes::half_t>) {
-        return std::abs(static_cast<float>(x));
-    } else
-#endif
-#if defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC) || defined(__AVX512BF16__)
-        if constexpr (std::is_same_v<T, stripes::bfloat16_t>) {
-        return std::abs(static_cast<float>(x));
-    } else
-#endif
-    {
-        return std::abs(x);
-    }
-}
-} // namespace detail_hptt
-
 // ---------------------------------------------------------------------------
 // Generic scalar micro_kernel: used for complex types and as fallback.
 // ---------------------------------------------------------------------------
@@ -1014,7 +993,7 @@ static void axpy_2D(floatType const *A, size_t const (&lda)[2], floatType *B, si
 }
 
 // ---------------------------------------------------------------------------
-// Execution: what TransposeImpl::execute and execute_estimate run, over the flat KernelArgs.
+// Execution: what TransposeImpl::execute runs, over the flat KernelArgs.
 // ---------------------------------------------------------------------------
 
 /// Macro-kernel tile edge, in elements: four vectors. The planner steps its loops by this.
@@ -1154,64 +1133,12 @@ static void execute(KernelArgs<floatType> const &a) noexcept {
     }
 }
 
-// Times a candidate plan: every task once, with alpha 0 and beta 1 so B keeps its contents.
-template <typename floatType>
-static void execute_estimate(KernelArgs<floatType> const &a) noexcept {
-    constexpr int  blocking_          = blocking_v<floatType>;
-    constexpr bool useStreamingStores = false;
-
-    floatType const *const _A            = a.A;
-    floatType *const       _B            = a.B;
-    size_t const           _innerStrideA = a.innerStrideA;
-    size_t const           _innerStrideB = a.innerStrideB;
-    Plan const *const      plan          = a.plan;
-    bool const             betaIsSmall   = detail_hptt::abs_promoted(a.beta) < get_zero_threshold<floatType>();
-
-    int const numTasks = plan->get_num_tasks();
-#ifdef _OPENMP
-#    pragma omp parallel for num_threads(a.numThreads) if (a.numThreads > 1)
-#endif
-    for (int taskId = 0; taskId < numTasks; taskId++)
-        if (a.perm0 != 0) {
-            auto rootNode = plan->get_root_node(taskId);
-            if (betaIsSmall) {
-                if (a.conjA)
-                    transpose_int<blocking_, blocking_, 1, floatType, useStreamingStores, true>(_A, _A, _innerStrideA, _B, _B,
-                                                                                                _innerStrideB, 0.0, 1.0, rootNode);
-                else
-                    transpose_int<blocking_, blocking_, 1, floatType, useStreamingStores, false>(_A, _A, _innerStrideA, _B, _B,
-                                                                                                 _innerStrideB, 0.0, 1.0, rootNode);
-            } else {
-                if (a.conjA)
-                    transpose_int<blocking_, blocking_, 0, floatType, useStreamingStores, true>(_A, _A, _innerStrideA, _B, _B,
-                                                                                                _innerStrideB, 0.0, 1.0, rootNode);
-                else
-                    transpose_int<blocking_, blocking_, 0, floatType, useStreamingStores, false>(_A, _A, _innerStrideA, _B, _B,
-                                                                                                 _innerStrideB, 0.0, 1.0, rootNode);
-            }
-        } else {
-            auto rootNode = plan->get_root_node(taskId);
-            if (betaIsSmall) {
-                if (a.conjA)
-                    transpose_int_constStride1<1, floatType, useStreamingStores, true>(_A, _B, 0.0, 1.0, rootNode);
-                else
-                    transpose_int_constStride1<1, floatType, useStreamingStores, false>(_A, _B, 0.0, 1.0, rootNode);
-            } else {
-                if (a.conjA)
-                    transpose_int_constStride1<0, floatType, useStreamingStores, true>(_A, _B, 0.0, 1.0, rootNode);
-                else
-                    transpose_int_constStride1<0, floatType, useStreamingStores, false>(_A, _B, 0.0, 1.0, rootNode);
-            }
-        }
-}
-
 template <typename floatType>
 TransposeKernels<floatType> const &transpose_kernels() noexcept {
-    static constexpr TransposeKernels<floatType> table{.vector_bits      = stripes::native_bits,
-                                                       .rung             = EINSUMS_HPTT_PLAN_RUNG,
-                                                       .blocking         = blocking_v<floatType>,
-                                                       .execute          = &execute<floatType>,
-                                                       .execute_estimate = &execute_estimate<floatType>};
+    static constexpr TransposeKernels<floatType> table{.vector_bits = stripes::native_bits,
+                                                       .rung        = EINSUMS_HPTT_PLAN_RUNG,
+                                                       .blocking    = blocking_v<floatType>,
+                                                       .execute     = &execute<floatType>};
     return table;
 }
 

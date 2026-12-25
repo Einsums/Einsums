@@ -80,10 +80,10 @@ struct HpttPlanKeyHash {
 };
 
 template <typename T>
-inline std::shared_ptr<hptt::Transpose<T>>
-get_or_create_hptt_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA, size_t const *outerSizeA, size_t const *offsetA,
-                        size_t innerStrideA, T beta, T *B, size_t const *outerSizeB, size_t const *offsetB, size_t innerStrideB,
-                        bool row_major, hptt::SelectionMethod method = hptt::ESTIMATE) {
+inline std::shared_ptr<hptt::Transpose<T>> get_or_create_hptt_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA,
+                                                                   size_t const *outerSizeA, size_t const *offsetA, size_t innerStrideA,
+                                                                   T beta, T *B, size_t const *outerSizeB, size_t const *offsetB,
+                                                                   size_t innerStrideB, bool row_major) {
     // Small transposes run on one thread: a thread-team fork cost 24 us against 0.6 us serial for a
     // 64-element permute.
     size_t elements = 1;
@@ -98,12 +98,6 @@ get_or_create_hptt_plan(int const *perm, int dim, T alpha, T const *A, size_t co
         return 1;
 #endif
     }();
-
-    // The autotuning methods are not cached: the caller is paying for the search deliberately.
-    if (method != hptt::ESTIMATE) {
-        return hptt::create_plan(perm, dim, alpha, A, sizeA, outerSizeA, offsetA, innerStrideA, beta, B, outerSizeB, offsetB, innerStrideB,
-                                 method, numThreads, nullptr, row_major);
-    }
 
     HpttPlanKey<T> key;
     key.dim          = dim;
@@ -153,7 +147,7 @@ get_or_create_hptt_plan(int const *perm, int dim, T alpha, T const *A, size_t co
     }
 
     auto templ = hptt::create_plan(perm, dim, alpha, A, sizeA, outerSizeA, offsetA, innerStrideA, beta, B, outerSizeB, offsetB,
-                                   innerStrideB, hptt::ESTIMATE, numThreads, nullptr, row_major);
+                                   innerStrideB, numThreads, nullptr, row_major);
     cache.emplace(std::move(key), templ);
     return fresh_copy(templ);
 }

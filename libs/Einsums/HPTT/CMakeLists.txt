@@ -14,12 +14,10 @@ set(HPTTHeaders
     Einsums/HPTT/Transpose.hpp
     Einsums/HPTT/Utils.hpp
     Einsums/HPTT/Files.hpp
-    Einsums/HPTT/Options.hpp
 )
 
 set(HPTTSources
     HPTT.cpp
-    Options.cpp
     Plan.cpp
     Transpose.cpp
     TransposeFactory.cpp
@@ -46,7 +44,7 @@ einsums_add_module(
   SOURCES ${HPTTSources}
   HEADERS ${HPTTHeaders}
   DEPENDENCIES
-  MODULE_DEPENDENCIES Einsums_Assertion Einsums_BLASBase Einsums_Options Einsums_Errors Einsums_Logging Einsums_SIMD
+  MODULE_DEPENDENCIES Einsums_Assertion Einsums_BLASBase Einsums_Errors Einsums_Logging Einsums_SIMD
   CMAKE_SUBDIRS examples tests
 )
 

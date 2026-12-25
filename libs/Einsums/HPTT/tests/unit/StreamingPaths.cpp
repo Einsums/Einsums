@@ -12,6 +12,7 @@
 
 #include <Einsums/HPTT/HPTT.hpp>
 
+#include <complex>
 #include <cstddef>
 #include <vector>
 
@@ -82,8 +83,8 @@ void check(Case const &c, size_t shift, int threads) {
         }
     }
 
-    auto plan = einsums::hptt::create_plan(c.perm, rank, alpha, A.data(), c.size, c.outer_a, c.offset_a, T(0), B, c.outer_b, c.offset_b,
-                                           einsums::hptt::ESTIMATE, threads);
+    auto plan =
+        einsums::hptt::create_plan(c.perm, rank, alpha, A.data(), c.size, c.outer_a, c.offset_a, T(0), B, c.outer_b, c.offset_b, threads);
     plan->execute();
 
     size_t mismatches = 0;
@@ -135,4 +136,23 @@ TEMPLATE_TEST_CASE("HPTT streams the constant-stride-1 path", "[hptt][stream]", 
         check_all_shifts<TestType>({{0, 2, 1}, {n0, 9, 11}, {n0, 9, 11}, {0, 0, 0}, {n0, 11, 9}, {0, 0, 0}});
     }
     check_all_shifts<TestType>({{0, 2, 1}, {19, 6, 8}, {23, 7, 9}, {1, 1, 0}, {21, 10, 7}, {2, 1, 0}});
+}
+
+// Only a beta of exactly zero lets a transpose overwrite B. The timing of candidate plans, since removed, took any beta
+// under a threshold for zero, and so cleared an output that was about to be scaled.
+TEMPLATE_TEST_CASE("HPTT - a tiny beta still scales the output", "[HPTT]", float, double, std::complex<float>, std::complex<double>) {
+    int const                   threads = GENERATE(1, 4);
+    std::vector<int> const      perm    = GENERATE(std::vector<int>{0, 1}, std::vector<int>{1, 0}, std::vector<int>{0, 2, 1});
+    std::vector<size_t> const   size    = perm.size() == 2 ? std::vector<size_t>{19, 35} : std::vector<size_t>{11, 18, 9};
+    std::vector<TestType> const A(volume(size), TestType(0));
+    std::vector<TestType>       B(A.size()), want(A.size());
+    for (size_t e = 0; e < B.size(); ++e) {
+        want[e] = TestType(static_cast<double>(e % 53) + 1.0);
+        B[e]    = want[e] * TestType(0x1p60);
+    }
+
+    auto plan = einsums::hptt::create_plan<TestType>(perm.data(), static_cast<int>(perm.size()), TestType(1), A.data(), size.data(),
+                                                     nullptr, TestType(0x1p-60), B.data(), nullptr, threads);
+    plan->execute();
+    REQUIRE(B == want);
 }

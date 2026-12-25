@@ -53,9 +53,6 @@ struct TransposeKernels {
 
     /// Run the plan, spawning threads when there are several and streaming B when beta is zero.
     void (*execute)(KernelArgs<floatType> const &args) noexcept;
-
-    /// Run the plan once, unthreaded within each task and without streaming, to time it.
-    void (*execute_estimate)(KernelArgs<floatType> const &args) noexcept;
 };
 
 #define EINSUMS_HPTT_DECLARE_RUNG_KERNELS(ns)                                                                                              \

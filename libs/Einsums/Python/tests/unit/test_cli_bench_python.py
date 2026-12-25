@@ -210,8 +210,8 @@ def test_older_databases_upgrade_and_keep_their_rows(tmp_path, version, capsys):
     assert [tuple(r) for r in conn.execute("SELECT git_commit FROM runs")] == [("old",)]
     assert [tuple(r) for r in conn.execute("SELECT value_us FROM results")] == [(12.5,)]
     # The upgraded database takes new runs, with the columns the later migrations added.
-    run_id = models.create_run(conn, git_commit="new", hptt_method="measure", cpu_freq_mhz=3500)
-    assert conn.execute("SELECT hptt_method FROM runs WHERE run_id = ?", (run_id,)).fetchone()[0] == "measure"
+    run_id = models.create_run(conn, git_commit="new", cpu_freq_mhz=3500)
+    assert conn.execute("SELECT cpu_freq_mhz FROM runs WHERE run_id = ?", (run_id,)).fetchone()[0] == 3500
     conn.close()
     # Opening it again is a no-op.
     assert models._get_schema_version(models.init_db(path)) == models.SCHEMA_VERSION

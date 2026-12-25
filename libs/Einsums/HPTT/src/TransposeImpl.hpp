@@ -87,8 +87,6 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
      *                       * If offsetB is not NULL, outerSizeB[i] >= offsetB[i] + sizeB[i] >= 0 for all 0 <= i < dim must hold.
      *                       * This option enables HPTT to operate on intermediate sub-tensors.
      * \param[in] innerStrideB integer storing a non-unitary stride for the innermost dimension of B.
-     * \param[in] selectionMethod Whether to auto-tune (see hptt::SelectionMethod). Auto-tuning writes B
-     *                            but restores it, unless A holds NaN or inf.
      * \param[in] numThreads number of threads that participate in this tensor transposition.
      * \param[in] threadIds Array of OpenMP threadIds that participate in this
      *            tensor transposition. This parameter is only important if you want to call
@@ -100,8 +98,7 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     TransposeImpl(TransposeKernels<floatType> const &kernels, size_t const *sizeA, int const *perm, size_t const *outerSizeA,
                   size_t const *outerSizeB, size_t const *offsetA, size_t const *offsetB, size_t const innerStrideA,
                   size_t const innerStrideB, int const dim, floatType const *A, floatType const alpha, floatType *B, floatType const beta,
-                  SelectionMethod const selectionMethod, int const numThreads, int const *threadIds = nullptr,
-                  bool const useRowMajor = false);
+                  int const numThreads, int const *threadIds = nullptr, bool const useRowMajor = false);
 
     /**
      * Copy construct a Transpose object.
@@ -181,12 +178,6 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     void reset_thread_ids() noexcept { _threadIds.clear(); }
 
     /**
-     * setMaxAutotuningCandidates() enables users to specify the number of
-     * candidates that should be tested during the autotuning phase
-     */
-    void set_max_autotuning_candidates(int num) { _maxAutotuningCandidates = num; }
-
-    /**
      * This thread-safe function adds an OpenMP threadId to the set of threads
      * that will participate in this tensor transposition. This function is
      * only required when the transposition is executed from within a
@@ -247,16 +238,10 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     /***************************************************
      * Private Methods
      ***************************************************/
-    void                  create_plans(std::vector<std::shared_ptr<Plan>> &plans) const;
-    std::shared_ptr<Plan> select_plan(std::vector<std::shared_ptr<Plan>> const &plans);
-    void                  fuse_indices();
+    void fuse_indices();
     void skip_indices(size_t const *_sizeA, int const *_perm, size_t const *_outerSizeA, size_t const *_outerSizeB, size_t const *_offsetA,
                       size_t const *_offsetB, int const dim);
     void compute_leading_dimensions();
-    [[nodiscard]] double loop_cost_heuristic(std::vector<int> const &loopOrder) const;
-    [[nodiscard]] double parallelism_cost_heuristic(std::vector<int> const &loopOrder) const;
-    void                 set_parallel_strategy(int id) noexcept { _selectedParallelStrategyId = id; }
-    void                 set_loop_order(int id) noexcept { _selectedLoopOrderId = id; }
 
     /***************************************************
      * Helper Methods
@@ -265,23 +250,14 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     void                parallelize(std::vector<int> &parallelismStrategy, std::vector<int> &availableParallelismAtLoop, int &totalTasks,
                                     std::list<int> &primeFactors, float const minBalancing, std::vector<int> const &loopsAllowed) const;
     [[nodiscard]] float get_load_balance(std::vector<int> const &parallelismStrategy) const;
-    float estimate_execution_time(std::shared_ptr<Plan> const plan); // execute just a few iterations and extrapolate the result
-    void  verify_parameter(size_t const *size, int const *perm, size_t const *outerSizeA, size_t const *outerSizeB, size_t const *offsetA,
-                           size_t const *offsetB, size_t const innerStrideA, size_t const innerStrideB, int const dim) const;
-    void  get_best_parallelism_strategy(std::vector<int> &bestParallelismStrategy) const;
-    void  get_best_loop_order(std::vector<int> &loopOrder) const; // innermost loop idx is stored at dim_-1
-    void  get_loop_orders(std::vector<std::vector<int>> &loopOrders) const;
-    void  get_parallelism_strategies(std::vector<std::vector<int>> &parallelismStrategies) const;
-    void  get_all_parallelism_strategies(std::list<int> &primeFactorsToMatch, std::vector<int> &availableParallelismAtLoop,
-                                         std::vector<int>              &achievedParallelismAtLoop,
-                                         std::vector<std::vector<int>> &parallelismStrategies) const;
-    void  get_available_parallelism(std::vector<int> &numTasksPerLoop) const;
+    void verify_parameter(size_t const *size, int const *perm, size_t const *outerSizeA, size_t const *outerSizeB, size_t const *offsetA,
+                          size_t const *offsetB, size_t const innerStrideA, size_t const innerStrideB, int const dim) const;
+    void get_best_parallelism_strategy(std::vector<int> &bestParallelismStrategy) const;
+    void get_best_loop_order(std::vector<int> &loopOrder) const; // innermost loop idx is stored at dim_-1
+    void get_available_parallelism(std::vector<int> &numTasksPerLoop) const;
     [[nodiscard]] size_t get_increment(int loopIdx) const;
-    void
-    execute_estimate(Plan const *plan) noexcept; // almost identical to execute, but it just executes few iterations and then extrapolates
     /// What the kernels read to run @p plan, pointing into this object.
     [[nodiscard]] KernelArgs<floatType> kernel_args(Plan const *plan) const noexcept;
-    [[nodiscard]] double                get_time_limit() const;
 
     TransposeKernels<floatType> const *_kernels;      //!< the selected rung's kernels, and the tile size plans are built for
     floatType const                   *_A;            //!< rawdata pointer for A
@@ -306,18 +282,12 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     /// did not, _threadIds is just 0..numThreads-1 filled in by default and
     /// carries no information about who may legitimately call.
     bool _callerManagedThreads{false};
-    int  _selectedParallelStrategyId;
-    int  _selectedLoopOrderId;
     bool _conjA;
 #ifdef _OPENMP
     omp_lock_t _writelock;
 #endif
 
     std::shared_ptr<Plan> _masterPlan;
-    SelectionMethod       _selectionMethod;
-    int                   _maxAutotuningCandidates;
-
-    static constexpr int infoLevel_ = 0; // determines which auxiliary messages should be printed
 };
 
 extern template class TransposeImpl<float>;

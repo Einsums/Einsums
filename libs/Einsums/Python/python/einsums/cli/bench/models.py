@@ -151,7 +151,6 @@ def create_run(
     cpu_freq_mhz: int | None = None,
     power_source: str | None = None,
     cmake_options: dict | None = None,
-    hptt_method: str = "estimate",
     notes: str = "",
 ) -> int:
     """Insert a new run record and return its run_id."""
@@ -159,8 +158,8 @@ def create_run(
         """INSERT INTO runs
            (git_commit, git_branch, git_dirty, timestamp, hostname,
             build_type, compiler, blas_vendor, cpu_model, cpu_freq_mhz,
-            power_source, cmake_options, hptt_method, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            power_source, cmake_options, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             git_commit,
             git_branch,
@@ -174,7 +173,6 @@ def create_run(
             cpu_freq_mhz,
             power_source,
             json.dumps(cmake_options) if cmake_options else None,
-            hptt_method,
             notes,
         ),
     )

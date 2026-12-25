@@ -130,8 +130,6 @@ class Transpose {
      * \param[in] alpha Scaling factor for A.
      * \param[inout] B Pointer to the raw data of the output tensor B.
      * \param[in] beta Scaling factor for B.
-     * \param[in] selectionMethod Whether/how to auto-tune (see hptt::SelectionMethod).
-     *                            ATTENTION: auto-tuning (e.g. hptt::MEASURE) writes to B during tuning.
      * \param[in] numThreads Number of threads participating in the transposition.
      * \param[in] threadIds OpenMP thread IDs participating, for execution inside an existing parallel region.
      * \param[in] useRowMajor Row-major memory layout when set (default: column-major).
@@ -139,8 +137,8 @@ class Transpose {
     static std::shared_ptr<Transpose> create(size_t const *sizeA, int const *perm, size_t const *outerSizeA, size_t const *outerSizeB,
                                              size_t const *offsetA, size_t const *offsetB, size_t const innerStrideA,
                                              size_t const innerStrideB, int const dim, floatType const *A, floatType const alpha,
-                                             floatType *B, floatType const beta, SelectionMethod const selectionMethod,
-                                             int const numThreads, int const *threadIds = nullptr, bool const useRowMajor = false);
+                                             floatType *B, floatType const beta, int const numThreads, int const *threadIds = nullptr,
+                                             bool const useRowMajor = false);
 
     /**
      * \brief Reconstruct a plan previously saved with write_to_file().

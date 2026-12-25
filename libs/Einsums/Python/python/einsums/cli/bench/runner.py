@@ -304,7 +304,7 @@ class TestRun:
     message: str = ""
 
 
-def run_test_binary(binary: Path, *, hptt_method: str = "estimate", timeout: float = 600.0) -> TestRun:
+def run_test_binary(binary: Path, *, timeout: float = 600.0) -> TestRun:
     """Run one performance binary and collect its results.
 
     The binary gets its own profiler server on a free port, so a viewer attached to
@@ -322,8 +322,6 @@ def run_test_binary(binary: Path, *, hptt_method: str = "estimate", timeout: flo
         "--einsums:profile:wait-for-viewer",
         "--einsums:profile:report=false",
     ]
-    if hptt_method != "estimate":
-        cmd += ["--einsums:hptt:selection-method", hptt_method]
     collector = ProfilerCollector(port)
     collector.start()
     try:
@@ -365,7 +363,6 @@ def run_benchmarks(
     suite: str = "contraction",
     build: bool = True,
     jobs: int | None = None,
-    hptt_method: str = "estimate",
     notes: str = "",
 ) -> int:
     """Run the performance benchmarks and store their results. Returns the run id."""
@@ -397,7 +394,6 @@ def run_benchmarks(
         cpu_model=sys_info.get("cpu_model"),
         cpu_freq_mhz=sys_info.get("cpu_freq_mhz"),
         power_source=sys_info.get("power_source"),
-        hptt_method=hptt_method,
         notes=notes,
     )
 
@@ -423,7 +419,7 @@ def run_benchmarks(
         )
         conn.commit()
 
-        run = run_test_binary(binary, hptt_method=hptt_method, timeout=test.timeout)
+        run = run_test_binary(binary, timeout=test.timeout)
         if run.status != "ok":
             print(f"  {run.status.upper()}: {test_name}: " + run.message.replace("\n", "\n    "))
         if run.results:

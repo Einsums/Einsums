@@ -46,7 +46,7 @@ namespace detail {
 /// already checked that it is one.
 template <bool ConjA, typename T>
 std::shared_ptr<hptt::Transpose<T>> build_permute_plan(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha,
-                                                       einsums::detail::TensorImpl<T> const &A, hptt::SelectionMethod method) {
+                                                       einsums::detail::TensorImpl<T> const &A) {
     // C has A's extents, axis for axis. HPTT takes its sizes from A alone and C's only from its
     // strides, so a C of any other shape is written wrong or out of bounds rather than refused.
     // Checked before the empty return, so an empty operand against a non-empty one still throws.
@@ -138,7 +138,7 @@ std::shared_ptr<hptt::Transpose<T>> build_permute_plan(T beta, std::span<int con
 
     auto plan = detail::get_or_create_hptt_plan<T>(perms.data(), static_cast<int>(rank), alpha, A.data(), size.data(), outerSizeA.data(),
                                                    offsetA.data(), innerStrideA, beta, C->data(), outerSizeC.data(), offsetC.data(),
-                                                   innerStrideC, row_major, method);
+                                                   innerStrideC, row_major);
     plan->set_conj_a(ConjA);
     return plan;
 }
@@ -147,8 +147,7 @@ std::shared_ptr<hptt::Transpose<T>> build_permute_plan(T beta, std::span<int con
 /// public forms parse a spec into these.
 template <bool ConjA = false, typename T>
 std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha,
-                                                    std::string const &A_indices, einsums::detail::TensorImpl<T> const &A,
-                                                    hptt::SelectionMethod method = hptt::ESTIMATE) {
+                                                    std::string const &A_indices, einsums::detail::TensorImpl<T> const &A) {
     WAGGLE_ZONE("permute: {} <- {}", C_indices, A_indices);
 
     // One letter per axis, and the same letters on both sides. Checked in both directions: a letter
@@ -165,7 +164,7 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C
     for (std::size_t i = 0; i < C_indices.size(); ++i) {
         c_to_a[i] = static_cast<int>(A_indices.find(C_indices[i]));
     }
-    return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A, method);
+    return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
 }
 
 /// As the character form, with the permutation given directly: C's axis @c i is A's axis
@@ -173,8 +172,7 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C
 /// only encode for HPTT to decode again.
 template <bool ConjA = false, typename T>
 std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha,
-                                                    einsums::detail::TensorImpl<T> const &A,
-                                                    hptt::SelectionMethod                 method = hptt::ESTIMATE) {
+                                                    einsums::detail::TensorImpl<T> const &A) {
     WAGGLE_ZONE("permute");
     std::size_t const rank = A.rank();
     if (c_to_a.size() != rank || C->rank() != rank) {
@@ -188,7 +186,7 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::span<int const>
         }
         used[static_cast<std::size_t>(axis)] = true;
     }
-    return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A, method);
+    return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
 }
 
 /// Build and run the plan for C = beta * C + alpha * permute(A), axes named by characters.
@@ -298,7 +296,6 @@ inline std::pair<std::string, std::string> parse_permute_spec(std::string_view s
  * @param C The output tensor.
  * @param alpha The scale applied to the permuted @p A.
  * @param A The input tensor. It must not share storage with @p C.
- * @param method How hard HPTT searches for a fast plan.
  * @return The plan, or null when either operand is empty: there is nothing to permute, and running
  *         the null plan through the three-argument ``permute`` does nothing.
  * @throws RankError when a side does not have one letter per axis of its operand, or the two sides
@@ -309,10 +306,9 @@ inline std::pair<std::string, std::string> parse_permute_spec(std::string_view s
  */
 template <bool ConjA = false, typename T>
 std::shared_ptr<hptt::Transpose<T>> compile_permute(std::string_view spec, T beta, einsums::detail::TensorImpl<T> *C, T alpha,
-                                                    einsums::detail::TensorImpl<T> const &A,
-                                                    hptt::SelectionMethod                 method = hptt::ESTIMATE) {
+                                                    einsums::detail::TensorImpl<T> const &A) {
     auto const [c_chars, a_chars] = detail::parse_permute_spec(spec);
-    return detail::compile_permute<ConjA>(beta, c_chars, C, alpha, a_chars, A, method);
+    return detail::compile_permute<ConjA>(beta, c_chars, C, alpha, a_chars, A);
 }
 
 /**

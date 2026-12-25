@@ -10,7 +10,6 @@
 #include <Einsums/Concepts/SubscriptChooser.hpp>
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Errors/Error.hpp>
-#include <Einsums/HPTT/Options.hpp>
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Logging.hpp>
 #include <Einsums/PackedGemm/PackedGemm.hpp>
@@ -927,19 +926,6 @@ constexpr bool einsum_is_sort_gemm_candidate(std::tuple<CIndices...> const &, st
     return true;
 }
 
-/**
- * @brief Returns the HPTT selection method from the runtime config.
- *
- * Read once on first call and cached; set with
- * `--einsums:hptt:selection-method measure`. The read itself happens inside the
- * library - see @ref einsums::hptt_plan_selection for why it cannot happen
- * here.
- */
-inline hptt::SelectionMethod hptt_selection_method() {
-    static hptt::SelectionMethod const method = hptt_plan_selection();
-    return method;
-}
-
 /// The team size a plan built right now would be shaped for.
 ///
 /// Plans are shaped by their thread count, so the caches below key on it as @ref compile_permute's does.
@@ -971,7 +957,7 @@ void cached_permute(T beta, std::tuple<DstIndices...> const &dst_indices, DstTyp
     // An empty operand has nothing to permute and gets no plan, but is still checked for matching
     // extents by asking for one. It never reaches the cache, which holds only runnable plans.
     if (src.size() == 0 || dst->size() == 0) {
-        tensor_algebra::compile_permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src, hptt_selection_method());
+        tensor_algebra::compile_permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src);
         return;
     }
 
@@ -984,7 +970,7 @@ void cached_permute(T beta, std::tuple<DstIndices...> const &dst_indices, DstTyp
     }
 
     if (!hit) {
-        plan         = tensor_algebra::compile_permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src, hptt_selection_method());
+        plan         = tensor_algebra::compile_permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src);
         prev_threads = team;
         for (size_t d = 0; d < SrcRank; d++) {
             prev_src_dims[d]    = src.dim(d);

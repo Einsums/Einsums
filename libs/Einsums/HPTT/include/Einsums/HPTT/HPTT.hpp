@@ -11,7 +11,7 @@
  *
  * @code
  *     auto plan = einsums::hptt::create_plan(perm, dim, alpha, A, size, nullptr,
- *                                   beta, B, nullptr, einsums::hptt::ESTIMATE, numThreads);
+ *                                   beta, B, nullptr, numThreads);
  *     plan->execute();
  * @endcode
  *
@@ -42,53 +42,50 @@ EINSUMS_NAMESPACE_BEGIN(hptt)
 /// Create a transposition plan (basic).
 template <typename T>
 inline std::shared_ptr<Transpose<T>> create_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA,
-                                                 size_t const *outerSizeA, T beta, T *B, size_t const *outerSizeB,
-                                                 SelectionMethod selectionMethod, int numThreads, int const *threadIds = nullptr,
-                                                 bool useRowMajor = false) {
-    return Transpose<T>::create(sizeA, perm, outerSizeA, outerSizeB, nullptr, nullptr, 1, 1, dim, A, alpha, B, beta, selectionMethod,
-                                numThreads, threadIds, useRowMajor);
+                                                 size_t const *outerSizeA, T beta, T *B, size_t const *outerSizeB, int numThreads,
+                                                 int const *threadIds = nullptr, bool useRowMajor = false) {
+    return Transpose<T>::create(sizeA, perm, outerSizeA, outerSizeB, nullptr, nullptr, 1, 1, dim, A, alpha, B, beta, numThreads, threadIds,
+                                useRowMajor);
 }
 
 /// Create a transposition plan (basic, vector arguments).
 template <typename T>
 inline std::shared_ptr<Transpose<T>> create_plan(std::vector<int> const &perm, int dim, T alpha, T const *A,
                                                  std::vector<size_t> const &sizeA, std::vector<size_t> const &outerSizeA, T beta, T *B,
-                                                 std::vector<size_t> const &outerSizeB, SelectionMethod selectionMethod, int numThreads,
+                                                 std::vector<size_t> const &outerSizeB, int numThreads,
                                                  std::vector<int> const &threadIds = {}, bool useRowMajor = false) {
     return Transpose<T>::create(sizeA.data(), perm.data(), outerSizeA.data(), outerSizeB.data(), nullptr, nullptr, 1, 1, dim, A, alpha, B,
-                                beta, selectionMethod, numThreads, threadIds.empty() ? nullptr : threadIds.data(), useRowMajor);
+                                beta, numThreads, threadIds.empty() ? nullptr : threadIds.data(), useRowMajor);
 }
 
 /// Create a transposition plan with offsets.
 template <typename T>
 inline std::shared_ptr<Transpose<T>> create_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA,
                                                  size_t const *outerSizeA, size_t const *offsetA, T beta, T *B, size_t const *outerSizeB,
-                                                 size_t const *offsetB, SelectionMethod selectionMethod, int numThreads,
-                                                 int const *threadIds = nullptr, bool useRowMajor = false) {
-    return Transpose<T>::create(sizeA, perm, outerSizeA, outerSizeB, offsetA, offsetB, 1, 1, dim, A, alpha, B, beta, selectionMethod,
-                                numThreads, threadIds, useRowMajor);
+                                                 size_t const *offsetB, int numThreads, int const *threadIds = nullptr,
+                                                 bool useRowMajor = false) {
+    return Transpose<T>::create(sizeA, perm, outerSizeA, outerSizeB, offsetA, offsetB, 1, 1, dim, A, alpha, B, beta, numThreads, threadIds,
+                                useRowMajor);
 }
 
 /// Create a transposition plan with offsets (vector arguments).
 template <typename T>
-inline std::shared_ptr<Transpose<T>> create_plan(std::vector<int> const &perm, int dim, T alpha, T const *A,
-                                                 std::vector<size_t> const &sizeA, std::vector<size_t> const &outerSizeA,
-                                                 std::vector<size_t> const &offsetA, T beta, T *B, std::vector<size_t> const &outerSizeB,
-                                                 std::vector<size_t> const &offsetB, SelectionMethod selectionMethod, int numThreads,
-                                                 std::vector<int> const &threadIds = {}, bool useRowMajor = false) {
+inline std::shared_ptr<Transpose<T>>
+create_plan(std::vector<int> const &perm, int dim, T alpha, T const *A, std::vector<size_t> const &sizeA,
+            std::vector<size_t> const &outerSizeA, std::vector<size_t> const &offsetA, T beta, T *B, std::vector<size_t> const &outerSizeB,
+            std::vector<size_t> const &offsetB, int numThreads, std::vector<int> const &threadIds = {}, bool useRowMajor = false) {
     return Transpose<T>::create(sizeA.data(), perm.data(), outerSizeA.data(), outerSizeB.data(), offsetA.data(), offsetB.data(), 1, 1, dim,
-                                A, alpha, B, beta, selectionMethod, numThreads, threadIds.empty() ? nullptr : threadIds.data(),
-                                useRowMajor);
+                                A, alpha, B, beta, numThreads, threadIds.empty() ? nullptr : threadIds.data(), useRowMajor);
 }
 
 /// Create a transposition plan with offsets and inner strides.
 template <typename T>
-inline std::shared_ptr<Transpose<T>>
-create_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA, size_t const *outerSizeA, size_t const *offsetA,
-            size_t innerStrideA, T beta, T *B, size_t const *outerSizeB, size_t const *offsetB, size_t innerStrideB,
-            SelectionMethod selectionMethod, int numThreads, int const *threadIds = nullptr, bool useRowMajor = false) {
+inline std::shared_ptr<Transpose<T>> create_plan(int const *perm, int dim, T alpha, T const *A, size_t const *sizeA,
+                                                 size_t const *outerSizeA, size_t const *offsetA, size_t innerStrideA, T beta, T *B,
+                                                 size_t const *outerSizeB, size_t const *offsetB, size_t innerStrideB, int numThreads,
+                                                 int const *threadIds = nullptr, bool useRowMajor = false) {
     return Transpose<T>::create(sizeA, perm, outerSizeA, outerSizeB, offsetA, offsetB, innerStrideA, innerStrideB, dim, A, alpha, B, beta,
-                                selectionMethod, numThreads, threadIds, useRowMajor);
+                                numThreads, threadIds, useRowMajor);
 }
 
 /// Create a transposition plan with offsets and inner strides (vector arguments).
@@ -96,10 +93,10 @@ template <typename T>
 inline std::shared_ptr<Transpose<T>>
 create_plan(std::vector<int> const &perm, int dim, T alpha, T const *A, std::vector<size_t> const &sizeA,
             std::vector<size_t> const &outerSizeA, std::vector<size_t> const &offsetA, size_t innerStrideA, T beta, T *B,
-            std::vector<size_t> const &outerSizeB, std::vector<size_t> const &offsetB, size_t innerStrideB, SelectionMethod selectionMethod,
-            int numThreads, std::vector<int> const &threadIds = {}, bool useRowMajor = false) {
+            std::vector<size_t> const &outerSizeB, std::vector<size_t> const &offsetB, size_t innerStrideB, int numThreads,
+            std::vector<int> const &threadIds = {}, bool useRowMajor = false) {
     return Transpose<T>::create(sizeA.data(), perm.data(), outerSizeA.data(), outerSizeB.data(), offsetA.data(), offsetB.data(),
-                                innerStrideA, innerStrideB, dim, A, alpha, B, beta, selectionMethod, numThreads,
+                                innerStrideA, innerStrideB, dim, A, alpha, B, beta, numThreads,
                                 threadIds.empty() ? nullptr : threadIds.data(), useRowMajor);
 }
 

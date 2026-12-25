@@ -51,7 +51,7 @@ void check(std::vector<size_t> const &size, std::vector<int> const &perm, size_t
         A[e] = T(static_cast<double>(e % 89) + 1.0);
 
     auto plan = einsums::hptt::create_plan<T>(perm.data(), rank, alpha, A.data(), size.data(), outer_a.data(), zero.data(), inner_a, T(0),
-                                              B.data(), outer_b.data(), zero.data(), inner_b, einsums::hptt::ESTIMATE, threads);
+                                              B.data(), outer_b.data(), zero.data(), inner_b, threads);
     plan->execute();
 
     // Every index of A, and where it lands in B.

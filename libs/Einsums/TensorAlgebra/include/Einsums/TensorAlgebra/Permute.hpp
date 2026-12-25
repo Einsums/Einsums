@@ -38,8 +38,7 @@ using tensor_permute::detail::get_or_create_hptt_plan;
 template <bool ConjA = false, typename T, typename... CIndices, typename... AIndices>
 std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::tuple<CIndices...> const &C_indices, einsums::detail::TensorImpl<T> *C,
                                                     T alpha, std::tuple<AIndices...> const &A_indices,
-                                                    einsums::detail::TensorImpl<T> const &A,
-                                                    hptt::SelectionMethod                 method = hptt::ESTIMATE) {
+                                                    einsums::detail::TensorImpl<T> const &A) {
     constexpr size_t Rank = sizeof...(CIndices);
 
     // Error check:  If there are any remaining indices then we cannot perform a permute
@@ -52,7 +51,7 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::tuple<CIndices.
     std::array<int, Rank> c_to_a{};
     einsums::for_sequence<Rank>([&](auto n) { c_to_a[n] = static_cast<int>(std::get<(2 * n) + 1>(target_position_in_A)); });
 
-    return tensor_permute::detail::build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A, method);
+    return tensor_permute::detail::build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
 }
 
 template <bool ConjA = false, typename T, typename... CIndices, typename... AIndices>
@@ -180,8 +179,6 @@ void permute(U const UC_prefactor, std::tuple<CIndices...> const &C_indices, CTy
  * @param UA_prefactor The prefactor for the input.
  * @param A_indices The indices for the input.
  * @param A The input tensor.
- * @param method Indicates which method HPTT should use to optimize the permutation. By default, it is hptt::ESTIMATE , which is the
- * simplest of the options.
  *
  * @return The compiled plan.
  *
@@ -195,11 +192,11 @@ template <bool ConjA = false, CoreTensorConcept AType, CoreTensorConcept CType, 
         requires SameUnderlyingAndRank<AType, CType>;
         requires std::is_arithmetic_v<U> || IsComplexV<U>;
     }
-std::shared_ptr<hptt::Transpose<typename AType::ValueType>>
-compile_permute(U const UC_prefactor, std::tuple<CIndices...> const &C_indices, CType *C, U const UA_prefactor,
-                std::tuple<AIndices...> const &A_indices, AType const &A, hptt::SelectionMethod method = hptt::ESTIMATE) {
+std::shared_ptr<hptt::Transpose<typename AType::ValueType>> compile_permute(U const UC_prefactor, std::tuple<CIndices...> const &C_indices,
+                                                                            CType *C, U const UA_prefactor,
+                                                                            std::tuple<AIndices...> const &A_indices, AType const &A) {
     using T = typename AType::ValueType;
-    return detail::compile_permute<ConjA>((T)UC_prefactor, C_indices, &C->impl(), (T)UA_prefactor, A_indices, A.impl(), method);
+    return detail::compile_permute<ConjA>((T)UC_prefactor, C_indices, &C->impl(), (T)UA_prefactor, A_indices, A.impl());
 }
 
 /**
@@ -285,9 +282,8 @@ template <bool ConjA = false, CoreTensorConcept AType, CoreTensorConcept CType, 
         requires SameUnderlyingAndRank<AType, CType>;
     }
 std::shared_ptr<hptt::Transpose<typename AType::ValueType>> compile_permute(std::tuple<CIndices...> const &C_indices, CType *C,
-                                                                            std::tuple<AIndices...> const &A_indices, AType const &A,
-                                                                            hptt::SelectionMethod method = hptt::ESTIMATE) {
-    return compile_permute(0.0, C_indices, C, 1.0, A_indices, A, method);
+                                                                            std::tuple<AIndices...> const &A_indices, AType const &A) {
+    return compile_permute(0.0, C_indices, C, 1.0, A_indices, A);
 }
 
 /**

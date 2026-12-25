@@ -23,7 +23,7 @@ void make_plan(std::vector<int> const &perm, std::vector<size_t> const &size, bo
         count *= s;
     std::vector<float> A(count == 0 ? 1 : count), B(count == 0 ? 1 : count);
     (void)einsums::hptt::create_plan(perm.data(), static_cast<int>(perm.size()), 1.0f, A.data(), size.data(), nullptr, 0.0f, B.data(),
-                                     nullptr, einsums::hptt::ESTIMATE, 1, nullptr, row_major);
+                                     nullptr, 1, nullptr, row_major);
 }
 
 } // namespace

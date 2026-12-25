@@ -86,54 +86,6 @@ stripes::bfloat16_t conj(stripes::bfloat16_t x) {
 #endif
 
 /**
- * Get the value that we consider to be zero.
- */
-template <typename floatType>
-static double get_zero_threshold();
-
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<double>() {
-    return 1e-16;
-}
-
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<DoubleComplex>() {
-    return 1e-16;
-}
-
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<float>() {
-    return 1e-6;
-}
-
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<FloatComplex>() {
-    return 1e-6;
-}
-
-#if defined(__ARM_FEATURE_FP16_VECTOR_ARITHMETIC) || defined(__AVX512FP16__)
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<stripes::half_t>() {
-    // FP16 has ~3 decimal digits; 1e-3 captures "effectively zero".
-    return 1e-3;
-}
-#endif
-
-#if defined(__ARM_FEATURE_BF16_VECTOR_ARITHMETIC) || defined(__AVX512BF16__)
-/// @copydoc getZeroThreshold<floatType>()
-template <>
-constexpr inline double get_zero_threshold<stripes::bfloat16_t>() {
-    // BF16 has ~2 decimal digits; loose threshold matches the format's resolution.
-    return 1e-2;
-}
-#endif
-
-/**
  * Check whether a vector contains an item.
  */
 template <typename t>

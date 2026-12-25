@@ -36,16 +36,6 @@
 EINSUMS_NAMESPACE_BEGIN(hptt)
 
 /**
- * \brief Determines the duration of the auto-tuning process.
- *
- * * ESTIMATE: 0 seconds (i.e., no auto-tuning)
- * * MEASURE: 10 seconds
- * * PATIENT: 60 seconds
- * * CRAZY : 3600 seconds
- */
-enum SelectionMethod : std::uint8_t { ESTIMATE, MEASURE, PATIENT, CRAZY };
-
-/**
  * @typedef FloatComplex
  *
  * @brief Alias for std::complex<float>.

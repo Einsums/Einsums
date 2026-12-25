@@ -81,8 +81,8 @@ void transpose(int_t m, int_t n, T const *in, int_t ldin, T *out, int_t ldout) {
 #else
     int const threads = 1;
 #endif
-    auto plan = hptt::create_plan(perm, 2, T{1.0}, in, size_in, outer_size_in, T{0.0}, out, outer_size_out, hptt::ESTIMATE, threads, {},
-                                  Order == OrderMajor::Row);
+    auto plan =
+        hptt::create_plan(perm, 2, T{1.0}, in, size_in, outer_size_in, T{0.0}, out, outer_size_out, threads, {}, Order == OrderMajor::Row);
 
     plan->execute();
 }

@@ -268,10 +268,9 @@ struct HpttPlanCache {
         }
 
         int const evict = lru;
-        plans[evict] =
-            hptt::create_plan(perm, rank, T{1}, src, sizes, outer_sizes, T{0}, dst, nullptr, hptt::ESTIMATE, num_threads, nullptr, false);
-        keys[evict] = std::move(candidate);
-        lru         = 1 - evict;
+        plans[evict]    = hptt::create_plan(perm, rank, T{1}, src, sizes, outer_sizes, T{0}, dst, nullptr, num_threads, nullptr, false);
+        keys[evict]     = std::move(candidate);
+        lru             = 1 - evict;
         return plans[evict];
     }
 };

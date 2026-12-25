@@ -35,8 +35,6 @@
 
 #include <algorithm>
 #include <cerrno>
-#include <chrono>
-#include <cmath>
 #include <cstring>
 #include <functional>
 #include <limits>
@@ -70,11 +68,10 @@ template <typename floatType>
 TransposeImpl<floatType>::TransposeImpl(TransposeKernels<floatType> const &kernels, size_t const *sizeA, int const *perm,
                                         size_t const *outerSizeA, size_t const *outerSizeB, size_t const *offsetA, size_t const *offsetB,
                                         size_t const innerStrideA, size_t const innerStrideB, int const dim, floatType const *A,
-                                        floatType const alpha, floatType *B, floatType const beta, SelectionMethod const selectionMethod,
-                                        int const numThreads, int const *threadIds, bool const useRowMajor)
+                                        floatType const alpha, floatType *B, floatType const beta, int const numThreads,
+                                        int const *threadIds, bool const useRowMajor)
     : _kernels(&kernels), _A(A), _B(B), _alpha(alpha), _beta(beta), _dim(-1), _innerStrideA(0), _innerStrideB(0), _numThreads(numThreads),
-      _masterPlan(nullptr), _selectionMethod(selectionMethod), _maxAutotuningCandidates(-1), _selectedParallelStrategyId(-1),
-      _selectedLoopOrderId(-1), _conjA(false) {
+      _masterPlan(nullptr), _conjA(false) {
     // Validate the permutation before it indexes anything. Throw, never exit: this is a library.
     if (dim < 1) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "HPTT: dimensionality {} is too low", dim);
@@ -143,9 +140,7 @@ template <typename floatType>
 TransposeImpl<floatType>::TransposeImpl(TransposeImpl<floatType> const &other)
     : _kernels(other._kernels), _A(other._A), _B(other._B), _alpha(other._alpha), _beta(other._beta), _dim(other._dim),
       _numThreads(other._numThreads), _callerManagedThreads(other._callerManagedThreads), _masterPlan(other._masterPlan),
-      _selectionMethod(other._selectionMethod), _selectedParallelStrategyId(other._selectedParallelStrategyId),
-      _selectedLoopOrderId(other._selectedLoopOrderId), _maxAutotuningCandidates(other._maxAutotuningCandidates), _sizeA(other._sizeA),
-      _perm(other._perm), _outerSizeA(other._outerSizeA), _outerSizeB(other._outerSizeB), _offsetA(other._offsetA),
+      _sizeA(other._sizeA), _perm(other._perm), _outerSizeA(other._outerSizeA), _outerSizeB(other._outerSizeB), _offsetA(other._offsetA),
       _offsetB(other._offsetB), _innerStrideA(other._innerStrideA), _innerStrideB(other._innerStrideB), _lda(other._lda), _ldb(other._ldb),
       _threadIds(other._threadIds), _conjA(other._conjA) {
 #ifdef _OPENMP
@@ -183,12 +178,6 @@ KernelArgs<floatType> TransposeImpl<floatType>::kernel_args(Plan const *plan) co
 }
 
 template <typename floatType>
-void TransposeImpl<floatType>::execute_estimate(Plan const *plan) noexcept {
-    EINSUMS_ASSERT_(plan != nullptr, "HPTT: plan has not yet been created.");
-    _kernels->execute_estimate(kernel_args(plan));
-}
-
-template <typename floatType>
 void TransposeImpl<floatType>::execute() noexcept {
     EINSUMS_ASSERT_(_masterPlan != nullptr, "HPTT: master plan has not yet been created.");
     _kernels->execute(kernel_args(_masterPlan.get()));
@@ -215,35 +204,6 @@ void TransposeImpl<floatType>::get_available_parallelism(std::vector<int> &numTa
     for (int loopIdx = 0; loopIdx < _dim; ++loopIdx) {
         size_t inc               = this->get_increment(loopIdx);
         numTasksPerLoop[loopIdx] = (_sizeA[loopIdx] + inc - 1) / inc;
-    }
-}
-
-template <typename floatType>
-void TransposeImpl<floatType>::get_all_parallelism_strategies(std::list<int>                &primeFactorsToMatch,
-                                                              std::vector<int>              &availableParallelismAtLoop, // NOLINT
-                                                              std::vector<int>              &achievedParallelismAtLoop,
-                                                              std::vector<std::vector<int>> &parallelismStrategies) const {
-    if (primeFactorsToMatch.size() > 0) {
-        // match every primefactor ...
-        for (auto p : primeFactorsToMatch) {
-            // ... with every loop
-            for (int i = 0; i < _dim; i++) {
-                std::list<int>   primeFactorsToMatch_(primeFactorsToMatch);
-                std::vector<int> availableParallelismAtLoop_(availableParallelismAtLoop);
-                std::vector<int> achievedParallelismAtLoop_(achievedParallelismAtLoop);
-
-                primeFactorsToMatch_.erase(std::find(primeFactorsToMatch_.begin(), primeFactorsToMatch_.end(), p));
-                availableParallelismAtLoop_[i] = (availableParallelismAtLoop_[i] + p - 1) / p;
-                achievedParallelismAtLoop_[i] *= p;
-
-                this->get_all_parallelism_strategies(primeFactorsToMatch_, availableParallelismAtLoop_, achievedParallelismAtLoop_,
-                                                     parallelismStrategies);
-            }
-        }
-    } else {
-        // avoid duplicates
-        if (parallelismStrategies.end() == std::find(parallelismStrategies.begin(), parallelismStrategies.end(), achievedParallelismAtLoop))
-            parallelismStrategies.push_back(achievedParallelismAtLoop);
     }
 }
 
@@ -441,93 +401,6 @@ void TransposeImpl<floatType>::parallelize(std::vector<int> &parallelismStrategy
             it--;
         }
     }
-}
-
-template <typename floatType>
-double TransposeImpl<floatType>::parallelism_cost_heuristic(std::vector<int> const &achievedParallelismAtLoop) const {
-    std::vector<int> availableParallelismAtLoop;
-    this->get_available_parallelism(availableParallelismAtLoop);
-
-    double cost = 1;
-    // penalize load-imbalance
-    for (int loopIdx = 0; loopIdx < _dim; ++loopIdx) {
-        if (achievedParallelismAtLoop[loopIdx] <= 1)
-            continue;
-
-        int const blocksPerThread =
-            (availableParallelismAtLoop[loopIdx] + achievedParallelismAtLoop[loopIdx] - 1) / achievedParallelismAtLoop[loopIdx];
-        int       inc           = this->get_increment(loopIdx);
-        int const effectiveSize = blocksPerThread * inc * achievedParallelismAtLoop[loopIdx];
-        cost *= ((double)(effectiveSize) / _sizeA[loopIdx]);
-    }
-
-    // penalize parallelization of stride-1 loops
-    if (_perm[0] == 0)
-        cost *= std::pow(1.01, achievedParallelismAtLoop[0] - 1); // strongly penalize this case
-
-    cost *= std::pow(1.00010, std::min(16, achievedParallelismAtLoop[0] - 1));        // if at all, prefer ...
-    cost *= std::pow(1.00015, std::min(16, achievedParallelismAtLoop[_perm[0]] - 1)); // parallelization in stride-1 of A
-
-    int const workPerThread =
-        (availableParallelismAtLoop[_perm[0]] + achievedParallelismAtLoop[_perm[0]] - 1) / achievedParallelismAtLoop[_perm[0]];
-    if (workPerThread * sizeof(floatType) % 64 != 0 && achievedParallelismAtLoop[_perm[0]] > 1) { // avoid false-sharing
-        cost *= std::pow(1.00015, std::min(16, achievedParallelismAtLoop[_perm[0]] - 1));         // penalize this parallelization again
-    }
-    return cost;
-}
-
-template <typename floatType>
-void TransposeImpl<floatType>::get_parallelism_strategies(std::vector<std::vector<int>> &parallelismStrategies) const {
-    parallelismStrategies.clear();
-    if (_numThreads == 1) {
-        parallelismStrategies.emplace_back(std::vector<int>(_dim, 1));
-        return;
-    }
-    std::vector<int> bestParallelismStrategy(_dim, 1);
-    get_best_parallelism_strategy(bestParallelismStrategy);
-    if (this->infoLevel_ > 0)
-        EINSUMS_LOG_INFO("HPTT: loadbalancing: {}", get_load_balance(bestParallelismStrategy));
-
-    if (_selectionMethod == ESTIMATE) {
-        parallelismStrategies.push_back(bestParallelismStrategy);
-        return;
-    }
-
-    // ATTENTION: we don't care about the case where _numThreads is a large prime
-    // number... (sorry, KNC)
-    //
-    // we factorize numThreads into its prime factors because we have to match
-    // every one to a certain loop. In principle every loop could be used to
-    // match every primefactor, but some choices are preferable over others.
-    // E.g., we want to achieve good load-balancing _and_ try to avoid the
-    // stride-1 index of B (due to false sharing)
-    std::list<int> primeFactors;
-    get_prime_factors(_numThreads, primeFactors);
-    if (this->infoLevel_ > 0)
-        print_vector(primeFactors, "primes");
-
-    std::vector<int> availableParallelismAtLoop;
-    this->get_available_parallelism(availableParallelismAtLoop);
-    if (this->infoLevel_ > 0)
-        print_vector(availableParallelismAtLoop, "available Parallelism");
-
-    std::vector<int> achievedParallelismAtLoop(_dim, 1);
-
-    this->get_all_parallelism_strategies(primeFactors, availableParallelismAtLoop, achievedParallelismAtLoop, parallelismStrategies);
-
-    // sort according to loop heuristic
-    std::sort(parallelismStrategies.begin(), parallelismStrategies.end(),
-              [this](std::vector<int> const &loopOrder1, std::vector<int> const &loopOrder2) {
-                  return this->parallelism_cost_heuristic(loopOrder1) < this->parallelism_cost_heuristic(loopOrder2);
-              });
-
-    parallelismStrategies.insert(parallelismStrategies.begin(), bestParallelismStrategy);
-
-    if (this->infoLevel_ > 1)
-        for (auto const &strat : parallelismStrategies) {
-            print_vector(strat, "parallelization");
-            EINSUMS_LOG_INFO("HPTT: cost: {}", this->parallelism_cost_heuristic(strat));
-        }
 }
 
 template <typename floatType>
@@ -828,7 +701,7 @@ void TransposeImpl<floatType>::fuse_indices() {
     }
 }
 
-// returns the best loop order (same as the best one with exhaustive search)
+// builds the loop order the cost heuristic favors, without generating every order
 template <typename floatType>
 void TransposeImpl<floatType>::get_best_loop_order(std::vector<int> &loopOrder) const {
     auto totalOuterSizeA = std::accumulate(_outerSizeA.begin(), _outerSizeA.end(), 1, std::multiplies<size_t>()) * sizeof(floatType);
@@ -915,288 +788,79 @@ void TransposeImpl<floatType>::get_best_loop_order(std::vector<int> &loopOrder) 
 }
 
 template <typename floatType>
-double TransposeImpl<floatType>::loop_cost_heuristic(std::vector<int> const &loopOrder) const {
-    double loopCost = 0.0;
-    for (int i = 1; i < _dim; ++i) {
-        int const idx         = loopOrder[_dim - 1 - i];
-        int const posB        = find_pos(idx, _perm);
-        int const importanceA = (1 << (_dim - idx));  // stride-1 has the most importance ...
-        int const importanceB = (1 << (_dim - posB)); // subsequent indices are half as important
-        int const penalty     = 10 * (1 << (i - 1));
-        double    bias        = 1.01;
-        loopCost += (importanceA + importanceB * bias) * penalty;
-    }
-
-    return loopCost;
-}
-
-template <typename floatType>
-void TransposeImpl<floatType>::get_loop_orders(std::vector<std::vector<int>> &loopOrders) const {
-    loopOrders.clear();
-    if (_selectionMethod == ESTIMATE) {
-        loopOrders.emplace_back(std::vector<int>(_dim));
-        get_best_loop_order(loopOrders[0]);
+void TransposeImpl<floatType>::create_plan() {
+    if (_dim == 1 || (_dim == 2 && _perm[0] == 0)) {
+        _masterPlan = std::make_shared<Plan>(); // a dummy: execute() handles these without one
         return;
     }
 
-    std::vector<int> loopOrder;
-    for (int i = 0; i < _dim; i++)
-        loopOrder.push_back(i); // NOLINT
-
-    // create all loopOrders
-    do {
-        if (_perm[0] == 0 && loopOrder[_dim - 1] != 0)
-            continue; // ATTENTION: we skip all loop-orders where the stride-1 index
-                      // is not the inner-most loop iff perm[0] == 0 (both for perf &
-                      // correctness)
-
-        loopOrders.push_back(loopOrder);
-    } while (std::next_permutation(loopOrder.begin(), loopOrder.end()));
-
-    // sort according to loop heuristic
-    std::sort(loopOrders.begin(), loopOrders.end(), [this](std::vector<int> const &loopOrder1, std::vector<int> const &loopOrder2) {
-        return this->loop_cost_heuristic(loopOrder1) < this->loop_cost_heuristic(loopOrder2);
-    });
-
-    if (this->infoLevel_ > 1)
-        for (auto const &loopOrder : loopOrders) {
-            print_vector(loopOrder, "loop");
-            EINSUMS_LOG_INFO("HPTT: penalty: {}", loop_cost_heuristic(loopOrder));
-        }
-}
-
-template <typename floatType>
-void TransposeImpl<floatType>::create_plan() {
-//   printf("entering createPlan()\n");
-#ifdef HPTT_TIMERS
-    double timeStart = omp_get_wtime();
-#endif
-
-    std::vector<std::shared_ptr<Plan>> allPlans;
-    create_plans(allPlans);
-
-#ifdef HPTT_TIMERS
-    EINSUMS_LOG_INFO("HPTT: createPlans() took {} ms", (omp_get_wtime() - timeStart) * 1000);
-    timeStart = omp_get_wtime();
-#endif
-    _masterPlan = select_plan(allPlans);
-    if (this->infoLevel_ > 0) {
-        EINSUMS_LOG_INFO("HPTT: configuration of best plan:");
-        _masterPlan->print();
+    std::vector<int> numThreadsAtLoop(_dim, 1);
+    if (_numThreads != 1) {
+        get_best_parallelism_strategy(numThreadsAtLoop);
     }
-#ifdef HPTT_TIMERS
-    EINSUMS_LOG_INFO("HPTT: SelectPlan() took {} ms", (omp_get_wtime() - timeStart) * 1000);
-#endif
-}
-
-template <typename floatType>
-void TransposeImpl<floatType>::create_plans(std::vector<std::shared_ptr<Plan>> &plans) const {
-    if (_dim == 1 || (_dim == 2 && _perm[0] == 0)) {
-        plans.emplace_back(new Plan); // create dummy plan
-        return;                       // handled within execute()
-    }
-#ifdef HPTT_TIMERS
-    double parallelStrategiesTime = omp_get_wtime();
-#endif
-    std::vector<std::vector<int>> parallelismStrategies;
-    this->get_parallelism_strategies(parallelismStrategies);
-#ifdef HPTT_TIMERS
-    EINSUMS_LOG_INFO("HPTT: {} parallel strategies. Time: {} ms", parallelismStrategies.size(),
-                     (omp_get_wtime() - parallelStrategiesTime) * 1000);
-
-    double loopOrdersTime = omp_get_wtime();
-#endif
-    std::vector<std::vector<int>> loopOrders;
-    this->get_loop_orders(loopOrders);
-#ifdef HPTT_TIMERS
-    EINSUMS_LOG_INFO("HPTT: {} loop orders. Time: {} ms", loopOrders.size(), (omp_get_wtime() - loopOrdersTime) * 1000);
-#endif
-
-    if (_selectedParallelStrategyId != -1) {
-        int              selectedParallelStrategyId = std::min((int)parallelismStrategies.size() - 1, _selectedParallelStrategyId);
-        std::vector<int> parStrategy(parallelismStrategies[selectedParallelStrategyId]);
-        print_vector(parStrategy, "selected parallel: ");
-        parallelismStrategies.clear();
-        parallelismStrategies.push_back(parStrategy);
-    }
-    if (_selectedLoopOrderId != -1) {
-        int              selectedLoopOrderId = std::min((int)loopOrders.size() - 1, _selectedLoopOrderId);
-        std::vector<int> loopOrder(loopOrders[selectedLoopOrderId]);
-        print_vector(loopOrder, "selected loopOrder: ");
-        loopOrders.clear();
-        loopOrders.push_back(loopOrder);
-    }
+    std::vector<int> loopOrder(_dim);
+    get_best_loop_order(loopOrder);
 
     int const posStride1A_inB = find_pos(0, _perm);
     int const posStride1B_inA = _perm[0];
 
-    // combine the loopOrder and parallelismStrategies according to their
-    // heuristics, search the space with a growing rectangle (from best to worst,
-    // see line marked with ***)
-    bool done = false;
-    for (int start = 0; start < std::max(parallelismStrategies.size(), loopOrders.size()) && !done; start++)
-        for (int i = 0; i < parallelismStrategies.size() && !done; i++) {
-            for (int j = 0; j < loopOrders.size() && !done; j++) {
-                if (i > start || j > start || (i != start && j != start))
-                    continue; // these are already done ***
+    auto      plan     = std::make_shared<Plan>(loopOrder, numThreadsAtLoop);
+    int const numTasks = plan->get_num_tasks();
 
-                auto      numThreadsAtLoop = parallelismStrategies[i];
-                auto      loopOrder        = loopOrders[j];
-                auto      plan             = std::make_shared<Plan>(loopOrder, numThreadsAtLoop);
-                int const numTasks         = plan->get_num_tasks();
+    // Serial: building a plan is trivial arithmetic, so a fork costs more than it saves. Execution stays threaded.
+    for (int taskId = 0; taskId < numTasks; taskId++) {
+        ComputeNode *currentNode = plan->get_root_node(taskId);
 
-                // Serial: building a candidate plan is trivial arithmetic, so a fork per candidate costs
-                // more than it saves. Execution stays threaded.
-                for (int taskId = 0; taskId < numTasks; taskId++) {
-                    ComputeNode *currentNode = plan->get_root_node(taskId);
+        int numThreadsPerComm = numTasks; // global communicator // e.g., 6
+        int taskIdComm        = taskId;   // e.g., 0,1,2,3,4,5
+        // divide each loop-level l, corresponding to index loopOrder[l], into
+        // numThreadsAtLoop[index] chunks
+        for (int l = 0; l < _dim; ++l) {
+            int const index  = loopOrder[l];
+            currentNode->inc = this->get_increment(index);
 
-                    int numThreadsPerComm = numTasks; // global communicator // e.g., 6
-                    int taskIdComm        = taskId;   // e.g., 0,1,2,3,4,5
-                    // divide each loop-level l, corresponding to index loopOrder[l], into
-                    // numThreadsAtLoop[index] chunks
-                    for (int l = 0; l < _dim; ++l) {
-                        int const index  = loopOrder[l];
-                        currentNode->inc = this->get_increment(index);
+            int const numTasksAtLevel         = numThreadsAtLoop[index];                                           //  e.g., 3
+            int const numParallelismAvailable = (_sizeA[index] + currentNode->inc - 1) / currentNode->inc;         // e.g., 5
+            int const workPerThread           = (numParallelismAvailable + numTasksAtLevel - 1) / numTasksAtLevel; // ceil(5/3) = 2
 
-                        int const numTasksAtLevel         = numThreadsAtLoop[index];                                   //  e.g., 3
-                        int const numParallelismAvailable = (_sizeA[index] + currentNode->inc - 1) / currentNode->inc; // e.g., 5
-                        int const workPerThread = (numParallelismAvailable + numTasksAtLevel - 1) / numTasksAtLevel;   // ceil(5/3) = 2
+            numThreadsPerComm /= numTasksAtLevel;                // numThreads in next communicator // 6/3 = 2
+            int const commId = (taskIdComm / numThreadsPerComm); //  = 0,0,1,1,2,2
+            taskIdComm       = taskIdComm % numThreadsPerComm;   // local taskId in next
+                                                                 // communicator // 0,1,0,1,0,1
 
-                        numThreadsPerComm /= numTasksAtLevel;                // numThreads in next communicator // 6/3 = 2
-                        int const commId = (taskIdComm / numThreadsPerComm); //  = 0,0,1,1,2,2
-                        taskIdComm       = taskIdComm % numThreadsPerComm;   // local taskId in next
-                                                                             // communicator // 0,1,0,1,0,1
+            if (index == 0)
+                currentNode->indexA = true;
+            if (find_pos(index, _perm) == 0)
+                currentNode->indexB = true;
+            currentNode->start = std::min(_sizeA[index] + _offsetB[find_pos(index, _perm)],
+                                          commId * workPerThread * currentNode->inc + _offsetB[find_pos(index, _perm)]);
+            currentNode->end   = std::min(_sizeA[index] + _offsetB[find_pos(index, _perm)],
+                                          (commId + 1) * workPerThread * currentNode->inc + _offsetB[find_pos(index, _perm)]);
 
-                        if (index == 0)
-                            currentNode->indexA = true;
-                        if (find_pos(index, _perm) == 0)
-                            currentNode->indexB = true;
-                        currentNode->start = std::min(_sizeA[index] + _offsetB[find_pos(index, _perm)],
-                                                      commId * workPerThread * currentNode->inc + _offsetB[find_pos(index, _perm)]);
-                        currentNode->end   = std::min(_sizeA[index] + _offsetB[find_pos(index, _perm)],
-                                                      (commId + 1) * workPerThread * currentNode->inc + _offsetB[find_pos(index, _perm)]);
+            currentNode->lda       = _lda[index];
+            currentNode->ldb       = _ldb[find_pos(index, _perm)];
+            currentNode->offDiffAB = (ptrdiff_t)_offsetA[index] - (ptrdiff_t)_offsetB[find_pos(index, _perm)];
 
-                        currentNode->lda       = _lda[index];
-                        currentNode->ldb       = _ldb[find_pos(index, _perm)];
-                        currentNode->offDiffAB = (ptrdiff_t)_offsetA[index] - (ptrdiff_t)_offsetB[find_pos(index, _perm)];
-
-                        if (_perm[0] != 0 || l != _dim - 1) {
-                            currentNode->next = std::make_unique<ComputeNode>();
-                            currentNode       = currentNode->next.get();
-                        }
-                    }
-
-                    // macro-kernel
-                    if (_perm[0] != 0) {
-                        if (posStride1A_inB == 0)
-                            currentNode->indexB = true;
-                        currentNode->start     = -1;
-                        currentNode->end       = -1;
-                        currentNode->inc       = -1;
-                        currentNode->lda       = _lda[posStride1B_inA];
-                        currentNode->ldb       = _ldb[posStride1A_inB];
-                        currentNode->offDiffAB = (ptrdiff_t)_offsetA[posStride1B_inA] - (ptrdiff_t)_offsetB[posStride1A_inB];
-                        currentNode->next.reset();
-                    }
-                }
-                plans.push_back(plan);
-                if (_selectionMethod == ESTIMATE || (_selectionMethod == MEASURE && plans.size() > 200) ||
-                    (_selectionMethod == PATIENT && plans.size() > 400) || (_selectionMethod == CRAZY && plans.size() > 800))
-                    done = true;
+            if (_perm[0] != 0 || l != _dim - 1) {
+                currentNode->next = std::make_unique<ComputeNode>();
+                currentNode       = currentNode->next.get();
             }
         }
-}
 
-/**
- * Estimates the time in seconds for the given computeTree
- */
-template <typename floatType>
-float TransposeImpl<floatType>::estimate_execution_time(std::shared_ptr<Plan> const plan) {
-    auto startTime = std::chrono::high_resolution_clock::now();
-    this->execute_estimate(plan.get());
-    double elapsedTime =
-        std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(std::chrono::high_resolution_clock::now() - startTime)
-            .count();
-
-    double const minMeasurementTime = 0.1; // in seconds
-
-    // do at least 3 repetitions or spent at least 'minMeasurementTime' seconds
-    // for each candidate
-    int nRepeat = std::min(3, (int)std::ceil(minMeasurementTime / elapsedTime));
-
-    // execute just a few iterations and exterpolate the result
-    startTime = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < nRepeat; ++i) // ATTENTION: we are not clearing the caches between runs
-        this->execute_estimate(plan.get());
-    elapsedTime =
-        std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(std::chrono::high_resolution_clock::now() - startTime)
-            .count();
-    elapsedTime /= nRepeat;
-
-    EINSUMS_LOG_DEBUG("HPTT: estimated time: {:.3e} ms.", elapsedTime);
-    return elapsedTime;
-}
-
-template <typename floatType>
-double TransposeImpl<floatType>::get_time_limit() const {
-    if (_selectionMethod == ESTIMATE)
-        return 0.0;
-    else if (_selectionMethod == MEASURE)
-        return 10.; // 10s
-    else if (_selectionMethod == PATIENT)
-        return 60.; // 1m
-    else if (_selectionMethod == CRAZY)
-        return 3600.; // 1h
-    else {
-        EINSUMS_ASSERT_(false, "HPTT: selectionMethod {} unknown.", static_cast<int>(_selectionMethod));
-    }
-    return -1;
-}
-
-template <typename floatType>
-std::shared_ptr<Plan> TransposeImpl<floatType>::select_plan(std::vector<std::shared_ptr<Plan>> const &plans) {
-    EINSUMS_ASSERT_(!plans.empty(), "HPTT: internal error: no plans generated.");
-    if (_selectionMethod == ESTIMATE) // fast return
-        return plans[0];
-
-    double timeLimit               = this->get_time_limit() * 1000; // in ms
-    int    maxAutotuningCandidates = plans.size();
-    if (_maxAutotuningCandidates != -1) {
-        maxAutotuningCandidates = _maxAutotuningCandidates;
-        timeLimit               = 1e9;
-    }
-
-    float minTime     = std::numeric_limits<float>::max();
-    int   bestPlan_id = 0;
-
-    if (plans.size() > 1) {
-        int  plansEvaluated = 0;
-        auto startTime      = std::chrono::high_resolution_clock::now();
-        for (int plan_id = 0; plan_id < maxAutotuningCandidates; plan_id++) {
-            auto const &p = plans[plan_id];
-
-            double elapsedTime =
-                std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(std::chrono::high_resolution_clock::now() - startTime)
-                    .count();
-            if (elapsedTime >= timeLimit) // timelimit reached
-                break;
-
-            float estimatedTime = this->estimate_execution_time(p);
-            plansEvaluated++;
-
-            if (estimatedTime < minTime) {
-                bestPlan_id = plan_id;
-                minTime     = estimatedTime;
-            }
-            if (this->infoLevel_ > 1) {
-                EINSUMS_LOG_INFO("HPTT: plan {} will take roughly {} ms.", plan_id, estimatedTime * 1000.);
-                plans[plan_id]->print();
-            }
+        // macro-kernel
+        if (_perm[0] != 0) {
+            if (posStride1A_inB == 0)
+                currentNode->indexB = true;
+            currentNode->start     = -1;
+            currentNode->end       = -1;
+            currentNode->inc       = -1;
+            currentNode->lda       = _lda[posStride1B_inA];
+            currentNode->ldb       = _ldb[posStride1A_inB];
+            currentNode->offDiffAB = (ptrdiff_t)_offsetA[posStride1B_inA] - (ptrdiff_t)_offsetB[posStride1A_inB];
+            currentNode->next.reset();
         }
-        if (this->infoLevel_ > 0)
-            EINSUMS_LOG_INFO("HPTT: evaluated {}/{} candidates and selected candidate {}.", plansEvaluated, plans.size(), bestPlan_id);
     }
-    return plans[bestPlan_id];
+    _masterPlan = plan;
 }
 
 // The geometry this rung's plans are built for; see PlanTarget.
@@ -1254,8 +918,8 @@ void TransposeImpl<FloatType>::write_to_file(std::FILE *fp) const {
                  .numThreads               = _numThreads,
                  .innerStrideA             = _innerStrideA,
                  .innerStrideB             = _innerStrideB,
-                 .selectedParallelStrategy = _selectedParallelStrategyId,
-                 .selectedLoopOrderId      = _selectedLoopOrderId,
+                 .selectedParallelStrategy = -1,
+                 .selectedLoopOrderId      = -1,
                  .conjA                    = _conjA,
                  .pad                      = 0};
 
@@ -1448,17 +1112,13 @@ TransposeImpl<FloatType>::TransposeImpl(TransposeKernels<FloatType> const &kerne
     _lda.resize(_dim);
     _ldb.resize(_dim);
     _threadIds.reserve(_dim);
-    _numThreads                 = constants.numThreads;
-    _selectedParallelStrategyId = constants.selectedParallelStrategy;
-    _selectedLoopOrderId        = constants.selectedLoopOrderId;
-    _conjA                      = constants.conjA;
+    _numThreads = constants.numThreads;
+    _conjA      = constants.conjA;
 
     if (endian_char() != header.version[3]) {
-        _innerStrideA               = byteswap(constants.innerStrideA);
-        _innerStrideB               = byteswap(constants.innerStrideB);
-        _numThreads                 = byteswap(constants.numThreads);
-        _selectedParallelStrategyId = byteswap(constants.selectedParallelStrategy);
-        _selectedLoopOrderId        = byteswap(constants.selectedLoopOrderId);
+        _innerStrideA = byteswap(constants.innerStrideA);
+        _innerStrideB = byteswap(constants.innerStrideB);
+        _numThreads   = byteswap(constants.numThreads);
     }
 
     for (int i = 0; i < _numThreads; ++i)

@@ -34,10 +34,10 @@ std::shared_ptr<Transpose<floatType>>
 Transpose<floatType>::create(size_t const *sizeA, int const *perm, size_t const *outerSizeA, size_t const *outerSizeB,
                              size_t const *offsetA, size_t const *offsetB, size_t const innerStrideA, size_t const innerStrideB,
                              int const dim, floatType const *A, floatType const alpha, floatType *B, floatType const beta,
-                             SelectionMethod const selectionMethod, int const numThreads, int const *threadIds, bool const useRowMajor) {
+                             int const numThreads, int const *threadIds, bool const useRowMajor) {
     return std::make_shared<TransposeImpl<floatType>>(selected_transpose_kernels<floatType>(), sizeA, perm, outerSizeA, outerSizeB, offsetA,
-                                                      offsetB, innerStrideA, innerStrideB, dim, A, alpha, B, beta, selectionMethod,
-                                                      numThreads, threadIds, useRowMajor);
+                                                      offsetB, innerStrideA, innerStrideB, dim, A, alpha, B, beta, numThreads, threadIds,
+                                                      useRowMajor);
 }
 
 template <typename floatType>
