@@ -141,13 +141,18 @@ struct StorageBlock final : StorageBase {
     }
 
     /// Resize owned storage, which becomes the live buffer: any external attachment is dropped.
-    void resize_owned(size_t elems) {
+    ///
+    /// Returns the keepalive of the storage it dropped, null when there was none. An assignment holds it
+    /// until it has copied its source, which may be a view into that storage.
+    std::shared_ptr<void const> resize_owned(size_t elems) {
+        auto replaced = std::move(external_owner);
         detach_external();
         note_free();
         reserve_owned(elems);
         owned.resize(elems);
         note_alloc();
         refresh();
+        return replaced;
     }
 
     /// Replace self-allocated storage with a copy of @p src. Used by the

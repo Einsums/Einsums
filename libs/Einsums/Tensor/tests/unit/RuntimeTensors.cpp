@@ -8,6 +8,7 @@
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
+#include <algorithm>
 #include <barrier>
 #include <memory>
 #include <optional>
@@ -1006,4 +1007,150 @@ TEST_CASE("RuntimeTensor element and slice access from Python's side", "[tensor]
     one() = 4.0;
     CHECK(std::as_const(one)() == 4.0);
     CHECK(scalar() == 4.0);
+}
+
+TEST_CASE("RuntimeTensor - elements are iterated in storage order", "[tensor]") {
+    using namespace einsums;
+
+    RuntimeTensor<double> tensor("iterated", {2, 3}, /*row_major=*/false);
+    double                next = 0.0;
+    for (auto &element : tensor) {
+        element = next++;
+    }
+    CHECK(tensor(1, 0) == 1.0);
+    CHECK(tensor(0, 2) == 4.0);
+    auto const &constant = tensor;
+    CHECK(constant.end() - constant.begin() == 6);
+    CHECK(constant.cend() - constant.cbegin() == 6);
+    CHECK(*constant.cbegin() == 0.0);
+    CHECK(*tensor.exported_begin() == 0.0);
+    CHECK(tensor.at_element({1, 2}) == 5.0);
+    CHECK_THROWS(tensor.at_view({}));
+
+    // One with no storage has nothing to iterate, and refuses to be read.
+    RuntimeTensor<double> const deferred(RuntimeTensor<double>::deferred_alloc, "deferred", {2, 3});
+    CHECK(deferred.begin() == deferred.end());
+    CHECK_THROWS_AS(deferred.at_element({0, 0}), std::logic_error);
+
+    RuntimeTensor<double> scalar("scalar", std::vector<size_t>{});
+    scalar() = 2.5;
+    CHECK(std::as_const(scalar)() == 2.5);
+}
+
+// The source of an assignment may lie in the destination's own buffer, which assigning used to resize and overwrite
+// while it was still being read.
+TEST_CASE("Assigning a tensor from a view of itself", "[tensor]") {
+    using namespace einsums;
+
+    constexpr size_t n     = 37;
+    auto const       value = [](size_t i, size_t j) { return static_cast<double>((100 * i) + j); };
+
+    RuntimeTensor<double> original("original", {n, n});
+    for (size_t i = 0; i < n; i++) {
+        for (size_t j = 0; j < n; j++) {
+            original(i, j) = value(i, j);
+        }
+    }
+
+    SECTION("RuntimeTensor, its transpose") {
+        auto tensor  = original;
+        tensor       = tensor.transpose_view();
+        size_t wrong = 0;
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != value(j, i);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+    SECTION("RuntimeTensor, a block") {
+        auto tensor = original;
+        tensor      = tensor(Range{3, 20}, Range{5, 30});
+        REQUIRE(tensor.dims() == std::vector<size_t>{17, 25});
+        size_t wrong = 0;
+        for (size_t i = 0; i < 17; i++) {
+            for (size_t j = 0; j < 25; j++) {
+                wrong += tensor(i, j) != value(i + 3, j + 5);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+    SECTION("Tensor, its transpose") {
+        Tensor<double, 2> tensor("tensor", n, n);
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                tensor(i, j) = value(i, j);
+            }
+        }
+        tensor       = tensor.transpose_view();
+        size_t wrong = 0;
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != value(j, i);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+    SECTION("A view, from an overlapping one") {
+        auto tensor = original;
+        auto lower = tensor(Range{1, n}, All), upper = tensor(Range{0, n - 1}, All);
+        lower        = upper;
+        size_t wrong = 0;
+        for (size_t i = 1; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != value(i - 1, j);
+            }
+        }
+        CHECK(wrong == 0);
+    }
+}
+
+// Assigning gives a tensor storage of its own and lets go of memory it held from a pool. That memory may be freed, or
+// carved for another tensor, as soon as it is let go, so the copy out of it has to come first.
+TEST_CASE("Assigning a pooled tensor from a view of itself", "[tensor][pool]") {
+    using namespace einsums;
+
+    constexpr size_t    n = 5;
+    std::vector<double> memory(n * n);
+    bool                released = false;
+
+    RuntimeTensor<double> tensor(RuntimeTensor<double>::deferred_alloc, "pooled", {n, n});
+    tensor.materialize_into(memory.data(), std::shared_ptr<void const>(memory.data(), [&](void const *) {
+                                std::ranges::fill(memory, -1.0);
+                                released = true;
+                            }));
+    for (size_t i = 0; i < n; i++) {
+        for (size_t j = 0; j < n; j++) {
+            tensor(i, j) = static_cast<double>((10 * i) + j);
+        }
+    }
+
+    size_t wrong = 0;
+    SECTION("RuntimeTensorView") {
+        tensor = tensor.transpose_view();
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != static_cast<double>((10 * j) + i);
+            }
+        }
+    }
+    SECTION("TensorView") {
+        tensor = TensorView<double, 2>(tensor.transpose_view());
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != static_cast<double>((10 * j) + i);
+            }
+        }
+    }
+    SECTION("another handle on the same storage") {
+        auto const alias = tensor.shallow_alias();
+        tensor           = alias;
+        for (size_t i = 0; i < n; i++) {
+            for (size_t j = 0; j < n; j++) {
+                wrong += tensor(i, j) != static_cast<double>((10 * i) + j);
+            }
+        }
+    }
+    CHECK(wrong == 0);
+    CHECK(released);
 }

@@ -113,3 +113,47 @@ TEST_CASE("TiledRuntimeTensor copies and assigns its grid and tiles", "[tensor][
     CHECK(c.tile_sizes() == a.tile_sizes());
     CHECK(c.tile({1, 0}).data()[3] == 5.0);
 }
+
+TEST_CASE("TiledRuntimeTensor - axes, coordinates and views are checked", "[tensor][tiled]") {
+    using namespace einsums;
+
+    TiledRuntimeTensor<double> tensor("tiled", {{2, 3}, {4}});
+    CHECK(tensor.dim(-1) == 4);
+    CHECK(tensor.dim(-2) == 5);
+    CHECK_THROWS_AS(tensor.dim(2), std::out_of_range);
+    CHECK_THROWS_AS(tensor.dim(-3), std::out_of_range);
+    CHECK(tensor.size() == 20);
+    CHECK(tensor.strides().size() == 2);
+    CHECK(tensor.stride(-1) == tensor.strides()[1]);
+    CHECK_THROWS_AS(tensor.stride(2), std::out_of_range);
+    CHECK(tensor.full_view_of_underlying());
+
+    // A negative coordinate counts from the end, and is the same tile as the positive one.
+    auto &tile = tensor.tile({-1, -1});
+    CHECK(&tile == &tensor.tile({1, 0}));
+    CHECK(&tensor.tile({-1, 0}) == &tile);
+    CHECK(tensor.num_filled_tiles() == 1);
+    CHECK_THROWS_AS(tensor.tile({2, 0}), std::out_of_range);
+    CHECK_THROWS_AS(tensor.tile({0, -2}), std::out_of_range);
+    CHECK_THROWS_AS(tensor.tile({0}), NumArgumentError);
+
+    tensor.materialize();
+    tensor.set_all(3.0);
+    CHECK(tile(2, 3) == 3.0);
+
+    IndexSpace const rows({{0, 1}, {1, 3}}), cols({{1, 4}});
+    auto             view = tensor.view({rows, cols});
+    CHECK(view.dims() == std::vector<size_t>{3, 3});
+    CHECK(view.dim(-1) == 3);
+    CHECK_THROWS_AS(view.dim(2), std::out_of_range);
+    CHECK_THROWS_AS(view.dim(-3), std::out_of_range);
+    CHECK(view.num_filled_tiles() == 1);
+    CHECK(view.name() == "tiled (view)");
+    CHECK_FALSE(view.full_view_of_underlying());
+
+    CHECK_THROWS_AS(tensor.view({rows}), std::invalid_argument);
+    CHECK_THROWS_AS(tensor.view({cols, cols}), std::invalid_argument);
+    CHECK_THROWS_AS(tensor.view({rows, IndexSpace({{-1, 2}})}), std::out_of_range);
+    CHECK_THROWS_AS(tensor.view({rows, IndexSpace({{0, 5}})}), std::out_of_range);
+    CHECK_THROWS_AS(tensor.view({rows, IndexSpace({{3, 2}})}), std::out_of_range);
+}

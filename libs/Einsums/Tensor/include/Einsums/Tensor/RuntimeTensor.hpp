@@ -1000,7 +1000,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     GeneralRuntimeTensor &operator=(GeneralTensor<T, Rank, Alloc2> const &other) {
         _impl = other.impl();
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1031,7 +1031,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
                       "Element-type-converting copy is not supported for device runtime tensors — would require a GPU kernel.");
         _impl = other.impl();
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1050,7 +1050,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
         static_assert(!IsDeviceTensor, "Copy from a host TensorView is not supported for device runtime tensors.");
         _impl = detail::TensorImpl<T>(nullptr, other.dims());
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1070,7 +1070,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
         }
         _impl = other.impl();
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1118,7 +1118,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     GeneralRuntimeTensor &operator=(GeneralRuntimeTensor<T, Alloc2> const &other) {
         _impl = other.impl();
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1154,7 +1154,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
         } else {
             _impl = detail::TensorImpl<T>(nullptr, other.dims());
 
-            _storage->resize_owned(_impl.size());
+            auto const replaced = _storage->resize_owned(_impl.size());
 
             _impl.set_data(_storage->owned.data());
 
@@ -1175,7 +1175,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
                       "Element-type-converting copy is not supported for device runtime tensors — would require a GPU kernel.");
         _impl = other.impl();
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
@@ -1194,7 +1194,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
         static_assert(!IsDeviceTensor, "Copy from a RuntimeTensorView is not supported for device runtime tensors.");
         _impl = detail::TensorImpl<T>(nullptr, other.dims());
 
-        _storage->resize_owned(_impl.size());
+        auto const replaced = _storage->resize_owned(_impl.size());
 
         _impl.set_data(_storage->owned.data());
 
