@@ -64,33 +64,39 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
 namespace detail {
 
-/// Refuses @p operand when it is a graph's intermediate and no replay of that graph is running.
-/// Takes a tensor, a pointer to one, or a list of either. A view shares its parent's storage
-/// block, so a view of an intermediate is refused with it. A tiled tensor has no block of its
-/// own and a graph never leases one, so it passes.
+/// Refuses @p operand when it is a graph's intermediate and no replay of that graph is running, or
+/// when it has no storage, as a tensor a graph declared has none until the graph runs. Takes a
+/// tensor, a pointer to one, or a list of either. A view shares its parent's storage block, so a
+/// view of an intermediate is refused with it. A tiled tensor passes: a graph never leases one, and
+/// only the kernel knows whether a tile with no storage is an input, which @ref require_tile_storage
+/// refuses, or an output, which gets its storage there.
 template <typename Operand>
-void refuse_scratch_operand(Operand const &operand, char const *op) {
+void refuse_unusable_operand(Operand const &operand, char const *op) {
     if constexpr (std::is_pointer_v<Operand>) {
         if (operand != nullptr) {
-            refuse_scratch_operand(*operand, op);
+            refuse_unusable_operand(*operand, op);
         }
     } else if constexpr (requires { operand.storage(); }) {
-        einsums::detail::refuse_if_scratch(operand, op);
+        if constexpr (requires { operand.is_materialized(); }) {
+            (void)einsums::detail::readable(operand, op);
+        } else {
+            einsums::detail::refuse_if_scratch(operand, op);
+        }
     } else if constexpr (TiledTensorConcept<Operand>) {
         return;
     } else if constexpr (std::ranges::range<Operand>) {
         for (auto const &element : operand) {
-            refuse_scratch_operand(element, op);
+            refuse_unusable_operand(element, op);
         }
     } else if constexpr (requires { std::tuple_size<Operand>::value; }) {
-        std::apply([op](auto const &...elements) { (refuse_scratch_operand(elements, op), ...); }, operand);
+        std::apply([op](auto const &...elements) { (refuse_unusable_operand(elements, op), ...); }, operand);
     } else {
-        static_assert(sizeof(Operand) == 0, "refuse_scratch_operand: not a tensor, a pointer to one, or a list or tuple of them");
+        static_assert(sizeof(Operand) == 0, "refuse_unusable_operand: not a tensor, a pointer to one, or a list or tuple of them");
     }
 }
 
 /// Whether an operation runs now rather than being recorded: true outside a capture, after
-/// refusing any of @p operands that is a graph's intermediate outside that graph's replay.
+/// refusing any of @p operands that is a graph's intermediate outside that graph's replay or has no storage.
 ///
 /// Every eager branch goes through this, so an eager call reads and writes only values that
 /// outlive execute(). Inside a replay (a custom node's body) the lease is live and nothing is
@@ -100,7 +106,7 @@ template <typename... Operands>
     if (ctx.is_capturing()) {
         return false;
     }
-    (refuse_scratch_operand(operands, op), ...);
+    (refuse_unusable_operand(operands, op), ...);
     return true;
 }
 
@@ -115,7 +121,7 @@ void reject_if_capturing(char const *message, char const *op, Operands const &..
     if (CaptureContext::current().is_capturing()) {
         EINSUMS_THROW_EXCEPTION(std::logic_error, "{}", message);
     }
-    (refuse_scratch_operand(operands, op), ...);
+    (refuse_unusable_operand(operands, op), ...);
 }
 
 /// A dense rank-2 copy of @p A, which the returning-form LAPACK wrappers need
@@ -2971,7 +2977,8 @@ class ElementwiseOperand {
     ElementwiseOperand(std::string name, TensorType const &tensor)
         : _name(std::move(name)), _tensor(&tensor), _impl(&tensor.impl()),
           _id([](CaptureContext &ctx, void const *t) { return ctx.get_slot(*static_cast<TensorType const *>(t)).first; }),
-          _refuse_scratch([](void const *t, char const *op) { detail::refuse_scratch_operand(*static_cast<TensorType const *>(t), op); }) {}
+          _refuse_scratch([](void const *t, char const *op) { detail::refuse_unusable_operand(*static_cast<TensorType const *>(t), op); }) {
+    }
 
     /// The name.
     [[nodiscard]] std::string const &name() const { return _name; }
@@ -7279,6 +7286,7 @@ void tiled_einsum_parsed(ParsedEinsumSpec const &parsed, T c_pf, CType *C, T ab_
             // own slices are by a call without an operator.
             if (!ctx.is_capturing()) {
                 TiledRuntimeTensor<T> c(fmt::format("{} [view copy, C]", C->parent().name()), C->tile_sizes());
+                C->parent().materialize(); // an output's tiles get their storage here, as in every other tiled write
                 tiled_view_copy_in(*C, c);
                 tiled_einsum_parsed(parsed, c_pf, &c, ab_pf, A, B);
                 tiled_view_copy_out(c, *C);

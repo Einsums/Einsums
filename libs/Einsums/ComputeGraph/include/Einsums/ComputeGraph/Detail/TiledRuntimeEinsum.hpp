@@ -57,6 +57,21 @@ auto const &stored(TiledRuntimeTensorView<T> const &x) noexcept {
     return x.parent().tiles();
 }
 
+/// Refuses the input @p x when one of its stored tiles has no storage. @c add_tile and @c tile() create a
+/// tile with extents alone, and reading through its data pointer faults. An output's tiles are not
+/// checked: writing one allocates it. Called before a kernel's first write, so a refused call changes nothing.
+template <typename TiledType>
+void require_tile_storage(char const *op, TiledType const &x) {
+    for (auto const &[coord, tile] : stored(x)) {
+        if (!tile.is_materialized()) [[unlikely]] {
+            EINSUMS_THROW_EXCEPTION(std::logic_error,
+                                    "{}: tile '{}' has no storage. It was added but never given any: call materialize() on the tiled "
+                                    "tensor and fill the tile, or write it through tile_view().",
+                                    op, tile.name());
+        }
+    }
+}
+
 /// Call @p f with the operand's tile at @p coord, given its stored tile @p tile: the tile itself, or
 /// the view's slice of it. Nothing is created or materialized.
 template <typename T, typename F>
@@ -231,6 +246,7 @@ void tiled_view_copy_in(TiledRuntimeTensorView<T> const &view, TiledRuntimeTenso
     if (view.rank() > kMaxBlockRank) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "tiled view copy: rank {} is above the supported {}", view.rank(), kMaxBlockRank);
     }
+    tiled_access::require_tile_storage("tiled view copy", view);
     for (auto const &[coord, tile] : view.parent().tiles()) {
         block_copy<false, T>(tiled_access::read_block(view, coord, tile), tiled_access::write_block(copy, coord));
     }
@@ -364,7 +380,7 @@ std::vector<TiledPlan<T>> &tiled_plans() {
  *   mismatch throws (general re-tiling is out of scope).
  * - A full reduction (no output letters) needs a dense one-element output and runs through
  *   @ref tiled_runtime_reduction; here it throws.
- * - Input (A, B) tiles must already be materialized; output tiles are
+ * - Input (A, B) tiles must already be materialized, or this throws; output tiles are
  *   materialized here on demand. Serial over tiles (each dense tile contraction
  *   is itself BLAS/threaded).
  */
@@ -420,6 +436,8 @@ void tiled_runtime_einsum(ParsedEinsumSpec const &parsed, T c_pf, CType *C, T ab
     absorb(aidx, tiled_access::sizes(A), "A");
     absorb(bidx, tiled_access::sizes(B), "B");
     absorb(cidx, tiled_access::sizes(*C), "C");
+    tiled_access::require_tile_storage("cg::einsum (tiled)", A);
+    tiled_access::require_tile_storage("cg::einsum (tiled)", B);
 
     // Up-front output scaling on existing tiles only (created tiles start zeroed). A prefactor of one
     // leaves the tile as it is, but the tile is still materialized, as every existing tile always was.
@@ -898,6 +916,8 @@ void tiled_runtime_reduction(ParsedEinsumSpec const &parsed, T c_pf, CType *C, T
                                 "tile partitions are required",
                                 parsed.raw, bad);
     }
+    tiled_access::require_tile_storage("cg::einsum (tiled)", A);
+    tiled_access::require_tile_storage("cg::einsum (tiled)", B);
 
     T &e = C->impl().data()[0];
     e    = c_pf == T{0} ? T{0} : c_pf * e;
@@ -992,6 +1012,8 @@ void tiled_runtime_unary_einsum(ParsedUnaryEinsumSpec const &parsed, T c_pf, CTy
                                     parsed.raw, bad);
         }
     }
+
+    tiled_access::require_tile_storage("cg::einsum (tiled)", A);
 
     // Scale the output once, before any tile adds into it.
     if constexpr (c_tiled) {

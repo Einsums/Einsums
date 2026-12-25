@@ -8,6 +8,7 @@
 #include <Einsums/Config.hpp>
 
 #include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>
+#include <Einsums/ComputeGraph/Detail/TiledRuntimeEinsum.hpp> // tiled_access::require_tile_storage
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/LinearAlgebra.hpp>
@@ -79,6 +80,7 @@ void tiled_complex_to_real(TiledRuntimeTensor<TIn> const &In, TiledRuntimeTensor
     if (In.tile_sizes() != Out->tile_sizes()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::real/imag/abs (tiled): In and Out must share the same tile grid");
     }
+    tiled_access::require_tile_storage("cg::real/imag/abs (tiled)", In);
     for (auto const &kv : In.tiles()) {
         auto &out_tile = Out->tile(kv.first); // infer-and-create (zeroed)
         out_tile.materialize();
@@ -111,6 +113,7 @@ void tiled_axpy(T alpha, TiledRuntimeTensor<T> const &X, TiledRuntimeTensor<T> *
     if (X.tile_sizes() != Y->tile_sizes()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::axpy (tiled): X and Y must share the same tile grid");
     }
+    tiled_access::require_tile_storage("cg::axpy (tiled)", X);
     for (auto const &kv : X.tiles()) {
         auto const &coord  = kv.first;
         auto const &x_tile = kv.second;
@@ -139,6 +142,8 @@ void tiled_direct_division(T alpha, TiledRuntimeTensor<T> const &A, TiledRuntime
     if (A.tile_sizes() != B.tile_sizes() || A.tile_sizes() != C->tile_sizes()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::direct_division (tiled): A, B and C must share the same tile grid");
     }
+    tiled_access::require_tile_storage("cg::direct_division (tiled)", A);
+    tiled_access::require_tile_storage("cg::direct_division (tiled)", B);
     std::vector<std::vector<int>> written;
     for (auto const &kv : A.tiles()) {
         auto const &coord = kv.first;
@@ -172,6 +177,8 @@ T tiled_dot(TiledRuntimeTensor<T> const &A, TiledRuntimeTensor<T> const &B) {
     if (A.tile_sizes() != B.tile_sizes()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::{} (tiled): operands must share the same tile grid", Conj ? "dotc" : "dot");
     }
+    tiled_access::require_tile_storage(Conj ? "cg::dotc (tiled)" : "cg::dot (tiled)", A);
+    tiled_access::require_tile_storage(Conj ? "cg::dotc (tiled)" : "cg::dot (tiled)", B);
     T acc{0};
     for (auto const &kv : A.tiles()) {
         if (B.has_tile(kv.first)) {
@@ -221,6 +228,8 @@ void tiled_permute(ParsedPermuteSpec const &parsed, T beta, TiledRuntimeTensor<T
         }
     }
 
+    tiled_access::require_tile_storage("cg::permute (tiled)", A);
+
     // beta applies exactly once to every stored C tile, up front; the
     // contribution pass below then accumulates (each target is written by at
     // most one A tile, the permutation being a bijection on coordinates).
@@ -255,6 +264,7 @@ T tiled_trace(TiledRuntimeTensor<T> const &A) {
     if (A.tile_sizes()[0] != A.tile_sizes()[1]) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::trace (tiled): the two axes must share the same tile partition (square grid)");
     }
+    tiled_access::require_tile_storage("cg::trace (tiled)", A);
     T         acc{0};
     int const n = static_cast<int>(A.tile_sizes()[0].size());
     for (int i = 0; i < n; ++i) {
@@ -276,6 +286,7 @@ T tiled_trace(TiledRuntimeTensor<T> const &A) {
 template <typename T>
 RemoveComplexT<T> tiled_norm(linear_algebra::Norm norm_type, TiledRuntimeTensor<T> const &A) {
     using R = RemoveComplexT<T>;
+    tiled_access::require_tile_storage("cg::norm (tiled)", A);
     if (norm_type == linear_algebra::Norm::FROBENIUS) {
         R sumsq{0};
         for (auto const &kv : A.tiles()) {

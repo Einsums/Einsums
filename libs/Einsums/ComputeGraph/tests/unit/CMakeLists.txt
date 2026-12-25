@@ -31,6 +31,7 @@ set(ComputeGraphTests
     AntisymmetrizerFolding.cpp
     AntisymmetrizerLinearity.cpp
     AxisTiling.cpp
+    OperandChecks.cpp
     SlabStreaming.cpp
     StringEinsumLayouts.cpp
     BisectDriver.cpp

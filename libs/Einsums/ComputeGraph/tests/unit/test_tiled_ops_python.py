@@ -1089,3 +1089,29 @@ def test_declared_tiled_intermediate_axpy_first_is_zero_each_replay(dtype):
     for _ in range(3):
         g.execute()
         assert_close(_gather_nd(Y, (5, 8), dtype), (2.0 * x_ref.T).astype(dtype))
+
+
+@pytest.mark.parametrize("op", ["norm", "trace", "dot", "axpy", "permute", "einsum"])
+@pytest.mark.parametrize("kind", ["tiled", "declared"])
+def test_an_input_with_no_storage_is_refused(op, kind):
+    """A tile add_tile() made, or a tensor a graph has yet to run, has no storage; reading it ended the process."""
+    r = einsums.RuntimeTensorD("r", [1])
+    if kind == "tiled":
+        grid = [[2, 2], [2, 2]]
+        full, out = (_make(np.float64, n, grid, lambda i, j: 1.0) for n in ("full", "out"))
+        empty = einsums.TiledRuntimeTensorD("empty", grid)
+        empty.add_tile([0, 0])
+    else:
+        graph = cg.Graph("declares")
+        empty = graph.declare_tensor("empty", [4, 4])
+        full, out = (einsums.RuntimeTensorD(n, [4, 4]) for n in ("full", "out"))
+    call = {
+        "norm": lambda: la.norm(r, la.Norm.FROBENIUS, empty),
+        "trace": lambda: la.trace(r, empty),
+        "dot": lambda: la.dot(r, empty, full),
+        "axpy": lambda: la.axpy(1.0, empty, out),
+        "permute": lambda: einsums.permute("ij <- ji", out, empty),
+        "einsum": lambda: einsums.einsum("ij <- ik ; kj", out, empty, full),
+    }[op]
+    with pytest.raises(RuntimeError, match="has no storage"):
+        call()
