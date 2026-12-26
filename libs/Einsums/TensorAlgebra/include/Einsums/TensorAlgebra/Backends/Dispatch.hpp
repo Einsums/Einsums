@@ -1435,6 +1435,12 @@ void einsum(U const UC_prefactor, std::tuple<CIndices...> const &C_indices, CTyp
 
     using ABDataType = std::conditional_t<(sizeof(ADataType) > sizeof(BDataType)), ADataType, BDataType>;
 
+    if constexpr (IsTensorV<CType>) {
+        detail::require_storage(*C, "einsum");
+    }
+    detail::require_storage(A, "einsum");
+    detail::require_storage(B, "einsum");
+
     // C may alias an input only when their index lists are identical (each element read right before
     // its overwrite), as in string_einsum. Dense core tensors only.
     if constexpr (CoreBasicTensorConcept<AType> && CoreBasicTensorConcept<BType> && IsTensorV<CType> && CoreBasicTensorConcept<CType>) {

@@ -114,6 +114,9 @@ void permute(U const UC_prefactor, std::tuple<CIndices...> const &C_indices, CTy
     constexpr size_t ARank = AType::Rank;
     constexpr size_t CRank = CType::Rank;
 
+    detail::require_storage(*C, "permute");
+    detail::require_storage(A, "permute");
+
     std::string description = std::abs(UC_prefactor) > EINSUMS_ZERO
                                   ? fmt::format(R"(permute: "{}"{} = {} "{}"{} + {} "{}"{})", C->name(), C_indices, UA_prefactor, A.name(),
                                                 A_indices, UC_prefactor, C->name(), C_indices)
@@ -215,6 +218,8 @@ std::shared_ptr<hptt::Transpose<typename AType::ValueType>> compile_permute(U co
 template <CoreTensorConcept AType, CoreTensorConcept CType>
     requires SameUnderlyingAndRank<AType, CType>
 void permute(CType *C, AType const &A, std::shared_ptr<hptt::Transpose<typename AType::ValueType>> plan) {
+    detail::require_storage(*C, "permute");
+    detail::require_storage(A, "permute");
     tensor_permute::permute(&C->impl(), A.impl(), plan);
 }
 

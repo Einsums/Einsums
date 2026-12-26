@@ -9,12 +9,18 @@
 
 #include <Einsums/TensorAlgebra/TensorAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
+#include <Einsums/Testing/Layouts.hpp>
+#include <Einsums/Testing/OperandStates.hpp>
 #include <Einsums/Testing/ReferenceEinsum.hpp>
 #include <Einsums/Testing/TensorCompare.hpp>
 
+#include <algorithm>
 #include <array>
 #include <complex>
+#include <stdexcept>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -24,39 +30,15 @@ using namespace einsums::index;
 
 namespace {
 
-enum class Layout { ColumnMajor, RowMajor, Strided };
-constexpr std::array layouts{Layout::ColumnMajor, Layout::RowMajor, Layout::Strided};
-
-/// A tensor of @p dims in the given layout. The strided one is every second element of a larger tensor.
-template <typename T, size_t Rank>
-struct Laid {
-    Laid(Layout layout, std::array<size_t, Rank> const &dims)
-        : parent(std::apply(
-              [&](auto... dim) {
-                  return Tensor<T, Rank + 1>(layout == Layout::RowMajor, "parent", size_t{layout == Layout::Strided ? 2U : 1U}, dim...);
-              },
-              dims)),
-          view(std::apply([&](auto... dim) { return TensorView<T, Rank>(parent(0, Range{0, static_cast<ptrdiff_t>(dim)}...)); }, dims)) {
-        auto const values = std::apply([](auto... dim) { return create_random_tensor<T>("values", dim...); }, dims);
-        parent.set_all(T{99});
-        view = values;
-    }
-
-    Tensor<T, Rank + 1> parent;
-    TensorView<T, Rank> view;
-};
-
 constexpr size_t extent(char letter) {
     constexpr std::array<size_t, 5> extents{3, 4, 2, 5, 3};
     return extents[static_cast<size_t>(letter - 'i')];
 }
 
-template <size_t N>
-std::array<size_t, N> extents(std::string_view letters) {
-    REQUIRE(letters.size() == N);
-    std::array<size_t, N> dims{};
-    for (size_t axis = 0; axis < N; axis++) {
-        dims[axis] = extent(letters[axis]);
+std::vector<size_t> extents(std::string_view letters) {
+    std::vector<size_t> dims;
+    for (char const letter : letters) {
+        dims.push_back(extent(letter));
     }
     return dims;
 }
@@ -64,18 +46,28 @@ std::array<size_t, N> extents(std::string_view letters) {
 template <typename T, typename... Cs, typename... As, typename... Bs>
 void check_every_layout(std::string_view c, std::tuple<Cs...> const &c_indices, std::string_view a, std::tuple<As...> const &a_indices,
                         std::string_view b, std::tuple<Bs...> const &b_indices) {
-    auto const spec = fmt::format("{} <- {} ; {}", c, a, b);
-    for (auto const c_layout : layouts) {
-        for (auto const a_layout : layouts) {
-            for (auto const b_layout : layouts) {
-                CAPTURE(spec, static_cast<int>(c_layout), static_cast<int>(a_layout), static_cast<int>(b_layout));
-                Laid<T, sizeof...(Cs)> C(c_layout, extents<sizeof...(Cs)>(c));
-                Laid<T, sizeof...(As)> A(a_layout, extents<sizeof...(As)>(a));
-                Laid<T, sizeof...(Bs)> B(b_layout, extents<sizeof...(Bs)>(b));
+    auto const spec      = fmt::format("{} <- {} ; {}", c, a, b);
+    auto const c_layouts = testing::layouts<T>(extents(c), 1);
+    auto       a_layouts = testing::layouts<T>(extents(a), 2);
+    auto       b_layouts = testing::layouts<T>(extents(b), 3);
 
-                auto const want = testing::reference_einsum(spec, T{2}, C.view, T{0.5}, A.view, B.view);
-                einsum(T{2}, c_indices, &C.view, T{0.5}, a_indices, A.view, b_indices, B.view);
-                CHECK_THAT(C.view, testing::close_to(want));
+    // The operands hold the same values in every layout, so one reference serves them all.
+    auto                         start = c_layouts.front();
+    TensorView<T, sizeof...(Cs)> C0(start.impl());
+    auto const want = testing::reference_einsum(spec, T{2}, C0, T{0.5}, TensorView<T, sizeof...(As)>(a_layouts.front().impl()),
+                                                TensorView<T, sizeof...(Bs)>(b_layouts.front().impl()));
+    for (auto const &c_layout : c_layouts) {
+        for (auto &a_layout : a_layouts) {
+            for (auto &b_layout : b_layouts) {
+                CAPTURE(spec, c_layout.name, a_layout.name, b_layout.name);
+                auto                         c_operand = c_layout;
+                TensorView<T, sizeof...(Cs)> C(c_operand.impl());
+                TensorView<T, sizeof...(As)> A(a_layout.impl());
+                TensorView<T, sizeof...(Bs)> B(b_layout.impl());
+
+                einsum(T{2}, c_indices, &C, T{0.5}, a_indices, A, b_indices, B);
+                CHECK_THAT(C, testing::close_to(want));
+                CHECK(c_operand.gaps_untouched());
             }
         }
     }
@@ -125,4 +117,80 @@ TEMPLATE_TEST_CASE("einsum element-wise products of every layout", "[tensor_alge
     check_every_layout<T>("ijk", Indices{i, j, k}, "ijk", Indices{i, j, k}, "ijk", Indices{i, j, k});
     check_every_layout<T>("ij", Indices{i, j}, "ij", Indices{i, j}, "ji", Indices{j, i});
     check_every_layout<T>("ij", Indices{i, j}, "ijk", Indices{i, j, k}, "ijk", Indices{i, j, k});
+}
+
+TEMPLATE_TEST_CASE("einsum over an operand that is also the output, in every layout", "[tensor_algebra][layout]", double,
+                   std::complex<float>) {
+    using T        = TestType;
+    auto const all = testing::layouts<T>({3, 4}, 1);
+    auto       b   = testing::layouts<T>({3, 4}, 2);
+    auto       row = testing::layouts<T>({4}, 3);
+    for (auto const &layout : all) {
+        CAPTURE(layout.name);
+        auto             first = layout, second = layout, third = layout;
+        TensorView<T, 2> C(first.impl()), D(second.impl()), E(third.impl());
+        TensorView<T, 2> B(b.front().impl());
+        TensorView<T, 1> v(row.front().impl());
+        auto const       product = testing::reference_einsum("ij <- ij ; ij", T{2}, C, T{0.5}, C, B);
+        auto const       scaled  = testing::reference_einsum("ij <- ij ; j", T{2}, D, T{0.5}, D, v);
+
+        einsum(T{2}, Indices{i, j}, &C, T{0.5}, Indices{i, j}, C, Indices{i, j}, B);
+        CHECK_THAT(C, testing::close_to(product));
+        einsum(T{2}, Indices{i, j}, &D, T{0.5}, Indices{i, j}, D, Indices{j}, v);
+        CHECK_THAT(D, testing::close_to(scaled));
+        CHECK(first.gaps_untouched());
+        CHECK(second.gaps_untouched());
+
+        // Any other use of the output is refused, and leaves it alone.
+        CHECK_THROWS_AS(einsum(T{0}, Indices{i, j}, &E, T{1}, Indices{i, k}, B, Indices{k, j}, E), std::invalid_argument);
+        CHECK(third.buffer == layout.buffer);
+    }
+}
+
+// The letters match, so this is allowed, but an element is written before another one reads it.
+TEST_CASE("an element-wise einsum over an operand that overlaps the output", "[tensor_algebra][layout]") {
+    for (size_t const n : {5U, 100U, 5000U}) {
+        for (ptrdiff_t const shift : {1, -1, 3}) {
+            CAPTURE(n, shift);
+            std::vector<double> data(n + 8), factor(n, 2.0);
+            for (size_t x = 0; x < data.size(); x++) {
+                data[x] = static_cast<double>(x % 97) + 1.0;
+            }
+            auto const                  before = data;
+            TensorView<double, 1>       A(data.data() + 4, Dim<1>{n}), C(data.data() + 4 + shift, Dim<1>{n});
+            TensorView<double, 1> const B(factor.data(), Dim<1>{n});
+            einsum(0.5, Indices{i}, &C, 1.0, Indices{i}, A, Indices{i}, B);
+            size_t wrong = 0;
+            for (size_t x = 0; x < n; x++) {
+                size_t const at = x + 4 + static_cast<size_t>(shift);
+                wrong += data[at] != 0.5 * before[at] + 2.0 * before[x + 4] ? 1 : 0;
+            }
+            CHECK(wrong == 0);
+        }
+    }
+}
+
+// These read through a pointer that is not one, or took a tensor moved from for an empty one and only scaled C.
+TEST_CASE("typed operations refuse a tensor with no elements to use", "[tensor_algebra][layout]") {
+    auto const              A      = create_random_tensor<double>("A", 3, 3);
+    auto const              B      = create_random_tensor<double>("B", 3, 3);
+    auto                    C      = create_random_tensor<double>("C", 3, 3);
+    Tensor<double, 2> const before = C;
+
+    testing::for_each_state_without_elements<double, 2>({3, 3}, [&](std::string const &state, Tensor<double, 2> &bad) {
+        CAPTURE(state);
+        CHECK_THROWS_AS(einsum(0.5, Indices{i, j}, &C, 1.0, Indices{i, k}, bad, Indices{k, j}, B), std::logic_error);
+        CHECK_THROWS_AS(einsum(0.5, Indices{i, j}, &C, 1.0, Indices{i, k}, A, Indices{k, j}, bad), std::logic_error);
+        CHECK_THROWS_AS(einsum(0.0, Indices{i, j}, &bad, 1.0, Indices{i, k}, A, Indices{k, j}, B), std::logic_error);
+        double trace = 7.0;
+        CHECK_THROWS_AS(einsum(0.5, Indices{}, &trace, 1.0, Indices{i, j}, bad, Indices{i, j}, B), std::logic_error);
+        CHECK(trace == 7.0);
+
+        CHECK_THROWS_AS(permute(0.5, Indices{i, j}, &C, 1.0, Indices{j, i}, bad), std::logic_error);
+        CHECK_THROWS_AS(permute(0.0, Indices{i, j}, &bad, 1.0, Indices{j, i}, A), std::logic_error);
+        CHECK_THROWS_AS(element_transform(&bad, [](double x) { return x + 1.0; }), std::logic_error);
+        CHECK_THROWS_AS(element([](double x, double y) { return x + y; }, &C, bad), std::logic_error);
+        CHECK_THROWS_AS(element([](double x, double y) { return x + y; }, &bad, C), std::logic_error);
+    });
+    CHECK(std::equal(C.data(), C.data() + C.size(), before.data()));
 }

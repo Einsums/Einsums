@@ -13,6 +13,7 @@
 #include <Einsums/Print.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
+#include <Einsums/TensorAlgebra/Detail/Utilities.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -20,8 +21,6 @@
 #include <tuple>
 
 EINSUMS_NAMESPACE_BEGIN(tensor_algebra)
-
-namespace detail {}
 
 template <CoreTensorConcept CType, typename UnaryOperator>
     requires requires {
@@ -32,6 +31,8 @@ auto element_transform(CType *C, UnaryOperator unary_opt) -> void {
     WAGGLE_ZONE_FUNC();
     using T               = typename CType::ValueType;
     constexpr size_t Rank = CType::Rank;
+
+    detail::require_storage(*C, "element_transform");
 
     Stride<Rank> index_strides;
     size_t       elements = dims_to_strides(C->dims(), index_strides);
@@ -54,6 +55,9 @@ auto element(MultiOperator multi_opt, CType *C, MultiTensors &...tensors) {
 
     constexpr size_t Rank = CType::Rank;
     using T               = typename CType::ValueType;
+
+    detail::require_storage(*C, "element");
+    (detail::require_storage(tensors, "element"), ...);
 
     // Ensure the various tensors passed in are the same dimensionality
     if (((C->dims() != tensors.dims()) || ...)) {
