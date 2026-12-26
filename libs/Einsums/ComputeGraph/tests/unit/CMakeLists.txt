@@ -39,6 +39,7 @@ set(ComputeGraphTests
     MetricFit.cpp
     ThcFit.cpp
     LaplaceTransform.cpp
+    BasisTruncation.cpp
     PooledOperands.cpp
     ControlFlow.cpp
     DeltaElimination.cpp

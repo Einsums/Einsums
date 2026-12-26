@@ -177,7 +177,8 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
      *
      * @param[in] energies @c eps[i], one per occupied orbital, rank 1.
      * @throws std::invalid_argument When @p energies is not rank 1 or does not have one entry
-     *         per occupied axis of the amplitudes. Set the amplitudes first.
+     *         per occupied axis of amplitudes already set. Energies set before the amplitudes are
+     *         checked when the pass runs, which declines if the two disagree.
      *
      * @par What it is for, since the construction does not need it
      * The record this pass writes carries @f$E_{MP2}(\text{full}) - E_{MP2}(\text{fno})@f$ as

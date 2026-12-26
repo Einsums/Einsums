@@ -375,6 +375,12 @@ expected<double, std::string> BasisTruncation::measure_correction(std::vector<do
     RuntimeTensorView<double> const &t    = *_amplitudes;
     RuntimeTensorView<double> const &fock = *_fock;
 
+    // set_occupied_energies compares the two only when the amplitudes were there first.
+    if (_occupied->dim(0) != nocc) {
+        return unexpected(
+            fmt::format("{} occupied orbital energies against amplitudes with {} occupied function(s)", _occupied->dim(0), nocc));
+    }
+
     std::vector<double> eps_occ(nocc, 0.0);
     for (std::size_t i = 0; i < nocc; ++i) {
         eps_occ[i] = (*_occupied)(i);
@@ -815,6 +821,18 @@ bool BasisTruncation::transform(Graph &graph) {
         return false;
     }
 
+    // Measured before anything is changed, so that declining for want of a number leaves the graph
+    // as it was. Afterwards it would be a truncated program that reported no truncation.
+    _stats.correction = 0.0;
+    if (!to_project.empty()) {
+        auto const measured = measure_correction(rotation, semicanonical);
+        if (!measured) {
+            note_skip("the correlation energy the truncation removes could not be measured", measured.error());
+            return false;
+        }
+        _stats.correction = *measured;
+    }
+
     // A node touching a tensor over the space being replaced is one the repointing below may
     // rewrite, so one carrying a feature this pass does not understand declines the whole
     // truncation, and does so here, before the first tensor is declared. A control-flow node is
@@ -989,14 +1007,7 @@ bool BasisTruncation::transform(Graph &graph) {
     graph.rederive_intermediate_extents();
 
     // ── What it cost ─────────────────────────────────────────────────────────
-    _stats.correction = 0.0;
     if (!targets.empty()) {
-        auto measured = measure_correction(rotation, semicanonical);
-        if (!measured) {
-            note_skip("the correlation energy the truncation removes could not be measured", measured.error());
-            return false;
-        }
-        _stats.correction = *measured;
         approximate(graph, make_approximation_record(name(), ApproximationEffect::EnergyLike, cutoff, std::abs(_stats.correction), {},
                                                      {_virtual_space, space_name()}, body.name(), ApproximationOrigin::Measured));
     }

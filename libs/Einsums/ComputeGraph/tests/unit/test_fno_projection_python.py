@@ -483,3 +483,74 @@ def test_a_graph_with_nothing_over_that_space_still_builds_the_space(water):
     assert list(program["pass"].projected) == []
     assert program["pass"].correction == 0.0
     assert graph.approximations() == [], "a truncation that projected nothing has changed no arithmetic"
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# A pass that cannot measure itself changes nothing
+# ──────────────────────────────────────────────────────────────────────────
+
+
+def _one_pair(eps_occ, order=("amplitudes", "energies")):
+    """One occupied orbital, three virtuals, and a density with one natural orbital.
+
+    That orbital is the even mixture of the first two virtuals, whose energies are 1
+    and 3, so the truncated space holds a single orbital of energy 2.
+    """
+    mixture = np.array([1.0, 1.0, 0.0]) / np.sqrt(2.0)
+    held = {
+        "amplitudes": _tensor("t2", 0.3 * np.einsum("a,b->ab", mixture, mixture).reshape(1, 3, 1, 3)),
+        "fock": _tensor("F_vv", np.diag([1.0, 3.0, 7.0])),
+        "energies": _tensor("eps_occ", np.asarray(eps_occ, dtype=float)),
+    }
+    rng = np.random.default_rng(7)
+    left, right = rng.standard_normal((1, 3, 1, 3)), rng.standard_normal((1, 3, 1, 3))
+    integrals, others = _tensor("K", left), _tensor("X", right)
+    pairs = einsums.create_zero_tensor("pairs", [1, 1])
+    graph = cg.Graph("fno_one_pair")
+    with cg.capture(graph):
+        einsums.einsum("i,a,k,b ; j,a,k,b -> i,j", pairs, integrals, others)
+    cg.annotate(integrals, ("occ", "vir", "occ", "vir"), graph=graph)
+    cg.annotate(others, ("occ", "vir", "occ", "vir"), graph=graph)
+
+    truncation = _G.BasisTruncation()
+    give = {"amplitudes": truncation.set_amplitudes, "energies": truncation.set_occupied_energies}
+    for name in order:
+        give[name](held[name])
+    truncation.set_fock(held["fock"])
+    truncation.set_occupation(1e-6)
+    manager = cg.PassManager()
+    manager.add(truncation)
+    nodes = graph.num_nodes()
+    fired = graph.apply(manager)
+    unchanged = graph.num_nodes() == nodes
+    graph.apply(cg.default_pass_manager())
+    graph.execute()
+    exact = float(np.einsum("iakb,jakb->", left, right))
+    # held and the operands are kept by the caller for as long as the graph is.
+    return {"graph": graph, "pass": truncation, "fired": fired, "unchanged": unchanged, "exact": exact,
+            "result": float(np.asarray(pairs)[0, 0]), "held": (held, integrals, others)}
+
+
+@pytest.mark.parametrize("eps_occ, order, why", [
+    # Occupied at the energy of the one kept orbital: the truncated denominator is zero.
+    ([2.0], ("amplitudes", "energies"), "could not be measured"),
+    # Set before the amplitudes, so the call had nothing to compare the length with. No energies at
+    # all used to end the process, and too many were read as if the extra ones were not there.
+    ([], ("energies", "amplitudes"), "could not be measured"),
+    ([-1.0, -2.0], ("energies", "amplitudes"), "could not be measured"),
+])
+def test_a_truncation_that_cannot_be_measured_leaves_the_program_exact(eps_occ, order, why):
+    """It used to say it had declined after projecting the operands, and record nothing."""
+    state = _one_pair(eps_occ, order)
+    assert not state["fired"] and state["unchanged"]
+    assert any(why in reason for reason in dict(state["pass"].skip_reasons)), dict(state["pass"].skip_reasons)
+    assert not state["graph"].approximations()
+    assert state["result"] == pytest.approx(state["exact"], rel=1e-12)
+
+
+def test_the_same_truncation_with_a_gap_is_applied_and_recorded():
+    """What the cases above decline for is the energies alone."""
+    state = _one_pair([-1.0])
+    assert state["fired"] and not state["unchanged"]
+    assert len(state["graph"].approximations()) == 1
+    assert state["result"] != pytest.approx(state["exact"], rel=1e-3)
