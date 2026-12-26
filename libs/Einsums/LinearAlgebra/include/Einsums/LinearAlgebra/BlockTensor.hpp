@@ -15,10 +15,46 @@
 #include <Einsums/LinearAlgebra/Base.hpp>
 #include <Einsums/Print.hpp>
 
+#include <exception>
 #include <span>
 #include <stdexcept>
 
 EINSUMS_NAMESPACE_BEGIN(linear_algebra::detail)
+
+/**
+ * @brief Run @p body on every block of @p A that has elements, in parallel.
+ *
+ * An exception may not leave a parallel region: one that does ends the process. So each is caught
+ * where it is thrown, and the one from the lowest block is thrown again from here.
+ *
+ * @param[in] A The tensor whose blocks are walked.
+ * @param[in] body What to do with one, taking its position.
+ */
+template <BlockTensorConcept AType, typename F>
+void for_each_block(AType const &A, F &&body) {
+    int const          count = static_cast<int>(A.num_blocks());
+    int                first = count;
+    std::exception_ptr failure;
+
+    EINSUMS_OMP_PARALLEL_FOR
+    for (int i = 0; i < count; i++) {
+        if (A.block_dim(i) == 0) {
+            continue;
+        }
+        try {
+            body(i);
+        } catch (...) {
+            EINSUMS_OMP_PRAGMA(critical(einsums_block_failure))
+            if (i < first) {
+                first   = i;
+                failure = std::current_exception();
+            }
+        }
+    }
+    if (failure) {
+        std::rethrow_exception(failure);
+    }
+}
 
 template <BlockTensorConcept AType, typename T = RemoveComplexT<typename AType::ValueType>>
 void sum_square(AType const &A, T *scale, T *sumsq) {
@@ -126,14 +162,10 @@ template <bool ComputeEigenvectors = true, BlockTensorConcept AType, VectorConce
         requires MatrixConcept<AType>;
     }
 void syev(AType *A, WType *W) {
-    EINSUMS_OMP_PARALLEL_FOR
-    for (int i = 0; i < A->num_blocks(); i++) {
-        if (A->block_dim(i) == 0) {
-            continue;
-        }
+    for_each_block(*A, [&](int i) {
         auto out_block = (*W)(A->block_range(i));
         syev<ComputeEigenvectors>(&(A->block(i)), &out_block);
-    }
+    });
 }
 
 template <BlockTensorConcept AType, VectorConcept WType, typename LVecPtr, typename RVecPtr>
@@ -174,14 +206,10 @@ template <bool ComputeEigenvectors = true, BlockTensorConcept AType, VectorConce
         requires std::is_same_v<RemoveComplexT<typename AType::ValueType>, typename WType::ValueType>;
     }
 void heev(AType *A, WType *W) {
-    EINSUMS_OMP_PARALLEL_FOR
-    for (int i = 0; i < A->num_blocks(); i++) {
-        if (A->block_dim(i) == 0) {
-            continue;
-        }
+    for_each_block(*A, [&](int i) {
         auto out_block = (*W)(A->block_range(i));
         heev<ComputeEigenvectors>(&(A->block(i)), &out_block);
-    }
+    });
 }
 
 template <BlockTensorConcept AType, BlockTensorConcept BType>
@@ -456,13 +484,7 @@ auto pow(AType const &a, typename AType::ValueType alpha,
          typename AType::ValueType cutoff = std::numeric_limits<typename AType::ValueType>::epsilon()) -> RemoveViewT<AType> {
     RemoveViewT<AType> out{"pow result", a.vector_dims()};
 
-    EINSUMS_OMP_PARALLEL_FOR
-    for (int i = 0; i < a.num_blocks(); i++) {
-        if (a.block_dim(i) == 0) {
-            continue;
-        }
-        out[i] = pow(a[i], alpha, cutoff);
-    }
+    for_each_block(a, [&](int i) { out[i] = pow(a[i], alpha, cutoff); });
 
     return out;
 }
