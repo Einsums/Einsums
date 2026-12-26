@@ -9,7 +9,9 @@
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Options/Get.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
+#include <Einsums/TensorIO/DistributedTensorFile.hpp>
 #include <Einsums/TensorIO/Options.hpp>
 #include <Einsums/TensorIO/TensorFile.hpp>
 
@@ -18,10 +20,16 @@
 #include <cstring>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+#if !defined(EINSUMS_WINDOWS)
+#    include <fcntl.h>
+#    include <unistd.h>
+#endif
 
 #include "FileCalls.hpp"
 
@@ -261,4 +269,120 @@ TEST_CASE("TensorFile - a damaged header is refused and the file left alone", "[
     // Writing the file anew needs nothing from the old one.
     CHECK_NOTHROW(write_start(tmp.path));
     CHECK(file_calls::file_state(tmp.path).size() == 2);
+}
+
+namespace {
+
+void write_distributed(std::string const &path) {
+    DistributedTensorFile out(path, DistributedTensorFile::Mode::Write);
+    out.write("first", filled("first", {3, 2}, 1.0).impl());
+    out.write_local("second", filled("second", {4}, 50.0).impl());
+    out.close();
+}
+
+/// The descriptor the next file opened gets, which goes up for good when one is left open. Always 0 on Windows.
+int next_descriptor() {
+#if defined(EINSUMS_WINDOWS)
+    return 0;
+#else
+    int const fd = ::open("/dev/null", O_RDONLY);
+    ::close(fd);
+    return fd;
+#endif
+}
+
+} // namespace
+
+TEST_CASE("DistributedTensorFile - lists what it holds, and the last tensor written under a name is read", "[TensorIO][Distributed]") {
+    TempFile const tmp("distributed_names.etn");
+    {
+        DistributedTensorFile out(tmp.path, DistributedTensorFile::Mode::Write);
+        out.write("twice", filled("twice", {3}, 1.0).impl());
+        out.write("once", filled("once", {2}, 10.0).impl());
+        out.write("twice", filled("twice", {5}, 100.0).impl());
+    }
+
+    DistributedTensorFile in(tmp.path, DistributedTensorFile::Mode::Read);
+    CHECK(in.num_tensors() == 2);
+    CHECK_THAT(in.tensor_names(), Catch::Matchers::UnorderedEquals(std::vector<std::string>{"once", "twice"}));
+    CHECK(in.contains("once"));
+    CHECK_FALSE(in.contains("never"));
+
+    Tensor<double, 1> got("got", 1);
+    in.read("twice", got);
+    REQUIRE(got.dim(0) == 5);
+    CHECK(got(4) == 104.0);
+}
+
+TEST_CASE("DistributedTensorFile - a file it cannot open is refused by name", "[TensorIO][Distributed][Failure]") {
+    TempFile const tmp("distributed_missing.etn");
+    using Mode = DistributedTensorFile::Mode;
+    CHECK_THROWS_WITH(DistributedTensorFile(tmp.path, Mode::Read), Catch::Matchers::ContainsSubstring(tmp.path));
+    std::string const nowhere = tmp.path + "/in/no/directory.etn";
+    CHECK_THROWS_WITH(DistributedTensorFile(nowhere, Mode::Write), Catch::Matchers::ContainsSubstring(nowhere));
+}
+
+TEST_CASE("DistributedTensorFile - a damaged file is refused and let go of", "[TensorIO][Distributed][Failure]") {
+    TempFile const tmp("distributed_damaged.etn");
+    write_distributed(tmp.path);
+    auto       bytes = file_calls::file_bytes(tmp.path);
+    FileHeader header{};
+    std::memcpy(&header, bytes.data(), sizeof(header));
+    std::string expected;
+
+    SECTION("shorter than a header") {
+        bytes.resize(sizeof(FileHeader) - 1);
+        expected = "shorter than an .etn header";
+    }
+    SECTION("not an .etn file") {
+        bytes[0] = static_cast<char>(bytes[0] + 1);
+        expected = "not a valid .etn file";
+    }
+    SECTION("a table past the end") {
+        header.num_tensors = 100000;
+        std::memcpy(bytes.data(), &header, sizeof(header));
+        expected = "runs past the end of the file";
+    }
+    SECTION("an entry past the end") {
+        TensorEntry entry{};
+        std::memcpy(&entry, bytes.data() + header.entry_table_offset, sizeof(entry));
+        entry.data_offset = uint64_t{1} << 40U;
+        std::memcpy(bytes.data() + header.entry_table_offset, &entry, sizeof(entry));
+        expected = "run past the end of the file";
+    }
+
+    REQUIRE_FALSE(expected.empty());
+    file_calls::put_file_bytes(tmp.path, bytes);
+    int const before = next_descriptor();
+    CHECK_THROWS_WITH(DistributedTensorFile(tmp.path, DistributedTensorFile::Mode::Read), Catch::Matchers::ContainsSubstring(expected));
+    CHECK(next_descriptor() == before);
+}
+
+TEST_CASE("DistributedTensorFile - a failed write reaches the caller, and never leaves the destructor",
+          "[TensorIO][Distributed][Failure]") {
+    TempFile const tmp("distributed_full.etn");
+    size_t const   calls = file_calls::count_file_calls([&] { write_distributed(tmp.path); });
+    REQUIRE(calls >= 4);
+
+    for (size_t n = 0; n < calls; ++n) {
+        CAPTURE(n);
+        int const                      before = next_descriptor();
+        size_t                         made   = 0;
+        file_calls::FileCallHook const hook([&](Call const &) -> bool {
+            if (made++ >= n) {
+                throw std::runtime_error("the disk is full");
+            }
+            return true;
+        });
+        // By closing it, and by leaving that to the destructor, which has nobody to tell.
+        CHECK_THROWS_WITH(write_distributed(tmp.path), Catch::Matchers::ContainsSubstring("the disk is full"));
+        CHECK(next_descriptor() == before);
+    }
+
+    auto out = std::make_unique<DistributedTensorFile>(tmp.path, DistributedTensorFile::Mode::Write);
+    out->write("first", filled("first", {3, 2}, 1.0).impl());
+    {
+        file_calls::FileCallHook const hook([](Call const &) -> bool { throw std::runtime_error("the disk is full"); });
+        CHECK_NOTHROW(out.reset());
+    }
 }

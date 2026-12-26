@@ -9,6 +9,7 @@
 #include <Einsums/TensorIO/DistributedTensorFile.hpp>
 
 // POSIX I/O for data, MPI only to coordinate offsets: MPI-IO is unreliable on local filesystems.
+#include "FileTable.hpp"
 #include "PosixFileCompat.hpp"
 
 #if defined(EINSUMS_HAVE_MPI)
@@ -53,25 +54,42 @@ DistributedTensorFile::DistributedTensorFile(std::string path, Mode mode)
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "DistributedTensorFile: cannot open '{}': {}", _path, std::strerror(errno));
     }
 
-    if (_mode == Mode::Write) {
-        _header.init();
-        _header.num_ranks = static_cast<uint32_t>(_num_ranks);
-        _next_data_offset = _header.data_offset;
-        if (_my_rank == 0) {
-            write_at(0, &_header, sizeof(FileHeader));
-        }
+    // A constructor that throws runs no destructor, so the descriptor is let go of here.
+    try {
+        if (_mode == Mode::Write) {
+            _header.init();
+            _header.num_ranks = static_cast<uint32_t>(_num_ranks);
+            _next_data_offset = _header.data_offset;
+            if (_my_rank == 0) {
+                write_at(0, &_header, sizeof(FileHeader));
+            }
 #if defined(EINSUMS_HAVE_MPI)
-        MPI_Barrier(MPI_COMM_WORLD);
+            MPI_Barrier(MPI_COMM_WORLD);
 #endif
-    } else {
-        read_metadata();
+        } else {
+            read_metadata();
+        }
+    } catch (...) {
+        close_descriptor();
+        throw;
     }
 }
 
-// NOLINTNEXTLINE(bugprone-exception-escape)
 DistributedTensorFile::~DistributedTensorFile() {
-    if (!_closed) {
+    try {
         close();
+    } catch (std::exception const &e) {
+        EINSUMS_LOG_WARN("DistributedTensorFile: '{}' was not finished: {}", _path, e.what());
+    } catch (...) {
+        EINSUMS_LOG_WARN("DistributedTensorFile: '{}' was not finished", _path);
+    }
+    close_descriptor();
+}
+
+void DistributedTensorFile::close_descriptor() noexcept {
+    if (_fd >= 0) {
+        detail::close_file(_fd);
+        _fd = -1;
     }
 }
 
@@ -83,11 +101,7 @@ void DistributedTensorFile::close() {
         write_metadata();
     }
 
-    if (_fd >= 0) {
-        detail::close_file(_fd);
-        _fd = -1;
-    }
-
+    close_descriptor();
     _closed = true;
     EINSUMS_LOG_INFO("DistributedTensorFile: closed '{}' ({} entries, {} ranks)", _path, _entries.size(), _num_ranks);
 }
@@ -98,8 +112,13 @@ void DistributedTensorFile::write_at(uint64_t offset, void const *data, size_t b
     auto  *ptr   = static_cast<char const *>(data);
     size_t total = 0;
     while (total < bytes) {
+        size_t const chunk = std::min(bytes - total, kMaxIoBytes);
+        if (!detail::file_call({.kind = detail::FileCall::Kind::Write, .offset = offset + total, .data = ptr + total, .bytes = chunk})) {
+            total += chunk;
+            continue;
+        }
         detail::io_result_t const written =
-            detail::pwrite_file(_fd, ptr + total, std::min(bytes - total, kMaxIoBytes), static_cast<detail::file_offset_t>(offset + total));
+            detail::pwrite_file(_fd, ptr + total, chunk, static_cast<detail::file_offset_t>(offset + total));
         if (written < 0) {
             if (errno == EINTR)
                 continue;
@@ -220,15 +239,10 @@ void DistributedTensorFile::write_metadata() {
 }
 
 void DistributedTensorFile::read_metadata() {
-    read_at(0, &_header, sizeof(FileHeader));
-    if (!_header.is_valid()) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "DistributedTensorFile: '{}' is not a valid .etn file", _path);
-    }
-
-    _entries.resize(_header.num_tensors);
-    if (_header.num_tensors > 0) {
-        read_at(_header.entry_table_offset, _entries.data(), _header.num_tensors * sizeof(TensorEntry));
-    }
+    _entries = detail::read_table(
+                   "DistributedTensorFile", _path, _fd, [this](uint64_t offset, void *data, size_t bytes) { read_at(offset, data, bytes); },
+                   _header)
+                   .entries;
 
     _name_to_index.clear();
     for (size_t i = 0; i < _entries.size(); i++) {

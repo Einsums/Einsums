@@ -35,6 +35,7 @@
 #include <vector>
 
 #include "FileLock.hpp"
+#include "FileTable.hpp"
 #include "PosixFileCompat.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(tensor_io)
@@ -60,12 +61,11 @@ constexpr std::array<uint32_t, 256> crc32c_table = make_crc32c_table();
 // NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): a test seam, set only by tests.
 std::function<bool(FileCall const &)> file_call_hook;
 
-/// Whether the call @p call happens: always, unless a test's hook says otherwise.
+} // namespace
+
 bool file_call(FileCall const &call) {
     return !file_call_hook || file_call_hook(call);
 }
-
-} // namespace
 
 uint32_t crc32c(void const *data, size_t bytes, uint32_t crc) {
     auto const *p = static_cast<unsigned char const *>(data);
@@ -127,6 +127,94 @@ void check_entry_type(std::string_view path, std::string_view operation, TensorE
                                 "{}: entry '{}' in '{}' is damaged: {} {} elements need {} bytes, but the entry records {}", operation,
                                 name, path, elements, dtype_name(stored), elements * elem_bytes, entry.data_size);
     }
+}
+
+FileTable read_table(std::string_view who, std::string const &path, int fd, std::function<void(uint64_t, void *, size_t)> const &read_at,
+                     FileHeader &header) {
+    struct stat st{};
+    if (::fstat(fd, &st) != 0) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: cannot stat '{}': {}", who, path, std::strerror(errno));
+    }
+    auto const file_size = static_cast<uint64_t>(st.st_size);
+    if (file_size < sizeof(FileHeader)) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is damaged: it is {} bytes, shorter than an .etn header", who, path,
+                                file_size);
+    }
+    read_at(0, &header, sizeof(FileHeader));
+    if (!header.is_valid()) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is not a valid .etn file (bad magic or version)", who, path);
+    }
+    bool const checksummed = header.version >= ETN_VERSION_CHECKSUMS;
+    if (checksummed && header_checksum(header) != header.header_crc) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is damaged: its header does not match the checksum it records", who, path);
+    }
+
+    uint64_t const table_bytes = uint64_t{header.num_tensors} * sizeof(TensorEntry);
+    if (header.data_offset < sizeof(FileHeader) || header.entry_table_offset < sizeof(FileHeader) ||
+        header.entry_table_offset > file_size || table_bytes > file_size - header.entry_table_offset) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                "{}: '{}' is damaged: its entry table of {} records at offset {} runs past the end of the file ({} "
+                                "bytes)",
+                                who, path, header.num_tensors, header.entry_table_offset, file_size);
+    }
+    std::vector<TensorEntry> entries(header.num_tensors);
+    read_at(header.entry_table_offset, entries.data(), table_bytes);
+    if (checksummed && crc32c(entries.data(), table_bytes) != header.table_crc) {
+        EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is damaged: its entry table does not match the checksum its header records",
+                                who, path);
+    }
+
+    for (auto const &entry : entries) {
+        if (entry.kind > static_cast<uint8_t>(EntryKind::Tile) || (entry.kind != 0 && header.version < ETN_VERSION_TILED)) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: entry '{}' in '{}' is damaged: kind {} in a version {} file", who,
+                                    entry.get_name(), path, entry.kind, header.version);
+        }
+        check_entry_type(path, who, entry, static_cast<DType>(entry.dtype), std::nullopt);
+        (void)entry.stored_order();
+        if (entry.data_size != 0 &&
+            (entry.data_offset < header.data_offset || entry.data_offset > file_size || entry.data_size > file_size - entry.data_offset)) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error,
+                                    "{}: entry '{}' in '{}' is damaged: its {} bytes at offset {} run past the end of the file ({} "
+                                    "bytes)",
+                                    who, entry.get_name(), path, entry.data_size, entry.data_offset, file_size);
+        }
+    }
+
+    // A writer before entries were replaced appended a rewritten entry beside the old one. Keep only
+    // the last record of each name and owning rank, which is the one lookups always found; the next
+    // commit drops the rest.
+    std::vector<TensorEntry>                   kept;
+    std::set<std::pair<std::string, uint32_t>> seen;
+    kept.reserve(entries.size());
+    for (auto const &entry : std::ranges::reverse_view(entries)) {
+        if (seen.emplace(entry.get_name(), entry.owning_rank).second) {
+            kept.push_back(entry);
+        }
+    }
+    std::ranges::reverse(kept);
+    bool const dropped = kept.size() != entries.size();
+    entries            = std::move(kept);
+
+    // No two of the rest share a byte, nor any of them the table: a writer would fill one with
+    // another's elements.
+    std::vector<std::pair<std::pair<uint64_t, uint64_t>, std::string>> regions;
+    regions.reserve(entries.size() + 1);
+    if (header.num_tensors != 0) {
+        regions.push_back({{header.entry_table_offset, header.entry_table_offset + table_bytes}, "the entry table"});
+    }
+    for (auto const &entry : entries) {
+        if (entry.data_size != 0) {
+            regions.push_back({{entry.data_offset, entry.data_offset + entry.data_size}, fmt::format("entry '{}'", entry.get_name())});
+        }
+    }
+    std::ranges::sort(regions);
+    for (size_t i = 1; i < regions.size(); ++i) {
+        if (regions[i].first.first < regions[i - 1].first.second) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "{}: '{}' is damaged: {} and {} share bytes", who, path, regions[i - 1].second,
+                                    regions[i].second);
+        }
+    }
+    return {.entries = std::move(entries), .dropped = dropped};
 }
 
 void check_writable_rank(std::string_view path, std::string_view operation, std::string_view name, size_t rank) {
@@ -784,90 +872,9 @@ TensorFile::SlabWrite::~SlabWrite() {
 }
 
 void TensorFile::read_metadata() {
-    struct stat st{};
-    if (::fstat(_fd, &st) != 0) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: cannot stat '{}': {}", _path, std::strerror(errno));
-    }
-    auto const file_size = static_cast<uint64_t>(st.st_size);
-    if (file_size < sizeof(FileHeader)) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: '{}' is damaged: it is {} bytes, shorter than an .etn header", _path,
-                                file_size);
-    }
-    read_at(0, &_header, sizeof(FileHeader));
-    if (!_header.is_valid()) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: '{}' is not a valid .etn file (bad magic or version)", _path);
-    }
-    bool const checksummed = _header.version >= ETN_VERSION_CHECKSUMS;
-    if (checksummed && detail::header_checksum(_header) != _header.header_crc) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: '{}' is damaged: its header does not match the checksum it records",
-                                _path);
-    }
-
-    uint64_t const table_bytes = uint64_t{_header.num_tensors} * sizeof(TensorEntry);
-    if (_header.data_offset < sizeof(FileHeader) || _header.entry_table_offset < sizeof(FileHeader) ||
-        _header.entry_table_offset > file_size || table_bytes > file_size - _header.entry_table_offset) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error,
-                                "TensorFile: '{}' is damaged: its entry table of {} records at offset {} runs past the end of the file ({} "
-                                "bytes)",
-                                _path, _header.num_tensors, _header.entry_table_offset, file_size);
-    }
-    _entries.resize(_header.num_tensors);
-    read_at(_header.entry_table_offset, _entries.data(), table_bytes);
-    if (checksummed && detail::crc32c(_entries.data(), table_bytes) != _header.table_crc) {
-        EINSUMS_THROW_EXCEPTION(std::runtime_error,
-                                "TensorFile: '{}' is damaged: its entry table does not match the checksum its header records", _path);
-    }
-
-    for (auto const &entry : _entries) {
-        if (entry.kind > static_cast<uint8_t>(EntryKind::Tile) || (entry.kind != 0 && _header.version < ETN_VERSION_TILED)) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: entry '{}' in '{}' is damaged: kind {} in a version {} file",
-                                    entry.get_name(), _path, entry.kind, _header.version);
-        }
-        detail::check_entry_type(_path, "TensorFile", entry, static_cast<DType>(entry.dtype), std::nullopt);
-        (void)entry.stored_order();
-        if (entry.data_size != 0 &&
-            (entry.data_offset < _header.data_offset || entry.data_offset > file_size || entry.data_size > file_size - entry.data_offset)) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error,
-                                    "TensorFile: entry '{}' in '{}' is damaged: its {} bytes at offset {} run past the end of the file ({} "
-                                    "bytes)",
-                                    entry.get_name(), _path, entry.data_size, entry.data_offset, file_size);
-        }
-    }
-
-    // A writer before entries were replaced appended a rewritten entry beside the old one. Keep only
-    // the last record of each name and owning rank, which is the one lookups always found; the next
-    // commit drops the rest.
-    std::vector<TensorEntry>                   kept;
-    std::set<std::pair<std::string, uint32_t>> seen;
-    kept.reserve(_entries.size());
-    for (auto const &entry : std::ranges::reverse_view(_entries)) {
-        if (seen.emplace(entry.get_name(), entry.owning_rank).second) {
-            kept.push_back(entry);
-        }
-    }
-    std::ranges::reverse(kept);
-    bool const dropped = kept.size() != _entries.size();
-    _entries           = std::move(kept);
-
-    // No two of the rest share a byte, nor any of them the table: a writer would fill one with
-    // another's elements.
-    std::vector<std::pair<Extent, std::string>> regions;
-    regions.reserve(_entries.size() + 1);
-    if (_header.num_tensors != 0) {
-        regions.push_back({{_header.entry_table_offset, _header.entry_table_offset + table_bytes}, "the entry table"});
-    }
-    for (auto const &entry : _entries) {
-        if (entry.data_size != 0) {
-            regions.push_back({{entry.data_offset, entry.data_offset + entry.data_size}, fmt::format("entry '{}'", entry.get_name())});
-        }
-    }
-    std::ranges::sort(regions);
-    for (size_t i = 1; i < regions.size(); ++i) {
-        if (regions[i].first.first < regions[i - 1].first.second) {
-            EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile: '{}' is damaged: {} and {} share bytes", _path, regions[i - 1].second,
-                                    regions[i].second);
-        }
-    }
+    auto table = detail::read_table(
+        "TensorFile", _path, _fd, [this](uint64_t offset, void *data, size_t bytes) { read_at(offset, data, bytes); }, _header);
+    _entries = std::move(table.entries);
 
     try {
         index_entries();
@@ -876,7 +883,7 @@ void TensorFile::read_metadata() {
     }
     _committed  = reached_extents(_header, _entries);
     _has_header = true;
-    _dirty      = dropped;
+    _dirty      = table.dropped;
 }
 
 size_t TensorFile::add_entry(TensorEntry entry) {

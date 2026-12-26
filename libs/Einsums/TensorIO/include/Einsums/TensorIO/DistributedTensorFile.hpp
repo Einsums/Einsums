@@ -39,6 +39,7 @@
 #include <Einsums/TensorIO/Format.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -55,7 +56,8 @@ class EINSUMS_EXPORT DistributedTensorFile {
     /// All ranks collectively open the file.
     explicit DistributedTensorFile(std::string path, Mode mode);
 
-    /// Flushes and closes (collective).
+    /// Flushes and closes (collective). A failure to do so is logged, there being nobody to throw to: call @ref close to
+    /// be told of one.
     ~DistributedTensorFile();
 
     // Non-copyable
@@ -148,16 +150,17 @@ class EINSUMS_EXPORT DistributedTensorFile {
     }
     void write_metadata();
     void read_metadata();
+    void close_descriptor() noexcept;
 
     /// Compute this rank's data offset via an MPI_Exscan exclusive prefix sum.
     uint64_t compute_distributed_offset(size_t local_bytes);
 
-    /// The entry of @p name that @p owner holds (@ref ETN_ALL_RANKS for a replicated one).
+    /// The entry of @p name that @p owner holds (@ref ETN_ALL_RANKS for a replicated one), the last written of several.
     /// @throws std::runtime_error when there is none.
     /// @throws std::invalid_argument when it is a tiled tensor's grid.
     [[nodiscard]] TensorEntry const &find_owned(std::string_view name, uint32_t owner) const {
         std::string const name_str(name);
-        for (auto const &entry : _entries) {
+        for (auto const &entry : std::ranges::reverse_view(_entries)) {
             if (entry.get_name() == name_str && entry.owning_rank == owner) {
                 if (entry.is_grid()) {
                     throw std::invalid_argument("DistributedTensorFile: '" + name_str + "' is a tiled tensor, which it does not read");
