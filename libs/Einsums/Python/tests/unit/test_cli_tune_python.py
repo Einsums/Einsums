@@ -52,9 +52,9 @@ def _env(tmp_path: Path) -> dict[str, str]:
             "EINSUMS_HARDWARE_PROFILE": "", "OMP_NUM_THREADS": "2"}
 
 
-def _tune(tmp_path: Path, *args: str, module: str = "einsums.tune") -> subprocess.CompletedProcess:
+def _tune(tmp_path: Path, *args: str, module: str = "einsums.tune", **env: str) -> subprocess.CompletedProcess:
     command = [sys.executable, "-m", module, *(["tune"] if module == "einsums" else []), *args]
-    return subprocess.run(command, capture_output=True, text=True, env=_env(tmp_path), timeout=300)
+    return subprocess.run(command, capture_output=True, text=True, env={**_env(tmp_path), **env}, timeout=300)
 
 
 def _cached(tmp_path: Path, fingerprint: str | None = None) -> Path:
@@ -163,12 +163,67 @@ def test_a_stale_profile_is_not_imported(tmp_path):
     assert not (tmp_path / "cache" / "profiles").exists()
 
 
-@pytest.mark.parametrize("args", [["--max-szie", "64"], ["--repeats", "many"], ["--import"], ["--dtype", "half"]])
+@pytest.mark.parametrize("args", [["--max-szie", "64"], ["--repeats", "many"], ["--repeats", "3x"], ["--repeats", "-1"], ["--import"],
+                                  ["--dtype", "half"], ["--thread-repeats"], ["--thread-max-mb", "1.5"], ["--repeats", "0"],
+                                  ["--num-points", "0"], ["--min-size", "64", "--max-size", "32"]])
 def test_bad_arguments_are_refused_rather_than_ignored(tmp_path, args):
     """A misspelt size used to run silently with the default."""
     refused = _tune(tmp_path, *args)
     assert refused.returncode == 2 and refused.stderr.strip()
     assert not (tmp_path / "cache" / "profiles").exists()
+
+
+def test_output_writes_there_and_leaves_the_cache_alone(tmp_path):
+    named = tmp_path / "mine.json"
+    measured = _tune(tmp_path, *QUICK, "--quick", "--dtype", "float", "--output", str(named))
+    assert measured.returncode == 0, measured.stderr
+    assert json.loads(named.read_text())["cost_model"]["cpu"]["peak_gflops_fp32"] > 0
+    assert not (tmp_path / "cache" / "profiles").exists()
+    assert _tune(tmp_path, "--check").returncode == 1, "a profile written elsewhere is not in effect"
+
+
+def test_a_profile_that_cannot_be_written_is_an_error(tmp_path):
+    blocked = tmp_path / "a-file"
+    blocked.write_text("")
+    measured = _tune(tmp_path, *QUICK, "--quick", "--output", str(blocked / "profile.json"))
+    assert measured.returncode == 1 and "ERROR" in measured.stdout
+    assert "Profile saved" not in measured.stdout
+
+
+def test_a_stale_profile_is_reported_with_its_reason(tmp_path):
+    software = json.loads(hw.profile_header_json())["software"]
+    _cached(tmp_path).parent.mkdir(parents=True)
+    _cached(tmp_path).write_text(json.dumps(_profile(software={**software, "blas": "SomeOtherBLAS 9.9"})))
+    checked = _tune(tmp_path, "--check")
+    assert checked.returncode == 1
+    assert "stale" in checked.stdout and str(_cached(tmp_path)) in checked.stdout and "SomeOtherBLAS 9.9" in checked.stdout
+    shown = _tune(tmp_path, "--show")
+    assert shown.returncode == 0 and "Reason:" in shown.stdout and "SomeOtherBLAS 9.9" in shown.stdout
+
+
+def test_the_thread_sweep_records_every_curve_at_each_width(tmp_path):
+    sweep = [arg for arg in QUICK if arg != "--no-thread-sweep"]
+    measured = _tune(tmp_path, *sweep, "--quick", "--thread-repeats", "1", "--thread-max-mb", "1")
+    assert measured.returncode == 0, measured.stderr
+    points = json.loads(_cached(tmp_path).read_text())["cost_model"]["cpu"]["thread_efficiency"]
+    widths: dict[tuple, list[int]] = {}
+    for point in points:
+        curve = (point["family"], point["size_class"], point["route"], point.get("member_extent", 0))
+        widths.setdefault(curve, []).append(point["width"])
+    assert f"swept {len(widths)} cells" in measured.stdout
+    assert widths and all(measured_at == [1, 2] for measured_at in widths.values()), "one point at each width of two threads"
+    assert _tune(tmp_path, "--check").returncode == 0, "the library reads back the curves it wrote"
+
+
+def test_one_thread_measures_no_parallel_threshold(tmp_path):
+    """Nothing forks at one thread, so the options that say when to fork are left alone."""
+    measured = _tune(tmp_path, *[arg for arg in QUICK if arg != "--no-thread-sweep"], OMP_NUM_THREADS="1")
+    assert measured.returncode == 0, measured.stderr
+    document = json.loads(_cached(tmp_path).read_text())
+    forking = {"einsums:packed-gemm:stream-elems-per-thread", "einsums:hardware:omp-break-even-flops-per-ns"}
+    assert not (forking | SKINNY) & set(document.get("options", {})), measured.stdout
+    assert measured.stdout.count("not measured: one thread") == 4, measured.stdout
+    assert not document["cost_model"]["cpu"].get("thread_efficiency")
 
 
 def test_help_lists_the_actions(tmp_path):
