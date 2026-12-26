@@ -47,9 +47,7 @@ struct KernelArgs {
 /// One rung's kernels for one element type, and the geometry the planner builds plans around.
 template <typename floatType>
 struct TransposeKernels {
-    int vector_bits; ///< Register width of the rung, which the plan file records.
-    int rung;        ///< stripes::InstructionSet of the rung, for the plan file's messages.
-    int blocking;    ///< Edge of the macro-kernel tile, in elements: the plan's loop increment.
+    int blocking; ///< Edge of the macro-kernel tile, in elements: the plan's loop increment.
 
     /// Run the plan, spawning threads when there are several and streaming B when beta is zero.
     void (*execute)(KernelArgs<floatType> const &args) noexcept;

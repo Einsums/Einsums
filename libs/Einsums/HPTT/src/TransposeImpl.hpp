@@ -41,7 +41,6 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <list>
 #include <memory>
 #include <ranges>
@@ -224,15 +223,10 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
      */
     void print() noexcept;
 
-    void write_to_file(std::FILE *fp) const override;
-
     /**
      * Deep-copy this plan via the copy constructor.
      */
     [[nodiscard]] std::shared_ptr<Transpose<floatType>> clone() const override { return std::make_shared<TransposeImpl>(*this); }
-
-    TransposeImpl(TransposeKernels<floatType> const &kernels, std::FILE *fp, floatType alpha, floatType const *A, floatType beta,
-                  floatType *B);
 
   private:
     /***************************************************

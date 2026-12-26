@@ -4,10 +4,12 @@
 //----------------------------------------------------------------------------------------------
 
 #include <Einsums/HPTT/HPTT.hpp>
+#include <Einsums/HPTT/Utils.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorAlgebra.hpp>
 
 #include <complex>
+#include <cstdint>
 
 #include <Einsums/Testing.hpp>
 
@@ -193,4 +195,12 @@ TEMPLATE_TEST_CASE("Large rank-3 transpose with beta, threaded", "[hptt][threade
             }
         }
     }
+}
+
+// The planner sized both tensors in an int to pick its loop order, so one past two billion elements looked small, or empty.
+TEST_CASE("The size of a tensor too large for an int", "[hptt][large]") {
+    CHECK(hptt::storage_bytes({}, 8) == 8);
+    CHECK(hptt::storage_bytes({3, 4, 5}, 8) == 480);
+    CHECK(hptt::storage_bytes({65536, 65536}, 8) == std::uint64_t{1} << 35U);
+    CHECK(hptt::storage_bytes({50000, 50000}, 16) == std::uint64_t{40000000000});
 }

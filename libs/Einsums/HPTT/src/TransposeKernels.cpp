@@ -64,14 +64,6 @@
 
 #include "TransposeKernels.hpp"
 
-// The rung this copy of the file is compiled for, as an stripes::InstructionSet value.
-// The dispatch wrappers define STRIPES_DISPATCH_RUNG to the same ordinals.
-#if defined(STRIPES_DISPATCH_RUNG)
-#    define EINSUMS_HPTT_PLAN_RUNG STRIPES_DISPATCH_RUNG
-#else
-#    define EINSUMS_HPTT_PLAN_RUNG 0
-#endif
-
 #if !defined(STRIPES_ARCH_NS)
 #    define STRIPES_ARCH_NS arch_native
 #endif
@@ -1135,10 +1127,7 @@ static void execute(KernelArgs<floatType> const &a) noexcept {
 
 template <typename floatType>
 TransposeKernels<floatType> const &transpose_kernels() noexcept {
-    static constexpr TransposeKernels<floatType> table{.vector_bits = stripes::native_bits,
-                                                       .rung        = EINSUMS_HPTT_PLAN_RUNG,
-                                                       .blocking    = blocking_v<floatType>,
-                                                       .execute     = &execute<floatType>};
+    static constexpr TransposeKernels<floatType> table{.blocking = blocking_v<floatType>, .execute = &execute<floatType>};
     return table;
 }
 

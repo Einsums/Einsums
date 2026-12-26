@@ -13,7 +13,6 @@ set(HPTTHeaders
     Einsums/HPTT/Plan.hpp
     Einsums/HPTT/Transpose.hpp
     Einsums/HPTT/Utils.hpp
-    Einsums/HPTT/Files.hpp
 )
 
 set(HPTTSources
@@ -25,7 +24,6 @@ set(HPTTSources
     TransposeKernels.hpp
     Utils.cpp
     Primes.hpp
-    Files.cpp
 )
 
 # Transpose.cpp is the arch-generic kernel implementation: it is compiled

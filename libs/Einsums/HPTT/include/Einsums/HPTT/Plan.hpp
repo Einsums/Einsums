@@ -30,7 +30,6 @@
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/HPTT/ComputeNode.hpp>
 
-#include <cstdio>
 #include <vector>
 
 EINSUMS_NAMESPACE_BEGIN(hptt)
@@ -54,8 +53,6 @@ class Plan {
      */
     Plan(std::vector<int> loopOrder, std::vector<int> numThreadsAtLoop);
 
-    Plan(std::FILE *fp, bool swap_endian);
-
     ~Plan() = default;
 
     /**
@@ -77,8 +74,6 @@ class Plan {
      * Print the loop order and number of threads for each level of loop.
      */
     void print() const;
-
-    void write_to_file(std::FILE *fp) const;
 
   private:
     /**

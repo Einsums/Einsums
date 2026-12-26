@@ -3,14 +3,11 @@
 // Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 //----------------------------------------------------------------------------------------------
 
-#include <Einsums/HPTT/Files.hpp>
 #include <Einsums/TensorAlgebra/Permute.hpp>
 #include <Einsums/TensorAlgebra/TensorAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateIncrementedTensor.hpp>
-#include <Einsums/Utilities/TemporaryFilename.hpp>
 
 #include <complex>
-#include <cstdio>
 #include <vector>
 
 #include <Einsums/Testing.hpp>
@@ -273,56 +270,6 @@ TEMPLATE_TEST_CASE("permute2", "[tensor]", float, double) {
                 for (int k = 0; k < A.dim(2); k++, ij++) {
                     REQUIRE_THAT(B(j, k, i), Catch::Matchers::WithinRel(A(i, j, k), (TestType)0.00001));
                 }
-            }
-        }
-    }
-}
-
-TEST_CASE("Saving and loading permutes") {
-    using namespace einsums;
-    using namespace einsums::tensor_algebra;
-    using namespace einsums::index;
-
-    Tensor A{"A", 2, 3, 4};
-    Tensor B{"B", 3, 4, 2};
-
-    for (int i = 0, ij = 1; i < A.dim(0); i++) {
-        for (int j = 0; j < A.dim(1); j++) {
-            for (int k = 0; k < A.dim(2); k++, ij++) {
-                A(i, j, k) = ij;
-            }
-        }
-    }
-
-    auto plan = einsums::tensor_algebra::compile_permute(0.0, Indices{j, k, i}, &B, 1.0, Indices{i, j, k}, A);
-
-    // Unique per-process scratch file. The SIMD-rung variants of this test
-    // (Sort.simd_baseline, Sort.simd_v2, ...) are the same binary launched
-    // concurrently by ctest -j; a shared fixed filename let them clobber each
-    // other's saved plan, so a process would read a half-written/foreign plan
-    // and permute wrong (an intermittent, ctest-scheduling-dependent failure).
-    auto const plan_path = einsums::make_temp_path().string();
-
-    auto fp = std::fopen(plan_path.c_str(), "w+");
-
-    einsums::hptt::setup_file(fp);
-
-    plan->write_to_file(fp);
-
-    std::fclose(fp);
-
-    fp = std::fopen(plan_path.c_str(), "r");
-
-    auto plan2 = einsums::hptt::Transpose<double>::read_from_file(fp, 1.0, A.data(), 0.0, B.data());
-
-    std::fclose(fp);
-    std::remove(plan_path.c_str());
-
-    permute(&B, A, plan2);
-    for (int i = 0, ij = 1; i < A.dim(0); i++) {
-        for (int j = 0; j < A.dim(1); j++) {
-            for (int k = 0; k < A.dim(2); k++, ij++) {
-                REQUIRE_THAT(B(j, k, i), Catch::Matchers::WithinRel(A(i, j, k), 0.00001));
             }
         }
     }

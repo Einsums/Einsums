@@ -38,6 +38,7 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <list>
 #include <vector>
@@ -162,6 +163,17 @@ int find_pos(int value, int const *array, int n);
  * @throws std::overflow_error Throws this if the result would be too high to represent.
  */
 std::uint64_t factorial(std::uint8_t n);
+
+/**
+ * The bytes a tensor with these outer sizes spans.
+ */
+[[nodiscard]] inline std::size_t storage_bytes(std::vector<std::size_t> const &outerSizes, std::size_t elementSize) {
+    std::size_t bytes = elementSize;
+    for (std::size_t const size : outerSizes) {
+        bytes *= size;
+    }
+    return bytes;
+}
 
 /**
  * Reorders parameters to swap between row-major and column-major forms.

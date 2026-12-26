@@ -8,7 +8,6 @@ set(HPTTTests
     HalfPrecisionTranspose
     InnerStride
     ParameterValidation
-    PlanFile
     StreamingPaths
 )
 

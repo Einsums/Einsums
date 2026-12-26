@@ -14,7 +14,6 @@
 
 #include <Stripes/RungLadder.hpp>
 #include <Stripes/RuntimeFeatures.hpp>
-#include <cstdio>
 #include <memory>
 
 #include "TransposeImpl.hpp"
@@ -38,12 +37,6 @@ Transpose<floatType>::create(size_t const *sizeA, int const *perm, size_t const 
     return std::make_shared<TransposeImpl<floatType>>(selected_transpose_kernels<floatType>(), sizeA, perm, outerSizeA, outerSizeB, offsetA,
                                                       offsetB, innerStrideA, innerStrideB, dim, A, alpha, B, beta, numThreads, threadIds,
                                                       useRowMajor);
-}
-
-template <typename floatType>
-std::shared_ptr<Transpose<floatType>> Transpose<floatType>::read_from_file(std::FILE *fp, floatType alpha, floatType const *A,
-                                                                           floatType beta, floatType *B) {
-    return std::make_shared<TransposeImpl<floatType>>(selected_transpose_kernels<floatType>(), fp, alpha, A, beta, B);
 }
 
 template class EINSUMS_EXPORT Transpose<float>;

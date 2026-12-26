@@ -33,7 +33,6 @@
 #include <fmt/ranges.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <list>
 #include <memory>
 #include <vector>
@@ -51,7 +50,7 @@ EINSUMS_NAMESPACE_BEGIN(hptt)
  * \brief Arch-neutral interface to a compiled tensor-transposition plan.
  *
  * Create once (hptt::create_plan()), execute() many times; repoint buffers, scales and conjugation
- * between runs. clone() copies; write_to_file()/read_from_file() persist.
+ * between runs. clone() copies.
  *
  * @tparam floatType The element type this plan transposes.
  */
@@ -95,13 +94,6 @@ class Transpose {
     virtual void set_conj_a(bool conjA) noexcept = 0;
 
     /**
-     * Serialize this plan (parameters and compiled loop structure) to a file
-     * previously prepared with hptt::setup_file(). Restore with
-     * read_from_file().
-     */
-    virtual void write_to_file(std::FILE *fp) const = 0;
-
-    /**
      * \brief Deep-copy this plan.
      *
      * Replaces the copy constructor of earlier versions: the concrete plan
@@ -139,14 +131,6 @@ class Transpose {
                                              size_t const innerStrideB, int const dim, floatType const *A, floatType const alpha,
                                              floatType *B, floatType const beta, int const numThreads, int const *threadIds = nullptr,
                                              bool const useRowMajor = false);
-
-    /**
-     * \brief Reconstruct a plan previously saved with write_to_file().
-     *
-     * The data pointers, alpha, and beta are not part of the serialized
-     * form and must be supplied afresh.
-     */
-    static std::shared_ptr<Transpose> read_from_file(std::FILE *fp, floatType alpha, floatType const *A, floatType beta, floatType *B);
 };
 
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT Transpose<float>;
