@@ -485,6 +485,10 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     /// Sync the file to disk.
     void sync_to_disk();
 
+    /// Point the file back at the last commit after the header @p rejected, which reaches
+    /// @p reached, was written but could not be synced. A failed operation then changed nothing.
+    void take_back(FileHeader const &rejected, std::vector<Extent> const &reached) noexcept;
+
     /// Refuse to change the file when another handle has committed to it, or replaced it, since
     /// this one last read it: space this one thinks free may hold what the other committed.
     void require_current() const;

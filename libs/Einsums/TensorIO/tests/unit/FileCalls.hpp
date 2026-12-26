@@ -76,10 +76,9 @@ struct EntryState {
 };
 using FileState = std::map<std::string, EntryState>;
 
-/// Read every entry of @p path. Throws when the file cannot be opened or an entry read.
-inline FileState file_state(std::string const &path) {
-    TensorFile const file(path, TensorFile::Mode::Read);
-    FileState        state;
+/// Read every entry of @p file. Throws when one cannot be read.
+inline FileState file_state(TensorFile const &file) {
+    FileState state;
     for (auto const &name : file.tensor_names()) {
         EntryState entry{.dtype = file.dtype(name), .dims = file.dims(name), .bytes = {}};
         size_t     elements = 1;
@@ -98,6 +97,11 @@ inline FileState file_state(std::string const &path) {
         state.emplace(name, std::move(entry));
     }
     return state;
+}
+
+/// Read every entry of the file at @p path. Throws when it cannot be opened or an entry read.
+inline FileState file_state(std::string const &path) {
+    return file_state(TensorFile(path, TensorFile::Mode::Read));
 }
 
 EINSUMS_NAMESPACE_END(tensor_io::file_calls)

@@ -10,6 +10,7 @@ set(TensorIOTests
     TensorFileBasic.cpp
     TensorFileTiled.cpp
     TensorFileCommit.cpp
+    TensorFileFailures.cpp
     TensorFileSliceWrite.cpp
     TensorFileLayout.cpp
     GraphSlab.cpp

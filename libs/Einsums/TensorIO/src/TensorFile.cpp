@@ -716,7 +716,12 @@ void TensorFile::commit(bool sync) {
     next.header_crc         = detail::header_checksum(next);
     write_at(0, &next, sizeof(next));
     if (do_sync) {
-        sync_to_disk();
+        try {
+            sync_to_disk();
+        } catch (...) {
+            take_back(next, reached);
+            throw;
+        }
     }
     _header     = next;
     _committed  = std::move(reached);
@@ -730,6 +735,27 @@ void TensorFile::commit(bool sync) {
         (void)detail::truncate_file(_fd, static_cast<detail::file_offset_t>(_header.total_size));
     }
     release_if_clean();
+}
+
+void TensorFile::take_back(FileHeader const &rejected, std::vector<Extent> const &reached) noexcept {
+    FileHeader back = _header;
+    if (!_has_header) {
+        back.entry_table_offset = back.data_offset; // Where the table of a file with no entries sits.
+    }
+    // Past the rejected one, which another handle may have read.
+    back.generation = rejected.generation + 1;
+    back.header_crc = detail::header_checksum(back);
+    try {
+        // Which of the two headers a power loss would leave is unknown, so what either reaches stays as it is.
+        std::vector<Extent> both = _committed;
+        both.insert(both.end(), reached.begin(), reached.end());
+        _committed = merged(std::move(both));
+        write_at(0, &back, sizeof(back));
+        _header     = back;
+        _has_header = true;
+    } catch (std::exception const &e) {
+        EINSUMS_LOG_WARN("TensorFile: '{}' holds changes that could not be synced to disk or taken back: {}", _path, e.what());
+    }
 }
 
 TensorFile::SlabWrite::SlabWrite(TensorFile const &file) {
@@ -1215,6 +1241,8 @@ void TensorFile::compact(size_t buffer_bytes) {
         require_current();
         write_compacted(packed_path, buffer_bytes);
     } catch (...) {
+        std::error_code ignored;
+        std::filesystem::remove(packed_path, ignored);
         release_if_clean();
         throw;
     }
@@ -1241,6 +1269,8 @@ void TensorFile::compact(size_t buffer_bytes) {
     close_descriptor();
     open();
     if (ec) {
+        std::error_code ignored;
+        std::filesystem::remove(packed_path, ignored);
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "TensorFile::compact: cannot replace '{}' with its compacted copy: {}", _path,
                                 ec.message());
     }
