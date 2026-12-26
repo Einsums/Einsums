@@ -353,7 +353,6 @@ void hermitian_symm_gemm(AType const &A, BType const &B, CType *C) {
  * `std::complex<double>`. The following tensor type combinations are supported.
  *
  * - `BasicTensor * BasicTensor = BasicTensor`
- * - `BlockTensor * BasicTensor = BasicTensor`
  * - `TiledTensor * BasicTensor = BasicTensor`
  * - `TiledTensor * TiledTensor = BasicTensor`
  * - `TiledTensor * BasicTensor = TiledTensor`
@@ -537,7 +536,6 @@ void syev(AType *A, WType *W) {
  * tensor types are supported.
  *
  * - `BasicTensor` input with `BasicTensor` outputs
- * - `BlockTensor` input with `BasicTensor` eigenvalues and `BlockTensor` eigenvectors
  *
  * @tparam AType The tensor type of A.
  * @tparam WType The tensor type of W.
@@ -1154,8 +1152,6 @@ void gerc(typename AType::ValueType alpha, XType const &X, YType const &Y, AType
  *      The pivots can now be any contiguous container of blas::int_t , such as vectors and arrays.
  *      It can also be spans.
  *      Can also handle non-unit strides and row- and column-major layouts.
- *      The BlockTensor implementation no longer creates temporary buffers for the pivots at each step. Instead, it uses spans to process
- *      sections of the pivots.
  * @endversion
  */
 template <MatrixConcept TensorType, typename Pivots,
@@ -1264,8 +1260,6 @@ template <CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, typename P
  * @versionchangeddesc{2.0.0}
  *      The pivots can now be any contiguous container of blas::int_t , such as vectors and arrays. It can also be spans.
  *      Can also handle non-unit strides and row- and column-major layouts. Raises exceptions as opposed to returning a status code.
- *      The BlockTensor implementation no longer creates temporary buffers for the pivots at each step. Instead, it uses spans to process
- *      sections of the pivots.
  * @endversion
  */
 template <MatrixConcept TensorType, typename Pivots>
