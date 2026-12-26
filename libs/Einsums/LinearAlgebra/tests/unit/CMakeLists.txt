@@ -45,6 +45,7 @@ set(linear_algebra_tests
     trtrs.cpp
     trtri.cpp
     OperandLayouts.cpp
+    TiledLinearAlgebra.cpp
 )
 
 foreach(test ${linear_algebra_tests})

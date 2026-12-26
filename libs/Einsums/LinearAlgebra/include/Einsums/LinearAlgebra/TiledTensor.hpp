@@ -13,9 +13,16 @@
 #include <Einsums/Hardware/CpuInfo.hpp>
 #include <Einsums/LinearAlgebra/Base.hpp>
 #include <Einsums/Print.hpp>
+#include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstring>
+#include <exception>
+#include <limits>
+#include <vector>
 
 EINSUMS_NAMESPACE_BEGIN(linear_algebra::detail)
 
@@ -370,27 +377,272 @@ void gemv(U const alpha, AType const &A, XType const &z, U const beta, YType *y)
     gemv((TransA) ? 't' : 'n', alpha, A, z, beta, y);
 }
 
+template <TiledTensorConcept AType>
+void scale(typename AType::ValueType alpha, AType *A) {
+    EINSUMS_OMP_PARALLEL_FOR
+    for (auto it = A->tiles().begin(); it != A->tiles().end(); it++) {
+        scale(alpha, &(it->second));
+    }
+}
+
+/// Throw unless two tiled tensors are cut into the same tiles.
+template <TiledTensorConcept AType, TiledTensorConcept BType>
+void require_same_tiles(AType const &A, BType const &B, char const *what) {
+    if (A.tile_sizes() != B.tile_sizes()) {
+        EINSUMS_THROW_EXCEPTION(TensorCompatError, "{}: the tiled tensors need to have the same tile sizes.", what);
+    }
+}
+
 template <TiledTensorConcept AType, TiledTensorConcept BType, TiledTensorConcept CType>
     requires SameUnderlyingAndRank<AType, BType, CType>
 void direct_product(typename AType::ValueType alpha, AType const &A, BType const &B, typename AType::ValueType beta, CType *C) {
-    using T               = typename AType::ValueType;
-    constexpr size_t Rank = AType::Rank;
-    EINSUMS_OMP_PARALLEL_FOR
-    for (size_t sentinel = 0; sentinel < A.grid_size(); sentinel++) {
-        std::array<int, Rank> index = std::array<int, Rank>{};
-        size_t                hold  = sentinel;
+    using T = typename AType::ValueType;
+    require_same_tiles(A, B, "direct_product");
+    require_same_tiles(A, *C, "direct_product");
 
-        // Calculate the index.
-        for (int i = 0; i < Rank; i++) {
-            index[i] = hold % A.grid_size(i);
-            hold /= A.grid_size(i);
+    // Tiles are created before the loop below, which may neither insert into the map nor throw.
+    std::vector<std::array<int, AType::Rank>> products;
+    for (auto const &[position, tile] : A.tiles()) {
+        if (B.has_tile(position) && !A.has_zero_size(position)) {
+            products.push_back(position);
+            (void)C->tile(position);
         }
-        if (A.has_tile(index) && B.has_tile(index) && !A.has_zero_size(index) && !B.has_zero_size(index)) {
-            C->lock();
-            auto &C_tile = C->tile(index);
-            C->unlock();
-            direct_product(alpha, A.tile(index), B.tile(index), beta, &C_tile);
+    }
+    // Where a factor has no tile the product is zero, and beta still applies to what C holds.
+    for (auto &[position, tile] : C->tiles()) {
+        if (C->has_zero_size(position) || (A.has_tile(position) && B.has_tile(position))) {
+            continue;
         }
+        if (beta == T{0}) {
+            tile.zero();
+        } else {
+            scale(beta, &tile);
+        }
+    }
+
+    EINSUMS_OMP_PARALLEL_FOR
+    for (size_t i = 0; i < products.size(); i++) {
+        direct_product(alpha, A.tile(products[i]), B.tile(products[i]), beta, &C->tiles().at(products[i]));
+    }
+}
+
+template <TiledTensorConcept XType, TiledTensorConcept YType>
+    requires SameUnderlyingAndRank<XType, YType>
+void axpy(typename XType::ValueType alpha, XType const &X, YType *Y) {
+    require_same_tiles(X, *Y, "axpy");
+    for (auto const &[position, tile] : X.tiles()) {
+        if (!X.has_zero_size(position)) {
+            axpy(alpha, tile, &Y->tile(position));
+        }
+    }
+}
+
+template <TiledTensorConcept XType, TiledTensorConcept YType>
+    requires SameUnderlyingAndRank<XType, YType>
+void axpby(typename XType::ValueType alpha, XType const &X, typename YType::ValueType beta, YType *Y) {
+    using T = typename YType::ValueType;
+    require_same_tiles(X, *Y, "axpby");
+    for (auto &[position, tile] : Y->tiles()) {
+        if (Y->has_zero_size(position) || X.has_tile(position)) {
+            continue;
+        }
+        if (beta == T{0}) {
+            tile.zero();
+        } else {
+            scale(beta, &tile);
+        }
+    }
+    for (auto const &[position, tile] : X.tiles()) {
+        if (!X.has_zero_size(position)) {
+            axpby(alpha, tile, beta, &Y->tile(position));
+        }
+    }
+}
+
+/**
+ * @brief Throw unless @p A is a square matrix whose stored tiles all lie on the diagonal.
+ *
+ * A decomposition done tile by tile sees only the diagonal tiles, so any other would be left out of
+ * the answer. A tile counts by being stored, whatever it holds.
+ */
+template <TiledTensorConcept AType>
+    requires MatrixConcept<AType>
+void require_block_diagonal(AType const &A, char const *what) {
+    if (A.tile_size(0) != A.tile_size(1)) {
+        EINSUMS_THROW_EXCEPTION(DimensionError, "{}: the rows and columns of a tiled matrix need to be cut into the same tiles.", what);
+    }
+    for (auto const &[position, tile] : A.tiles()) {
+        if (position[0] != position[1] && !A.has_zero_size(position)) {
+            EINSUMS_THROW_EXCEPTION(TensorCompatError,
+                                    "{}: a tiled matrix needs to be block diagonal, but tile ({}, {}) is stored. Reading an element of a "
+                                    "tensor that is not const stores its tile; at() does not.",
+                                    what, position[0], position[1]);
+        }
+    }
+}
+
+/**
+ * @brief Run @p body on each position from zero to @p count, in parallel.
+ *
+ * An exception may not leave a parallel region: one that does ends the process. So each is caught
+ * where it is thrown, and the one from the lowest position is thrown again from here.
+ */
+template <typename F>
+void for_each_diagonal_tile(int count, F &&body) {
+    int                first = count;
+    std::exception_ptr failure;
+
+    EINSUMS_OMP_PARALLEL_FOR
+    for (int i = 0; i < count; i++) {
+        try {
+            body(i);
+        } catch (...) {
+#pragma omp critical(einsums_for_each_diagonal_tile)
+            if (i < first) {
+                first   = i;
+                failure = std::current_exception();
+            }
+        }
+    }
+    if (failure) {
+        std::rethrow_exception(failure);
+    }
+}
+
+/// Diagonalize each diagonal tile of @p A, putting its eigenvalues where its rows are in @p W.
+template <bool ComputeEigenvectors, TiledTensorConcept AType, VectorConcept WType>
+void diagonalize_tiles(AType *A, WType *W, char const *what) {
+    require_block_diagonal(*A, what);
+    if (W->dim(0) < A->dim(0)) {
+        EINSUMS_THROW_EXCEPTION(DimensionError, "{}: {} eigenvalues do not fit in a vector of {}.", what, A->dim(0), W->dim(0));
+    }
+
+    // A tile that is not stored is zero, with zero eigenvalues and the identity for eigenvectors.
+    int const count = static_cast<int>(A->grid_size(0));
+    for (int i = 0; i < count; i++) {
+        if (!A->has_zero_size(i, i)) {
+            (void)A->tile(i, i);
+        }
+    }
+
+    for_each_diagonal_tile(count, [&](int i) {
+        if (A->has_zero_size(i, i)) {
+            return;
+        }
+        auto &tile   = A->tiles().at(std::array<int, 2>{i, i});
+        int   start  = A->tile_offset(0)[i];
+        auto  values = (*W)(Range{start, start + A->tile_size(0)[i]});
+        if constexpr (IsComplexV<typename AType::ValueType>) {
+            heev<ComputeEigenvectors>(&tile, &values);
+        } else {
+            syev<ComputeEigenvectors>(&tile, &values);
+        }
+    });
+}
+
+template <bool ComputeEigenvectors = true, TiledTensorConcept AType, VectorConcept WType>
+    requires requires {
+        requires SameUnderlying<AType, WType>;
+        requires NotComplex<AType>;
+        requires MatrixConcept<AType>;
+    }
+void syev(AType *A, WType *W) {
+    diagonalize_tiles<ComputeEigenvectors>(A, W, "syev");
+}
+
+template <bool ComputeEigenvectors = true, TiledTensorConcept AType, VectorConcept WType>
+    requires requires {
+        requires MatrixConcept<AType>;
+        requires Complex<AType>;
+        requires std::is_same_v<RemoveComplexT<typename AType::ValueType>, typename WType::ValueType>;
+    }
+void heev(AType *A, WType *W) {
+    diagonalize_tiles<ComputeEigenvectors>(A, W, "heev");
+}
+
+template <TiledTensorConcept AType>
+    requires MatrixConcept<AType>
+[[nodiscard]] auto
+pow(AType const &a, RemoveComplexT<typename AType::ValueType> alpha,
+    RemoveComplexT<typename AType::ValueType> cutoff = std::numeric_limits<RemoveComplexT<typename AType::ValueType>>::epsilon())
+    -> RemoveViewT<AType> {
+    using T    = typename AType::ValueType;
+    using Real = RemoveComplexT<T>;
+
+    require_block_diagonal(a, "pow");
+    RemoveViewT<AType> out{"pow result", a.tile_sizes()};
+    if (a.dim(0) == 0) {
+        return out;
+    }
+
+    RemoveViewT<AType> vectors{"eigenvectors", a.tile_sizes()};
+    for (auto const &[position, tile] : a.tiles()) {
+        if (!a.has_zero_size(position)) {
+            vectors.tile(position) = tile;
+        }
+    }
+    Tensor<Real, 1> values{"eigenvalues", a.dim(0)};
+    diagonalize_tiles<true>(&vectors, &values, "pow");
+
+    // The cutoff is a fraction of the largest eigenvalue of the whole matrix, not of each tile.
+    Real largest{0};
+    for (size_t i = 0; i < values.dim(0); i++) {
+        largest = std::max(largest, std::abs(values(i)));
+    }
+    for (size_t i = 0; i < values.dim(0); i++) {
+        Real const power = alpha < Real{0} && std::abs(values(i)) < cutoff * largest ? Real{0} : std::pow(values(i), alpha);
+        values(i)        = std::isfinite(power) ? power : Real{0};
+    }
+
+    int const         count = static_cast<int>(a.grid_size(0));
+    std::vector<bool> stored(count, false);
+    for (int i = 0; i < count; i++) {
+        int const start = a.tile_offset(0)[i];
+        for (int k = start; k < start + a.tile_size(0)[i] && !stored[i]; k++) {
+            stored[i] = values(k) != Real{0};
+        }
+        if (stored[i]) {
+            (void)out.tile(i, i);
+        }
+    }
+    for_each_diagonal_tile(count, [&](int i) {
+        if (!stored[i]) {
+            return;
+        }
+        std::array<int, 2> const position{i, i};
+        auto const              &basis  = vectors.tiles().at(position);
+        Tensor<T, 2>             scaled = basis;
+        for (int k = 0; k < a.tile_size(0)[i]; k++) {
+            scale_column(k, T{values(a.tile_offset(0)[i] + k)}, &scaled);
+        }
+        gemm('n', 'c', T{1}, scaled, basis, T{0}, &out.tiles().at(position));
+    });
+    return out;
+}
+
+/// Run @p update on each pair of stored tiles of @p X and @p Y and the tile of @p A it adds to, creating that one if needed.
+template <TiledTensorConcept AType, TiledTensorConcept XYType, typename F>
+void for_each_outer_tile(XYType const &X, XYType const &Y, AType *A, char const *what, F &&update) {
+    auto const sizes = A->tile_sizes();
+    if (sizes[0] != X.tile_sizes()[0] || sizes[1] != Y.tile_sizes()[0]) {
+        EINSUMS_THROW_EXCEPTION(TensorCompatError, "{}: the rows of the matrix need the tiles of X, and its columns the tiles of Y.", what);
+    }
+
+    // Tiles are created before the loop below, which may neither insert into the map nor throw.
+    std::vector<std::array<int, 2>> positions;
+    for (int i = 0; i < X.grid_size(0); i++) {
+        for (int j = 0; j < Y.grid_size(0); j++) {
+            if (!X.has_zero_size(i) && !Y.has_zero_size(j) && X.has_tile(i) && Y.has_tile(j)) {
+                positions.push_back({i, j});
+                (void)A->tile(i, j);
+            }
+        }
+    }
+
+    EINSUMS_OMP_PARALLEL_FOR
+    for (size_t k = 0; k < positions.size(); k++) {
+        auto const [i, j] = positions[k];
+        update(X.tile(i), Y.tile(j), &A->tiles().at(positions[k]));
     }
 }
 
@@ -401,23 +653,7 @@ template <TiledTensorConcept AType, TiledTensorConcept XYType>
         requires SameUnderlying<AType, XYType>;
     }
 void ger(typename AType::ValueType alpha, XYType const &X, XYType const &Y, AType *A) {
-    if (A->grid_size(0) != X.grid_size(0) && A->grid_size(1) != Y.grid_size(0)) {
-        EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors have incompatible grids!");
-    }
-
-#pragma omp parallel for collapse(2)
-    for (int i = 0; i < X.grid_size(); i++) {
-        for (int j = 0; j < Y.grid_size(); j++) {
-            if (X.has_zero_size(i) || Y.has_zero_size(j) || !X.has_tile(i) || !Y.has_tile(j)) {
-                continue;
-            }
-            A->lock();
-            auto &a_tile = A->tile(i, j);
-            A->unlock();
-
-            ger(alpha, X.tile[i], Y.tile[j], &a_tile);
-        }
-    }
+    for_each_outer_tile(X, Y, A, "ger", [alpha](auto const &x, auto const &y, auto *a) { ger(alpha, x, y, a); });
 }
 
 template <TiledTensorConcept AType, TiledTensorConcept XYType>
@@ -427,31 +663,7 @@ template <TiledTensorConcept AType, TiledTensorConcept XYType>
         requires SameUnderlying<AType, XYType>;
     }
 void gerc(typename AType::ValueType alpha, XYType const &X, XYType const &Y, AType *A) {
-    if (A->grid_size(0) != X.grid_size(0) && A->grid_size(1) != Y.grid_size(0)) {
-        EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors have incompatible grids!");
-    }
-
-#pragma omp parallel for collapse(2)
-    for (int i = 0; i < X.grid_size(); i++) {
-        for (int j = 0; j < Y.grid_size(); j++) {
-            if (X.has_zero_size(i) || Y.has_zero_size(j) || !X.has_tile(i) || !Y.has_tile(j)) {
-                continue;
-            }
-            A->lock();
-            auto &a_tile = A->tile(i, j);
-            A->unlock();
-
-            gerc(alpha, X.tile[i], Y.tile[j], &a_tile);
-        }
-    }
-}
-
-template <TiledTensorConcept AType>
-void scale(typename AType::ValueType alpha, AType *A) {
-    EINSUMS_OMP_PARALLEL_FOR
-    for (auto it = A->tiles().begin(); it != A->tiles().end(); it++) {
-        scale(alpha, &(it->second));
-    }
+    for_each_outer_tile(X, Y, A, "gerc", [alpha](auto const &x, auto const &y, auto *a) { gerc(alpha, x, y, a); });
 }
 
 EINSUMS_NAMESPACE_END(linear_algebra::detail)
