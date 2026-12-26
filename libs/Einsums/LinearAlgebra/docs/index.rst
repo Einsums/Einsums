@@ -16,6 +16,9 @@ details.
 Public API
 ----------
 
+Every function throws ``std::logic_error`` when an operand is a tensor whose storage is not allocated, or one that was moved from.
+A tensor with a zero extent is a valid operand.
+
 Here are some of the public symbols that are available to use. More can be found in the :ref:`API reference <modules_Einsums_LinearAlgebra_api>`.
 
 - :cpp:func:`~einsums::linear_algebra::sum_square` - accumulates the scaled sum of squares of a tensor's elements.

@@ -15,6 +15,7 @@ set(TensorHeaders
     Einsums/Tensor/LivenessToken.hpp
     Einsums/Tensor/PendingInit.hpp
     Einsums/Tensor/PooledTensor.hpp
+    Einsums/Tensor/RequireStorage.hpp
     Einsums/Tensor/RuntimeTensor.hpp
     Einsums/Tensor/StorageBlock.hpp
     Einsums/Tensor/SymmetryOps.hpp

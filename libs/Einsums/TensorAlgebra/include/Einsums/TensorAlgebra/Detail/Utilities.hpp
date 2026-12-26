@@ -7,7 +7,6 @@
 
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Config/Namespace.hpp>
-#include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/Hardware/CpuInfo.hpp>
 #include <Einsums/Iterator/Enumerate.hpp>
 #include <Einsums/TensorBase/Common.hpp>
@@ -18,7 +17,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <stdexcept>
 #include <tuple>
 
 #ifdef _OPENMP
@@ -28,34 +26,6 @@
 EINSUMS_NAMESPACE_BEGIN(tensor_algebra)
 
 namespace detail {
-
-/**
- * @brief Refuses a tensor with no elements to use: a deferred or released one, or one moved from.
- *
- * A deferred tensor has its extents and a data pointer that is not one, so reading it faults. One moved from has
- * neither, and would pass for an empty tensor, which is a valid operand. Anything but a dense tensor passes.
- *
- * @param[in] tensor The operand.
- * @param[in] what   The operation, for the message.
- * @throws std::logic_error When @p tensor has no storage.
- */
-template <typename TensorType>
-void require_storage(TensorType const &tensor, char const *what) {
-    if constexpr (requires {
-                      TensorType::Rank;
-                      tensor.impl().rank();
-                      tensor.is_materialized();
-                  }) {
-        if (tensor.impl().rank() != TensorType::Rank) {
-            EINSUMS_THROW_EXCEPTION(std::logic_error, "{}: tensor '{}' has no extents: it was moved from, or never given any", what,
-                                    tensor.name());
-        }
-        if (!tensor.is_materialized()) {
-            EINSUMS_THROW_EXCEPTION(std::logic_error, "{}: tensor '{}' has no storage; call materialize() before using it", what,
-                                    tensor.name());
-        }
-    }
-}
 
 /**
  * @brief Product of a tuple of loop extents.

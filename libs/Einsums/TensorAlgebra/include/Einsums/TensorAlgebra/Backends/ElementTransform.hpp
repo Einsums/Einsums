@@ -12,8 +12,8 @@
 #include <Einsums/Hardware/CpuInfo.hpp>
 #include <Einsums/Print.hpp>
 #include <Einsums/Profile.hpp>
+#include <Einsums/Tensor/RequireStorage.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
-#include <Einsums/TensorAlgebra/Detail/Utilities.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -32,7 +32,7 @@ auto element_transform(CType *C, UnaryOperator unary_opt) -> void {
     using T               = typename CType::ValueType;
     constexpr size_t Rank = CType::Rank;
 
-    detail::require_storage(*C, "element_transform");
+    einsums::detail::require_storage("element_transform", C);
 
     Stride<Rank> index_strides;
     size_t       elements = dims_to_strides(C->dims(), index_strides);
@@ -56,8 +56,7 @@ auto element(MultiOperator multi_opt, CType *C, MultiTensors &...tensors) {
     constexpr size_t Rank = CType::Rank;
     using T               = typename CType::ValueType;
 
-    detail::require_storage(*C, "element");
-    (detail::require_storage(tensors, "element"), ...);
+    einsums::detail::require_storage("element", C, tensors...);
 
     // Ensure the various tensors passed in are the same dimensionality
     if (((C->dims() != tensors.dims()) || ...)) {
