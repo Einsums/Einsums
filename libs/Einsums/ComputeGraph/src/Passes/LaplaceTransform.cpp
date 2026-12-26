@@ -533,7 +533,12 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
                         fmt::format("tensor '{}'", name));
                 continue;
             }
-            if (energy_names.size() != denominator->rank) {
+            if (energy_names.size() < denominator->rank) {
+                decline(denominator_id, name, "the tag names fewer energies than the tagged tensor has axes",
+                        fmt::format("tensor '{}' is rank {} and the tag names {} energies", name, denominator->rank, energy_names.size()));
+                continue;
+            }
+            if (energy_names.size() > denominator->rank) {
                 decline(denominator_id, name,
                         "the tag names more energies than the tagged tensor has axes, which is the pair-driven form whose folded "
                         "energies the graph cannot see",
@@ -621,6 +626,30 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
             }
             if (interference) {
                 decline(denominator_id, name, "another statement rewrites an operand of the numerator between its formation and its use",
+                        fmt::format("tensor '{}'", name));
+                continue;
+            }
+
+            // An operand that carries no axis of the output is never scaled into a copy, so the
+            // contraction this rewrite ends with reads it directly. If the product also writes that
+            // operand, a program that finished reading before it wrote would become one step that does
+            // both at once, which einsum refuses.
+            bool overwrites_operand = false;
+            for (std::size_t slot = 0; slot < 2; ++slot) {
+                auto const own   = expr::letter_list(formation.operand_indices[slot]);
+                auto const first = expr::letter_list(formation.operand_indices[0]);
+                bool const copied_by_scaling =
+                    std::ranges::any_of(expr::letter_list(numerator.target_indices), [&](std::string const &letter) {
+                        return expr::contains(own, letter) && (slot == 0 || !expr::contains(first, letter));
+                    });
+                overwrites_operand =
+                    overwrites_operand ||
+                    (!copied_by_scaling && graph.buffer_of(expr.at(formation.operands[slot]).tensor) == graph.buffer_of(apply.target));
+            }
+            if (overwrites_operand) {
+                decline(denominator_id, name,
+                        "the direct product writes an operand of the numerator that carries none of the output's axes, so one contraction "
+                        "would read and write it at once",
                         fmt::format("tensor '{}'", name));
                 continue;
             }

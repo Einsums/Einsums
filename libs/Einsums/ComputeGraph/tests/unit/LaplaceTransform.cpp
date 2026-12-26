@@ -433,6 +433,8 @@ TEST_CASE("LaplaceTransform - a numerator observed from outside the region is co
     REQUIRE(graph.apply(pm));
     REQUIRE(laplace.num_transformed() == 1);
     REQUIRE(laplace.num_numerator_copies() == 1);
+    CHECK(mentions(laplace.explain(), "replaced 1 energy denominator(s)"));
+    CHECK(mentions(laplace.explain(), "took a copy of 1 numerator(s)"));
 
     apply_defaults(graph);
     graph.execute();
@@ -530,6 +532,15 @@ TEST_CASE("LaplaceTransform - a denominator with a writer the pass cannot verify
     declines("an element operation that is not the reciprocal", [&](RuntimeTensor<double> &D) {
         cg::outer_sum(&D, std::vector<RuntimeTensor<double> const *>{&eo_rt, &ev_rt}, {-1.0, 1.0});
         cg::element_transform(&D, "negate");
+    });
+
+    // The right recipe, with something else reading its value: dissolving the chain would leave that reader nothing.
+    auto elsewhere = RuntimeTensor<double>("elsewhere", std::vector<std::size_t>{nocc, nvir});
+    elsewhere.zero();
+    declines("a second reader", [&](RuntimeTensor<double> &D) {
+        cg::outer_sum(&D, std::vector<RuntimeTensor<double> const *>{&eo_rt, &ev_rt}, {-1.0, 1.0});
+        cg::element_transform(&D, "recip");
+        cg::axpy(1.0, D, &elsewhere);
     });
 
     // And an outer sum over a vector the tag does not name.
@@ -637,6 +648,202 @@ TEST_CASE("LaplaceTransform - the tag helper refuses a list it cannot mean", "[C
     REQUIRE_THROWS(laplace.add_energy("eps_o", eo));
     laplace.clear_energies();
     laplace.add_energy("eps_o", eo);
+}
+
+TEST_CASE("LaplaceTransform - programs it cannot rewrite are declined and still give the exact answer", "[ComputeGraph][Laplace]") {
+    // Every arm captures P = numerator * D its own way. The pass has to say why it did nothing, and the graph it
+    // leaves behind has to compute what an untouched one does.
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const D  = denominator<double>(eo, ev);
+    auto const A0 = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+    auto const X  = create_random_tensor<double>("X", nocc, nvir);
+
+    auto const declines = [&](std::string const &label, std::string_view reason, auto &&capture) {
+        INFO(label);
+        auto const run = [&](cg::Graph &graph, bool transform) {
+            auto  A         = A0;
+            auto  P         = create_zero_tensor<double>("P", nocc, nvir);
+            auto &numerator = graph.scratch<double, 2>("numerator", nocc, nvir);
+            {
+                cg::CaptureGuard const guard(graph);
+                capture(numerator, A);
+                cg::direct_product(1.0, numerator, D, 0.0, &P);
+            }
+            graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+            if (transform) {
+                Outcome const outcome = run_pass(graph, eo, ev);
+                CHECK_FALSE(outcome.modified);
+                CHECK(outcome.transformed == 0);
+                CAPTURE(outcome.skips);
+                CHECK(mentions(outcome.skips, reason));
+                CHECK(graph.approximations().empty());
+            }
+            apply_defaults(graph);
+            graph.execute();
+            return P;
+        };
+        cg::Graph  plain(label + " plain");
+        cg::Graph  visited(label);
+        auto const expected = run(plain, false);
+        auto const got      = run(visited, true);
+        for (std::size_t i = 0; i < nocc; ++i) {
+            for (std::size_t a = 0; a < nvir; ++a) {
+                CHECK(got(i, a) == Catch::Approx(expected(i, a)));
+            }
+        }
+    };
+
+    declines("the numerator is not a contraction", "is not formed by a two-operand contraction", [&](auto &numerator, auto &A) {
+        cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+        cg::direct_product(1.0, X, X, 0.0, &numerator);
+    });
+    declines("the numerator is accumulated", "accumulates rather than being written outright", [&](auto &numerator, auto &A) {
+        cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+        cg::einsum("i,k ; k,a -> i,a", 1.0, &numerator, 0.5, A, B);
+    });
+    declines("an operand changes in between", "rewrites an operand of the numerator", [&](auto &numerator, auto &A) {
+        cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+        cg::einsum("i,a ; k,a -> i,k", &A, X, B);
+    });
+}
+
+TEST_CASE("LaplaceTransform - a tag it cannot read is declined", "[ComputeGraph][Laplace]") {
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const A  = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+
+    using Attributes    = std::vector<std::pair<std::string, std::string>>;
+    auto const skips_of = [&](Attributes attributes, auto &&supply) {
+        auto const D = denominator<double>(eo, ev);
+        auto       P = create_zero_tensor<double>("P", nocc, nvir);
+        cg::Graph  graph("tagged");
+        capture_program<double>(graph, A, B, D, &P);
+        graph.annotate_tag(D, cg::ProvenanceTag::make_with_attributes(cg::passes::LaplaceTransform::tag_name(), std::move(attributes)));
+        cg::passes::LaplaceTransform laplace;
+        supply(laplace);
+        cg::PassManager pm;
+        pm.add(borrow(laplace));
+        CHECK_FALSE(graph.apply(pm));
+        std::vector<std::string> reasons;
+        for (auto const &[reason, count] : laplace.skip_reasons()) {
+            reasons.push_back(reason);
+        }
+        return reasons;
+    };
+    auto const both = [&](auto &laplace) { supply_energies(laplace, eo, ev); };
+
+    std::string const unreadable = "does not carry an axis name and a '+' or '-' sign";
+    CHECK(mentions(skips_of({}, both), unreadable));
+    CHECK(mentions(skips_of({{"axis0", "eps_o"}, {"sign0", "-"}, {"axis1", "eps_v"}}, both), unreadable));
+    CHECK(mentions(skips_of({{"axis0", "eps_o"}, {"sign0", "minus"}, {"axis1", "eps_v"}, {"sign1", "+"}}, both), unreadable));
+    // One energy for two axes is not the folded form, which names too many.
+    CHECK(mentions(skips_of({{"axis0", "eps_o"}, {"sign0", "-"}}, both), "names fewer energies than the tagged tensor has axes"));
+
+    Attributes const good{{"axis0", "eps_o"}, {"sign0", "-"}, {"axis1", "eps_v"}, {"sign1", "+"}};
+    // Single-precision energies for a double-precision denominator.
+    CHECK(mentions(skips_of(good,
+                            [&](auto &laplace) {
+                                laplace.add_energy("eps_o", occupied<float>());
+                                laplace.add_energy("eps_v", ev);
+                            }),
+                   "names an energy vector this pass cannot use"));
+    // The two vectors under each other's names, so neither is as long as its axis.
+    CHECK(
+        mentions(skips_of(good, [&](auto &laplace) { supply_energies(laplace, ev, eo); }), "names an energy vector this pass cannot use"));
+    // A gap that closes: the lowest virtual is below the highest occupied, so the denominator changes sign.
+    auto crossing = virtuals<double>();
+    crossing(0)   = -0.8;
+    CHECK(mentions(skips_of(good, [&](auto &laplace) { supply_energies(laplace, eo, crossing); }), "no quadrature represents"));
+}
+
+TEST_CASE("LaplaceTransform - an accuracy budget it would exceed leaves the graph alone", "[ComputeGraph][Laplace]") {
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const D  = denominator<double>(eo, ev);
+    auto const A  = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+    auto       P  = create_zero_tensor<double>("P", nocc, nvir);
+
+    cg::Graph graph("over budget");
+    capture_program<double>(graph, A, B, D, &P);
+    graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+    graph.set_accuracy_budget(cg::ApproximationEffect::NormRelative, 1.0e-14);
+    auto const nodes = graph.nodes().size();
+
+    Outcome const outcome = run_pass(graph, eo, ev);
+    CHECK_FALSE(outcome.modified);
+    CHECK(outcome.transformed == 0);
+    CAPTURE(outcome.skips);
+    CHECK(mentions(outcome.skips, "declined a lossy rewrite"));
+    CHECK(graph.nodes().size() == nodes);
+    CHECK(graph.approximations().empty());
+}
+
+TEST_CASE("LaplaceTransform - an energy axis is a vector with something in it", "[ComputeGraph][Laplace]") {
+    cg::passes::LaplaceTransform laplace;
+    REQUIRE_THROWS_AS(laplace.add_energy("empty", Tensor<double, 1>("empty", 0)), std::invalid_argument);
+    REQUIRE_THROWS_AS(laplace.add_energy("matrix", RuntimeTensor<double>("matrix", std::vector<std::size_t>{2, 2})), std::invalid_argument);
+    REQUIRE(laplace.energy("empty") == nullptr);
+
+    using Held = cg::passes::LaplaceTransform::EnergyVector;
+    CHECK_FALSE(cg::passes::LaplaceTransform::energy_extremes(Held{.dtype = packed_gemm::ScalarType::Complex128}).has_value());
+    RuntimeTensor<double> matrix("matrix", std::vector<std::size_t>{2, 2});
+    CHECK_FALSE(
+        cg::passes::LaplaceTransform::energy_extremes(Held{.view = std::make_shared<RuntimeTensorView<double>>(matrix)}).has_value());
+}
+
+TEST_CASE("LaplaceTransform - the output may be an operand of the numerator", "[ComputeGraph][Laplace]") {
+    // P is read to form the numerator and then written with the answer, which is a valid program: the read is over
+    // before the write begins. Folding the two into one contraction makes them the same step.
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const D  = denominator<double>(eo, ev);
+
+    auto const agrees = [&](std::string const &label, std::size_t rewrites, auto &&form) {
+        INFO(label);
+        auto const start = create_random_tensor<double>("P", nocc, nvir);
+        auto const run   = [&](bool transform) {
+            auto      P = start;
+            cg::Graph graph(label);
+            auto     &numerator = graph.scratch<double, 2>("numerator", nocc, nvir);
+            {
+                cg::CaptureGuard const guard(graph);
+                form(numerator, P);
+                cg::direct_product(1.0, numerator, D, 0.0, &P);
+            }
+            graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+            if (transform) {
+                cg::passes::LaplaceTransform laplace;
+                supply_energies(laplace, eo, ev);
+                laplace.set_epsilon(1.0e-8);
+                cg::PassManager pm;
+                pm.add(borrow(laplace));
+                graph.apply(pm);
+                CHECK(laplace.num_transformed() == rewrites);
+            }
+            apply_defaults(graph);
+            graph.execute();
+            return P;
+        };
+        auto const expected = run(false);
+        auto const got      = run(true);
+        for (std::size_t i = 0; i < nocc; ++i) {
+            for (std::size_t a = 0; a < nvir; ++a) {
+                CHECK(got(i, a) == Catch::Approx(expected(i, a)).epsilon(1.0e-6));
+            }
+        }
+    };
+
+    auto const square = create_random_tensor<double>("square", nocc, nocc);
+    agrees("the operand carries an axis of the output", 1,
+           [&](auto &numerator, auto &P) { cg::einsum("i,k ; k,a -> i,a", &numerator, square, P); });
+    // Every axis of the output comes from the other operand, so nothing scales P into a copy first.
+    auto const wide = create_random_tensor<double>("wide", nocc, nvir, nocc, nvir);
+    agrees("the operand carries none of them", 0,
+           [&](auto &numerator, auto &P) { cg::einsum("k,l ; k,l,i,a -> i,a", &numerator, P, wide); });
 }
 
 // ── Save, load, rebind, refit ───────────────────────────────────────────────
