@@ -26,7 +26,10 @@
 #include <Einsums/TensorBase/Common.hpp>
 #include <Einsums/TensorPermute/Permute.hpp>
 
+#include <array>
 #include <memory>
+#include <span>
+#include <tuple>
 
 EINSUMS_NAMESPACE_BEGIN(tensor_algebra)
 
@@ -35,32 +38,33 @@ namespace detail {
 // The plan cache lives in TensorPermute, with the character-index permute ComputeGraph uses.
 using tensor_permute::detail::get_or_create_hptt_plan;
 
-template <bool ConjA = false, typename T, typename... CIndices, typename... AIndices>
-std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::tuple<CIndices...> const &C_indices, einsums::detail::TensorImpl<T> *C,
-                                                    T alpha, std::tuple<AIndices...> const &A_indices,
-                                                    einsums::detail::TensorImpl<T> const &A) {
-    constexpr size_t Rank = sizeof...(CIndices);
-
+/// The permutation the compile-time indices name: C's axis @c i is A's axis @c result[i].
+template <typename... CIndices, typename... AIndices>
+std::array<int, sizeof...(CIndices)> permute_axis_map(std::tuple<CIndices...> const &C_indices, std::tuple<AIndices...> const &A_indices) {
     // Error check:  If there are any remaining indices then we cannot perform a permute
     constexpr auto check = DifferenceT<std::tuple<AIndices...>, std::tuple<CIndices...>>();
     static_assert(std::tuple_size_v<decltype(check)> == 0);
 
-    // The compile-time indices only name the permutation. The plan, with its extent check and its
-    // handling of empty operands and extent-1 strides, is the one the character-index permute uses.
-    auto const            target_position_in_A = detail::find_type_with_position(C_indices, A_indices);
-    std::array<int, Rank> c_to_a{};
-    einsums::for_sequence<Rank>([&](auto n) { c_to_a[n] = static_cast<int>(std::get<(2 * n) + 1>(target_position_in_A)); });
+    auto const                           target_position_in_A = detail::find_type_with_position(C_indices, A_indices);
+    std::array<int, sizeof...(CIndices)> c_to_a{};
+    einsums::for_sequence<sizeof...(CIndices)>([&](auto n) { c_to_a[n] = static_cast<int>(std::get<(2 * n) + 1>(target_position_in_A)); });
+    return c_to_a;
+}
 
-    return tensor_permute::detail::build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
+// The compile-time indices only name the permutation. The plan, its extent check, and the handling of empty
+// operands and of strides no plan can describe are the ones the character-index permute uses.
+template <bool ConjA = false, typename T, typename... CIndices, typename... AIndices>
+std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::tuple<CIndices...> const &C_indices, einsums::detail::TensorImpl<T> *C,
+                                                    T alpha, std::tuple<AIndices...> const &A_indices,
+                                                    einsums::detail::TensorImpl<T> const &A) {
+    return tensor_permute::detail::compile_permute<ConjA, T>(beta, std::span<int const>{permute_axis_map(C_indices, A_indices)}, C, alpha,
+                                                             A);
 }
 
 template <bool ConjA = false, typename T, typename... CIndices, typename... AIndices>
 void permute(T beta, std::tuple<CIndices...> const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha,
              std::tuple<AIndices...> const &A_indices, einsums::detail::TensorImpl<T> const &A) {
-    auto plan = compile_permute<ConjA>(beta, C_indices, C, alpha, A_indices, A);
-    if (plan != nullptr) {
-        plan->execute();
-    }
+    tensor_permute::detail::permute<ConjA, T>(beta, std::span<int const>{permute_axis_map(C_indices, A_indices)}, C, alpha, A);
 }
 
 } // namespace detail

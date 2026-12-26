@@ -126,20 +126,26 @@ inline std::size_t logical_index(std::vector<std::size_t> const &dims, std::vect
 ///
 /// Dense column- and row-major; each with a gap after every axis, so the innermost axis is unit
 /// stride but the whole is not one vector; each with every stride doubled, so no axis is unit stride;
-/// and, from rank 3, a dense layout fastest along the middle axis, matching neither order. Rank 0 and
+/// one whose second stride is no multiple of its first, as every second row of a matrix with an odd
+/// number of them has; and, from rank 3, a dense layout fastest along the middle axis, matching neither order. Rank 0 and
 /// rank 1 have fewer distinct layouts and get only those.
 template <typename T>
 std::vector<Layout<T>> layouts(std::vector<std::size_t> const &dims, unsigned seed) {
     std::size_t const rank = dims.size();
 
-    // Axes from fastest to slowest, the step each axis's stride takes past the one before it, and an
-    // overall scale on every stride.
-    auto const make = [&](std::string name, std::vector<std::size_t> const &order, std::size_t gap, std::size_t scale) {
+    // Axes from fastest to slowest, the step each axis's stride takes past the one before it, an overall
+    // scale on every stride, and the stride of the fastest axis where the next is to be one past a multiple of it.
+    auto const make = [&](std::string name, std::vector<std::size_t> const &order, std::size_t gap, std::size_t scale,
+                          std::size_t step = 1) {
         Layout<T>   layout{std::move(name), dims, std::vector<std::size_t>(rank), {}};
         std::size_t stride = 1;
         for (std::size_t const axis : order) {
             layout.strides[axis] = stride * scale;
             stride *= dims[axis] + gap;
+            if (step > 1 && axis == order.front()) {
+                layout.strides[axis] = step;
+                stride               = step * dims[axis] + 1;
+            }
         }
         std::size_t extent = 1;
         for (std::size_t d = 0; d < rank; d++) {
@@ -168,6 +174,7 @@ std::vector<Layout<T>> layouts(std::vector<std::size_t> const &dims, unsigned se
     out.push_back(make("padded column-major", column, 1, 1));
     out.push_back(make("padded row-major", row, 1, 1));
     out.push_back(make("strided row-major", row, 0, 2));
+    out.push_back(make("every second row", column, 0, 1, 2));
     if (rank >= 3) {
         std::vector<std::size_t> middle{1, 0};
         for (std::size_t d = 2; d < rank; d++) {

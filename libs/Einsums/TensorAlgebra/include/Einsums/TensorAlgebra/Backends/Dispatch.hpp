@@ -992,6 +992,10 @@ void cached_permute(T beta, std::tuple<DstIndices...> const &dst_indices, DstTyp
     }
 
     if (!hit) {
+        if (!tensor_permute::detail::has_permute_plan(dst->impl(), src.impl())) {
+            tensor_algebra::permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src);
+            return;
+        }
         plan         = tensor_algebra::compile_permute<ConjA>(beta, dst_indices, dst, alpha, src_indices, src);
         prev_threads = team;
         for (size_t d = 0; d < SrcRank; d++) {

@@ -23,14 +23,18 @@
 #include <Einsums/HPTT/Transpose.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/StringUtil/StringOps.hpp>
+#include <Einsums/TensorImpl/StridedForEach.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
+#include <Einsums/TensorImpl/TensorImplOperations.hpp>
 #include <Einsums/TensorPermute/Detail/HpttPlanCache.hpp>
 
 #include <algorithm>
 #include <cctype>
+#include <complex>
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -41,120 +45,159 @@ EINSUMS_NAMESPACE_BEGIN(tensor_permute)
 
 namespace detail {
 
+/// One operand as HPTT describes it: its axes from fastest to slowest, and what the allocation spans along each.
+struct NestedLayout {
+    std::vector<int>    order;    ///< The tensor's axes, by stride. The ones of extent 1 come last.
+    std::vector<size_t> outer;    ///< The outer size of each axis in @ref order.
+    size_t              inner{1}; ///< The stride of the fastest axis.
+};
+
+/// How HPTT would describe @p t, or nothing when it cannot.
+///
+/// HPTT puts an axis at the inner stride times the outer sizes of the faster axes, so every stride has to be a
+/// multiple of the next faster one that clears it. One that is not, as in every second row of a matrix of nine,
+/// has no description. An extent-1 axis never moves, so its stride, which a view keeps from its parent, is ignored.
+template <typename T>
+std::optional<NestedLayout> nested_layout(einsums::detail::TensorImpl<T> const &t) {
+    auto const   rank = static_cast<int>(t.rank());
+    NestedLayout out;
+    out.order.reserve(t.rank());
+    for (int axis = 0; axis < rank; ++axis) {
+        if (t.dim(axis) > 1) {
+            out.order.push_back(axis);
+        }
+    }
+    std::ranges::stable_sort(out.order, {}, [&](int axis) { return t.stride(axis); });
+    std::size_t const stepped = out.order.size();
+    out.outer.assign(t.rank(), 1);
+    for (std::size_t i = 0; i < stepped; ++i) {
+        size_t const stride = t.stride(out.order[i]);
+        size_t const extent = t.dim(out.order[i]);
+        if (stride == 0) {
+            return std::nullopt;
+        }
+        if (i + 1 == stepped) {
+            out.outer[i] = extent;
+            break;
+        }
+        size_t const next = t.stride(out.order[i + 1]);
+        if (next % stride != 0 || next / stride < extent) {
+            return std::nullopt;
+        }
+        out.outer[i] = next / stride;
+    }
+    if (stepped > 0) {
+        out.inner = t.stride(out.order[0]);
+    }
+    for (int axis = 0; axis < rank; ++axis) {
+        if (t.dim(axis) <= 1) {
+            out.order.push_back(axis);
+        }
+    }
+    return out;
+}
+
+/// Throws unless C has A's extents, axis for axis. HPTT takes its sizes from A alone and C's only from its
+/// strides, so a C of any other shape is written wrong or out of bounds rather than refused.
+template <typename T>
+void check_permute_extents(std::span<int const> c_to_a, einsums::detail::TensorImpl<T> const &C, einsums::detail::TensorImpl<T> const &A) {
+    for (std::size_t i = 0; i < c_to_a.size(); ++i) {
+        if (C.dim(static_cast<int>(i)) != A.dim(c_to_a[i])) {
+            EINSUMS_THROW_EXCEPTION(DimensionError, "permute: output axis {} has extent {}, but the input axis it takes has extent {}", i,
+                                    C.dim(static_cast<int>(i)), A.dim(c_to_a[i]));
+        }
+    }
+}
+
+/// Whether HPTT can run a permute between these operands. When it cannot, there is no plan to build and
+/// @ref permute_by_loop does the work.
+template <typename T>
+[[nodiscard]] bool has_permute_plan(einsums::detail::TensorImpl<T> const &C, einsums::detail::TensorImpl<T> const &A) {
+    return A.rank() > 0 && (C.size() == 0 || A.size() == 0 || (nested_layout(C).has_value() && nested_layout(A).has_value()));
+}
+
 /// The plan for C = beta * C + alpha * permute(A), where C's axis @c i is A's axis
 /// ``c_to_a[i]``. Every public form ends here once it knows that permutation; the caller has
-/// already checked that it is one.
+/// already checked that it is one. Null when an operand is empty.
 template <bool ConjA, typename T>
 std::shared_ptr<hptt::Transpose<T>> build_permute_plan(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha,
                                                        einsums::detail::TensorImpl<T> const &A) {
-    // C has A's extents, axis for axis. HPTT takes its sizes from A alone and C's only from its
-    // strides, so a C of any other shape is written wrong or out of bounds rather than refused.
     // Checked before the empty return, so an empty operand against a non-empty one still throws.
-    for (std::size_t i = 0; i < c_to_a.size(); ++i) {
-        if (C->dim(static_cast<int>(i)) != A.dim(c_to_a[i])) {
-            EINSUMS_THROW_EXCEPTION(DimensionError, "permute: output axis {} has extent {}, but the input axis it takes has extent {}", i,
-                                    C->dim(static_cast<int>(i)), A.dim(c_to_a[i]));
-        }
-    }
+    check_permute_extents(c_to_a, *C, A);
 
     // An empty operand has nothing to permute, and HPTT rejects a zero extent. There is no plan.
     if (A.size() == 0 || C->size() == 0) {
         return nullptr;
     }
 
-    // HPTT describes both operands in A's layout. A C in the other layout is read as its transpose,
-    // axes reversed. A row-major A with a C of neither layout is described column-major.
-    bool const                                    row_major = A.is_row_major() && (C->is_row_major() || C->is_column_major());
-    bool const                                    flip = row_major ? !C->is_row_major() : !(A.is_column_major() && C->is_column_major());
-    std::optional<einsums::detail::TensorImpl<T>> swapped;
-    if (flip) {
-        swapped.emplace(row_major ? C->to_row_major() : C->to_column_major());
+    auto const a = nested_layout(A);
+    auto const c = nested_layout(*C);
+    if (!a || !c) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "permute: no plan can describe strides [{}] and [{}], which are not multiples of each other; permute the "
+                                "tensors without compiling a plan",
+                                fmt::join(C->strides(), ", "), fmt::join(A.strides(), ", "));
     }
-    einsums::detail::TensorImpl<T> const &C_view = flip ? *swapped : *C;
 
+    // Each operand's axes are named in its own memory order, fastest first, so any order of either is the same case.
     std::size_t const   rank = A.rank();
     BufferVector<int>   perms(rank);
     std::vector<size_t> size(rank);
-    std::vector<size_t> outerSizeA(rank);
-    std::vector<size_t> offsetA(rank, 0);
-    std::vector<size_t> outerSizeC(rank);
-    std::vector<size_t> offsetC(rank, 0);
+    std::vector<size_t> offsets(rank, 0);
+    std::vector<int>    position(rank);
     for (std::size_t i = 0; i < rank; ++i) {
-        perms[i] = c_to_a[flip ? rank - 1 - i : i];
+        size[i]                                    = A.dim(a->order[i]);
+        position[static_cast<size_t>(a->order[i])] = static_cast<int>(i);
     }
-
-    // An extent-1 axis's stride is arbitrary (a view keeps its parent's) and can make HPTT reject the
-    // plan, so it is replaced by one consistent with its neighbours: 1 on the fastest axis; else the
-    // stride of the nearest slower axis with extent > 1; else the packed stride past the faster one.
-    auto const effective_strides = [&](einsums::detail::TensorImpl<T> const &t) {
-        auto const          axis = [&](std::size_t p) { return static_cast<int>(row_major ? rank - 1 - p : p); };
-        std::vector<size_t> s(rank, 0);
-        std::size_t         slower = 0; // stride of the nearest slower stepped axis, 0 for none
-        for (std::size_t p = rank; p-- > 0;) {
-            int const d = axis(p);
-            if (t.dim(d) > 1) {
-                s[d]   = t.stride(d);
-                slower = s[d];
-            } else if (p == 0) {
-                s[d] = 1;
-            } else {
-                s[d] = slower;
-            }
-        }
-        for (std::size_t p = 1; p < rank; ++p) {
-            if (s[axis(p)] == 0) {
-                s[axis(p)] = s[axis(p - 1)] * t.dim(axis(p - 1));
-            }
-        }
-        return s;
-    };
-    std::vector<size_t> const strideA = effective_strides(A);
-    std::vector<size_t> const strideC = effective_strides(C_view);
-
-    // The outer sizes are what each axis's stride says the allocation spans, measured from the
-    // fastest axis: the last in row-major, the first in column-major. HPTT places axis i at the
-    // inner stride times the outer sizes of the axes faster than it, so an axis's outer size is
-    // the ratio of the next slower axis's stride to its own; the inner stride is already in both.
-    size_t const innerStrideA = row_major ? strideA[rank - 1] : strideA[0];
-    size_t const innerStrideC = row_major ? strideC[rank - 1] : strideC[0];
     for (std::size_t i = 0; i < rank; ++i) {
-        size[i] = A.dim(static_cast<int>(i));
-    }
-    if (row_major) {
-        outerSizeA[0] = A.dim(0);
-        outerSizeC[0] = C_view.dim(0);
-        for (std::size_t i0 = 1; i0 < rank; i0++) {
-            outerSizeA[i0] = strideA[i0 - 1] / strideA[i0];
-            outerSizeC[i0] = strideC[i0 - 1] / strideC[i0];
-        }
-    } else {
-        outerSizeA[rank - 1] = A.dim(-1);
-        outerSizeC[rank - 1] = C_view.dim(-1);
-        for (std::size_t i0 = 0; i0 + 1 < rank; i0++) {
-            outerSizeA[i0] = strideA[i0 + 1] / strideA[i0];
-            outerSizeC[i0] = strideC[i0 + 1] / strideC[i0];
-        }
+        perms[i] = position[static_cast<size_t>(c_to_a[static_cast<size_t>(c->order[i])])];
     }
 
-    auto plan = detail::get_or_create_hptt_plan<T>(perms.data(), static_cast<int>(rank), alpha, A.data(), size.data(), outerSizeA.data(),
-                                                   offsetA.data(), innerStrideA, beta, C->data(), outerSizeC.data(), offsetC.data(),
-                                                   innerStrideC, row_major);
+    auto plan = detail::get_or_create_hptt_plan<T>(perms.data(), static_cast<int>(rank), alpha, A.data(), size.data(), a->outer.data(),
+                                                   offsets.data(), a->inner, beta, C->data(), c->outer.data(), offsets.data(), c->inner,
+                                                   /*row_major=*/false);
     plan->set_conj_a(ConjA);
     return plan;
 }
 
-/// The kernel behind compile_permute: each operand's axes named by one character per axis. The
-/// public forms parse a spec into these.
-template <bool ConjA = false, typename T>
-std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha,
-                                                    std::string const &A_indices, einsums::detail::TensorImpl<T> const &A) {
-    WAGGLE_ZONE("permute: {} <- {}", C_indices, A_indices);
+/// C = beta * C + alpha * permute(A) over any strides, for operands @ref has_permute_plan refuses.
+template <bool ConjA, typename T>
+void permute_by_loop(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha,
+                     einsums::detail::TensorImpl<T> const &A) {
+    check_permute_extents(c_to_a, *C, A);
+    auto const value = [](T x) {
+        if constexpr (ConjA && IsComplexV<T>) {
+            return std::conj(x);
+        } else {
+            return x;
+        }
+    };
+    // A with its axes in C's order.
+    auto const                         from = A.permute_view(std::vector<size_t>(c_to_a.begin(), c_to_a.end()));
+    einsums::detail::ParallelThreshold parallel_min;
+    auto const                         run = [&](auto const &update) {
+        einsums::detail::strided_for_each_run(
+            C->dims(),
+            [&](std::size_t n, auto const &out, auto const &in) { einsums::detail::run_elements(n, parallel_min, update, out, in); },
+            einsums::detail::strided(*C), einsums::detail::strided(from));
+    };
+    // A zero beta assigns, so what C held, a NaN included, does not matter.
+    if (beta == T{0}) {
+        run([&](T &out, T const &in) { out = alpha * value(in); });
+    } else {
+        run([&](T &out, T const &in) { out = beta * out + alpha * value(in); });
+    }
+}
 
+/// The permutation two index strings name: C's axis @c i is A's axis @c result[i].
+template <typename T>
+std::vector<int> axis_map(std::string const &C_indices, einsums::detail::TensorImpl<T> const &C, std::string const &A_indices,
+                          einsums::detail::TensorImpl<T> const &A) {
     // One letter per axis, and the same letters on both sides. Checked in both directions: a letter
     // on either side alone would reach HPTT as an invalid permutation.
-    if (C_indices.size() != C->rank() || A_indices.size() != A.rank()) {
+    if (C_indices.size() != C.rank() || A_indices.size() != A.rank()) {
         EINSUMS_THROW_EXCEPTION(RankError, "permute: '{}' names {} axes of a rank-{} output and '{}' names {} axes of a rank-{} input",
-                                C_indices, C_indices.size(), C->rank(), A_indices, A_indices.size(), A.rank());
+                                C_indices, C_indices.size(), C.rank(), A_indices, A_indices.size(), A.rank());
     }
     if (!difference(A_indices, C_indices).empty() || !difference(C_indices, A_indices).empty()) {
         EINSUMS_THROW_EXCEPTION(RankError, "permute: '{}' and '{}' do not name the same axes", C_indices, A_indices);
@@ -164,7 +207,33 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C
     for (std::size_t i = 0; i < C_indices.size(); ++i) {
         c_to_a[i] = static_cast<int>(A_indices.find(C_indices[i]));
     }
-    return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
+    return c_to_a;
+}
+
+/// The kernel behind compile_permute: each operand's axes named by one character per axis. The
+/// public forms parse a spec into these.
+template <bool ConjA = false, typename T>
+std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::string const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha,
+                                                    std::string const &A_indices, einsums::detail::TensorImpl<T> const &A) {
+    WAGGLE_ZONE("permute: {} <- {}", C_indices, A_indices);
+    return build_permute_plan<ConjA, T>(beta, axis_map(C_indices, *C, A_indices, A), C, alpha, A);
+}
+
+/// Throws unless @p c_to_a maps the axes of @p C onto those of @p A.
+template <typename T>
+void check_axis_map(std::span<int const> c_to_a, einsums::detail::TensorImpl<T> const &C, einsums::detail::TensorImpl<T> const &A) {
+    std::size_t const rank = A.rank();
+    if (c_to_a.size() != rank || C.rank() != rank) {
+        EINSUMS_THROW_EXCEPTION(RankError, "permute: a permutation of {} axes between a rank-{} output and a rank-{} input", c_to_a.size(),
+                                C.rank(), rank);
+    }
+    std::vector<bool> used(rank, false);
+    for (int const axis : c_to_a) {
+        if (axis < 0 || static_cast<std::size_t>(axis) >= rank || used[static_cast<std::size_t>(axis)]) {
+            EINSUMS_THROW_EXCEPTION(RankError, "permute: the axis map is not a permutation of {} axes", rank);
+        }
+        used[static_cast<std::size_t>(axis)] = true;
+    }
 }
 
 /// As the character form, with the permutation given directly: C's axis @c i is A's axis
@@ -174,39 +243,30 @@ template <bool ConjA = false, typename T>
 std::shared_ptr<hptt::Transpose<T>> compile_permute(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha,
                                                     einsums::detail::TensorImpl<T> const &A) {
     WAGGLE_ZONE("permute");
-    std::size_t const rank = A.rank();
-    if (c_to_a.size() != rank || C->rank() != rank) {
-        EINSUMS_THROW_EXCEPTION(RankError, "permute: a permutation of {} axes between a rank-{} output and a rank-{} input", c_to_a.size(),
-                                C->rank(), rank);
-    }
-    std::vector<bool> used(rank, false);
-    for (int const axis : c_to_a) {
-        if (axis < 0 || static_cast<std::size_t>(axis) >= rank || used[static_cast<std::size_t>(axis)]) {
-            EINSUMS_THROW_EXCEPTION(RankError, "permute: the axis map is not a permutation of {} axes", rank);
-        }
-        used[static_cast<std::size_t>(axis)] = true;
-    }
+    check_axis_map(c_to_a, *C, A);
     return build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A);
 }
 
-/// Build and run the plan for C = beta * C + alpha * permute(A), axes named by characters.
+/// C = beta * C + alpha * permute(A), with C's axis @c i being A's axis ``c_to_a[i]``.
 template <bool ConjA = false, typename T>
-void permute(T beta, std::string const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha, std::string const &A_indices,
-             einsums::detail::TensorImpl<T> const &A) {
-    auto plan = compile_permute<ConjA>(beta, C_indices, C, alpha, A_indices, A);
-    if (plan != nullptr) {
+void permute(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha, einsums::detail::TensorImpl<T> const &A) {
+    WAGGLE_ZONE("permute");
+    check_axis_map(c_to_a, *C, A);
+    if (!has_permute_plan(*C, A)) {
+        permute_by_loop<ConjA>(beta, c_to_a, C, alpha, A);
+        return;
+    }
+    if (auto const plan = build_permute_plan<ConjA, T>(beta, c_to_a, C, alpha, A); plan != nullptr) {
         plan->execute();
     }
 }
 
-/// Build and run the plan for C = beta * C + alpha * permute(A), with C's axis @c i being A's
-/// axis ``c_to_a[i]``.
+/// As the axis-map form, with the axes named by characters.
 template <bool ConjA = false, typename T>
-void permute(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha, einsums::detail::TensorImpl<T> const &A) {
-    auto plan = compile_permute<ConjA>(beta, c_to_a, C, alpha, A);
-    if (plan != nullptr) {
-        plan->execute();
-    }
+void permute(T beta, std::string const &C_indices, einsums::detail::TensorImpl<T> *C, T alpha, std::string const &A_indices,
+             einsums::detail::TensorImpl<T> const &A) {
+    auto const c_to_a = axis_map(C_indices, *C, A_indices, A);
+    permute<ConjA>(beta, std::span<int const>{c_to_a}, C, alpha, A);
 }
 
 /// Parse a permute spec, ``"ji <- ij"`` or ``"ij -> ji"``, into one character per axis for each side.
@@ -301,6 +361,8 @@ inline std::pair<std::string, std::string> parse_permute_spec(std::string_view s
  * @throws RankError when a side does not have one letter per axis of its operand, or the two sides
  *         do not name the same axes.
  * @throws DimensionError when an axis of @p C does not have the extent of the axis of @p A it takes.
+ * @throws std::invalid_argument when a stride of either operand is not a multiple of its next smaller one, as in every
+ *         second row of a matrix with nine. No plan can describe that; ``permute`` handles it without one.
  *
  * @versionadded{2.0.0}
  */

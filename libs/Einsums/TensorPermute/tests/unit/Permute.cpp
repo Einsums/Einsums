@@ -9,11 +9,15 @@
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 #include <Einsums/TensorPermute/Permute.hpp>
+#include <Einsums/Testing/Layouts.hpp>
 
 #include <array>
 #include <complex>
 #include <cstddef>
+#include <limits>
 #include <span>
+#include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -443,4 +447,99 @@ TEMPLATE_TEST_CASE("TensorPermute - mismatched extents", "[TensorPermute]", floa
         Operand<TestType, 2> C({5, 4}, false);
         CHECK_THROWS_AS(tp::transpose(&C.impl, A.impl), einsums::DimensionError);
     }
+}
+
+// HPTT takes its outer sizes from ratios of neighbouring strides, so axes stored in another order than they are
+// numbered were refused, and a stride that is no multiple of the one before it was rounded to one that is.
+TEMPLATE_TEST_CASE("TensorPermute - every memory layout of both operands", "[TensorPermute][layout]", float, std::complex<double>) {
+    using T = TestType;
+    for (auto const &spec : {"ijk <- ijk", "jki <- ijk", "kji <- ijk", "ikj <- ijk"}) {
+        std::string const letters = std::string(spec).substr(0, 3);
+        for (auto const &a_dims : {std::vector<size_t>{3, 4, 5}, std::vector<size_t>{1, 4, 5}, std::vector<size_t>{3, 1, 5}}) {
+            std::vector<size_t> c_dims;
+            for (char const letter : letters) {
+                c_dims.push_back(a_dims[static_cast<size_t>(letter - 'i')]);
+            }
+            auto a_layouts = einsums::testing::layouts<T>(a_dims, 1);
+            for (auto const &c_layout : einsums::testing::layouts<T>(c_dims, 2)) {
+                for (auto &a : a_layouts) {
+                    auto c = c_layout;
+                    CAPTURE(spec, a.name, c.name, einsums::testing::shape_name(a_dims));
+                    auto       C = c.impl();
+                    auto const A = a.impl();
+                    REQUIRE_NOTHROW(einsums::tensor_permute::permute(spec, T{2}, &C, T{3}, A));
+                    size_t wrong = 0;
+                    einsums::testing::for_each_index(c_dims, [&](std::vector<size_t> const &index) {
+                        std::vector<size_t> from(3);
+                        for (size_t axis = 0; axis < 3; axis++) {
+                            from[static_cast<size_t>(letters[axis] - 'i')] = index[axis];
+                        }
+                        auto const want = T{2} * const_cast<einsums::testing::Layout<T> &>(c_layout).at(index) + T{3} * a.at(from);
+                        wrong += einsums::testing::layout_close(c.at(index), want, 8.0) ? 0 : 1;
+                    });
+                    CHECK(wrong == 0);
+                    CHECK(c.gaps_untouched());
+                }
+            }
+        }
+    }
+}
+
+// Every second row of a nine-row matrix, and every second element of a slice whose rows are nine apart.
+TEST_CASE("TensorPermute - strides that are no multiple of each other", "[TensorPermute][layout]") {
+    std::array<size_t, 2> const dims{3, 4}, back{4, 3};
+    for (auto const &strides : {std::array<size_t, 2>{2, 9}, std::array<size_t, 2>{9, 2}, std::array<size_t, 2>{3, 10}}) {
+        CAPTURE(strides[0], strides[1]);
+        std::vector<double> a(64), c(64, -1.0);
+        for (size_t n = 0; n < a.size(); n++) {
+            a[n] = static_cast<double>(n);
+        }
+        TensorImpl<double> const A(a.data(), dims, strides);
+        TensorImpl<double>       C(c.data(), back, std::array<size_t, 2>{1, 4});
+        einsums::tensor_permute::permute("ji <- ij", 0.0, &C, 1.0, A);
+        std::vector<double> d(64, -1.0);
+        TensorImpl<double>  D(d.data(), dims, strides);
+        einsums::tensor_permute::permute("ij <- ji", 0.0, &D, 1.0, C);
+        for (size_t row = 0; row < 3; row++) {
+            for (size_t col = 0; col < 4; col++) {
+                CAPTURE(row, col);
+                CHECK(C.subscript(col, row) == A.subscript(row, col));
+                CHECK(D.subscript(row, col) == A.subscript(row, col));
+            }
+        }
+        CHECK(std::count(d.begin(), d.end(), -1.0) == 64 - 12);
+    }
+}
+
+// No plan describes these strides, so a plan is refused, and permute walks the elements instead.
+TEST_CASE("TensorPermute - a permute without a plan", "[TensorPermute][layout]") {
+    using T                         = std::complex<double>;
+    double const                nan = std::numeric_limits<double>::quiet_NaN();
+    std::array<size_t, 2> const dims{3, 4}, back{4, 3}, odd{2, 9}, packed{1, 4};
+    std::vector<T>              a(40), c(12, T{nan, nan}), one{T{2, 3}}, other{T{5, 7}};
+    for (size_t n = 0; n < a.size(); n++) {
+        a[n] = value_for<T>(n);
+    }
+    TensorImpl<T> const A(a.data(), dims, odd);
+    TensorImpl<T>       C(c.data(), back, packed);
+    CHECK_THROWS_AS(tp::compile_permute("ji <- ij", T{0}, &C, T{1}, A), std::invalid_argument);
+
+    // A zero beta assigns over what C held, and the conjugate is the input's.
+    tp::permute<true>("ji <- ij", T{0}, &C, T{0, 2}, A);
+    for (size_t row = 0; row < 3; row++) {
+        for (size_t col = 0; col < 4; col++) {
+            check_close(C.subscript(col, row), T{0, 2} * std::conj(A.subscript(row, col)));
+        }
+    }
+
+    // Wrong extents are still refused.
+    TensorImpl<T> wrong(c.data(), dims, std::array<size_t, 2>{1, 3});
+    CHECK_THROWS_AS(tp::permute("ji <- ij", T{0}, &wrong, T{1}, A), einsums::DimensionError);
+
+    // A scalar has no axis for HPTT to walk.
+    std::vector<size_t> const none;
+    TensorImpl<T> const       from(one.data(), none, none);
+    TensorImpl<T>             into(other.data(), none, none);
+    tp::detail::permute(T{2}, std::span<int const>{}, &into, T{1}, from);
+    check_close(other[0], T{12, 17});
 }
