@@ -84,7 +84,7 @@ auto create_random_definite(std::string const &name, int rows, int cols, RemoveC
     Tensor<T, 2> ret = diagonal(Evals);
 
     linear_algebra::gemm<false, false>(1.0, ret, Evecs, 0.0, &Temp);
-    linear_algebra::gemm<true, false>(1.0, Evecs, Temp, 0.0, &ret);
+    linear_algebra::gemm('c', 'n', 1.0, Evecs, Temp, 0.0, &ret);
 
     ret.set_name(name);
 
