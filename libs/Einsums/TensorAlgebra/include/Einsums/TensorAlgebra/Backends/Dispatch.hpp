@@ -642,10 +642,15 @@ constexpr bool einsum_is_matrix_product(std::tuple<CIndices...> const &, std::tu
     constexpr auto same_ordering_target_position_in_CA = detail::is_same_ordering(target_position_in_A, A_target_position_in_C);
     constexpr auto same_ordering_target_position_in_CB = detail::is_same_ordering(target_position_in_B, B_target_position_in_C);
 
-    constexpr bool condition = have_remaining_indices_in_CminusA && have_remaining_indices_in_CminusB && contiguous_link_position_in_A &&
-                               contiguous_link_position_in_B && contiguous_target_position_in_A && contiguous_target_position_in_B &&
-                               contiguous_A_targets_in_C && contiguous_B_targets_in_C && same_ordering_link_position_in_AB &&
-                               same_ordering_target_position_in_CA && same_ordering_target_position_in_CB;
+    // A letter in all three tensors is a batch, which one GEMM cannot loop over. Next to its group it passes every check
+    // below, and would be counted into both the rows and the columns.
+    constexpr bool has_batch = std::tuple_size_v<IntersectT<std::tuple<CIndices...>, std::decay_t<decltype(linksAB)>>> != 0;
+
+    constexpr bool condition = !has_batch && have_remaining_indices_in_CminusA && have_remaining_indices_in_CminusB &&
+                               contiguous_link_position_in_A && contiguous_link_position_in_B && contiguous_target_position_in_A &&
+                               contiguous_target_position_in_B && contiguous_A_targets_in_C && contiguous_B_targets_in_C &&
+                               same_ordering_link_position_in_AB && same_ordering_target_position_in_CA &&
+                               same_ordering_target_position_in_CB;
 
     if constexpr (condition) {
         constexpr bool transpose_A = std::get<1>(link_position_in_A) == 0;

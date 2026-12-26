@@ -7,6 +7,8 @@
 #include <Einsums/TensorAlgebra/TensorAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
+#include <Einsums/Testing/ReferenceEinsum.hpp>
+#include <Einsums/Testing/TensorCompare.hpp>
 
 #include <complex>
 
@@ -331,5 +333,28 @@ TEST_CASE("sort_gemm_complex_conj_combined", "[sort_gemm]") {
                 REQUIRE_THAT(C(i0, l0, j0).imag(), Catch::Matchers::WithinRel(C_ref(i0, l0, j0).imag(), 0.001));
             }
         }
+    }
+}
+
+// The batch letter p sits beside m in A and in C, and beside n in B, so it passed for part of the rows and part of the
+// columns at once. The contraction was handed to one GEMM with p counted twice, and BLAS refused it.
+TEST_CASE("sort_gemm_batch_letter_beside_its_group", "[sort_gemm]") {
+    bool const   row_major = GENERATE(false, true);
+    size_t const dp = 3, dm = 4, dn = 5, dk = 6;
+
+    SECTION("contracted") {
+        auto const A = create_random_tensor<double>(row_major, "A", dm, dp, dk);
+        auto const B = create_random_tensor<double>(row_major, "B", dk, dp, dn);
+        auto       C = create_zero_tensor<double>(row_major, "C", dm, dp, dn);
+        einsum(0.0, Indices{m, p, n}, &C, 1.0, Indices{m, p, k}, A, Indices{k, p, n}, B);
+        einsums::testing::require_tensors_close(C, einsums::testing::reference_einsum("mpn <- mpk ; kpn", 1.0, A, B));
+    }
+    SECTION("accumulated onto C, with the operands exchanged") {
+        auto const A  = create_random_tensor<double>(row_major, "A", dk, dp, dn);
+        auto const B  = create_random_tensor<double>(row_major, "B", dm, dp, dk);
+        auto       C  = create_random_tensor<double>(row_major, "C", dm, dp, dn);
+        auto const C0 = C;
+        einsum(0.5, Indices{m, p, n}, &C, 2.0, Indices{k, p, n}, A, Indices{m, p, k}, B);
+        einsums::testing::require_tensors_close(C, einsums::testing::reference_einsum("mpn <- kpn ; mpk", 0.5, C0, 2.0, A, B));
     }
 }
