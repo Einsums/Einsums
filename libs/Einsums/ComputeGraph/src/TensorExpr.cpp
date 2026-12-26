@@ -1025,17 +1025,27 @@ expected<TensorExpr, RaiseFailure> raise_region(Graph const &graph, Region const
             if (auto const *element = node->op_data.get_if<ElementTransformDescriptor>(); element != nullptr) {
                 term.name = element->op_name;
             }
-            for (auto const input : node->inputs) {
-                term.operands.push_back(leaf_for(expr, leaves, graph, input));
-            }
             statement.target_indices = term.indices;
-            // A dense elementwise node lists its destination among its inputs
-            // when it reads it, which is the RMW convention the schedulers rely
-            // on, so that is also how the algebra learns it accumulates.
-            statement.target_prefactor = std::ranges::find(node->inputs, statement.target) != node->inputs.end()
-                                             ? PrefactorScalar{double{1}}
-                                             : PrefactorScalar{double{0}};
-            statement.value            = expr.add(std::move(term));
+            if (auto const *binary = node->op_data.get_if<ElementwiseBinaryDescriptor>(); binary != nullptr) {
+                // As a contraction is raised: the two factors are the operands, and the
+                // destination's prefactor says whether its old value is kept. The inputs alone
+                // cannot, since P = N * P lists P as a factor and keeps nothing of it.
+                for (auto const input : operand_inputs(*node)) {
+                    term.operands.push_back(leaf_for(expr, leaves, graph, input));
+                }
+                statement.target_prefactor = binary->beta;
+            } else {
+                for (auto const input : node->inputs) {
+                    term.operands.push_back(leaf_for(expr, leaves, graph, input));
+                }
+                // The other dense elementwise nodes list the destination among their inputs
+                // when they read it, which is the RMW convention the schedulers rely on, so
+                // that is also how the algebra learns they accumulate.
+                statement.target_prefactor = std::ranges::find(node->inputs, statement.target) != node->inputs.end()
+                                                 ? PrefactorScalar{double{1}}
+                                                 : PrefactorScalar{double{0}};
+            }
+            statement.value = expr.add(std::move(term));
         }
         expr.statements.push_back(std::move(statement));
     }

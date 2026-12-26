@@ -126,12 +126,24 @@ std::vector<std::string> rewrite_fingerprint(cg::Graph const &graph) {
 /// element-wise form of this test passed on two platforms and failed on Windows at 2.8e-12, on an
 /// element of magnitude 3.5e-4, for a rewrite that was behaving.
 double norm_relative_gap(RuntimeTensor<double> const &got, RuntimeTensor<double> const &want) {
-    REQUIRE(got.size() == want.size());
+    REQUIRE(got.rank() == want.rank());
+    for (size_t axis = 0; axis < want.rank(); axis++) {
+        REQUIRE(got.dim(axis) == want.dim(axis));
+    }
+    // By index rather than by position in memory, since the two may be stored in different orders.
     double error = 0.0, reference = 0.0;
     for (size_t i = 0; i < want.size(); i++) {
-        double const difference = got.data()[i] - want.data()[i];
+        size_t left = i, at_got = 0, at_want = 0;
+        for (size_t axis = 0; axis < want.rank(); axis++) {
+            size_t const index = left % want.dim(axis);
+            left /= want.dim(axis);
+            at_got += index * got.stride(axis);
+            at_want += index * want.stride(axis);
+        }
+        double const expected   = want.data()[at_want];
+        double const difference = got.data()[at_got] - expected;
         error += difference * difference;
-        reference += want.data()[i] * want.data()[i];
+        reference += expected * expected;
     }
     return reference > 0.0 ? std::sqrt(error) / std::sqrt(reference) : std::sqrt(error);
 }
@@ -654,16 +666,57 @@ TEST_CASE("MultiTermFactorization - a product that accumulates keeps what was th
         pm.add(pass);
         pm.add<cg::passes::Materialization>();
         graph.apply(pm);
-        // An accumulating direct product also lists its destination as an input, and is left as captured.
-        if (beta == 0.0) {
-            CHECK(pass->num_rebracketed() == 1);
-        }
+        CHECK(pass->num_rebracketed() == 1);
         graph.execute();
 
         auto const product = reference_einsum("i,l <- i,k ; k,l", A, B);
         auto const chain   = reference_einsum("i,j <- i,l ; l,j", product, C);
         auto const want    = reference_einsum("i,j <- i,j ; i,j", beta, start, 3.0, chain, D);
         CHECK(norm_relative_gap(P, want.to_tensor<RuntimeTensor<double>>("want")) < re_associating_bound());
+    }
+}
+
+TEST_CASE("MultiTermFactorization - a product may multiply into its own destination", "[ComputeGraph][MultiTermFactorization]") {
+    // P = beta P + alpha (A B C) * P. P is a factor here whatever beta is, so listing it as an input does not make
+    // the statement an accumulation: with beta zero, what P held must not be added back.
+    einsums::seed_random(59);
+    auto const A = RuntimeTensor<double>(create_random_tensor<double>("A", 12, 12));
+    auto const B = RuntimeTensor<double>(create_random_tensor<double>("B", 12, 12));
+    auto const C = RuntimeTensor<double>(create_random_tensor<double>("C", 12, 2));
+
+    for (double const beta : {0.0, 1.0, -0.5}) {
+        for (bool const first : {true, false}) {
+            CAPTURE(beta, first);
+            auto const start = RuntimeTensor<double>(create_random_tensor<double>("P", 12, 2));
+            auto       P     = start;
+
+            cg::Graph graph("product into itself");
+            auto     &T = graph.declare_runtime_tensor<double>("T", {12, 12}, /*intermediate=*/true);
+            auto     &N = graph.declare_runtime_tensor<double>("N", {12, 2}, /*intermediate=*/true);
+            {
+                cg::CaptureGuard const guard(graph);
+                cg::einsum("i,l <- i,k ; k,l", 0.0, &T, 1.0, A, B);
+                cg::einsum("i,j <- i,l ; l,j", 0.0, &N, 1.0, T, C);
+                if (first) {
+                    cg::direct_product(3.0, P, N, beta, &P);
+                } else {
+                    cg::direct_product(3.0, N, P, beta, &P);
+                }
+            }
+            auto            pass = searching_pass();
+            cg::PassManager pm;
+            pm.set_optimizer_budget(0);
+            pm.add(pass);
+            pm.add<cg::passes::Materialization>();
+            graph.apply(pm);
+            CHECK(pass->num_rebracketed() == 1);
+            graph.execute();
+
+            auto const product = reference_einsum("i,l <- i,k ; k,l", A, B);
+            auto const chain   = reference_einsum("i,j <- i,l ; l,j", product, C);
+            auto const want    = reference_einsum("i,j <- i,j ; i,j", beta, start, 3.0, chain, start);
+            CHECK(norm_relative_gap(P, want.to_tensor<RuntimeTensor<double>>("want")) < re_associating_bound());
+        }
     }
 }
 

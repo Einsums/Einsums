@@ -596,7 +596,11 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
             // by keeping the original rather than by declaring a tensor nothing would ever
             // read. What the emitted graph shows either way is the definition standing and the
             // product rewritten over the operands behind it.
-            bool copied = std::ranges::find(internal, numerator_id) == internal.end();
+            //
+            // A product that accumulates into the numerator itself reads it as well, through its
+            // destination prefactor rather than through an operand.
+            bool copied = std::ranges::find(internal, numerator_id) == internal.end() ||
+                          (!is_zero(apply.target_prefactor) && graph.buffer_of(apply.target) == graph.buffer_of(numerator_id));
             for (std::size_t other = 0; other < expr.statements.size() && !copied; ++other) {
                 if (other == numerator_position || other == position || expr.statements[other].value == invalid_term) {
                     continue;
@@ -654,10 +658,7 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
                 continue;
             }
 
-            // The direct product's own scalars. Its destination prefactor lives in the
-            // descriptor rather than in the raised statement, because an elementwise node
-            // records accumulation by listing its destination among its inputs and the
-            // descriptor is where the number is.
+            // The direct product's own scalars.
             auto const *scalars = product.descriptor.get_if<ElementwiseBinaryDescriptor>();
             if (scalars == nullptr || !is_real_valued(scalars->alpha) || !is_real_valued(scalars->beta)) {
                 decline(denominator_id, name, "the direct product carries a complex prefactor, which a real quadrature has nowhere to put",

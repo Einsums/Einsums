@@ -820,6 +820,49 @@ TEST_CASE("LaplaceTransform - a product that accumulates keeps what was there", 
         laplace.set_epsilon(1.0e-9);
         cg::PassManager pm;
         pm.add(borrow(laplace));
+        REQUIRE(graph.apply(pm));
+        CHECK(laplace.num_transformed() == 1);
+        apply_defaults(graph);
+        graph.execute();
+        for (std::size_t i = 0; i < nocc; ++i) {
+            for (std::size_t a = 0; a < nvir; ++a) {
+                double exact = 0.0;
+                for (std::size_t k = 0; k < nlnk; ++k) {
+                    exact += A(i, k) * B(k, a);
+                }
+                CHECK(P(i, a) == Catch::Approx(beta * start(i, a) + 3.0 * exact * D(i, a)).margin(1.0e-7));
+            }
+        }
+    }
+}
+
+TEST_CASE("LaplaceTransform - an accumulating product may add into its own numerator", "[ComputeGraph][Laplace]") {
+    // N = A B, then N = beta N + 3 N * D. The transform reads N's factors in place of N, but the accumulation still
+    // needs the N they form.
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const D  = denominator<double>(eo, ev);
+    auto const A  = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+
+    for (double const beta : {0.0, 1.0, -0.5}) {
+        CAPTURE(beta);
+        auto      R = create_zero_tensor<double>("R", nocc, nvir);
+        cg::Graph graph("into the numerator");
+        auto     &numerator = graph.scratch<double, 2>("numerator", nocc, nvir);
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+            cg::direct_product(3.0, numerator, D, beta, &numerator);
+            cg::axpby(1.0, numerator, 0.0, &R);
+        }
+        graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+
+        cg::passes::LaplaceTransform laplace;
+        supply_energies(laplace, eo, ev);
+        laplace.set_epsilon(1.0e-9);
+        cg::PassManager pm;
+        pm.add(borrow(laplace));
         // Whether it rewrites one of these is its own business; what it leaves has to be right.
         graph.apply(pm);
         apply_defaults(graph);
@@ -830,7 +873,7 @@ TEST_CASE("LaplaceTransform - a product that accumulates keeps what was there", 
                 for (std::size_t k = 0; k < nlnk; ++k) {
                     exact += A(i, k) * B(k, a);
                 }
-                CHECK(P(i, a) == Catch::Approx(beta * start(i, a) + 3.0 * exact * D(i, a)).margin(1.0e-7));
+                CHECK(R(i, a) == Catch::Approx(beta * exact + 3.0 * exact * D(i, a)).margin(1.0e-7));
             }
         }
     }
