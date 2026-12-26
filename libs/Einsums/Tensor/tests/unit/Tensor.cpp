@@ -15,6 +15,7 @@
 #include <atomic>
 #include <complex>
 #include <limits>
+#include <string>
 #include <type_traits>
 #include <vector>
 
@@ -716,4 +717,43 @@ TEST_CASE("Resizing a tensor keeps its memory order", "[tensor]") {
     double const *before = tensor.data();
     tensor.resize(3, 4);
     CHECK(tensor.data() == before);
+}
+
+// A string literal converts to bool more readily than to std::string, so a name before a Dim used to choose the
+// (row_major, dims) constructor: the tensor came out row-major, and without its name.
+TEST_CASE("A name before a Dim names the tensor", "[tensor]") {
+    using namespace einsums;
+
+    Tensor<double, 2> const by_extents("reference", 3, 4);
+
+    SECTION("string literal") {
+        Tensor<double, 2> const tensor("named", Dim<2>{3, 4});
+        CHECK(tensor.name() == "named");
+        CHECK(tensor.dims() == by_extents.dims());
+        CHECK(tensor.strides() == by_extents.strides()); // The default memory order.
+        CHECK(tensor.vector_data().size() == 12);
+    }
+    SECTION("std::string") {
+        std::string const       name = "named";
+        Tensor<double, 2> const tensor(name, Dim<2>{3, 4});
+        CHECK(tensor.name() == name);
+        CHECK(tensor.strides() == by_extents.strides());
+    }
+    SECTION("rank deduced from the Dim") {
+        Tensor const tensor("named", Dim{3, 4, 5});
+        STATIC_REQUIRE(std::is_same_v<decltype(tensor), Tensor<double, 3> const>);
+        CHECK(tensor.name() == "named");
+        CHECK(tensor.dim(2) == 5);
+    }
+    SECTION("a bool still sets the memory order") {
+        bool const              row_major = GENERATE(false, true);
+        Tensor<double, 2> const tensor(row_major, Dim<2>{3, 4});
+        CHECK(tensor.stride(0) == (row_major ? 4 : 1));
+        CHECK(tensor.stride(1) == (row_major ? 1 : 3));
+    }
+
+    // Nothing else is taken for a memory order.
+    STATIC_REQUIRE(std::is_constructible_v<Tensor<double, 2>, bool, Dim<2>>);
+    STATIC_REQUIRE_FALSE(std::is_constructible_v<Tensor<double, 2>, int, Dim<2>>);
+    STATIC_REQUIRE_FALSE(std::is_constructible_v<Tensor<double, 2>, double *, Dim<2>>);
 }

@@ -394,12 +394,33 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     }
 
     /**
+     * @brief Construct a new Tensor object with the given name, using the dimensions given by Dim object.
+     *
+     * @param name Name of the new tensor.
+     * @param dims The dimensions of the new tensor in Dim form.
+     */
+    explicit GeneralTensor(std::string name, Dim<Rank> dims) : _name{std::move(name)}, _impl(nullptr, dims) {
+        // Resize the data structure
+        _storage->resize_owned(_impl.size());
+
+        _impl.set_data(_storage->owned.data());
+
+        for (int i = 0; std::cmp_less(i, Rank); i++) {
+            _dim_array[i]    = _impl.dim(i);
+            _stride_array[i] = _impl.stride(i);
+        }
+    }
+
+    /**
      * @brief Construct a new Tensor object using the dimensions given by Dim object.
+     *
+     * Only an actual @c bool is taken for the memory order. A string literal converts to @c bool more readily than
+     * to @c std::string, so a name in that place would otherwise be read as one.
      *
      * @param row_major Lay the elements out in row-major order instead of column-major.
      * @param dims The dimensions of the new tensor in Dim form.
      */
-    explicit GeneralTensor(bool row_major, Dim<Rank> dims) : _impl(nullptr, dims, row_major) {
+    explicit GeneralTensor(std::same_as<bool> auto row_major, Dim<Rank> dims) : _impl(nullptr, dims, row_major) {
         // Resize the data structure
         _storage->resize_owned(_impl.size());
 
@@ -2706,6 +2727,9 @@ GeneralTensor(bool, std::string const &, Args...) -> GeneralTensor<double, sizeo
 template <typename T, size_t OtherRank, typename Alloc, typename... Dims>
 explicit GeneralTensor(GeneralTensor<T, OtherRank, Alloc> &&otherTensor, std::string name, Dims... dims)
     -> GeneralTensor<T, sizeof...(dims), Alloc>;
+
+template <size_t Rank>
+explicit GeneralTensor(std::string const &, Dim<Rank> const &) -> GeneralTensor<double, Rank, std::allocator<double>>;
 
 template <size_t Rank, typename... Args>
 explicit GeneralTensor(Dim<Rank> const &, Args...) -> GeneralTensor<double, Rank, std::allocator<double>>;

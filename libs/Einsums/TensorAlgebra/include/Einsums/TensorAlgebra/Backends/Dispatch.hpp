@@ -1102,9 +1102,10 @@ bool einsum_do_sort_gemm(ValueTypeT<CType> const C_prefactor, std::tuple<CIndice
         return true;
     }
 
-    // Allocate sorted temporaries.
-    Tensor<CDataType, ARank> A_s("_sort_gemm_A", a_sorted_dims);
-    Tensor<CDataType, BRank> B_s("_sort_gemm_B", b_sorted_dims);
+    // Allocate sorted temporaries. Row-major, as is C's below: the batch letters come first, so each batch is one
+    // contiguous block and a BLAS GEMM takes it without packing.
+    Tensor<CDataType, ARank> A_s(true, a_sorted_dims);
+    Tensor<CDataType, BRank> B_s(true, b_sorted_dims);
 
     // Permute A and B into canonical order, applying conjugation during permute.
     // Uses cached HPTT plans to avoid recompiling when tensor shapes are unchanged.
@@ -1134,7 +1135,7 @@ bool einsum_do_sort_gemm(ValueTypeT<CType> const C_prefactor, std::tuple<CIndice
                 c_sorted_dims[i]     = C->dim(pos);
             });
 
-            Tensor<CDataType, CRank> C_s_temp("_sort_gemm_C", c_sorted_dims);
+            Tensor<CDataType, CRank> C_s_temp(true, c_sorted_dims);
 
             if (C_prefactor != CDataType{0}) {
                 cached_permute<false, CDataType, CRank>(C_sorted_indices, &C_s_temp, C_indices, *C);
@@ -1214,7 +1215,7 @@ bool einsum_do_sort_gemm(ValueTypeT<CType> const C_prefactor, std::tuple<CIndice
                 c_sorted_dims[i]     = C->dim(pos);
             });
 
-            Tensor<CDataType, CRank> C_s_temp("_sort_gemm_C", c_sorted_dims);
+            Tensor<CDataType, CRank> C_s_temp(true, c_sorted_dims);
 
             if (C_prefactor != CDataType{0}) {
                 cached_permute<false, CDataType, CRank>(C_sorted_indices, &C_s_temp, C_indices, *C);

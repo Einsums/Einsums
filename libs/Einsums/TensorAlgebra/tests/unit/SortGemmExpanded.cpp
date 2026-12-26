@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 //----------------------------------------------------------------------------------------------
 
+#include <Einsums/PackedGemm/PackedGemm.hpp>
 #include <Einsums/TensorAlgebra/Detail/Utilities.hpp>
 #include <Einsums/TensorAlgebra/TensorAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
@@ -11,6 +12,7 @@
 #include <Einsums/Testing/TensorCompare.hpp>
 
 #include <complex>
+#include <string_view>
 
 #include <Einsums/Testing.hpp>
 
@@ -333,6 +335,37 @@ TEST_CASE("sort_gemm_complex_conj_combined", "[sort_gemm]") {
                 REQUIRE_THAT(C(i0, l0, j0).imag(), Catch::Matchers::WithinRel(C_ref(i0, l0, j0).imag(), 0.001));
             }
         }
+    }
+}
+
+// The sorted copies put the batch letters first and are row-major, so each batch is one contiguous block that a BLAS
+// GEMM takes as it is. In column-major copies the batch letter would run fastest, no slice would have a unit stride,
+// and every one of them would be packed. The results are the same either way; only the route tells them apart.
+TEST_CASE("sort_gemm_batches_go_straight_to_blas", "[sort_gemm]") {
+    tensor_algebra::detail::AlgorithmChoice alg_choice;
+
+    size_t const dp = 3, dm = 40, dn = 36, dk = 30;
+    auto const   A = create_random_tensor<double>(false, "A", dm, dp, dk);
+    auto const   B = create_random_tensor<double>(false, "B", dk, dp, dn);
+
+    // Packed GEMM records its route here, and a contraction that never reaches it leaves the marker alone.
+    char const *const untouched = "not packed";
+    char const      *&route     = packed_gemm::last_contraction_route();
+    route                       = untouched;
+
+    SECTION("C in batch order") {
+        auto C = create_zero_tensor<double>(false, "C", dp, dm, dn);
+        einsum(0.0, Indices{p, m, n}, &C, 1.0, Indices{m, p, k}, A, Indices{k, p, n}, B, &alg_choice);
+        REQUIRE(alg_choice == tensor_algebra::detail::SORT_GEMM);
+        CHECK(std::string_view(route) == untouched);
+        einsums::testing::require_tensors_close(C, einsums::testing::reference_einsum("pmn <- mpk ; kpn", 1.0, A, B));
+    }
+    SECTION("C sorted as well") {
+        auto C = create_zero_tensor<double>(false, "C", dp, dn, dm);
+        einsum(0.0, Indices{p, n, m}, &C, 1.0, Indices{m, p, k}, A, Indices{k, p, n}, B, &alg_choice);
+        REQUIRE(alg_choice == tensor_algebra::detail::SORT_GEMM);
+        CHECK(std::string_view(route) == untouched);
+        einsums::testing::require_tensors_close(C, einsums::testing::reference_einsum("pnm <- mpk ; kpn", 1.0, A, B));
     }
 }
 
