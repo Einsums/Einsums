@@ -1090,7 +1090,7 @@ pow(AType const &a, RemoveComplexT<typename AType::ValueType> alpha,
     // Determine the largest magnitude of the eigenvalues to use as a scaling factor for the cutoff.
 
     RemoveComplexT<T> max_e{0.0};
-    // Block tensors don't have sorted eigenvalues, so we can't make assumptions about ordering.
+    // The eigenvalues are sorted by value, not by magnitude, so the largest may be at either end.
     for (int i = 0; i < n; i++) {
         if (std::fabs(e(i)) > max_e) {
             max_e = std::fabs(e(i));

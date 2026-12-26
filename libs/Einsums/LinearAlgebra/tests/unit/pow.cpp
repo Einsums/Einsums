@@ -4,7 +4,6 @@
 //----------------------------------------------------------------------------------------------
 
 #include <Einsums/LinearAlgebra.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomDefinite.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateTensorLike.hpp>
@@ -172,58 +171,6 @@ TEMPLATE_TEST_CASE("pow", "[linear-algebra]", float, double) {
                 CHECK_THAT(B(i, j), Catch::Matchers::WithinRel(C(i, j), rel_tol) || Catch::Matchers::WithinAbs(C(i, j), abs_tol));
                 CHECK_THAT(C(j, i), Catch::Matchers::WithinRel(C(i, j), rel_tol) || Catch::Matchers::WithinAbs(C(i, j), abs_tol));
                 CHECK_THAT(B(j, i), Catch::Matchers::WithinRel(B(i, j), rel_tol) || Catch::Matchers::WithinAbs(B(i, j), abs_tol));
-            }
-        }
-    }
-
-    SECTION("Integer power blocks") {
-
-        BlockTensor<TestType, 2> A("A", 4, 0, 1, 2);
-
-        for (int i = 0; i < A.num_blocks(); i++) {
-            if (A.block_dim(i) == 0) {
-                continue;
-            }
-            A[i] = create_random_tensor("block", A.block_dim(i), A.block_dim(i));
-            // Can only handle symmetric matrices.
-            for (int j = 0; j < A.block_dim(i); j++) {
-                for (int k = 0; k < j; k++) {
-                    A[i](j, k) = A[i](k, j);
-                }
-            }
-        }
-
-        BlockTensor B = einsums::linear_algebra::pow(A, TestType{2.0});
-        BlockTensor C = create_tensor_like(A);
-        C.zero();
-
-        linear_algebra::gemm<false, false>(1.0, A, A, 0.0, &C);
-
-        for (int i = 0; i < A.dim(0); i++) {
-            for (int j = 0; j < A.dim(1); j++) {
-                CHECK_THAT(B(i, j), Catch::Matchers::WithinRel(C(i, j), rel_tol) || Catch::Matchers::WithinAbs(C(i, j), abs_tol));
-            }
-        }
-    }
-
-    SECTION("Non-integer power blocks") {
-
-        BlockTensor<TestType, 2> A("A", 4, 0, 1, 2);
-
-        for (int i = 0; i < A.num_blocks(); i++) {
-            if (A.block_dim(i) == 0) {
-                continue;
-            }
-            A[i] = create_random_definite("block", A.block_dim(i), A.block_dim(i));
-        }
-
-        BlockTensor<TestType, 2> B      = einsums::linear_algebra::pow(A, TestType{-0.5});
-        Tensor<TestType, 2>      A_base = (Tensor<TestType, 2>)A;
-        Tensor<TestType, 2>      C      = einsums::linear_algebra::pow(A_base, TestType{-0.5});
-
-        for (int i = 0; i < A.dim(0); i++) {
-            for (int j = 0; j < A.dim(1); j++) {
-                CHECK_THAT(B(i, j), Catch::Matchers::WithinRel(C(i, j), rel_tol) || Catch::Matchers::WithinAbs(C(i, j), abs_tol));
             }
         }
     }

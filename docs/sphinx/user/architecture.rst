@@ -322,8 +322,7 @@ flexibility and compile-time information.
   :ref:`Python bindings <modules_Einsums_Python>` always go through
   ``RuntimeTensor`` because Python doesn't have C++ templates.
 
-* :cpp:class:`einsums::BlockTensor` is a block-diagonal sparse variant, and
-  :cpp:class:`einsums::TiledTensor` is a tiled variant for cache-friendly
+* :cpp:class:`einsums::TiledTensor` is a tiled, blockwise sparse variant for cache-friendly
   access on operations that walk the matrix in blocks. The Python
   surface supports the dense types and ``TiledRuntimeTensor``.
 

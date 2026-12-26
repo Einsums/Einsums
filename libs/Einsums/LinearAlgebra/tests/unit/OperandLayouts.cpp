@@ -707,35 +707,3 @@ TEMPLATE_TEST_CASE("powers of a Hermitian matrix", "[linear-algebra]", EVERY_TYP
     }
     check_close(product(la::pow(shifted, Real{-1}), shifted), identity<TestType>(4), 10.0);
 }
-
-// The blocks are decomposed in a parallel loop, and an exception that left the loop ended the process.
-TEMPLATE_TEST_CASE("an error in one block of a block tensor can be caught", "[linear-algebra]", double, std::complex<double>) {
-    using Real = RemoveComplexT<TestType>;
-
-    BlockTensor<TestType, 2> a("a", 3, 0, 3, 3);
-    a.zero();
-    for (int i = 0; i < 9; i++) {
-        a(i, i) = static_cast<Real>(9 - i);
-    }
-    auto const decompose = [](auto *matrix, auto *values) {
-        if constexpr (IsComplexV<TestType>) {
-            linear_algebra::heev(matrix, values);
-        } else {
-            linear_algebra::syev(matrix, values);
-        }
-    };
-
-    Tensor<Real, 1> too_short("w", 4);
-    CHECK_THROWS_AS(decompose(&a, &too_short), std::out_of_range);
-
-    // And without one, every block is still done. The blocks that succeeded above hold their eigenvectors by now.
-    a.zero();
-    for (int i = 0; i < 9; i++) {
-        a(i, i) = static_cast<Real>(9 - i);
-    }
-    Tensor<Real, 1> values("w", 9);
-    decompose(&a, &values);
-    for (int i = 0; i < 9; i++) {
-        CHECK_THAT(values(i), Catch::Matchers::WithinAbs((3 * (2 - (i / 3))) + (i % 3) + 1, 1e-12));
-    }
-}

@@ -192,8 +192,8 @@ As of right now, Einsums is capable of the following:
 * General contractions between two tensors of the form :math:`C_{ijk\cdots} = \alpha C_{ijk\cdots} + \beta A_{abc\cdots} B_{xyz\cdots}`.
 * Generalized transpositions of the form :math:`C_{ijk\cdots} = \alpha C_{ijk\cdots} + \beta A_{abc\cdots}`.
 * Linear algebra on tensors using BLAS and LAPACK as a backend.
-* Taking advantage of tensor layout. If the tensor is block diagonal or has blocks of zeros, the :cpp:any:`~einsums::BlockTensor` and :cpp:any:`~einsums::TiledTensor`
-  classes can parallelize certain operations.
+* Taking advantage of tensor layout. If the tensor is block diagonal or has blocks of zeros, the :cpp:any:`~einsums::TiledTensor`
+  class stores only the tiles that are not zero and can parallelize certain operations.
 * Mapping operations over all of a tensor's indices.
 * A PackedGemm backend that applies BLIS-style cache-blocked packing for high-rank
   tensor contractions with multi-M, multi-N, multi-K, and batch dimensions,
@@ -217,9 +217,9 @@ The following is not supported, but may be supported in the future.
 
 * An einsum never permutes an operand to reach a BLAS call. Index orders that BLAS's transposition flags cannot absorb go to PackedGemm,
   which rearranges the data as it packs it, and only a pattern PackedGemm cannot decompose runs on the generic loop.
-* Most simple arithmetic does not work on :cpp:class:`einsums::BlockTensor`, :cpp:class:`einsums::TiledTensor`,
+* Most simple arithmetic does not work on :cpp:class:`einsums::TiledTensor`,
   :cpp:class:`einsums::tensor_base::FunctionTensor`, or any tensor for the GPU.
-* The Python module does not expose block tensors, function tensors, or disk tensors.
+* The Python module does not expose function tensors or disk tensors.
 * The Python module interacts with Einsums in a completely different way than C++. Be careful of pitfalls when working with
   interoperable code.
 * Multi-node acceleration using MPI is in development through the :ref:`Comm <modules_Einsums_Comm>` module.

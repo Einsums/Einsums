@@ -4,7 +4,6 @@
 //----------------------------------------------------------------------------------------------
 
 #include <Einsums/LinearAlgebra.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/Tensor/TiledTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/Testing/Layouts.hpp>
@@ -37,31 +36,6 @@ TEMPLATE_TEST_CASE("Base Tensors", "[linear-algebra]", float, double, std::compl
     }
 
     REQUIRE_THAT(result * scale * scale, Catch::Matchers::WithinAbs(result0, 0.00001));
-}
-
-TEMPLATE_TEST_CASE("Block Tensors", "[linear-algebra]", float, double, std::complex<float>, std::complex<double>) {
-    BlockTensor<TestType, 2> A{"A", 4, 0, 1, 2};
-
-    A.block(0) = create_random_tensor<TestType>("A tile 1", 4, 4);
-    A.block(2) = create_random_tensor<TestType>("A tile 3", 1, 1);
-    A.block(3) = create_random_tensor<TestType>("A tile 4", 2, 2);
-
-    RemoveComplexT<TestType> scale{0.0}, sumsq{0.0}, result{0.0};
-
-    linear_algebra::sum_square(A, &scale, &sumsq);
-
-    for (int i = 0; i < 7; i++) {
-        for (int j = 0; j < 7; j++) {
-            TestType value = A(i, j);
-            if constexpr (IsComplexV<TestType>) {
-                result += value.real() * value.real() + value.imag() * value.imag();
-            } else {
-                result += value * value;
-            }
-        }
-    }
-
-    REQUIRE_THAT(scale * scale * sumsq, Catch::Matchers::WithinAbs(result, 0.00001));
 }
 
 TEMPLATE_TEST_CASE("Tiled Tensors", "[linear-algebra]", float, double, std::complex<float>, std::complex<double>) {

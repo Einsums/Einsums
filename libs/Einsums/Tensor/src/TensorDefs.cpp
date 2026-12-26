@@ -6,7 +6,6 @@
 #include <Einsums/Config.hpp>
 
 #include <Einsums/GPU/DeviceVector.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/Tensor/DiskTensor.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
@@ -30,10 +29,6 @@
 #include <vector>
 
 EINSUMS_NAMESPACE_BEGIN()
-
-TENSOR_DEFINE_RANK(BlockTensor, 2)
-TENSOR_DEFINE_RANK(BlockTensor, 3)
-TENSOR_DEFINE_RANK(BlockTensor, 4)
 
 TENSOR_DEFINE(DiskTensor)
 TENSOR_DEFINE(DiskView)

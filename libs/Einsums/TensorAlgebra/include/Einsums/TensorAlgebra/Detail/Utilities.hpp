@@ -494,8 +494,6 @@ auto get_grid_ranges_for_many_b(BType const &B, std::tuple<BHead> const & /*B_in
     -> std::enable_if<std::is_same_v<BHead, UniqueIndex>, size_t> {
     if constexpr (IsTiledTensorV<BType>) {
         return B.grid_size(BDim);
-    } else if constexpr (IsBlockTensorV<BType>) {
-        return B.num_blocks();
     } else {
         return 1;
     }
@@ -506,8 +504,6 @@ size_t get_grid_ranges_for_many_b(BType const &B, std::tuple<BHead, BIndices...>
     if constexpr (std::is_same_v<BHead, UniqueIndex>) {
         if constexpr (IsTiledTensorV<BType>) {
             return B.grid_size(BDim);
-        } else if constexpr (IsBlockTensorV<BType>) {
-            return B.num_blocks();
         } else {
             return 1;
         }
@@ -528,8 +524,6 @@ size_t get_grid_ranges_for_many_a(AType const &A, std::tuple<AHead> const & /*A_
     if constexpr (std::is_same_v<AHead, UniqueIndex>) {
         if constexpr (IsTiledTensorV<AType>) {
             return A.grid_size(ADim);
-        } else if constexpr (IsBlockTensorV<AType>) {
-            return A.num_blocks();
         } else {
             return 1;
         }
@@ -545,8 +539,6 @@ auto get_grid_ranges_for_many_a(AType const &A, std::tuple<AHead, AIndices...> c
     if constexpr (std::is_same_v<AHead, UniqueIndex>) {
         if constexpr (IsTiledTensorV<AType>) {
             return A.grid_size(ADim);
-        } else if constexpr (IsBlockTensorV<AType>) {
-            return A.num_blocks();
         } else {
             return 1;
         }
@@ -570,8 +562,6 @@ size_t get_grid_ranges_for_many_c(CType const &C, std::tuple<CHead> const & /*C_
     if constexpr (std::is_same_v<CHead, UniqueIndex>) {
         if constexpr (IsTiledTensorV<CType>) {
             return C.grid_size(CDim);
-        } else if constexpr (IsBlockTensorV<CType>) {
-            return C.num_blocks();
         } else {
             return 1;
         }
@@ -588,8 +578,6 @@ auto get_grid_ranges_for_many_c(CType const &C, std::tuple<CHead, CIndices...> c
     if constexpr (std::is_same_v<CHead, UniqueIndex>) {
         if constexpr (IsTiledTensorV<CType>) {
             return C.grid_size(CDim);
-        } else if constexpr (IsBlockTensorV<CType>) {
-            return C.num_blocks();
         } else {
             return 1;
         }

@@ -277,25 +277,6 @@ constexpr inline bool IsTiledTensorV = requires {
     requires std::is_void_v<StoredType> || std::is_same_v<typename std::remove_cvref_t<D>::StoredType, StoredType>;
 };
 
-/**
- * @property IsBlockTensorV
- *
- * @brief Checks to see if the tensor is a block tensor with the given storage type.
- *
- * Checks to see if the tensor inherits BlockTensorBaseNoExtra. If a type is given, also check to see if it inherits
- * the appropriate CollectedTensorBaseOnlyStored.
- *
- * @tparam D The tensor to check.
- * @tparam StoredType The type of the tensors stored in the collection, or void if you don't care.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, typename StoredType = void>
-constexpr inline bool IsBlockTensorV = requires {
-    requires std::is_base_of_v<einsums::tensor_base::BlockTensorNoExtra, std::remove_cvref_t<D>>;
-    requires std::is_void_v<StoredType> || std::is_same_v<typename std::remove_cvref_t<D>::StoredType, StoredType>;
-};
-
 namespace detail {
 
 template <size_t index>
@@ -428,34 +409,6 @@ template <typename D, size_t Rank, typename T>
 constexpr inline bool IsRankBasicTensorV = IsBasicTensorV<D> && IsTRTensorV<D, Rank, T>;
 
 /**
- * @property IsRankBlockTensorV
- *
- * @brief Requires that a tensor is a block tensor, stores the required type, and has the required rank.
- *
- * @tparam D The tensor to check.
- * @tparam Rank The rank of the tensor.
- * @tparam T The type that should be stored.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, size_t Rank, typename T>
-constexpr inline bool IsRankBlockTensorV = IsBlockTensorV<D> && IsTRTensorV<D, Rank, T>;
-
-/**
- * @property IsIncoreRankBlockTensorV
- *
- * @brief Requires that a tensor is a block tensor stored in-core, stores the required type, and has the required rank.
- *
- * @tparam D The tensor to check.
- * @tparam Rank The rank of the tensor.
- * @tparam T The type that should be stored.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, size_t Rank, typename T>
-constexpr inline bool IsIncoreRankBlockTensorV = IsBlockTensorV<D> && IsTRTensorV<D, Rank, T> && IsIncoreTensorV<D>;
-
-/**
  * @property IsIncoreBasicTensorV
  *
  * @brief Checks to see if the tensor is available in-core and is a basic tensor.
@@ -482,20 +435,6 @@ constexpr inline bool IsIncoreBasicTensorV = IsIncoreTensorV<D> && IsBasicTensor
  */
 template <typename D>
 constexpr inline bool IsIncoreTiledTensorV = IsIncoreTensorV<D> && IsTiledTensorV<D>;
-
-/**
- * @property IsIncoreBlockTensorV
- *
- * @brief Checks to see if the tensor is available in-core and is a block tensor.
- *
- * Checks the tensor against CoreTensorBase and BlockTensorBase.
- *
- * @tparam D The tensor to check.
- *
- * @versionadded{1.0.0}
- */
-template <typename D>
-constexpr inline bool IsIncoreBlockTensorV = IsIncoreTensorV<D> && IsBlockTensorV<D>;
 
 /**
  * @property IsSameUnderlyingV
@@ -755,22 +694,6 @@ template <typename D, typename StoredType = void>
 concept TiledTensorConcept = IsTiledTensorV<D, StoredType>;
 
 /**
- * \concept BlockTensorConcept
- *
- * @brief Checks to see if the tensor is a block tensor with the given storage type.
- *
- * Checks to see if the tensor inherits BlockTensorBaseNoExtra. If a type is given, also check to see if it inherits
- * the appropriate CollectedTensorBaseOnlyStored.
- *
- * @tparam D The tensor to check.
- * @tparam StoredType The type of the tensors stored in the collection, or void if you don't care.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, typename StoredType = void>
-concept BlockTensorConcept = IsBlockTensorV<D, StoredType>;
-
-/**
  * \concept FunctionTensorConcept
  *
  * @brief Checks to see if the tensor is a function tensor.
@@ -835,34 +758,6 @@ template <typename D, size_t Rank, typename T>
 concept RankBasicTensor = IsRankBasicTensorV<D, Rank, T>;
 
 /**
- * \concept RankBlockTensor
- *
- * @brief Requires that a tensor is a block tensor, stores the required type, and has the required rank.
- *
- * @tparam D The tensor to check.
- * @tparam Rank The rank of the tensor.
- * @tparam T The type that should be stored.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, size_t Rank, typename T>
-concept RankBlockTensor = IsRankBlockTensorV<D, Rank, T>;
-
-/**
- * \concept CoreRankBlockTensor
- *
- * @brief Requires that a tensor is a block tensor stored in-core, stores the required type, and has the required rank.
- *
- * @tparam D The tensor to check.
- * @tparam Rank The rank of the tensor.
- * @tparam T The type that should be stored.
- *
- * @versionadded{1.0.0}
- */
-template <typename D, size_t Rank, typename T>
-concept CoreRankBlockTensor = IsIncoreRankBlockTensorV<D, Rank, T>;
-
-/**
  * \concept CoreBasicTensorConcept
  *
  * @brief Requires that a tensor is a basic tensor stored in-core.
@@ -873,18 +768,6 @@ concept CoreRankBlockTensor = IsIncoreRankBlockTensorV<D, Rank, T>;
  */
 template <typename D>
 concept CoreBasicTensorConcept = IsIncoreBasicTensorV<D>;
-
-/**
- * \concept CoreBlockTensorConcept
- *
- * @brief Requires that a tensor is a block tensor stored in-core.
- *
- * @tparam D The tensor to check.
- *
- * @versionadded{1.0.0}
- */
-template <typename D>
-concept CoreBlockTensorConcept = IsIncoreBlockTensorV<D>;
 
 /**
  * \concept CoreTiledTensorConcept

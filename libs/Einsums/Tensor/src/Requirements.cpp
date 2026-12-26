@@ -6,7 +6,6 @@
 #include <Einsums/Config.hpp>
 
 #include <Einsums/Tensor/ArithmeticTensor.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/Tensor/DiskTensor.hpp>
 #include <Einsums/Tensor/FunctionTensor.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
@@ -27,32 +26,6 @@ static void check_requirements() {
     if constexpr (std::is_same_v<T, BadT> || Rank == BadRank) {
         return;
     } else {
-        if constexpr (Rank >= 2) {
-            static_assert(TensorConcept<BlockTensor<T, Rank>>);
-            static_assert(!NotTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(TypedTensorConcept<BlockTensor<T, Rank>, T>);
-            static_assert(!TypedTensorConcept<BlockTensor<T, Rank>, BadT>);
-            static_assert(RankTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(RankTensorConcept<BlockTensor<T, Rank>, Rank>);
-            static_assert(!RankTensorConcept<BlockTensor<T, Rank>, BadRank>);
-            static_assert(BasicLockableConcept<BlockTensor<T, Rank>>);
-            static_assert(LockableConcept<BlockTensor<T, Rank>>);
-            static_assert(TRTensorConcept<BlockTensor<T, Rank>, Rank, T>);
-            static_assert(TRLTensorConcept<BlockTensor<T, Rank>, Rank, T>);
-            static_assert(CoreTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(!DiskTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(!TensorViewConcept<BlockTensor<T, Rank>>);
-            static_assert(!BasicTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(CollectedTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(!TiledTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(!TiledTensorConcept<BlockTensor<T, Rank>, Tensor<T, Rank>>);
-            static_assert(BlockTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(BlockTensorConcept<BlockTensor<T, Rank>, Tensor<T, Rank>>);
-            static_assert(FunctionTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(AlgebraTensorConcept<BlockTensor<T, Rank>>);
-            static_assert(requires(BlockTensor<T, Rank> tensor) { println(tensor); });
-        }
-
         static_assert(TensorConcept<DiskTensor<T, Rank>>);
         static_assert(!NotTensorConcept<DiskTensor<T, Rank>>);
         static_assert(TypedTensorConcept<DiskTensor<T, Rank>, T>);
@@ -71,8 +44,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<DiskTensor<T, Rank>>);
         static_assert(!TiledTensorConcept<DiskTensor<T, Rank>>);
         static_assert(!TiledTensorConcept<DiskTensor<T, Rank>, Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<DiskTensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<DiskTensor<T, Rank>, Tensor<T, Rank>>);
         if constexpr (Rank > 0) {
             static_assert(!FunctionTensorConcept<DiskTensor<T, Rank>>);
         }
@@ -97,8 +68,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<DiskView<T, Rank>>);
         static_assert(!TiledTensorConcept<DiskView<T, Rank>>);
         static_assert(!TiledTensorConcept<DiskView<T, Rank>, Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<DiskView<T, Rank>>);
-        static_assert(!BlockTensorConcept<DiskView<T, Rank>, Tensor<T, Rank>>);
         if constexpr (Rank > 0) {
             static_assert(FunctionTensorConcept<DiskView<T, Rank>>);
         }
@@ -124,8 +93,6 @@ static void check_requirements() {
             static_assert(!CollectedTensorConcept<KroneckerDelta<T>>);
             static_assert(!TiledTensorConcept<KroneckerDelta<T>>);
             static_assert(!TiledTensorConcept<KroneckerDelta<T>, Tensor<T, Rank>>);
-            static_assert(!BlockTensorConcept<KroneckerDelta<T>>);
-            static_assert(!BlockTensorConcept<KroneckerDelta<T>, Tensor<T, Rank>>);
             static_assert(FunctionTensorConcept<KroneckerDelta<T>>);
             static_assert(!AlgebraTensorConcept<KroneckerDelta<T>>);
             static_assert(requires(KroneckerDelta<T> tensor) { println(tensor); });
@@ -149,8 +116,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<RuntimeTensor<T>>);
         static_assert(!TiledTensorConcept<RuntimeTensor<T>>);
         static_assert(!TiledTensorConcept<RuntimeTensor<T>, Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<RuntimeTensor<T>>);
-        static_assert(!BlockTensorConcept<RuntimeTensor<T>, Tensor<T, Rank>>);
         static_assert(!FunctionTensorConcept<RuntimeTensor<T>>);
         static_assert(!AlgebraTensorConcept<RuntimeTensor<T>>);
         static_assert(requires(RuntimeTensor<T> tensor) { println(tensor); });
@@ -173,8 +138,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<RuntimeTensorView<T>>);
         static_assert(!TiledTensorConcept<RuntimeTensorView<T>>);
         static_assert(!TiledTensorConcept<RuntimeTensorView<T>, Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<RuntimeTensorView<T>>);
-        static_assert(!BlockTensorConcept<RuntimeTensorView<T>, Tensor<T, Rank>>);
         static_assert(!FunctionTensorConcept<RuntimeTensorView<T>>);
         static_assert(!AlgebraTensorConcept<RuntimeTensorView<T>>);
         static_assert(requires(RuntimeTensorView<T> tensor) { println(tensor); });
@@ -197,8 +160,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<Tensor<T, Rank>>);
         static_assert(!TiledTensorConcept<Tensor<T, Rank>>);
         static_assert(!TiledTensorConcept<Tensor<T, Rank>, Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<Tensor<T, Rank>>);
-        static_assert(!BlockTensorConcept<Tensor<T, Rank>, Tensor<T, Rank>>);
         if constexpr (Rank > 0) {
             static_assert(FunctionTensorConcept<Tensor<T, Rank>>);
         }
@@ -223,8 +184,6 @@ static void check_requirements() {
         static_assert(!CollectedTensorConcept<TensorView<T, Rank>>);
         static_assert(!TiledTensorConcept<TensorView<T, Rank>>);
         static_assert(!TiledTensorConcept<TensorView<T, Rank>, TensorView<T, Rank>>);
-        static_assert(!BlockTensorConcept<TensorView<T, Rank>>);
-        static_assert(!BlockTensorConcept<TensorView<T, Rank>, TensorView<T, Rank>>);
         if constexpr (Rank > 0) {
             static_assert(FunctionTensorConcept<TensorView<T, Rank>>);
         }
@@ -250,8 +209,6 @@ static void check_requirements() {
             static_assert(CollectedTensorConcept<TiledTensor<T, Rank>>);
             static_assert(TiledTensorConcept<TiledTensor<T, Rank>>);
             static_assert(TiledTensorConcept<TiledTensor<T, Rank>, Tensor<T, Rank>>);
-            static_assert(!BlockTensorConcept<TiledTensor<T, Rank>>);
-            static_assert(!BlockTensorConcept<TiledTensor<T, Rank>, Tensor<T, Rank>>);
             static_assert(FunctionTensorConcept<TiledTensor<T, Rank>>);
             static_assert(AlgebraTensorConcept<TiledTensor<T, Rank>>);
             static_assert(requires(TiledTensor<T, Rank> tensor) { println(tensor); });
@@ -274,8 +231,6 @@ static void check_requirements() {
             static_assert(CollectedTensorConcept<TiledTensorView<T, Rank>>);
             static_assert(TiledTensorConcept<TiledTensorView<T, Rank>>);
             static_assert(TiledTensorConcept<TiledTensorView<T, Rank>, TensorView<T, Rank>>);
-            static_assert(!BlockTensorConcept<TiledTensorView<T, Rank>>);
-            static_assert(!BlockTensorConcept<TiledTensorView<T, Rank>, Tensor<T, Rank>>);
             static_assert(FunctionTensorConcept<TiledTensorView<T, Rank>>);
             static_assert(AlgebraTensorConcept<TiledTensorView<T, Rank>>);
             static_assert(requires(TiledTensorView<T, Rank> tensor) { println(tensor); });

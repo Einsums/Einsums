@@ -83,10 +83,8 @@ struct APIARY_EXPOSE APIARY_RENAME("IndexSpace") IndexSpace {
  * dims/strides machinery); absent tiles are rigorously zero and are not stored.
  *
  * Like @ref TiledTensor this models a *general* tiled layout: a tile may sit
- * anywhere on the grid (not only the diagonal) and may be rectangular. The
- * block-diagonal, square-tile special case is what @ref BlockTensor captures;
- * the off-diagonal / rectangular cases (e.g. a non-totally-symmetric operator
- * coupling different symmetry sectors) require this general form.
+ * anywhere on the grid (not only the diagonal) and may be rectangular, as a
+ * non-totally-symmetric operator coupling different symmetry sectors needs.
  *
  * @par ComputeGraph integration (Tier A)
  * This type satisfies @ref CoreBasicTensorConcept so it can be captured into a

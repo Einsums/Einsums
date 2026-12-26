@@ -110,7 +110,7 @@ Returning-form ops (`dot(A,B)`, `syev_eig`, `svd`, ...) throw during capture by 
 - `Tensor<T, Rank>` - dense tensor, always column-major at construction
 - `TensorView<T, Rank>` - non-owning view; `data()` returns the offset-adjusted pointer
 - `RuntimeTensor<T>` / `RuntimeTensorView<T>` - runtime-rank variants (the Python-facing types)
-- `BlockTensor`, `TiledTensor`, `TiledRuntimeTensor` - structured variants
+- `TiledTensor`, `TiledRuntimeTensor` - structured variants (a block-diagonal matrix is a tiled one storing only diagonal tiles)
 - `T.data()` raw pointer, `T.dim(i)`, `T.stride(i)` (strides in elements)
 
 ### Index System

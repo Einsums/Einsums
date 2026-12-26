@@ -95,22 +95,6 @@ struct Make<RuntimeTensor<T>> {
 };
 
 template <typename T>
-struct Make<BlockTensor<T, 2>> {
-    static BlockTensor<T, 2> shape(Shape s) {
-        if (s == Shape::Default) {
-            return {};
-        }
-        auto a = s == Shape::Empty ? BlockTensor<T, 2>("a", 0)
-                 : s == Shape::One ? BlockTensor<T, 2>("a", 1)
-                                   : BlockTensor<T, 2>("a", 1, 0, 2);
-        for (size_t b = 0; b < a.num_blocks(); b++) {
-            number(a[b]);
-        }
-        return a;
-    }
-};
-
-template <typename T>
 struct Make<TiledTensor<T, 2>> {
     static TiledTensor<T, 2> shape(Shape s) {
         using Sizes = std::vector<int>;
@@ -130,7 +114,7 @@ struct Make<TiledTensor<T, 2>> {
 
 #define EVERY_TENSOR                                                                                                                       \
     (Tensor<double, 2>), (Tensor<std::complex<float>, 2>), (RuntimeTensor<double>), (RuntimeTensor<std::complex<float>>),                  \
-        (BlockTensor<double, 2>), (TiledTensor<double, 2>)
+        (TiledTensor<double, 2>)
 
 TEMPLATE_TEST_CASE("a tensor copies to an equal and independent one", "[tensor][value]", EVERY_TENSOR) {
     for (auto const shape : shapes) {
@@ -205,10 +189,8 @@ TEMPLATE_TEST_CASE("a tensor fills and zeroes", "[tensor][value]", EVERY_TENSOR)
         CAPTURE(static_cast<int>(shape));
         auto a = Make<TestType>::shape(shape);
         a.set_all(T{5});
-        if constexpr (!std::is_same_v<TestType, BlockTensor<double, 2>>) { // whose off-diagonal stays zero
-            for (auto const &value : contents(a).elements) {
-                CHECK(value == T{5});
-            }
+        for (auto const &value : contents(a).elements) {
+            CHECK(value == T{5});
         }
         a.zero();
         for (auto const &value : contents(a).elements) {
@@ -274,20 +256,15 @@ TEST_CASE("a tensor in external storage moves into a runtime tensor", "[tensor][
     CHECK(moved.data() != buffer.data());
 }
 
-TEST_CASE("a block or tiled tensor assigned to a dense one fills in the zeros", "[tensor][value]") {
-    auto const block = Make<BlockTensor<double, 2>>::shape(Shape::Normal);
+TEST_CASE("a tiled tensor assigned to a dense one fills in the zeros", "[tensor][value]") {
     auto const tiled = Make<TiledTensor<double, 2>>::shape(Shape::Normal);
 
     Tensor<double, 2> dense("dense", 3, 3);
     dense.set_all(-1.0);
-    dense = block;
-    CHECK(contents(dense) == contents(block));
-    CHECK(contents(static_cast<Tensor<double, 2>>(block)) == contents(block));
-
-    dense.set_all(-1.0);
     dense = tiled;
     CHECK(contents(dense) == contents(tiled));
+    CHECK(contents(static_cast<Tensor<double, 2>>(tiled)) == contents(tiled));
 
     Tensor<double, 2> wrong("wrong", 2, 2);
-    CHECK_THROWS_AS(wrong = block, DimensionError);
+    CHECK_THROWS_AS(wrong = tiled, DimensionError);
 }

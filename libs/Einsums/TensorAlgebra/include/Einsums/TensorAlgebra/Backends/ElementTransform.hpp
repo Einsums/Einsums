@@ -47,33 +47,6 @@ auto element_transform(CType *C, UnaryOperator unary_opt) -> void {
     }
 }
 
-template <BlockTensorConcept CType, typename UnaryOperator>
-auto element_transform(CType *C, UnaryOperator unary_opt) -> void {
-    for (int i = 0; i < C->num_blocks(); i++) {
-        element_transform(&(C->block(i)), unary_opt);
-    }
-}
-
-template <BlockTensorConcept CType, typename MultiOperator, BlockTensorConcept... MultiTensors>
-    requires requires {
-        requires(IsIncoreBlockTensorV<MultiTensors> && ... && IsIncoreBlockTensorV<CType>);
-        requires(SameUnderlyingAndRank<CType, MultiTensors> && ...);
-    }
-auto element(MultiOperator multi_opt, CType *C, MultiTensors &...tensors) {
-    if (((C->num_blocks() != tensors.num_blocks()) || ...)) {
-        EINSUMS_THROW_EXCEPTION(TensorCompatError, "element: All tensors need to have the same number of blocks.");
-    }
-    for (int i = 0; i < C->num_blocks; i++) {
-        if (((C->block_dim(i) != tensors.block_dim(i)) || ...)) {
-            EINSUMS_THROW_EXCEPTION(DimensionError, "element: All tensor blocks need to have the same size.");
-        }
-    }
-
-    for (int i = 0; i < C->num_blocks; i++) {
-        element(multi_opt, &(C->block(i)), tensors.block(i)...);
-    }
-}
-
 template <CoreBasicTensorConcept CType, CoreBasicTensorConcept... MultiTensors, typename MultiOperator>
     requires requires { requires SameUnderlyingAndRank<CType, MultiTensors...>; }
 auto element(MultiOperator multi_opt, CType *C, MultiTensors &...tensors) {

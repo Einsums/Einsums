@@ -9,7 +9,6 @@
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Print.hpp>
 #include <Einsums/Profile.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/Tensor/FunctionTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TiledTensor.hpp>
@@ -101,8 +100,8 @@ static void read_tensor(std::string fname, einsums::Tensor<double, Rank> *out) {
     std::fclose(input);
 }
 
-static void update_Cocc(einsums::Tensor<double, 1> const &energies, einsums::BlockTensor<double, 2> *Cocc,
-                        einsums::BlockTensor<double, 2> const &C, std::array<int, 4> &occ_per_irrep) {
+static void update_Cocc(einsums::Tensor<double, 1> const &energies, einsums::TiledTensor<double, 2> *Cocc,
+                        einsums::TiledTensor<double, 2> const &C, std::array<int, 4> &occ_per_irrep) {
     // Update occupation.
 
     std::array<int, 4> irrep_sizes{4, 0, 1, 2};
@@ -120,7 +119,7 @@ static void update_Cocc(einsums::Tensor<double, 1> const &energies, einsums::Blo
                 continue;
             }
 
-            double energy = energies(C.block_range(j)[0] + occ_per_irrep[j]);
+            double energy = energies(C.tile_offset(0)[j] + occ_per_irrep[j]);
 
             if (energy < curr_min) {
                 curr_min  = energy;
@@ -137,13 +136,13 @@ static void update_Cocc(einsums::Tensor<double, 1> const &energies, einsums::Blo
         if (occ_per_irrep[i] == 0) {
             continue;
         }
-        einsums::TensorView<double, 2>       view1 = (*Cocc)[i](einsums::All, einsums::Range{0, occ_per_irrep[i]});
-        einsums::TensorView<double, 2> const view2 = C[i](einsums::All, einsums::Range{0, occ_per_irrep[i]});
+        einsums::TensorView<double, 2>       view1 = Cocc->tile(i, i)(einsums::All, einsums::Range{0, occ_per_irrep[i]});
+        einsums::TensorView<double, 2> const view2 = C.tile(i, i)(einsums::All, einsums::Range{0, occ_per_irrep[i]});
         view1                                      = view2;
     }
 }
 
-static void compute_diis_coefs(std::vector<einsums::BlockTensor<double, 2>> const &errors, std::vector<double> *out) {
+static void compute_diis_coefs(std::vector<einsums::TiledTensor<double, 2>> const &errors, std::vector<double> *out) {
     einsums::Tensor<double, 2> *B_mat = new einsums::Tensor<double, 2>("DIIS error matrix", errors.size() + 1, errors.size() + 1);
 
     B_mat->zero();
@@ -182,8 +181,8 @@ static void compute_diis_coefs(std::vector<einsums::BlockTensor<double, 2>> cons
     delete B_mat;
 }
 
-static void compute_diis_fock(std::vector<double> const &coefs, std::vector<einsums::BlockTensor<double, 2>> const &focks,
-                              einsums::BlockTensor<double, 2> *out) {
+static void compute_diis_fock(std::vector<double> const &coefs, std::vector<einsums::TiledTensor<double, 2>> const &focks,
+                              einsums::TiledTensor<double, 2> *out) {
 
     out->zero();
 
@@ -435,12 +434,14 @@ TEST_CASE("RHF symmetry") {
     Tensor<double, 4> TEI("Two-electron integrals", 7, 7, 7, 7), TEI_temp1("Two-electron symmetrize temp1", 7, 7, 7, 7),
         TEI_temp2("Two-electron symmetrize temp2", 7, 7, 7, 7);
 
-    BlockTensor<double, 2> S_sym("Overlap", 4, 0, 1, 2), H_sym("Hamiltonian", 4, 0, 1, 2), D("Density", 4, 0, 1, 2),
-        D_prev("Previous density", 4, 0, 1, 2), F("Fock Matrix", 4, 0, 1, 2), Ft("Transformed Fock", 4, 0, 1, 2),
-        X_sym("Unitary Transform", 4, 0, 1, 2), C("MO coefs", 4, 0, 1, 2), Cocc("Occupied MO coefs", 4, 0, 1, 2),
-        Ct("Transformed MO coefficients", 4, 0, 1, 2), temp1("Temp1", 4, 0, 1, 2), temp2("Temp2", 4, 0, 1, 2), FDS("FDS", 4, 0, 1, 2),
-        SDF("SDF", 4, 0, 1, 2);
-    std::vector<BlockTensor<double, 2>> DIIS_errors, DIIS_focks;
+    // One tile for each irrep, of which the second has no orbitals.
+    std::array const       kIrreps{4, 0, 1, 2};
+    TiledTensor<double, 2> S_sym("Overlap", kIrreps), H_sym("Hamiltonian", kIrreps), D("Density", kIrreps),
+        D_prev("Previous density", kIrreps), F("Fock Matrix", kIrreps), Ft("Transformed Fock", kIrreps),
+        X_sym("Unitary Transform", kIrreps), C("MO coefs", kIrreps), Cocc("Occupied MO coefs", kIrreps),
+        Ct("Transformed MO coefficients", kIrreps), temp1("Temp1", kIrreps), temp2("Temp2", kIrreps), FDS("FDS", kIrreps),
+        SDF("SDF", kIrreps);
+    std::vector<TiledTensor<double, 2>> DIIS_errors, DIIS_focks;
     std::vector<double>                 DIIS_coefs;
 
     TiledTensor<double, 4> TEI_sym("Two-electron integrals", std::array{4, 0, 1, 2}), MP2_temp1("MP2 temp1", std::array{4, 0, 1, 2}),
@@ -542,13 +543,13 @@ TEST_CASE("RHF symmetry") {
     REQUIRE_NOTHROW(
         einsum(Indices{index::i, index::j}, &symm_temp2, Indices{index::k, index::i}, Symm, Indices{index::k, index::j}, symm_temp1));
 
-    S_sym[0]       = symm_temp2(Range{0, 4}, Range{0, 4});
-    S_sym[2](0, 0) = symm_temp2(4, 4);
-    S_sym[3]       = symm_temp2(Range{5, 7}, Range{5, 7});
+    S_sym.tile(0, 0)       = symm_temp2(Range{0, 4}, Range{0, 4});
+    S_sym.tile(2, 2)(0, 0) = symm_temp2(4, 4);
+    S_sym.tile(3, 3)       = symm_temp2(Range{5, 7}, Range{5, 7});
 
     for (int i = 0; i < 7; i++) {
         for (int j = 0; j < 7; j++) {
-            CHECK_THAT(S_sym(i, j), Catch::Matchers::WithinAbs(symm_temp2(i, j), EINSUMS_ZERO));
+            CHECK_THAT(S_sym.at(i, j), Catch::Matchers::WithinAbs(symm_temp2(i, j), EINSUMS_ZERO));
         }
     }
 
@@ -556,21 +557,21 @@ TEST_CASE("RHF symmetry") {
     REQUIRE_NOTHROW(
         einsum(Indices{index::i, index::j}, &symm_temp2, Indices{index::k, index::i}, Symm, Indices{index::k, index::j}, symm_temp1));
 
-    H_sym[0]       = symm_temp2(Range{0, 4}, Range{0, 4});
-    H_sym[2](0, 0) = symm_temp2(4, 4);
-    H_sym[3]       = symm_temp2(Range{5, 7}, Range{5, 7});
+    H_sym.tile(0, 0)       = symm_temp2(Range{0, 4}, Range{0, 4});
+    H_sym.tile(2, 2)(0, 0) = symm_temp2(4, 4);
+    H_sym.tile(3, 3)       = symm_temp2(Range{5, 7}, Range{5, 7});
 
     REQUIRE_NOTHROW(einsum(Indices{index::i, index::j}, &symm_temp1, Indices{index::i, index::k}, X, Indices{index::k, index::j}, Symm));
     REQUIRE_NOTHROW(
         einsum(Indices{index::i, index::j}, &symm_temp2, Indices{index::k, index::i}, symm_temp1, Indices{index::k, index::j}, Symm));
 
-    X_sym[0]       = symm_temp2(Range{0, 4}, Range{0, 4});
-    X_sym[2](0, 0) = symm_temp2(4, 4);
-    X_sym[3]       = symm_temp2(Range{5, 7}, Range{5, 7});
+    X_sym.tile(0, 0)       = symm_temp2(Range{0, 4}, Range{0, 4});
+    X_sym.tile(2, 2)(0, 0) = symm_temp2(4, 4);
+    X_sym.tile(3, 3)       = symm_temp2(Range{5, 7}, Range{5, 7});
 
     for (int i = 0; i < 7; i++) {
         for (int j = 0; j < 7; j++) {
-            CHECK_THAT(X_sym(i, j), Catch::Matchers::WithinAbs(symm_temp2(i, j), EINSUMS_ZERO));
+            CHECK_THAT(X_sym.at(i, j), Catch::Matchers::WithinAbs(symm_temp2(i, j), EINSUMS_ZERO));
         }
     }
 
@@ -625,7 +626,7 @@ TEST_CASE("RHF symmetry") {
 
     for (int i = 0; i < 7; i++) {
         for (int j = 0; j < 7; j++) {
-            CHECK_THAT(temp1(i, j), Catch::Matchers::WithinAbs(X_sym(i, j), EINSUMS_ZERO));
+            CHECK_THAT(temp1.at(i, j), Catch::Matchers::WithinAbs(X_sym.at(i, j), EINSUMS_ZERO));
         }
     }
 
@@ -744,13 +745,13 @@ TEST_CASE("RHF symmetry") {
     REQUIRE(cycles < 50);
     REQUIRE_THAT(e0, Catch::Matchers::WithinAbs(-74.942079928192, 1e-6));
 
-    BlockTensor<double, 2> C2;
+    TiledTensor<double, 2> C2;
 
     C2 = C;
 
     for (int i = 0; i < 7; i++) {
         for (int j = 0; j < 7; j++) {
-            REQUIRE_THAT(C2(i, j), Catch::Matchers::WithinAbs(C(i, j), 1e-6));
+            REQUIRE_THAT(C2.at(i, j), Catch::Matchers::WithinAbs(C.at(i, j), 1e-6));
         }
     }
 

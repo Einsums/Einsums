@@ -10,8 +10,6 @@ set(TensorAlgebraHeaders
     Einsums/TensorAlgebra/Permute.hpp
     Einsums/TensorAlgebra/TensorAlgebra.hpp
     Einsums/TensorAlgebra/Backends/BaseAlgebra.hpp
-    Einsums/TensorAlgebra/Backends/BlockAlgebra.hpp
-    Einsums/TensorAlgebra/Backends/BlockTileAlgebra.hpp
     Einsums/TensorAlgebra/Backends/Dispatch.hpp
     Einsums/TensorAlgebra/Backends/ElementTransform.hpp
     Einsums/TensorAlgebra/Backends/GenericAlgorithm.hpp

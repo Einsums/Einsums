@@ -254,26 +254,6 @@ void permute(std::tuple<CIndices...> const &C_indices, SmartPointerC *C, std::tu
     permute<ConjA>(0, C_indices, C->get(), 1, A_indices, A);
 }
 
-template <bool ConjA = false, BlockTensorConcept AType, BlockTensorConcept CType, typename... CIndices, typename... AIndices, typename U>
-    requires requires {
-        requires sizeof...(CIndices) == sizeof...(AIndices);
-        requires sizeof...(CIndices) == CType::Rank;
-        requires sizeof...(AIndices) == AType::Rank;
-        requires SameUnderlyingAndRank<AType, CType>;
-        requires InSamePlace<AType, CType>;
-        requires std::is_arithmetic_v<U> || IsComplexV<U>;
-    }
-void permute(U const UC_prefactor, std::tuple<CIndices...> const &C_indices, CType *C, U const UA_prefactor,
-             std::tuple<AIndices...> const &A_indices, AType const &A) {
-
-    EINSUMS_OMP_PARALLEL_FOR
-    for (int i = 0; i < A.num_blocks(); i++) {
-        auto       &C_block = (*C)[i];
-        auto const &A_block = A[i];
-        permute<ConjA>(UC_prefactor, C_indices, &C_block, UA_prefactor, A_indices, A_block);
-    }
-}
-
 template <bool ConjA = false, CoreTensorConcept AType, CoreTensorConcept CType, typename... CIndices, typename... AIndices>
     requires requires {
         requires sizeof...(CIndices) == sizeof...(AIndices);

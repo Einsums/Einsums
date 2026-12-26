@@ -38,7 +38,7 @@ namespace tensor_base {
  * it provides some useful behavior so that users can create their own with minimal effort. The only thing that
  * is required of function tensors is that they follow TensorConcept and they provide a function call operator
  * that can take as many arguments as the rank of the tensor. This does mean that other tensor classes, like
- * Tensor and BlockTensor, are also function tensors, though they do not inherit this class.
+ * Tensor and TiledTensor, are also function tensors, though they do not inherit this class.
  */
 template <typename T, size_t rank>
 struct FunctionTensor : public CoreTensor {

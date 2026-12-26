@@ -156,3 +156,33 @@ TEST_CASE("TileAlgebra - a tiled full contraction agrees with a dense reference"
         REQUIRE(std::abs(static_cast<double>(C) - want) <= 1e-12 * (1.0 + std::abs(want)));
     }
 }
+
+// A full contraction scales the scalar by its prefactor once and adds every tile's contribution once.
+TEMPLATE_TEST_CASE("TileAlgebra - tiled tensors contracted to a scalar apply its prefactor once", "[TensorAlgebra][tiled]", float, double,
+                   std::complex<float>, std::complex<double>) {
+    using namespace einsums::index;
+    using T = TestType;
+
+    // Two 3x3 tiles on the diagonal of a 6x6.
+    TiledTensor<T, 2> A("A", std::array{3, 3}), B("B", std::array{3, 3});
+    T                 expected_sum{0};
+    for (int d = 0; d < 6; d++) {
+        A(d, d) = T(d + 1);
+        B(d, d) = T(2);
+        expected_sum += T(d + 1) * T(2);
+    }
+    A(0, 1) = T(3);
+    B(0, 1) = T(5);
+    B(1, 0) = T(7);
+
+    Tensor<T, 0> C("C");
+    C = T(10);
+    SECTION("ij,ij") {
+        tensor_algebra::einsum(T(0.5), Indices{}, &C, T(1), Indices{i, j}, A, Indices{i, j}, B);
+        CHECK(std::abs(static_cast<T>(C) - (T(5) + expected_sum + T(15))) < 1e-4);
+    }
+    SECTION("ij,ji") {
+        tensor_algebra::einsum(T(0.5), Indices{}, &C, T(1), Indices{i, j}, A, Indices{j, i}, B);
+        CHECK(std::abs(static_cast<T>(C) - (T(5) + expected_sum + T(21))) < 1e-4);
+    }
+}

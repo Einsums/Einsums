@@ -619,14 +619,16 @@ TEST_CASE("tiled einsum1", "[tensor]") {
         REQUIRE(C(2, 2) == 3285.0);
     }
 
-    SECTION("ik=block ij,jk") {
-        BlockTensor<double, 2> A("A", 1, 0, 2);
+    SECTION("ik=block diagonal ij,jk") {
+        TiledTensor<double, 2> A("A", std::array{1, 0, 2}); // only its diagonal tiles stored
         TiledTensor<double, 2> B("B", std::array{1, 0, 2});
         TiledTensor<double, 2> C("C", std::array{1, 0, 2});
 
         for (int i = 0, ij = 1; i < 3; i++) {
             for (int j = 0; j < 3; j++, ij++) {
-                A(i, j) = ij;
+                if ((i == 0) == (j == 0)) {
+                    A(i, j) = ij;
+                }
                 B(i, j) = ij;
             }
         }
@@ -652,14 +654,16 @@ TEST_CASE("tiled einsum1", "[tensor]") {
         CHECK(C(2, 2) == 129.0);
     }
 
-    SECTION("ik=ij,block jk") {
-        BlockTensor<double, 2> A("A", 1, 0, 2);
+    SECTION("ik=ij,block diagonal jk") {
+        TiledTensor<double, 2> A("A", std::array{1, 0, 2}); // only its diagonal tiles stored
         TiledTensor<double, 2> B("B", std::array{1, 0, 2});
         TiledTensor<double, 2> C("C", std::array{1, 0, 2});
 
         for (int i = 0, ij = 1; i < 3; i++) {
             for (int j = 0; j < 3; j++, ij++) {
-                A(i, j) = ij;
+                if ((i == 0) == (j == 0)) {
+                    A(i, j) = ij;
+                }
                 B(i, j) = ij;
             }
         }

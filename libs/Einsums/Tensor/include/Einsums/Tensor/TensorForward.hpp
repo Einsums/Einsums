@@ -55,9 +55,6 @@ template <typename T, size_t Rank>
 using GPUTensor = GeneralTensor<T, Rank, gpu::DeviceAllocator<T>>;
 
 template <typename T, size_t Rank>
-struct BlockTensor;
-
-template <typename T, size_t Rank>
 struct TiledTensor;
 
 template <typename T, size_t Rank>

@@ -14,7 +14,6 @@
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/LinearAlgebra/Base.hpp>
-#include <Einsums/LinearAlgebra/BlockTensor.hpp>
 #include <Einsums/LinearAlgebra/TiledTensor.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Python/Annotations.hpp>
@@ -52,7 +51,7 @@ EINSUMS_NAMESPACE_BEGIN(linear_algebra)
  * @versionadded{1.0.0}
  * @versionchangeddesc{2.0.0}
  *      Can now handle tensors. Can also handle non-unit strides and both row- and colum-major layouts.
- *      Includes support for block and tiled tensors.
+ *      Includes support for tiled tensors.
  * @endversion
  */
 template <TensorConcept AType>
@@ -86,7 +85,6 @@ void sum_square(AType const &a, RemoveComplexT<typename AType::ValueType> *scale
  * tensor type combinations are supported.
  *
  * - `BasicTensor * BasicTensor = BasicTensor`
- * - `BlockTensor * BlockTensor = BlockTensor`
  * - `TiledTensor * TiledTensor = TiledTensor`
  * - `OtherTensor * OtherTensor = OtherTensor`
  *
@@ -145,7 +143,6 @@ void gemm(U const alpha, AType const &A, BType const &B, U const beta, CType *C)
  * tensor type combinations are supported.
  *
  * - `BasicTensor * BasicTensor = BasicTensor`
- * - `BlockTensor * BlockTensor = BlockTensor`
  * - `TiledTensor * TiledTensor = TiledTensor`
  * - `OtherTensor * OtherTensor = OtherTensor`
  *
@@ -460,7 +457,7 @@ void gemv(char transA, U const alpha, AType const &A, XType const &z, U const be
  * The stored types of @p A and @p W must match and be real. The following tensor types are supported.
  *
  * - `BasicTensor` matrix with `BasicTensor` eigenvalue vector
- * - `BlockTensor` matrix with `BasicTensor` eigenvalue vector
+ * - `TiledTensor` matrix with `BasicTensor` eigenvalue vector; the matrix needs to be block diagonal
  *
  * @code
  * // Create tensors A and b.
@@ -589,7 +586,7 @@ void geev(AType *A, WType *W, LVecPtr lvecs, RVecPtr rvecs) {
  * `std::complex<float>` pairs with `float`. The following tensor types are supported.
  *
  * - `BasicTensor` matrix with `BasicTensor` eigenvalue vector
- * - `BlockTensor` matrix with `BasicTensor` eigenvalue vector
+ * - `TiledTensor` matrix with `BasicTensor` eigenvalue vector; the matrix needs to be block diagonal
  *
  * @code
  * // Create tensors A and b.

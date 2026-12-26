@@ -235,10 +235,10 @@ operations; arbitrary objects are not supported.
 Different Tensor Layouts
 ------------------------
 
-Einsums also provides several different tensor layouts. For a tensor that only has elements along
-a block diagonal, there is the :cpp:any:`~einsums::BlockTensor`. When a tensor is blockwise sparse,
-but has blocks that are not on the diagonal, or have axes of varying dimensions, there is the
-:cpp:any:`~einsums::TiledTensor`, which can be viewed by a :cpp:any:`~einsums::TiledTensorView`.
+Einsums also provides several different tensor layouts. When a tensor is blockwise sparse,
+there is the :cpp:any:`~einsums::TiledTensor`, which can be viewed by a :cpp:any:`~einsums::TiledTensorView`.
+It stores only the blocks that are not zero, wherever they are. A block diagonal matrix is one that stores
+only the tiles on its diagonal, and those are the ones ``syev``, ``heev`` and ``pow`` accept.
 
 Different Tensor Storage
 ------------------------

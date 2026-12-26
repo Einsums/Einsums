@@ -51,17 +51,6 @@ template <typename T, size_t Rank, typename TensorType>
 struct TiledTensor;
 
 /**
- * @struct BlockTensorNoExtra
- *
- * @brief Marks a block tensor without template parameters. Internal; use BlockTensorBase.
- */
-struct EINSUMS_EXPORT BlockTensorNoExtra {};
-
-// Large class. See BlockTensor.hpp for code.
-template <typename T, size_t Rank, typename TensorType>
-struct BlockTensor;
-
-/**
  * @struct AlgebraOptimizedTensor
  *
  * @brief Specifies that the tensor type can be used by einsum to select different routines other than the generic algorithm.

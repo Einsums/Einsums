@@ -4,15 +4,14 @@
 //----------------------------------------------------------------------------------------------
 
 /// @file BenchmarkBlockTileReduction.cpp
-/// @brief Does a reduction over blocks or tiles pay for the team it launches?
+/// @brief Does a reduction over tiles pay for the team it launches?
 ///
 /// The elementwise kernels consult @ref einsums::hardware::omp_min_parallel_elements
 /// before opening a parallel region, because an unconditional one costs far
-/// more than a short loop. The reductions over a block tensor's blocks and a
-/// tiled tensor's tiles do not consult it: they open a region per call whatever
-/// the structure holds. A block tensor with a handful of small blocks therefore
-/// forks a team to add up a few hundred flops, which is the same shape of
-/// mistake the gate was written for.
+/// more than a short loop. The reductions over a tiled tensor's tiles do not
+/// consult it: they open a region per call whatever the structure holds. A
+/// tensor with a handful of small tiles therefore forks a team to add up a few
+/// hundred flops, which is the same shape of mistake the gate was written for.
 ///
 /// This measures whether that is true and where the break-even is, so the gate
 /// can be applied on evidence rather than by analogy.
@@ -30,7 +29,6 @@
 
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Performance.hpp>
-#include <Einsums/Tensor/BlockTensor.hpp>
 #include <Einsums/Tensor/TiledTensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
@@ -59,24 +57,6 @@ void row(std::string const &op, size_t blocks, size_t extent, TimingStats const 
 }
 
 } // namespace
-
-EINSUMS_TEST_CASE("Bench BlockTileReduction: block dot", "[LinearAlgebra][BlockTileReduction][benchmark]") {
-    WAGGLE_ZONE_FUNC();
-
-    // Few small blocks is the case the gate exists for; many large blocks is
-    // the case that genuinely wants the team. The break-even is between them.
-    for (auto [blocks, extent] :
-         std::vector<std::pair<size_t, size_t>>{{2, 8}, {4, 8}, {8, 8}, {32, 8}, {4, 32}, {32, 32}, {4, 128}, {32, 128}}) {
-        BlockTensor<double, 2> A("A", std::vector<size_t>(blocks, extent));
-        BlockTensor<double, 2> B("B", std::vector<size_t>(blocks, extent));
-        for (size_t i = 0; i < blocks; i++) {
-            A[i] = create_random_tensor<double>(std::string("a"), extent, extent);
-            B[i] = create_random_tensor<double>(std::string("b"), extent, extent);
-        }
-
-        row("block dot", blocks, extent, time_us("dot", [&]() { [[maybe_unused]] auto out = linear_algebra::dot(A, B); }, kReps));
-    }
-}
 
 EINSUMS_TEST_CASE("Bench BlockTileReduction: tiled dot", "[LinearAlgebra][BlockTileReduction][benchmark]") {
     WAGGLE_ZONE_FUNC();
