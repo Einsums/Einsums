@@ -1525,3 +1525,60 @@ TEST_CASE("Solve - a product that is not finite is reported", "[ComputeGraph][So
     Dense<double> p(broken, 1);
     CHECK_THROWS_WITH(p.graph.execute(), ContainsSubstring("not finite"));
 }
+
+TEST_CASE("Solve - options and shapes no Krylov solve can run with are refused by name", "[ComputeGraph][Solve]") {
+    double const nan = std::numeric_limits<double>::quiet_NaN();
+    double const inf = std::numeric_limits<double>::infinity();
+    cg::Graph    graph("refused");
+
+    auto r = zeros<double>("r", {4}), s = zeros<double>("s", {4}), b = zeros<double>("b", {4}), x = zeros<double>("x", {4});
+    cg::LinearTensors const linear{.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}};
+    for (double const tolerance : {nan, -1.0}) {
+        CHECK_THROWS_WITH(cg::add_cg(graph, "a", linear, {.tolerance = tolerance}), ContainsSubstring("not negative"));
+        CHECK_THROWS_WITH(cg::add_gmres(graph, "a", linear, {.tolerance = tolerance}), ContainsSubstring("not negative"));
+        CHECK_THROWS_WITH(cg::add_lanczos_exp(graph, "a", {.trials = {r}, .images = {s}, .start = {b}}, {x}, 1.0, {.tolerance = tolerance}),
+                          ContainsSubstring("not negative"));
+    }
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", linear, {.max_iterations = 0}), ContainsSubstring("at least one iteration"));
+    CHECK_THROWS_WITH(cg::add_gmres(graph, "a", {.trials = {r}, .images = {r}, .rhs = {b}, .solution = {x}}),
+                      ContainsSubstring("both a trial and an image"));
+
+    cg::LanczosTensors const lanczos{.trials = {r}, .images = {s}, .start = {b}};
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(graph, "a", lanczos, {x}, nan), ContainsSubstring("not finite"));
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(graph, "a", lanczos, {x}, inf), ContainsSubstring("not finite"));
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(graph, "a", lanczos, {x}, 1.0, {.max_space = 1}), ContainsSubstring("at least two vectors"));
+    CHECK_THROWS_WITH(cg::add_lanczos_exp(graph, "a", lanczos, {x}, 1.0, {.max_iterations = 0}), ContainsSubstring("one step"));
+
+    // No vectors, and vectors of no elements.
+    auto r0 = zeros<double>("r0", {4, 0}), s0 = zeros<double>("s0", {4, 0}), b0 = zeros<double>("b0", {4, 0}),
+         x0 = zeros<double>("x0", {4, 0});
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", {.trials = {r0}, .images = {s0}, .rhs = {b0}, .solution = {x0}}, {.several = true}),
+                      ContainsSubstring("must be the number of vectors"));
+    CHECK_THROWS_WITH(cg::add_cg(graph, "a", {.trials = {r0}, .images = {s0}, .rhs = {b0}, .solution = {x0}}),
+                      ContainsSubstring("the vectors are empty"));
+
+    // Two parts that hold different numbers of vectors.
+    auto r2 = zeros<double>("r2", {3, 2}), s2 = zeros<double>("s2", {3, 2}), b2 = zeros<double>("b2", {3, 2}),
+         x2 = zeros<double>("x2", {3, 2});
+    auto r3 = zeros<double>("r3", {3, 3}), s3 = zeros<double>("s3", {3, 3}), b3 = zeros<double>("b3", {3, 3}),
+         x3 = zeros<double>("x3", {3, 3});
+    CHECK_THROWS_WITH(
+        cg::add_cg(graph, "a", {.trials = {r2, r3}, .images = {s2, s3}, .rhs = {b2, b3}, .solution = {x2, x3}}, {.several = true}),
+        ContainsSubstring("must be the number of vectors"));
+
+    // None of them left a node behind.
+    CHECK(graph.num_nodes() == 0);
+}
+
+TEST_CASE("Solve - a Krylov solve with nothing in its body says so", "[ComputeGraph][Solve]") {
+    auto r = zeros<double>("r", {4}), s = zeros<double>("s", {4}), b = zeros<double>("b", {4}), x = zeros<double>("x", {4});
+    std::fill_n(b.data(), 4, 1.0);
+
+    cg::Graph linear("linear");
+    cg::add_cg(linear, "a", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}});
+    CHECK_THROWS_WITH(linear.execute(), ContainsSubstring("nothing was captured"));
+
+    cg::Graph exponential("exponential");
+    cg::add_lanczos_exp(exponential, "e", {.trials = {r}, .images = {s}, .start = {b}}, {x}, 1.0);
+    CHECK_THROWS_WITH(exponential.execute(), ContainsSubstring("nothing was captured"));
+}
