@@ -12,7 +12,7 @@
 # set(Example1_cpp_FLAGS DEPENDENCIES SomeOtherGreatLibrary) set(Example2_cu_PARAMETERS THREADS 1)
 
 # Name of test file. Include .cpp, .cu, etc. extension.
-set(RuntimeTests SignalHandlers.cpp # InitializeFinalize.cpp
+set(RuntimeTests SignalHandlers.cpp StartupShutdownHooks.cpp # InitializeFinalize.cpp
 )
 
 foreach(test ${RuntimeTests})

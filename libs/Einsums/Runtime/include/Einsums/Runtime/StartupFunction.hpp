@@ -19,7 +19,7 @@ using StartupFunctionType = std::function<void()>;
 ///
 /// \param f  [in] The function to register.
 ///
-/// \note Callable before initialization; throws once the pre-startup functions have started.
+/// \note Callable before initialization; throws once the pre-startup functions have finished.
 ///
 /// \see    \a einsums::register_startup_function()
 /// @versionadded{1.0.0}
@@ -29,7 +29,7 @@ EINSUMS_EXPORT void register_pre_startup_function(StartupFunctionType f);
 ///
 /// \param f  [in] The function to register.
 ///
-/// \note Callable before initialization; throws once the startup functions have started.
+/// \note Callable before initialization; throws once the startup functions have finished.
 ///
 /// \see    \a einsums::register_pre_startup_function()
 /// @versionadded{1.0.0}

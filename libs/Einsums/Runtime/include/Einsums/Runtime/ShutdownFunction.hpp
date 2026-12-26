@@ -19,7 +19,7 @@ using ShutdownFunctionType = std::function<void()>;
 ///
 /// \param f  [in] The function to register.
 ///
-/// \note Throws once the pre-shutdown functions have started running.
+/// \note Throws once the pre-shutdown functions have finished.
 ///
 /// \see    \a einsums::register_shutdown_function()
 /// @versionadded{1.0.0}
@@ -29,7 +29,7 @@ EINSUMS_EXPORT void register_pre_shutdown_function(ShutdownFunctionType f);
 ///
 /// \param f  [in] The function to register.
 ///
-/// \note Throws once the shutdown functions have started running.
+/// \note One registered after the runtime has ended waits for the next runtime.
 ///
 /// \see    \a einsums::register_pre_shutdown_function()
 /// @versionadded{1.0.0}

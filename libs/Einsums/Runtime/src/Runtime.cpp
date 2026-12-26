@@ -551,7 +551,7 @@ void register_shutdown_function(ShutdownFunctionType f) {
             EINSUMS_THROW_EXCEPTION(InvalidRuntimeState, "Too late to register a shutdown function");
             return;
         }
-        runtime->add_pre_shutdown_function(std::move(f));
+        runtime->add_shutdown_function(std::move(f));
     } else {
         auto                                &runtime_vars = detail::RuntimeVars::get_singleton();
         std::lock_guard<detail::RuntimeVars> guard(runtime_vars);
