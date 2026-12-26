@@ -153,6 +153,23 @@ inline void vendor_gemm(char transa, char transb, int_t m, int_t n, int_t k, std
 }
 /// @}
 
+/// One member of a batch on the vendor GEMM. An empty contraction only scales C, and does it here: empty operands
+/// carry a leading dimension of zero, which the vendor refuses, Accelerate by ending the process.
+template <typename T>
+void member_gemm(char transa, char transb, int_t m, int_t n, int_t k, T alpha, T const *a, int_t lda, T const *b, int_t ldb, T beta, T *c,
+                 int_t ldc) {
+    if (k != 0) {
+        vendor_gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc);
+        return;
+    }
+    for (int_t j = 0; j < n; j++) {
+        for (int_t i = 0; i < m; i++) {
+            T &element = c[i + j * ldc];
+            element    = beta == T{} ? T{} : beta * element;
+        }
+    }
+}
+
 /// The uniform batch, shared by all four element types.
 template <typename T>
 void gemm_batch_impl(char transa, char transb, int_t m, int_t n, int_t k, T alpha, T const **a_array, int_t lda, T const **b_array,
@@ -167,7 +184,7 @@ void gemm_batch_impl(char transa, char transb, int_t m, int_t n, int_t k, T alph
     // ComputeGraph/Detail/GroupedBatchedGemm.hpp guards the same way).
     if (!gemm_batch_wants_threads(batch_flops<T>(m, n, k, batch_count))) {
         for (int_t i = 0; i < batch_count; i++) {
-            vendor_gemm(transa, transb, m, n, k, alpha, a_array[i], lda, b_array[i], ldb, beta, c_array[i], ldc);
+            member_gemm(transa, transb, m, n, k, alpha, a_array[i], lda, b_array[i], ldb, beta, c_array[i], ldc);
         }
         return;
     }
@@ -187,7 +204,7 @@ void gemm_batch_impl(char transa, char transb, int_t m, int_t n, int_t k, T alph
 #    pragma omp parallel for schedule(dynamic)
 #endif
     for (int_t i = 0; i < batch_count; i++) {
-        vendor_gemm(transa, transb, m, n, k, alpha, a_array[i], lda, b_array[i], ldb, beta, c_array[i], ldc);
+        member_gemm(transa, transb, m, n, k, alpha, a_array[i], lda, b_array[i], ldb, beta, c_array[i], ldc);
     }
 }
 
@@ -264,7 +281,7 @@ void gemm_batch_grouped_impl(char const *transa_array, char const *transb_array,
             small_gemm<T>(transa_array[g], transb_array[g], m_array[g], n_array[g], k_array[g], alpha_array[g], a_array[i], lda_array[g],
                           b_array[i], ldb_array[g], beta_array[g], c_array[i], ldc_array[g]);
         } else {
-            vendor_gemm(transa_array[g], transb_array[g], m_array[g], n_array[g], k_array[g], alpha_array[g], a_array[i], lda_array[g],
+            member_gemm(transa_array[g], transb_array[g], m_array[g], n_array[g], k_array[g], alpha_array[g], a_array[i], lda_array[g],
                         b_array[i], ldb_array[g], beta_array[g], c_array[i], ldc_array[g]);
         }
     }

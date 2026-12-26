@@ -33,6 +33,7 @@
 #include <cstring>
 #include <limits>
 #include <string>
+#include <string_view>
 
 #include <Einsums/Testing.hpp>
 
@@ -184,6 +185,38 @@ TEMPLATE_LIST_TEST_CASE("StridedBatchedGemm: nonzero c_prefactor accumulates cor
     graph.execute();
     CHECK(route() == kStrided);
     require_close(C, C_ref);
+}
+
+// Empty operands have a leading dimension of zero, which the batch passed on to a vendor GEMM that ends the process
+// over it. "mnb <- kmb ; knb" is the draw of the pooled einsum fuzzer that found it.
+TEMPLATE_LIST_TEST_CASE("StridedBatchedGemm: a contracted index with no elements only scales C", "[ComputeGraph][StridedBatchedGemm]",
+                        testing::AllScalarTypes) {
+    using T = TestType;
+    for (std::string const spec : {"mnb <- kmb ; knb", "mnb <- mkb ; knb", "mnb <- kmb ; nkb", "nmb <- kmb ; knb"}) {
+        for (T const c_prefactor : {T{0}, T{2}}) {
+            CAPTURE(spec, c_prefactor);
+            bool const         a_first = spec[7] == 'k';
+            bool const         b_first = spec[13] == 'k';
+            bool const         swapped = spec[0] == 'n';
+            constexpr size_t   M = 3, N = 5, B = 4;
+            Tensor<T, 3> const A("A", a_first ? 0 : M, a_first ? M : 0, B);
+            Tensor<T, 3> const Bt("B", b_first ? 0 : N, b_first ? N : 0, B);
+            auto               C        = create_random_tensor<T>("C", swapped ? N : M, swapped ? M : N, B);
+            auto const         expected = einsums::testing::reference_einsum(spec, c_prefactor, Tensor<T, 3>(C), T{1}, A, Bt);
+
+            cg::Graph graph("empty contraction");
+            {
+                cg::CaptureGuard const guard(graph);
+                cg::einsum(cg::EinsumFormatString(std::string_view(spec)), c_prefactor, &C, T{1}, A, Bt);
+            }
+            graph.execute();
+            // The others are seen to be empty before a batch is planned.
+            if (a_first && b_first && !swapped) {
+                CHECK(route() == kStrided);
+            }
+            require_close(C, expected);
+        }
+    }
 }
 
 // The capture-time route copied the prefactors into its descriptor, so a later

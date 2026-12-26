@@ -268,3 +268,35 @@ TEST_CASE("gemm_batch_grouped quick-returns on empty work", "[blas][gemm_batch]"
         check_against_reference<double>(std::move(groups));
     }
 }
+
+// The padded leading dimensions above are never zero, as those of an empty operand are. The batches handed them to the
+// vendor GEMM, which requires at least one, and Accelerate ends the process over it.
+TEMPLATE_TEST_CASE("a batched gemm over no contracted elements scales C with leading dimensions of zero", "[blas][gemm_batch]", float,
+                   double, std::complex<float>, std::complex<double>) {
+    using T           = TestType;
+    constexpr int_t m = 5, n = 4, batch = 3;
+    int_t const     none  = 0;
+    char const      trans = 'T', plain = 'N';
+    T const         alpha{3};
+
+    for (T const beta : {T{2}, T{0}}) {
+        std::vector<T>         c(static_cast<size_t>(m) * n * batch, T{7});
+        std::vector<T const *> operands(batch, nullptr);
+        std::vector<T *>       outputs;
+        for (int_t i = 0; i < batch; ++i) {
+            outputs.push_back(c.data() + static_cast<size_t>(i) * m * n);
+        }
+        std::vector<T> const expected(c.size(), T{7} * beta);
+
+        SECTION(beta == T{0} ? "uniform, beta zero" : "uniform") {
+            blas::gemm_batch<T>(trans, plain, m, n, none, alpha, operands.data(), none, operands.data(), none, beta, outputs.data(), m,
+                                batch);
+            CHECK(c == expected);
+        }
+        SECTION(beta == T{0} ? "grouped, beta zero" : "grouped") {
+            blas::gemm_batch_grouped<T>(&trans, &plain, &m, &n, &none, &alpha, operands.data(), &none, operands.data(), &none, &beta,
+                                        outputs.data(), &m, 1, &batch);
+            CHECK(c == expected);
+        }
+    }
+}
