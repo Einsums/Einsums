@@ -908,3 +908,29 @@ def test_capture_chained_slice(dtype):
         b = a[1:]          # == v[2:]
     g.execute()
     assert_close(np.asarray(b), vv[2:])
+
+
+@pytest.mark.parametrize("capture", [False, True])
+def test_an_axis_the_tensor_does_not_have_is_refused(capture):
+    # These used to wrap around, so that axis 7 of a matrix was its axis 1.
+    a = einsums.asarray(np.arange(6.0).reshape(2, 3))
+
+    def check():
+        for bad in ((0, 7), (0, 2), (-3, 1), (0, 0), (0,)):
+            with pytest.raises(ValueError):
+                a.transpose(bad)
+        for bad in ((0, 2), (-3, 0)):
+            with pytest.raises(ValueError):
+                a.swapaxes(*bad)
+        assert a.transpose(-1, 0).shape == (3, 2)
+        assert a.swapaxes(-1, -2).shape == (3, 2)
+
+    if capture:
+        graph = einsums.graph.Graph("axes")
+        with einsums.graph.capture(graph):
+            check()
+    else:
+        check()
+        # The C++ view behind both, which read whatever lay beyond the extents.
+        with pytest.raises(ValueError):
+            a.permute_view([0, 7])

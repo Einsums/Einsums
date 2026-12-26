@@ -630,6 +630,13 @@ def _permuted_view(self, perm):
     return self.permute_view(perm)
 
 
+def _axis_in_range(what, axis, rank):
+    """``axis`` counted from the front, as numpy takes it; ValueError when the tensor has no such axis."""
+    if not -rank <= axis < rank:
+        raise ValueError(f"{what}: axis {axis} is out of range for a rank-{rank} tensor")
+    return int(axis) % rank
+
+
 def _normalize_axes(self, axes):
     """Resolve numpy-style ``transpose`` axis args to a perm list.
 
@@ -643,7 +650,7 @@ def _normalize_axes(self, axes):
         axes = tuple(axes[0])
     if len(axes) != rank:
         raise ValueError(f".transpose(): got {len(axes)} axes for a rank-{rank} tensor")
-    perm = [int(a) % rank for a in axes]
+    perm = [_axis_in_range(".transpose()", a, rank) for a in axes]
     if sorted(perm) != list(range(rank)):
         raise ValueError(f".transpose(): {tuple(axes)} is not a permutation of 0..{rank - 1}")
     return perm
@@ -658,7 +665,8 @@ def _tensor_swapaxes(self, axis1, axis2):
     """``A.swapaxes(i, j)``: zero-copy view with two axes exchanged."""
     rank = self.rank()
     perm = list(range(rank))
-    perm[axis1 % rank], perm[axis2 % rank] = perm[axis2 % rank], perm[axis1 % rank]
+    axis1, axis2 = (_axis_in_range(".swapaxes()", a, rank) for a in (axis1, axis2))
+    perm[axis1], perm[axis2] = perm[axis2], perm[axis1]
     return _permuted_view(self, perm)
 
 

@@ -1526,7 +1526,11 @@ struct TensorImpl final {
      * @brief Whether @ref reshape_view to @p new_dims is possible without copying.
      */
     [[nodiscard]] bool reshapable_as_view(std::vector<size_t> const &new_dims) const {
-        return !reshape_strides(new_dims).empty() || _size == 0;
+        // No strides means no view, except for a shape without axes, which has none to give.
+        if (new_dims.empty()) {
+            return _size == 1;
+        }
+        return !reshape_strides(new_dims).empty();
     }
 
     /**
@@ -1537,7 +1541,7 @@ struct TensorImpl final {
      */
     [[nodiscard]] TensorImpl<T> reshape_view(std::vector<size_t> const &new_dims) {
         auto strides = reshape_strides(new_dims);
-        if (strides.empty() && !new_dims.empty()) {
+        if (new_dims.empty() ? _size != 1 : strides.empty()) {
             throw_reshape_failure(new_dims);
         }
         return TensorImpl<T>(_ptr, ShapeVector<size_t>(new_dims.begin(), new_dims.end()), std::move(strides));
@@ -1545,7 +1549,7 @@ struct TensorImpl final {
 
     [[nodiscard]] TensorImpl<T> const reshape_view(std::vector<size_t> const &new_dims) const {
         auto strides = reshape_strides(new_dims);
-        if (strides.empty() && !new_dims.empty()) {
+        if (new_dims.empty() ? _size != 1 : strides.empty()) {
             throw_reshape_failure(new_dims);
         }
         return TensorImpl<T>(_ptr, ShapeVector<size_t>(new_dims.begin(), new_dims.end()), std::move(strides));
@@ -1554,29 +1558,13 @@ struct TensorImpl final {
     /**
      * @brief Create an axis-permuted view: result axis i takes parent axis ``perm[i]``.
      *
-     * Moves no data. @p perm must be a permutation of ``[0, rank)``; unchecked.
+     * Moves no data.
+     *
+     * @throws std::invalid_argument If @p perm is not a permutation of ``[0, rank)``.
      */
-    [[nodiscard]] constexpr TensorImpl<T> permute_view(std::vector<size_t> const &perm) {
-        ShapeVector<size_t> new_dims, new_strides;
-        new_dims.reserve(perm.size());
-        new_strides.reserve(perm.size());
-        for (size_t const ax : perm) {
-            new_dims.push_back(_dims[ax]);
-            new_strides.push_back(_strides[ax]);
-        }
-        return TensorImpl<T>(_ptr, std::move(new_dims), std::move(new_strides));
-    }
+    [[nodiscard]] constexpr TensorImpl<T> permute_view(std::vector<size_t> const &perm) { return permuted(perm); }
 
-    [[nodiscard]] constexpr TensorImpl<T> const permute_view(std::vector<size_t> const &perm) const {
-        ShapeVector<size_t> new_dims, new_strides;
-        new_dims.reserve(perm.size());
-        new_strides.reserve(perm.size());
-        for (size_t const ax : perm) {
-            new_dims.push_back(_dims[ax]);
-            new_strides.push_back(_strides[ax]);
-        }
-        return TensorImpl<T>(_ptr, std::move(new_dims), std::move(new_strides));
-    }
+    [[nodiscard]] constexpr TensorImpl<T> const permute_view(std::vector<size_t> const &perm) const { return permuted(perm); }
 
     /**
      * @brief Create a row-major view.
@@ -1677,6 +1665,31 @@ struct TensorImpl final {
     [[nodiscard]] bool try_lock() const { return _mutex.try_lock(); }
 
   private:
+    /// The view with its axes in the order @p perm gives, for both forms of @ref permute_view.
+    [[nodiscard]] constexpr TensorImpl<T> permuted(std::vector<size_t> const &perm) const {
+        ShapeVector<bool> taken(_rank, false);
+        bool              valid = perm.size() == _rank;
+        for (size_t i = 0; valid && i < _rank; ++i) {
+            valid = perm[i] < _rank && !taken[perm[i]];
+            if (valid) {
+                taken[perm[i]] = true;
+            }
+        }
+        if (!valid) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "permute_view: {} is not a permutation of the axes of a rank-{} tensor", perm,
+                                    _rank);
+        }
+
+        ShapeVector<size_t> new_dims, new_strides;
+        new_dims.reserve(_rank);
+        new_strides.reserve(_rank);
+        for (size_t const axis : perm) {
+            new_dims.push_back(_dims[axis]);
+            new_strides.push_back(_strides[axis]);
+        }
+        return TensorImpl<T>(_ptr, std::move(new_dims), std::move(new_strides));
+    }
+
     /// The view with the axes at @p positions tied together, for both forms of @ref tie_indices.
     template <size_t N>
     [[nodiscard]] constexpr TensorImpl<T> tied(std::array<ptrdiff_t, N> const &positions) const {

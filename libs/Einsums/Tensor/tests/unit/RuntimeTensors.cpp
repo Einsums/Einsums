@@ -1154,3 +1154,51 @@ TEST_CASE("Assigning a pooled tensor from a view of itself", "[tensor][pool]") {
     CHECK(wrong == 0);
     CHECK(released);
 }
+
+TEST_CASE("RuntimeTensor permute_view takes only a permutation of the axes", "[tensor][runtime][view]") {
+    using namespace einsums;
+    RuntimeTensor<double> tensor("a", {2, 3, 4});
+    tensor.zero();
+    tensor(1, 2, 3) = 5.0;
+
+    auto const view = tensor.permute_view({2, 0, 1});
+    CHECK(view.dims() == std::vector<size_t>{4, 2, 3});
+    CHECK(view(3, 1, 2) == 5.0);
+    CHECK(RuntimeTensorView<double>(view).permute_view({1, 2, 0})(1, 2, 3) == 5.0);
+
+    // An axis past the last was read from beyond the extents, and the rest made views of the wrong elements.
+    RuntimeTensorView<double> whole(tensor);
+    for (std::vector<size_t> const &perm : {std::vector<size_t>{0, 1, 7}, {0, 1, 3}, {0, 0, 1}, {0, 1}, {0, 1, 2, 0}, {}}) {
+        CAPTURE(perm);
+        CHECK_THROWS_AS(tensor.permute_view(perm), std::invalid_argument);
+        CHECK_THROWS_AS(whole.permute_view(perm), std::invalid_argument);
+    }
+}
+
+TEST_CASE("reshapable_as_view says what reshape_view does", "[tensor][runtime][view]") {
+    using namespace einsums;
+    auto const agree = [](RuntimeTensorView<double> tensor, std::vector<size_t> const &dims, bool expected) {
+        CAPTURE(tensor.dims(), dims);
+        CHECK(tensor.reshapable_as_view(dims) == expected);
+        if (expected) {
+            CHECK(tensor.reshape_view(dims).dims() == dims);
+        } else {
+            CHECK_THROWS(tensor.reshape_view(dims));
+        }
+    };
+    RuntimeTensor<double> const empty("empty", {0, 3});
+    agree(empty, {5}, false);
+    agree(empty, {}, false);
+    agree(empty, {0}, true);
+    agree(empty, {7, 0, 2}, true);
+
+    RuntimeTensor<double> const single("single", {1, 1});
+    agree(single, {}, true);
+    agree(single, {1}, true);
+    agree(single, {2}, false);
+
+    RuntimeTensor<double> matrix("matrix", {4, 3});
+    agree(matrix, {2, 6}, true);
+    agree(matrix, {}, false);
+    agree(matrix(Range{0, 2}, All), {6}, false);
+}
