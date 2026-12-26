@@ -703,6 +703,9 @@ template <typename T>
     }
 
     if (A->dim(0) == 1) {
+        if (A->subscript(0, 0) == T{0}) {
+            EINSUMS_THROW_EXCEPTION(std::runtime_error, "gesv: factor U(0,0) is exactly zero. The solution could not be computed.");
+        }
         if (B->rank() == 1) {
             B->subscript(0) /= A->subscript(0, 0);
         } else {

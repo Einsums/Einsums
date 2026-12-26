@@ -618,6 +618,31 @@ TEMPLATE_TEST_CASE("the matrix routines take the smallest shapes", "[linear-alge
         CHECK(la::gesv(&a, &b) == 0);
         CHECK(b(0) == T{0.5});
     }
+    SECTION("one equation that has no solution") {
+        // It used to divide by the zero and report success, where every larger singular matrix throws.
+        Tensor<T, 2> a("a", 1, 1);
+        Tensor<T, 1> b("b", 1);
+        Tensor<T, 2> several("several", 1, 3);
+        Tensor<T, 2> none("none", 1, 0);
+        a(0, 0) = T{0};
+        b(0)    = T{2};
+        for (int i = 0; i < 3; i++) {
+            several(0, i) = static_cast<Real>(i);
+        }
+        CHECK_THROWS_AS(la::gesv(&a, &b), std::runtime_error);
+        CHECK_THROWS_AS(la::gesv(&a, &several), std::runtime_error);
+        CHECK_THROWS_AS(la::gesv(&a, &none), std::runtime_error);
+        // The right-hand sides are as they were.
+        CHECK(b(0) == T{2});
+        for (int i = 0; i < 3; i++) {
+            CHECK(several(0, i) == T{static_cast<Real>(i)});
+        }
+        // Small is not singular.
+        a(0, 0) = std::numeric_limits<Real>::min();
+        b(0)    = std::numeric_limits<Real>::min();
+        CHECK(la::gesv(&a, &b) == 0);
+        CHECK(b(0) == T{1});
+    }
     SECTION("no right-hand sides, in the layout LAPACK is not given") {
         auto const values = random_matrix<T>(3, 3);
         Laid<T>    a(Layout::RowMajor, values);
