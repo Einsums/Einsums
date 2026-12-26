@@ -44,6 +44,11 @@ foreach(test ${RuntimeTests})
   einsums_add_unit_test("Modules.Einsums.Runtime" ${TestName})
 endforeach()
 
+# Starts the runtime itself, over and over, so it has its own main rather than the one TESTING links.
+einsums_add_executable(StartOverloads_test INTERNAL_FLAGS SOURCES StartOverloads.cpp NOINSTALL)
+einsums_add_test_and_deps_test("Unit" "Modules.Einsums.Runtime" StartOverloads)
+einsums_set_test_properties("Tests.Unit.Modules.Einsums.Runtime.StartOverloads" "UNIT_ONLY")
+
 # Where the profiler session is exported has to be asked from outside the process, so this one
 # drives the HelloWorld2 example rather than linking against the runtime it is testing.
 einsums_add_python_unit_test(

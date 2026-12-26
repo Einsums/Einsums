@@ -88,6 +88,14 @@ EINSUMS_EXPORT int start(std::function<int()> f, std::vector<std::string> const 
  */
 EINSUMS_EXPORT int start(std::nullptr_t f, std::vector<std::string> const &argv, InitParams const &params = InitParams());
 
+/// The overload above for arguments that are not const, which would otherwise be ambiguous with those taking an entry
+/// point.
+///
+/// @versionadded{2.0.0}
+inline int start(std::nullptr_t, std::vector<std::string> &argv, InitParams const &params = InitParams()) {
+    return start(nullptr, std::as_const(argv), params);
+}
+
 /**
  * \brief Initialize the runtime and start a function.
  *
@@ -279,6 +287,14 @@ EINSUMS_EXPORT void initialize(std::function<int()> f, std::vector<std::string> 
  * @versionadded{1.0.0}
  */
 EINSUMS_EXPORT void initialize(std::nullptr_t, std::vector<std::string> const &argv, InitParams const &params = InitParams());
+
+/// The overload above for arguments that are not const, which would otherwise be ambiguous with those taking an entry
+/// point.
+///
+/// @versionadded{2.0.0}
+inline void initialize(std::nullptr_t, std::vector<std::string> &argv, InitParams const &params = InitParams()) {
+    initialize(nullptr, std::as_const(argv), params);
+}
 
 /**
  * \brief Initialize the runtime.

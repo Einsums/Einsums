@@ -16,6 +16,7 @@
 #include <H5public.h>
 #include <cstdlib>
 #include <fstream>
+#include <utility>
 
 EINSUMS_NAMESPACE_BEGIN()
 
@@ -47,8 +48,9 @@ int finalize() {
 
     rt->deinit_global_data();
 
-    // Free lost pointers.
-    for (auto const &fn : detail::__deleters) {
+    // Free lost pointers, each of them once: the runtime can be initialized and finalized again.
+    auto const deleters = std::exchange(detail::__deleters, {});
+    for (auto const &fn : deleters) {
         fn();
     }
 
