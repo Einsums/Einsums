@@ -625,6 +625,120 @@ TEST_CASE("MultiTermFactorization - a graph with nothing to share is left alone"
     CHECK(pass->num_rebracketed() == 0);
 }
 
+TEST_CASE("MultiTermFactorization - a product that accumulates keeps what was there", "[ComputeGraph][MultiTermFactorization]") {
+    // P = beta P + alpha (A B C) * D, bracketed the expensive way round, so the search re-brackets it. The direct
+    // product carries its destination's prefactor beside its own, and both have to reach whatever writes P instead.
+    einsums::seed_random(57);
+    auto const A = RuntimeTensor<double>(create_random_tensor<double>("A", 12, 12));
+    auto const B = RuntimeTensor<double>(create_random_tensor<double>("B", 12, 12));
+    auto const C = RuntimeTensor<double>(create_random_tensor<double>("C", 12, 2));
+    auto const D = RuntimeTensor<double>(create_random_tensor<double>("D", 12, 2));
+
+    for (double const beta : {0.0, 1.0, -0.5}) {
+        CAPTURE(beta);
+        auto const start = RuntimeTensor<double>(create_random_tensor<double>("P", 12, 2));
+        auto       P     = start;
+
+        cg::Graph graph("accumulating product");
+        auto     &T = graph.declare_runtime_tensor<double>("T", {12, 12}, /*intermediate=*/true);
+        auto     &N = graph.declare_runtime_tensor<double>("N", {12, 2}, /*intermediate=*/true);
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::einsum("i,l <- i,k ; k,l", 0.0, &T, 1.0, A, B);
+            cg::einsum("i,j <- i,l ; l,j", 0.0, &N, 1.0, T, C);
+            cg::direct_product(3.0, N, D, beta, &P);
+        }
+        auto            pass = searching_pass();
+        cg::PassManager pm;
+        pm.set_optimizer_budget(0);
+        pm.add(pass);
+        pm.add<cg::passes::Materialization>();
+        graph.apply(pm);
+        // An accumulating direct product also lists its destination as an input, and is left as captured.
+        if (beta == 0.0) {
+            CHECK(pass->num_rebracketed() == 1);
+        }
+        graph.execute();
+
+        auto const product = reference_einsum("i,l <- i,k ; k,l", A, B);
+        auto const chain   = reference_einsum("i,j <- i,l ; l,j", product, C);
+        auto const want    = reference_einsum("i,j <- i,j ; i,j", beta, start, 3.0, chain, D);
+        CHECK(norm_relative_gap(P, want.to_tensor<RuntimeTensor<double>>("want")) < re_associating_bound());
+    }
+}
+
+TEST_CASE("MultiTermFactorization - a shared value inherits the spaces and symbols of its axes", "[ComputeGraph][MultiTermFactorization]") {
+    Chain     t = make_chain(61);
+    cg::Graph graph("annotated");
+    capture_chains(graph, t);
+    auto const occ = graph.space_registry().register_space(cg::make_index_space("occ", "o", 3.0, cg::GrowthClass::linear(), "nocc"));
+    auto const aux = graph.space_registry().register_space(cg::make_index_space("aux", "x", 12.0, cg::GrowthClass::linear(), "naux"));
+    graph.annotate_spaces(t.A, {occ, aux});
+    graph.annotate_spaces(t.B, {aux, occ});
+
+    auto pass = searching_pass();
+    REQUIRE(cg::apply_single_pass(*pass, graph));
+    REQUIRE(pass->num_shared() == 1);
+    std::size_t found = 0;
+    for (auto const &[id, handle] : graph.tensors_map()) {
+        if (handle.name != "mtf_shared0") {
+            continue;
+        }
+        ++found;
+        CHECK(handle.spaces == std::vector<cg::SpaceId>{occ, occ});
+        CHECK(handle.dim_symbols == std::vector<std::string>{"nocc", "nocc"});
+    }
+    CHECK(found == 1);
+}
+
+TEST_CASE("MultiTermFactorization - finding nothing is kept as an answer too", "[ComputeGraph][MultiTermFactorization]") {
+    auto const A    = RuntimeTensor<double>(create_random_tensor<double>("A", kI, kK));
+    auto const B    = RuntimeTensor<double>(create_random_tensor<double>("B", kK, kL));
+    auto       pass = searching_pass();
+    for (std::size_t trial = 0; trial < 2; trial++) {
+        CAPTURE(trial);
+        auto      R = RuntimeTensor<double>(create_zero_tensor<double>("R", kI, kL));
+        cg::Graph graph("nothing twice");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::einsum("i,l <- i,k ; k,l", 0.0, &R, 1.0, A, B);
+            cg::einsum("i,l <- i,k ; k,l", 1.0, &R, 2.0, A, B);
+        }
+        cg::PassManager pm;
+        pm.set_optimizer_budget(0);
+        pm.add(pass);
+        CHECK_FALSE(pm.run(graph));
+        CHECK(pass->num_cache_hits() == trial);
+        CHECK(std::ranges::any_of(pass->skip_reasons(), [](auto const &entry) {
+                  return entry.first == "a structurally identical region was already searched and offered nothing";
+              }) == (trial == 1));
+    }
+}
+
+TEST_CASE("MultiTermFactorization - a search cut off by its budget says so and is still right", "[ComputeGraph][MultiTermFactorization]") {
+    auto const [want1, want2] = run_chains(67, false);
+
+    Chain     t = make_chain(67);
+    cg::Graph graph("cut off");
+    capture_chains(graph, t);
+    auto pass = searching_pass();
+    pass->set_budget(cg::SearchBudget{std::chrono::milliseconds{1}});
+    while (!pass->budget().expired()) {
+    }
+    pass->run(graph); // a manager would hand it a fresh allowance
+    CHECK(pass->was_cut_off());
+    // The shared pair is found by the loop the budget stopped.
+    CHECK(pass->num_shared() == 0);
+    CHECK(std::ranges::any_of(pass->explain(), [](std::string const &line) { return line.find("CUT OFF") != std::string::npos; }));
+
+    cg::PassManager pm;
+    pm.add<cg::passes::Materialization>();
+    graph.apply(pm);
+    graph.execute();
+    CHECK(norm_relative_gap(t.R1, want1) < re_associating_bound());
+    CHECK(norm_relative_gap(t.R2, want2) < re_associating_bound());
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // The budget, which this is the first pass to need
 // ══════════════════════════════════════════════════════════════════════════════

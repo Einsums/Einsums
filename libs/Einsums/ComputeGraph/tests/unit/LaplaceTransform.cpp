@@ -795,6 +795,47 @@ TEST_CASE("LaplaceTransform - an energy axis is a vector with something in it", 
         cg::passes::LaplaceTransform::energy_extremes(Held{.view = std::make_shared<RuntimeTensorView<double>>(matrix)}).has_value());
 }
 
+TEST_CASE("LaplaceTransform - a product that accumulates keeps what was there", "[ComputeGraph][Laplace]") {
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const D  = denominator<double>(eo, ev);
+    auto const A  = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+
+    for (double const beta : {1.0, -0.5}) {
+        CAPTURE(beta);
+        auto const start = create_random_tensor<double>("P", nocc, nvir);
+        auto       P     = start;
+        cg::Graph  graph("accumulating");
+        auto      &numerator = graph.scratch<double, 2>("numerator", nocc, nvir);
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+            cg::direct_product(3.0, numerator, D, beta, &P);
+        }
+        graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+
+        cg::passes::LaplaceTransform laplace;
+        supply_energies(laplace, eo, ev);
+        laplace.set_epsilon(1.0e-9);
+        cg::PassManager pm;
+        pm.add(borrow(laplace));
+        // Whether it rewrites one of these is its own business; what it leaves has to be right.
+        graph.apply(pm);
+        apply_defaults(graph);
+        graph.execute();
+        for (std::size_t i = 0; i < nocc; ++i) {
+            for (std::size_t a = 0; a < nvir; ++a) {
+                double exact = 0.0;
+                for (std::size_t k = 0; k < nlnk; ++k) {
+                    exact += A(i, k) * B(k, a);
+                }
+                CHECK(P(i, a) == Catch::Approx(beta * start(i, a) + 3.0 * exact * D(i, a)).margin(1.0e-7));
+            }
+        }
+    }
+}
+
 TEST_CASE("LaplaceTransform - the output may be an operand of the numerator", "[ComputeGraph][Laplace]") {
     // P is read to form the numerator and then written with the answer, which is a valid program: the read is over
     // before the write begins. Folding the two into one contraction makes them the same step.
