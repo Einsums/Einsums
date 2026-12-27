@@ -30,26 +30,25 @@ using namespace einsums::index;
 
 namespace {
 
-constexpr size_t extent(char letter) {
-    constexpr std::array<size_t, 5> extents{3, 4, 2, 5, 3};
-    return extents[static_cast<size_t>(letter - 'i')];
-}
+/// The extents of the letters i, j, k, l and m.
+using LetterExtents = std::array<size_t, 5>;
+constexpr LetterExtents small{3, 4, 2, 5, 3};
 
-std::vector<size_t> extents(std::string_view letters) {
+std::vector<size_t> extents(std::string_view letters, LetterExtents const &by_letter) {
     std::vector<size_t> dims;
     for (char const letter : letters) {
-        dims.push_back(extent(letter));
+        dims.push_back(by_letter[static_cast<size_t>(letter - 'i')]);
     }
     return dims;
 }
 
 template <typename T, typename... Cs, typename... As, typename... Bs>
 void check_every_layout(std::string_view c, std::tuple<Cs...> const &c_indices, std::string_view a, std::tuple<As...> const &a_indices,
-                        std::string_view b, std::tuple<Bs...> const &b_indices) {
+                        std::string_view b, std::tuple<Bs...> const &b_indices, LetterExtents const &by_letter = small) {
     auto const spec      = fmt::format("{} <- {} ; {}", c, a, b);
-    auto const c_layouts = testing::layouts<T>(extents(c), 1);
-    auto       a_layouts = testing::layouts<T>(extents(a), 2);
-    auto       b_layouts = testing::layouts<T>(extents(b), 3);
+    auto const c_layouts = testing::layouts<T>(extents(c, by_letter), 1);
+    auto       a_layouts = testing::layouts<T>(extents(a, by_letter), 2);
+    auto       b_layouts = testing::layouts<T>(extents(b, by_letter), 3);
 
     // The operands hold the same values in every layout, so one reference serves them all.
     auto                         start = c_layouts.front();
@@ -109,6 +108,20 @@ TEMPLATE_TEST_CASE("einsum batched products of every layout", "[tensor_algebra][
     check_every_layout<T>("ijm", Indices{i, j, m}, "ikm", Indices{i, k, m}, "kjm", Indices{k, j, m});
     check_every_layout<T>("mijk", Indices{m, i, j, k}, "mijl", Indices{m, i, j, l}, "mkl", Indices{m, k, l});
     check_every_layout<T>("mkij", Indices{m, k, i, j}, "mijl", Indices{m, i, j, l}, "mlk", Indices{m, l, k});
+}
+
+// Each shape is longer than one block of the packed engine along a different axis, or than the tiles of the
+// transposes that gather an operand, so the later blocks start at offsets the small shapes never use.
+TEMPLATE_TEST_CASE("einsum products larger than a block, of every layout", "[tensor_algebra][layout]", double, std::complex<float>) {
+    using T = TestType;
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {21, 19, 4500, 1, 1});
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {1100, 19, 23, 1, 1});
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {19, 2100, 23, 1, 1});
+    check_every_layout<T>("ij", Indices{i, j}, "kil", Indices{k, i, l}, "lkj", Indices{l, k, j}, {21, 19, 67, 71, 1});
+    check_every_layout<T>("ikj", Indices{i, k, j}, "ijm", Indices{i, j, m}, "mk", Indices{m, k}, {35, 37, 19, 1, 300});
+    check_every_layout<T>("i", Indices{i}, "ij", Indices{i, j}, "j", Indices{j}, {300, 310, 1, 1, 1});
+    check_every_layout<T>("ij", Indices{i, j}, "i", Indices{i}, "j", Indices{j}, {300, 310, 1, 1, 1});
+    check_every_layout<T>("ij", Indices{i, j}, "ij", Indices{i, j}, "ji", Indices{j, i}, {131, 137, 1, 1, 1});
 }
 
 TEMPLATE_TEST_CASE("einsum element-wise products of every layout", "[tensor_algebra][layout]", double, std::complex<float>) {

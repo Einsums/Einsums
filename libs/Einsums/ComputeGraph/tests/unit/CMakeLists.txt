@@ -498,3 +498,6 @@ endforeach()
 set_tests_properties(
   Tests.Unit.Modules.ComputeGraph.HeaderClosureSelfTest PROPERTIES PASS_REGULAR_EXPRESSION "FORBIDDEN_HEADER_REACHED"
 )
+
+# Again with threading forced on, which these small operands never reach.
+einsums_add_threaded_rerun("Modules.ComputeGraph" StringEinsumLayouts)

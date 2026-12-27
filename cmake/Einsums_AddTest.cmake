@@ -318,6 +318,32 @@ function(einsums_add_unit_test subcategory name)
   einsums_set_test_properties("Tests.Unit.${subcategory}.${name}" "UNIT_ONLY")
 endfunction(einsums_add_unit_test)
 
+#:
+#: einsums_add_threaded_rerun
+#:
+#:    Register ``Tests.Unit.<subcategory>.<name>.Threaded``, a second run of a unit test with every
+#:    size cutoff for threading at zero.
+#:
+#:    An operation runs on one thread below a cutoff, so a test on small operands never reaches its
+#:    threaded loops. A test that pins a cutoff, or that compares two threaded sums bit for bit, cannot
+#:    be rerun this way.
+#:
+#:    **Signature**
+#:    ``einsums_add_threaded_rerun(<subcategory> <name>)``
+#:
+#:    **Example**
+#:    .. code-block:: cmake
+#:
+#:       einsums_add_threaded_rerun("Modules.TensorAlgebra" EinsumLayouts)
+function(einsums_add_threaded_rerun subcategory name)
+  einsums_add_test(
+    Tests.Unit.${subcategory} ${name}.Threaded TESTING
+    EXECUTABLE ${name}
+    ARGS --einsums:hardware:omp-min-parallel-elements=0 --einsums:hardware:omp-min-parallel-flops=0
+  )
+  einsums_set_test_properties(Tests.Unit.${subcategory}.${name}.Threaded "UNIT_ONLY")
+endfunction(einsums_add_threaded_rerun)
+
 # A Python test process's environment: the package on PYTHONPATH, the runtime's signal handler
 # and debugger prompt off, the fixed hardware profile, and under a sanitizer build the runtime
 # preloaded with its suppression files. Every test that starts an interpreter importing einsums

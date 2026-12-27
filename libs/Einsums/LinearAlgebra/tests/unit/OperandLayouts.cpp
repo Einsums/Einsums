@@ -268,7 +268,7 @@ TEST_CASE("gemm and gemv convert alpha and beta separately", "[linear-algebra]")
 // A strided matrix went to a separate solver, which gave wrong vectors, and for a complex 2x2 a wrong value.
 TEMPLATE_TEST_CASE("the Hermitian eigensolver on every layout", "[linear-algebra][layout]", EVERY_TYPE) {
     using Real = RemoveComplexT<TestType>;
-    for (size_t const n : {1, 2, 3, 8}) {
+    for (size_t const n : {1, 2, 3, 8, 90}) {
         auto const a = hermitian_matrix<TestType>(n);
         for (auto const layout : layouts) {
             for (auto const values : {Layout::ColumnMajor, Layout::Strided}) {
@@ -296,68 +296,72 @@ TEMPLATE_TEST_CASE("the Hermitian eigensolver on every layout", "[linear-algebra
 
 // The eigenvalues were written next to each other whatever the stride of their vector.
 TEMPLATE_TEST_CASE("the general eigensolver on every layout", "[linear-algebra][layout]", EVERY_TYPE) {
-    using C        = AddComplexT<TestType>;
-    size_t const n = 6;
-    auto const   a = random_matrix<TestType>(n, n);
-    for (auto const layout : layouts) {
-        for (auto const values : {Layout::ColumnMajor, Layout::Strided}) {
-            CAPTURE(static_cast<int>(layout), static_cast<int>(values));
-            Laid<TestType>     m(layout, a);
-            Tensor<C, 2> const blank = identity<C>(n);
-            Laid<C>            left(layout, blank), right(layout, blank);
-            LaidVector<C>      w(values, n);
-            la::geev(&m.view, &w.view, &left.view, &right.view);
-            check_close(product(a, right.view), scale_columns(right.view, w.view), 20);
-            // The left vectors are the right ones of the adjoint, with conjugate values.
-            LaidVector<C> conj_w(values, n);
-            for (size_t i = 0; i < n; i++) {
-                conj_w.view(i) = std::conj(w.view(i));
-            }
-            check_close(product(adjoint(a), left.view), scale_columns(left.view, conj_w.view), 20);
-            CHECK(left.intact());
-            CHECK(right.intact());
-            for (size_t i = 0; i < n; i++) {
-                CHECK((values == Layout::ColumnMajor || w.parent(0, i) == C{99}));
+    using C = AddComplexT<TestType>;
+    for (size_t const n : {6, 90}) {
+        CAPTURE(n);
+        auto const a = random_matrix<TestType>(n, n);
+        for (auto const layout : layouts) {
+            for (auto const values : {Layout::ColumnMajor, Layout::Strided}) {
+                CAPTURE(static_cast<int>(layout), static_cast<int>(values));
+                Laid<TestType>     m(layout, a);
+                Tensor<C, 2> const blank = identity<C>(n);
+                Laid<C>            left(layout, blank), right(layout, blank);
+                LaidVector<C>      w(values, n);
+                la::geev(&m.view, &w.view, &left.view, &right.view);
+                check_close(product(a, right.view), scale_columns(right.view, w.view), 20);
+                // The left vectors are the right ones of the adjoint, with conjugate values.
+                LaidVector<C> conj_w(values, n);
+                for (size_t i = 0; i < n; i++) {
+                    conj_w.view(i) = std::conj(w.view(i));
+                }
+                check_close(product(adjoint(a), left.view), scale_columns(left.view, conj_w.view), 20);
+                CHECK(left.intact());
+                CHECK(right.intact());
+                for (size_t i = 0; i < n; i++) {
+                    CHECK((values == Layout::ColumnMajor || w.parent(0, i) == C{99}));
+                }
             }
         }
     }
 }
 
 TEMPLATE_TEST_CASE("the LU routines on every layout", "[linear-algebra][layout]", EVERY_TYPE) {
-    size_t const n = 5;
-    auto         a = random_matrix<TestType>(n, n);
-    for (size_t i = 0; i < n; i++) {
-        a(i, (i + 1) % n) += TestType{4}; // well conditioned, and needing pivots
-    }
-    auto const x = random_matrix<TestType>(n, 3), b = product(a, x);
-    for (auto const layout : layouts) {
-        Laid<TestType> inverse(layout, a);
-        la::invert(&inverse.view);
-        check_close(product(a, inverse.view), identity<TestType>(n), 10);
-        CHECK(inverse.intact());
-
-        Laid<TestType>            lu(layout, a);
-        BufferVector<blas::int_t> pivots(n);
-        REQUIRE(la::getrf(&lu.view, &pivots) == 0);
-        for (auto const layout_b : layouts) {
-            CAPTURE(static_cast<int>(layout), static_cast<int>(layout_b));
-            Laid<TestType> solution(layout_b, b);
-            REQUIRE(la::getrs(lu.view, pivots, &solution.view) == 0);
-            check_close(solution.view, x, 10);
-            CHECK(solution.intact());
-
-            Laid<TestType> matrix(layout, a), rhs(layout_b, b);
-            REQUIRE(la::gesv(&matrix.view, &rhs.view) == 0);
-            check_close(rhs.view, x, 10);
-            CHECK(rhs.intact());
+    for (size_t const n : {5, 90}) {
+        CAPTURE(n);
+        auto a = random_matrix<TestType>(n, n);
+        for (size_t i = 0; i < n; i++) {
+            a(i, (i + 1) % n) += static_cast<TestType>(static_cast<RemoveComplexT<TestType>>(n)); // well conditioned, and needing pivots
         }
-        la::getri(&lu.view, pivots);
-        check_close(product(a, lu.view), identity<TestType>(n), 10);
+        auto const x = random_matrix<TestType>(n, 3), b = product(a, x);
+        for (auto const layout : layouts) {
+            Laid<TestType> inverse(layout, a);
+            la::invert(&inverse.view);
+            check_close(product(a, inverse.view), identity<TestType>(n), 10);
+            CHECK(inverse.intact());
+
+            Laid<TestType>            lu(layout, a);
+            BufferVector<blas::int_t> pivots(n);
+            REQUIRE(la::getrf(&lu.view, &pivots) == 0);
+            for (auto const layout_b : layouts) {
+                CAPTURE(static_cast<int>(layout), static_cast<int>(layout_b));
+                Laid<TestType> solution(layout_b, b);
+                REQUIRE(la::getrs(lu.view, pivots, &solution.view) == 0);
+                check_close(solution.view, x, 10);
+                CHECK(solution.intact());
+
+                Laid<TestType> matrix(layout, a), rhs(layout_b, b);
+                REQUIRE(la::gesv(&matrix.view, &rhs.view) == 0);
+                check_close(rhs.view, x, 10);
+                CHECK(rhs.intact());
+            }
+            la::getri(&lu.view, pivots);
+            check_close(product(a, lu.view), identity<TestType>(n), 10);
+        }
     }
 }
 
 TEMPLATE_TEST_CASE("qr and svd on every layout", "[linear-algebra][layout]", EVERY_TYPE) {
-    for (auto const &[m, n] : {std::pair<size_t, size_t>{6, 4}, {4, 4}, {4, 6}}) {
+    for (auto const &[m, n] : {std::pair<size_t, size_t>{6, 4}, {4, 4}, {4, 6}, {90, 70}, {70, 90}}) {
         auto const a = random_matrix<TestType>(m, n);
         for (auto const layout : layouts) {
             CAPTURE(m, n, static_cast<int>(layout));

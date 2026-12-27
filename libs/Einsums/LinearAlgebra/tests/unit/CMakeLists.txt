@@ -87,3 +87,8 @@ einsums_add_test(
   ARGS --einsums:row-major
 )
 einsums_set_test_properties(Tests.Unit.Modules.LinearAlgebra.OperandLayouts.RowMajor "UNIT_ONLY")
+
+# Again with threading forced on, which these small operands never reach.
+foreach(test OperandLayouts gemm gemv ger_runtime norm direct_prod direct_div)
+  einsums_add_threaded_rerun("Modules.LinearAlgebra" ${test})
+endforeach()

@@ -72,6 +72,8 @@ endforeach()
 # dispatch rung (no-op on single-TU builds).
 include(Einsums_AddSIMDDispatch)
 einsums_add_simd_rung_tests("Modules.TensorAlgebra" Sort)
+# The packed engine's blocks depend on the rung, and the Sme rung sums a long link in shares below one block.
+einsums_add_simd_rung_tests("Modules.TensorAlgebra" EinsumLayouts)
 
 # Again with tensors row-major by default (--einsums:row-major), which is the order of the sorted temporaries.
 einsums_add_test(
@@ -80,3 +82,6 @@ einsums_add_test(
   ARGS --einsums:row-major
 )
 einsums_set_test_properties(Tests.Unit.Modules.TensorAlgebra.EinsumLayouts.RowMajor "UNIT_ONLY")
+
+# Again with threading forced on, which these small operands never reach.
+einsums_add_threaded_rerun("Modules.TensorAlgebra" EinsumLayouts)

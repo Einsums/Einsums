@@ -76,3 +76,6 @@ foreach(test ${TensorPermuteTests})
     "Modules.Einsums.TensorPermute" ${TestName} ${${TestName}_${TestExtension}_PARAMETERS}
   )
 endforeach()
+
+# Again with threading forced on, which these small operands never reach.
+einsums_add_threaded_rerun("Modules.Einsums.TensorPermute" Permute)
