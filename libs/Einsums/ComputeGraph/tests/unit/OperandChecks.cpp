@@ -290,3 +290,134 @@ TEST_CASE("Operand checks - operands with no storage", "[ComputeGraph][OperandCh
     cg::einsum("ij <- ik ; kj", 0.0, &added, 1.0, filled, filled);
     CHECK(added.tile({1, 1})(0, 0) == 1.0);
 }
+
+namespace {
+
+/// Calls @p f(state, tensor) with a 3 by 3 runtime-rank matrix in each state that has no elements to use.
+template <typename F>
+void for_each_unusable_matrix(F &&f) {
+    RT deferred(RT::DeferredAlloc{}, "deferred", Sizes{3, 3});
+    f("deferred", deferred);
+    RT released = zeros({3, 3});
+    released.release();
+    f("released", released);
+    RT       moved = zeros({3, 3});
+    RT const taken = std::move(moved);
+    f("moved from", moved); // NOLINT(bugprone-use-after-move): the state under test
+}
+
+} // namespace
+
+// A tensor moved from has no extents, so it passed for an empty one: an operation on it did nothing and said nothing.
+TEST_CASE("Operand checks - every state without elements", "[ComputeGraph][OperandChecks]") {
+    RT m = zeros({3, 3}), c = zeros({3, 3}), v = zeros({3}), one = zeros({1});
+    m.set_all(1.0);
+    c.set_all(7.0);
+    double value = 7.0;
+
+    for_each_unusable_matrix([&](char const *state, RT &bad) {
+        CAPTURE(state);
+#define REFUSES(...) CHECK_THROWS_AS([&] { (void)(__VA_ARGS__); }(), std::logic_error)
+        REFUSES(cg::scale(2.0, &bad));
+        REFUSES(cg::conj(&bad));
+        REFUSES(cg::abs(&c, bad));
+        REFUSES(cg::abs(&bad, m));
+        REFUSES(cg::shift(1.0, &bad));
+        REFUSES(cg::clip(&bad, 0.0, 1.0));
+        REFUSES(cg::element_transform_python(&bad, [](double x) { return x + 1.0; }));
+        REFUSES(cg::element_transform(&bad, "exp"));
+        REFUSES(cg::sqrt(&c, bad));
+        REFUSES(cg::permute("ij <- ji", &c, bad));
+        REFUSES(cg::permute("ij <- ji", &bad, m));
+        REFUSES(cg::transpose(&c, bad));
+        REFUSES(cg::block_copy(&c, bad, Sizes{0, 0}, Sizes{0, 0}, Sizes{1, 1}));
+        REFUSES(cg::reshape(&c, bad, false));
+        REFUSES(cg::diagonal(&v, bad));
+        REFUSES(cg::sum_axes(&v, bad, Sizes{0}));
+        REFUSES(cg::max_axes(&v, bad, Sizes{0}));
+        REFUSES(cg::axpy(2.0, bad, &c));
+        REFUSES(cg::axpy(2.0, m, &bad));
+        REFUSES(cg::axpby(2.0, bad, 0.5, &c));
+        REFUSES(cg::axpby(2.0, m, 0.0, &bad));
+        REFUSES(cg::gemm<false, false>(1.0, bad, m, 0.5, &c));
+        REFUSES(cg::gemm<false, false>(1.0, m, m, 0.0, &bad));
+        REFUSES(cg::gemv<false>(1.0, bad, v, 0.5, &v));
+        REFUSES(cg::ger(1.0, v, v, &bad));
+        REFUSES(cg::dot(bad, m));
+        REFUSES(cg::dot(&value, bad, bad));
+        REFUSES(cg::dot(&value, m, bad));
+        REFUSES(cg::sum_python(&one, bad));
+        REFUSES(cg::max_python(&one, bad));
+        REFUSES(cg::min_python(&one, bad));
+        REFUSES(cg::norm(la::Norm::FROBENIUS, bad));
+        REFUSES(cg::norm(&value, la::Norm::MAXABS, bad));
+        REFUSES(cg::trace(bad));
+        REFUSES(cg::trace_python(&one, bad));
+        REFUSES(cg::maximum(&c, bad, m));
+        REFUSES(cg::compare(&c, bad, m, "<"));
+        REFUSES(cg::compare(&c, bad, 1.0, "<"));
+        REFUSES(cg::where(&c, bad, m, m));
+        REFUSES(cg::cumsum(&c, bad, 0));
+        REFUSES(cg::direct_product(1.0, bad, m, 0.5, &c));
+        REFUSES(cg::direct_product(1.0, m, m, 0.0, &bad));
+        REFUSES(cg::direct_product(1.0, bad, bad, 0.0, &bad));
+        REFUSES(cg::direct_division(1.0, bad, m, 0.5, &c));
+        REFUSES(cg::symm_gemm<false, false>(bad, m, &c));
+        REFUSES(cg::syev(&bad, &v));
+        REFUSES(cg::gesv(&bad, &c));
+        REFUSES(cg::posv(&bad, &c));
+        REFUSES(cg::potrf(&bad));
+        REFUSES(cg::potrs(bad, &c));
+        REFUSES(cg::trtrs(bad, &c));
+        REFUSES(cg::invert(&bad));
+        REFUSES(cg::gels(&bad, &c));
+        REFUSES(cg::pow(&c, bad, 0.5));
+        REFUSES(cg::pow(bad, 0.5));
+        REFUSES(cg::svd(bad));
+        REFUSES(cg::qr(bad));
+        REFUSES(cg::det(bad));
+        REFUSES(cg::det(&value, bad));
+        REFUSES(cg::einsum("ij <- ik ; kj", 0.5, &c, 1.0, bad, m));
+        REFUSES(cg::einsum("ij <- ik ; kj", 0.0, &bad, 1.0, m, m));
+        REFUSES(cg::einsum("ij <- ji", 0.5, &c, 1.0, bad));
+#undef REFUSES
+    });
+
+    // None of them wrote anything.
+    CHECK(value == 7.0);
+    CHECK(one(0) == 0.0);
+    for (double const element : c) {
+        CHECK(element == 7.0);
+    }
+}
+
+TEST_CASE("Operand checks - capturing around a move", "[ComputeGraph][OperandChecks]") {
+    RT moved = zeros({3, 3});
+    SECTION("moved from before the capture") {
+        RT const  taken = std::move(moved);
+        cg::Graph graph("before");
+        CHECK_THROWS_AS(
+            [&] {
+                {
+                    cg::CaptureGuard const guard(graph);
+                    cg::scale(2.0, &moved); // NOLINT(bugprone-use-after-move): the state under test
+                }
+                graph.execute();
+            }(),
+            std::logic_error);
+    }
+    // The graph shares the storage it captured, so a replay reaches the elements wherever they were moved.
+    SECTION("moved from before the replay") {
+        cg::Graph graph("after");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::scale(2.0, &moved);
+        }
+        moved.set_all(3.0);
+        RT const taken = std::move(moved);
+        graph.execute();
+        CHECK(taken(0, 0) == 6.0);
+        CHECK(taken(2, 2) == 6.0);
+        CHECK(moved.size() == 0);
+    }
+}

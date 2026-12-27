@@ -14,6 +14,14 @@
 
 EINSUMS_NAMESPACE_BEGIN(detail)
 
+/// Whether @p tensor was moved from, or never given extents. Its implementation is then of rank 0 with no elements,
+/// where a scalar has one, whatever rank its type names.
+template <typename TensorType>
+[[nodiscard]] bool has_no_extents(TensorType const &tensor) {
+    auto const rank = static_cast<std::ptrdiff_t>(tensor.impl().rank());
+    return (TensorType::Rank >= 0 && rank != static_cast<std::ptrdiff_t>(TensorType::Rank)) || (rank == 0 && tensor.impl().size() == 0);
+}
+
 /// The check behind @ref require_storage, for one operand.
 template <typename Operand>
 void require_operand_storage(char const *what, Operand const &operand) {
@@ -27,10 +35,7 @@ void require_operand_storage(char const *what, Operand const &operand) {
                              operand.impl().rank();
                              operand.is_materialized();
                          }) {
-        // A tensor moved from, or never given extents, is left with an implementation of rank 0 and no elements.
-        // A real scalar has one element.
-        auto const rank = static_cast<std::ptrdiff_t>(operand.impl().rank());
-        if ((Operand::Rank >= 0 && rank != static_cast<std::ptrdiff_t>(Operand::Rank)) || (rank == 0 && operand.impl().size() == 0)) {
+        if (has_no_extents(operand)) {
             EINSUMS_THROW_EXCEPTION(std::logic_error, "{}: tensor '{}' has no extents: it was moved from, or never given any", what,
                                     operand.name());
         }

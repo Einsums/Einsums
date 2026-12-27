@@ -19,6 +19,7 @@
 #include <Einsums/Tensor/HostRead.hpp>
 #include <Einsums/Tensor/LivenessToken.hpp>
 #include <Einsums/Tensor/PendingInit.hpp>
+#include <Einsums/Tensor/RequireStorage.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/Tensor/TensorForward.hpp>
 #include <Einsums/TensorBase/IndexUtilities.hpp>
@@ -229,11 +230,15 @@ void refuse_if_scratch(Tensor const &tensor, char const *what) {
  *
  * @param tensor The tensor to read or write.
  * @param what What is being done, for the message.
- * @throws std::logic_error when @p tensor has no storage, or is an intermediate and no replay is running.
+ * @throws std::logic_error when @p tensor has no storage, was moved from, or is an intermediate and no replay is running.
  */
 template <typename Tensor>
 Tensor &readable(Tensor &tensor, char const *what) {
     refuse_if_scratch(tensor, what);
+    if (has_no_extents(tensor)) {
+        EINSUMS_THROW_EXCEPTION(std::logic_error, "{}: tensor '{}' has no extents: it was moved from, or never given any", what,
+                                tensor.name());
+    }
     if (!tensor.is_materialized()) {
         EINSUMS_THROW_EXCEPTION(std::logic_error,
                                 "{}: tensor '{}' has no storage. A tensor a graph declared has none until the graph "
