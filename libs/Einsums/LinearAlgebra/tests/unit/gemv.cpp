@@ -7,6 +7,7 @@
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 #include <Einsums/TensorUtilities/CreateIncrementedTensor.hpp>
+#include <Einsums/Testing/Layouts.hpp>
 
 #include <algorithm>
 #include <array>
@@ -263,30 +264,16 @@ TEMPLATE_TEST_CASE("gemv on every layout of A with every transpose flag", "[line
 
     T const alpha = test_value<T>(0.75, -0.5), beta = test_value<T>(-0.25, 0.5);
 
-    struct Layout {
-        char const *name;
-        bool        row_major;
-        size_t      step; // 1 pads the leading dimension; 2 also doubles the minor stride, leaving no unit stride
-    };
     struct Shape {
         size_t rows, cols;
     };
     unsigned seed = 0;
     for (auto const [rows, cols] : {Shape{5, 3}, Shape{1, 3}, Shape{5, 1}}) {
-        for (auto const &[name, row_major, step] : {Layout{"column-major", false, 1}, Layout{"row-major", true, 1},
-                                                    Layout{"strided column-major", false, 2}, Layout{"strided row-major", true, 2}}) {
+        for (auto &layout : einsums::testing::layouts<T>({rows, cols}, ++seed)) {
             for (char const ta : {'n', 't', 'c'}) {
-                INFO(rows << "x" << cols << " " << name << " A, transA " << ta);
-                size_t const                ld      = step * ((row_major ? cols : rows) + 2);
-                std::array<size_t, 2> const strides = row_major ? std::array<size_t, 2>{ld, step} : std::array<size_t, 2>{step, ld};
-                std::vector<T>              a_data((row_major ? rows : cols) * ld);
-                for (size_t i = 0; i < rows; i++) {
-                    for (size_t j = 0; j < cols; j++) {
-                        a_data[i * strides[0] + j * strides[1]] = test_value<T>(double(i) - 0.5 * double(j), 0.25 * double(i + j));
-                    }
-                }
-                einsums::detail::TensorImpl<T> const A(a_data.data(), std::array{rows, cols}, strides);
-                if (step == 2 && rows > 1 && cols > 1) {
+                INFO(rows << "x" << cols << " " << layout.name << " A, transA " << ta);
+                auto const A = layout.impl();
+                if (layout.name.starts_with("strided") && rows > 1 && cols > 1) {
                     REQUIRE_FALSE(A.is_gemmable());
                 }
 
@@ -301,7 +288,7 @@ TEMPLATE_TEST_CASE("gemv on every layout of A with every transpose flag", "[line
                     std::complex<double> want = std::complex<double>(beta) * std::complex<double>(y0[i * 3]);
                     double               mag  = std::abs(want);
                     for (size_t l = 0; l < link; l++) {
-                        T a = ta == 'n' ? a_data[i * strides[0] + l * strides[1]] : a_data[l * strides[0] + i * strides[1]];
+                        T a = ta == 'n' ? layout.at({i, l}) : layout.at({l, i});
                         if constexpr (einsums::IsComplexV<T>) {
                             a = ta == 'c' ? std::conj(a) : a;
                         }

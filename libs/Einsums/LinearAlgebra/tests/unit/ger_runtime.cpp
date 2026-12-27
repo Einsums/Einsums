@@ -8,6 +8,7 @@
 
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/Testing/Layouts.hpp>
 
 #include <array>
 #include <complex>
@@ -107,23 +108,12 @@ TEMPLATE_TEST_CASE("ger and gerc on every layout of A", "[linear-algebra][ger]",
     detail::TensorImpl<T> const y(y_data.data(), std::array{n}, std::array<size_t, 1>{3});
     T const                     alpha = value(0.75, -1.25);
 
-    struct Layout {
-        char const           *name;
-        std::array<size_t, 2> strides;
-    };
-    for (auto const &[name, strides] : {Layout{"column-major", {1, m}}, Layout{"row-major", {n, 1}},
-                                        Layout{"strided column-major", {2, 2 * m}}, Layout{"strided row-major", {2 * n, 2}}}) {
+    for (auto const &layout : testing::layouts<T>({m, n}, 1)) {
         for (bool const conjugate : {false, true}) {
-            INFO(name << " A, " << (conjugate ? "gerc" : "ger"));
-            std::vector<T>        a_data(4 * m * n);
-            detail::TensorImpl<T> A(a_data.data(), std::array{m, n}, strides);
-            REQUIRE(A.is_gemmable() == (strides[0] == 1 || strides[1] == 1));
-            for (size_t i = 0; i < m; i++) {
-                for (size_t j = 0; j < n; j++) {
-                    A.subscript(i, j) = value(double(i) - double(j), 0.5 * double(i * j));
-                }
-            }
-            std::vector<T> const a0 = a_data;
+            INFO(layout.name << " A, " << (conjugate ? "gerc" : "ger"));
+            auto a0 = layout, got = layout;
+            auto A = got.impl();
+            REQUIRE(A.is_gemmable() == (layout.strides[0] == 1 || layout.strides[1] == 1));
 
             if (conjugate) {
                 linear_algebra::detail::gerc(alpha, x, y, &A);
@@ -138,10 +128,11 @@ TEMPLATE_TEST_CASE("ger and gerc on every layout of A", "[linear-algebra][ger]",
                     if constexpr (IsComplexV<T>) {
                         y_j = conjugate ? std::conj(y_j) : y_j;
                     }
-                    T const want = a0[i * strides[0] + j * strides[1]] + alpha * x_data[2 * i] * y_j;
+                    T const want = a0.at({i, j}) + alpha * x_data[2 * i] * y_j;
                     CHECK(std::abs(A.subscript(i, j) - want) <= 16 * std::numeric_limits<R>::epsilon() * (1 + std::abs(want)));
                 }
             }
+            CHECK(got.gaps_untouched());
         }
     }
 }
