@@ -3,6 +3,7 @@
 // Licensed under the MIT License. See LICENSE.txt in the project root for license information.
 //----------------------------------------------------------------------------------------------
 
+#include <Einsums/TensorUtilities/CreateIncrementedTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 
 #include <complex>
@@ -82,4 +83,24 @@ TEST_CASE("CreateZeroTensor tolerates a zero extent", "[tensor]") {
     REQUIRE(A.dim(0) == 0);
     REQUIRE(A.dim(1) == 6);
     REQUIRE(A.size() == 0);
+}
+
+// With MSVC a literal false converts to a null pointer, and so to a name. A call that opens with one is
+// ambiguous there unless the form without the flag refuses the real name as an extent, which can be checked
+// with any compiler.
+template <typename... Args>
+concept ZeroTensorTakes = requires(Args... args) { einsums::create_zero_tensor<double>(args...); };
+template <typename... Args>
+concept IncrementedTensorTakes = requires(Args... args) { einsums::create_incremented_tensor<double>(args...); };
+
+static_assert(ZeroTensorTakes<char const *, int, size_t> && ZeroTensorTakes<bool, char const *, int, size_t>);
+static_assert(!ZeroTensorTakes<char const *, char const *, size_t>);
+static_assert(IncrementedTensorTakes<char const *, int, size_t> && IncrementedTensorTakes<bool, char const *, int, size_t>);
+static_assert(!IncrementedTensorTakes<char const *, char const *, size_t>);
+
+TEST_CASE("The tensor creators take a literal storage order", "[tensor]") {
+    CHECK_FALSE(einsums::create_zero_tensor<double>(false, "A", 2, 3).impl().is_row_major());
+    CHECK(einsums::create_zero_tensor<double>(true, "A", 2, 3).impl().is_row_major());
+    CHECK_FALSE(einsums::create_incremented_tensor<double>(false, "A", 2, 3).impl().is_row_major());
+    CHECK(einsums::create_incremented_tensor<double>(true, "A", 2, 3).impl().is_row_major());
 }

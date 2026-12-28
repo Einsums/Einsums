@@ -34,7 +34,7 @@ EINSUMS_NAMESPACE_BEGIN()
  *
  * @versionadded{1.0.0}
  */
-template <typename T = double, typename... MultiIndex>
+template <typename T = double, std::integral... MultiIndex>
 auto create_zero_tensor(std::string const &name, MultiIndex... index) -> Tensor<T, sizeof...(MultiIndex)> {
     EINSUMS_LOG_TRACE("creating zero tensor {}, {}", name, std::forward_as_tuple(index...));
 
@@ -43,8 +43,10 @@ auto create_zero_tensor(std::string const &name, MultiIndex... index) -> Tensor<
 }
 
 // The flag is deduced, not `bool`, so a zero extent cannot match as a null-pointer name
-// (create_zero_tensor<T>("out", size_t{0}, size_t{6}) would be ambiguous).
-template <typename T = double, std::same_as<bool> RowMajor = bool, typename... MultiIndex>
+// (create_zero_tensor<T>("out", size_t{0}, size_t{6}) would be ambiguous). The extents are integers for
+// the converse: where a literal false converts to a null pointer, as with MSVC, it matches the name of
+// the form above, whose extents must then refuse the name that follows it.
+template <typename T = double, std::same_as<bool> RowMajor = bool, std::integral... MultiIndex>
 auto create_zero_tensor(RowMajor row_major, std::string const &name, MultiIndex... index) -> Tensor<T, sizeof...(MultiIndex)> {
     EINSUMS_LOG_TRACE("creating zero tensor {}, {}", name, std::forward_as_tuple(index...));
 

@@ -45,7 +45,7 @@ EINSUMS_NAMESPACE_BEGIN()
 // The deduced flag type, rather than a plain `bool`, keeps this overload out of
 // the candidate set unless the caller really passed a bool. See the note on
 // create_zero_tensor for the null-pointer-constant ambiguity it avoids.
-template <typename T = double, std::same_as<bool> RowMajor = bool, typename... MultiIndex>
+template <typename T = double, std::same_as<bool> RowMajor = bool, std::integral... MultiIndex>
 auto create_incremented_tensor(RowMajor row_major, std::string const &name, MultiIndex... index) -> Tensor<T, sizeof...(MultiIndex)> {
     Tensor<T, sizeof...(MultiIndex)> A(row_major, name, std::forward<MultiIndex>(index)...);
 
@@ -88,6 +88,7 @@ auto create_incremented_tensor(RowMajor row_major, std::string const &name, Mult
  * @versionadded{1.0.0}
  */
 template <typename T = double, typename... MultiIndex>
+    requires(std::integral<std::remove_cvref_t<MultiIndex>> && ...)
 auto create_incremented_tensor(std::string const &name, MultiIndex &&...index) -> Tensor<T, sizeof...(MultiIndex)> {
     return create_incremented_tensor<T>(default_row_major(), name, std::forward<MultiIndex>(index)...);
 }
