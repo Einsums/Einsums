@@ -25,44 +25,8 @@
 #include <cstdlib>
 #include <functional>
 #include <spdlog/spdlog.h>
-#include <tuple>
-#include <unordered_map>
 
 EINSUMS_NAMESPACE_BEGIN()
-
-template <typename F, typename... BoundArgs>
-struct bind_back_t {
-    F                        func_;
-    std::tuple<BoundArgs...> bound_args_;
-
-    template <typename... CallArgs, std::size_t... Indices>
-    auto invoke_impl(std::index_sequence<Indices...>, CallArgs &&...call_args) const {
-        return func_(std::forward<CallArgs>(call_args)..., std::get<Indices>(bound_args_)...);
-    }
-
-    template <typename... CallArgs, std::size_t... Indices>
-    auto invoke_impl(std::index_sequence<Indices...>, CallArgs &&...call_args) {
-        return func_(std::forward<CallArgs>(call_args)..., std::get<Indices>(bound_args_)...);
-    }
-
-    template <typename Func, typename... Args>
-    bind_back_t(Func &&func, Args &&...args) : func_(std::forward<Func>(func)), bound_args_(std::forward<Args>(args)...) {}
-
-    template <typename... CallArgs>
-    auto operator()(CallArgs &&...call_args) const {
-        return invoke_impl(std::index_sequence_for<BoundArgs...>{}, std::forward<CallArgs>(call_args)...);
-    }
-
-    template <typename... CallArgs>
-    auto operator()(CallArgs &&...call_args) {
-        return invoke_impl(std::index_sequence_for<BoundArgs...>{}, std::forward<CallArgs>(call_args)...);
-    }
-};
-
-template <typename F, typename... BoundArgs>
-auto bind_back(F &&func, BoundArgs &&...bound_args) {
-    return bind_back_t<std::decay_t<F>, std::decay_t<BoundArgs>...>(std::forward<F>(func), std::forward<BoundArgs>(bound_args)...);
-}
 
 namespace detail {
 
