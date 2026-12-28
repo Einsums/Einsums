@@ -17,12 +17,30 @@
 
 #include <Einsums/Config/ExportDefinitions.hpp>
 #include <Einsums/Config/Namespace.hpp>
+#include <Einsums/Tensor/TensorForward.hpp>
 
+#include <cstddef>
 #include <memory>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
+
+/// @brief Whether a View node can maintain an object of type @p TensorType.
+///
+/// True for exactly the types the view holders keep, which @ref MaintainedViewMark::mark enforces.
+/// The registry below is one per process behind one mutex, so a caller that knows the type asks
+/// this first: an owning tensor is never in it, and graphs binding their own tensors on different
+/// threads then share nothing here.
+template <typename TensorType>
+inline constexpr bool CanBeMaintainedViewV = false;
+
+template <typename T, std::size_t Rank>
+inline constexpr bool CanBeMaintainedViewV<TensorView<T, Rank>> = true;
+
+template <typename T>
+inline constexpr bool CanBeMaintainedViewV<RuntimeTensorView<T>> = true;
 
 /// @brief Record @p view as maintained by a View node until @ref forget_maintained_view.
 /// @param[in] view The holder's view object.
@@ -61,7 +79,9 @@ class MaintainedViewMark {
     }
 
     /// @brief Record @p view, the holder's view object, under the holder's token @p life; once per holder.
-    void mark(void const *view, std::weak_ptr<void> life) {
+    template <typename ViewType>
+        requires CanBeMaintainedViewV<std::remove_cv_t<ViewType>>
+    void mark(ViewType const *view, std::weak_ptr<void> life) {
         _view = view;
         note_maintained_view(view, std::move(life));
     }

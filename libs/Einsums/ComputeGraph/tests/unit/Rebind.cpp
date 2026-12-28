@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -272,6 +273,33 @@ TEST_CASE("Rebind - a rebound tensor answers the liveness-checked lookup", "[Com
 
     CHECK(graph.live_tensor_id_by_ptr(&A2, A2.liveness_token()) == a_id);
     CHECK(graph.live_tensor_id_by_ptr(&A1, A1.liveness_token()) == cg::TensorId{0});
+}
+
+TEST_CASE("Rebind - a tensor's liveness token does not come from the view registry", "[ComputeGraph][Rebind]") {
+    // The registry of maintained views is one per process behind one mutex, and every bind asked it
+    // about every tensor, so workers binding their own graphs took turns. Only a view can be
+    // maintained, so only a view is looked up. Each object is recorded under a token of its own
+    // here, and the answer says whether the registry was read.
+    auto const                planted = std::make_shared<char>();
+    std::weak_ptr<void> const token   = planted;
+    auto const same = [](std::weak_ptr<void> const &a, std::weak_ptr<void> const &b) { return !a.owner_before(b) && !b.owner_before(a); };
+    auto const planted_answer = [&](auto const &object) {
+        cg::detail::note_maintained_view(&object, token);
+        std::weak_ptr<void> const answer = cg::detail::liveness_token_of(object);
+        cg::detail::forget_maintained_view(&object);
+        return same(answer, token);
+    };
+
+    Tensor<double, 2>     fixed("fixed", 4, 3);
+    Tensor<double, 0>     scalar("scalar");
+    RuntimeTensor<double> runtime("runtime", std::vector<size_t>{4, 3});
+    CHECK_FALSE(planted_answer(fixed));
+    CHECK_FALSE(planted_answer(scalar));
+    CHECK_FALSE(planted_answer(runtime));
+    CHECK(same(cg::detail::liveness_token_of(fixed), fixed.liveness_token()));
+
+    RuntimeTensorView<double> const view(runtime);
+    CHECK(planted_answer(view));
 }
 
 namespace {

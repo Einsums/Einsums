@@ -5985,8 +5985,10 @@ auto Graph::adopt_operand(TensorType const &tensor) -> std::shared_ptr<void> {
         if (_registry.owns(static_cast<void const *>(&tensor))) {
             return {};
         }
-        if (detail::is_maintained_view(static_cast<void const *>(&tensor))) {
-            return {};
+        if constexpr (detail::CanBeMaintainedViewV<Clean>) {
+            if (detail::is_maintained_view(static_cast<void const *>(&tensor))) {
+                return {};
+            }
         }
         if constexpr (requires(Clean const &t) { t.is_materialized(); }) {
             if (!tensor.is_materialized()) {

@@ -171,11 +171,13 @@ inline bool same_tensor(std::weak_ptr<void> const &a, std::weak_ptr<void> const 
 template <typename TensorType>
 [[nodiscard]] std::weak_ptr<void> liveness_token_of(TensorType const &tensor) noexcept {
     if constexpr (requires { tensor.liveness_token(); }) {
-        try {
-            if (auto life = maintained_view_life(static_cast<void const *>(&tensor))) {
-                return *life;
+        if constexpr (CanBeMaintainedViewV<std::remove_cvref_t<TensorType>>) {
+            try {
+                if (auto life = maintained_view_life(static_cast<void const *>(&tensor))) {
+                    return *life;
+                }
+            } catch (...) { // NOLINT(bugprone-empty-catch): a failed lookup falls back to the instance's own token
             }
-        } catch (...) { // NOLINT(bugprone-empty-catch): a failed lookup falls back to the instance's own token
         }
         return tensor.liveness_token();
     } else {
