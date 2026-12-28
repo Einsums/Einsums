@@ -14,6 +14,7 @@
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/LinearAlgebra/Base.hpp>
+#include <Einsums/LinearAlgebra/Enums.hpp>
 #include <Einsums/LinearAlgebra/TiledTensor.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Python/Annotations.hpp>
@@ -1364,26 +1365,6 @@ void invert(SmartPtr *A) {
 }
 
 /**
- * @brief Indicates the type of norm to compute.
- */
-enum class APIARY_EXPOSE APIARY_MODULE("linalg") Norm : char{
-    MAXABS    = 'M', /**< \f$val = max(abs(Aij))\f$, largest absolute value of the matrix A. */
-    ONE       = '1', /**< \f$val = norm1(A)\f$, 1-norm of the matrix A (maximum column sum) */
-    INFTY     = 'I', /**< \f$val = normI(A)\f$, infinity norm of the matrix A (maximum row sum) */
-    FROBENIUS = 'F', /**< \f$val = normF(A)\f$, Frobenius norm of the matrix A (square root of sum of squares). */
-    TWO       = '2'  /**< @f$val = \sqrt{max(\lambda(A^H A))}@f$, norm induced by the 2-norm of a vector. Also called the spectral norm. */
-};
-
-/// Transpose mode for a matrix operand, mapping 1:1 onto the BLAS op flag.
-/// Enumerators are the BLAS letters. ``None`` is avoided because it is a Python
-/// keyword.
-enum class APIARY_EXPOSE APIARY_MODULE("linalg") Transpose : char{
-    N = 'N', /**< op(A) = A (no transpose). */
-    T = 'T', /**< op(A) = A^T (transpose, no conjugation). */
-    C = 'C'  /**< op(A) = A^H = conj(A)^T (conjugate transpose). */
-};
-
-/**
  * @brief Computes the norm of a matrix.
  *
  * Returns the value of the one norm, or the Frobenius norm, or
@@ -1466,23 +1447,6 @@ template <TensorConcept AType>
     WAGGLE_ZONE_FUNC();
     return detail::vec_norm(a);
 }
-
-/**
- * Compute modes for the singular value decomposition.
- *
- * @versionadded{1.0.0}
- * @versionchangeddesc{2.0.0}
- *      The enum member names are now all caps to match the recommended style. The overwrite option is also removed since the
- *      input should be const and should not be overwritten.
- * @endversion
- */
-enum class APIARY_EXPOSE APIARY_MODULE("linalg") Vectors : char{
-    ALL  = 'A' /**< Compute all vectors. */,
-    SOME = 'S' /**< Compute some of the vectors. The number is the smaller of the number of rows and columns. */,
-    // Unused since the A tensor should be const.
-    // OVERWRITE = 'O', /**< Put the output of U into the A tensor. */
-    NONE = 'N' /**< Don't compute any vectors. */
-};
 
 /**
  * Computes the singular value decomposition.

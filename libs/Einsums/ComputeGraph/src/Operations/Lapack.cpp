@@ -8,13 +8,15 @@
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
-#include <Einsums/LinearAlgebra/Base.hpp>
+#include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/PackedGemm/ContractionKey.hpp>
 #include <Einsums/Profile.hpp>
 
 #include <algorithm>
 #include <complex>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <tuple>
 #include <vector>
@@ -250,6 +252,27 @@ void capture_svd(CaptureContext &ctx, SlotRef u, SlotRef s, SlotRef vt, SlotRef 
 }
 
 template <typename T>
+auto returning_svd(bool divide, Impl<T> const &A, char job)
+    -> std::tuple<std::optional<Tensor<T, 2>>, Tensor<RemoveComplexT<T>, 1>, std::optional<Tensor<T, 2>>> {
+    return divide ? linear_algebra::detail::svd_dd(A, job) : linear_algebra::detail::svd(A, job, job);
+}
+
+template <typename T>
+auto returning_truncated_svd(Impl<T> const &A, std::size_t k) -> std::tuple<Tensor<T, 2>, Tensor<RemoveComplexT<T>, 1>, Tensor<T, 2>> {
+    return linear_algebra::truncated_svd(TensorView<T, 2>(A), k);
+}
+
+template <typename T>
+auto returning_truncated_syev(Impl<T> const &A, std::size_t k) -> std::tuple<Tensor<T, 2>, Tensor<T, 1>> {
+    return linear_algebra::truncated_syev(TensorView<T, 2>(A), k);
+}
+
+template <typename T>
+auto returning_qr(Impl<T> const &A) -> std::tuple<Tensor<T, 2>, Tensor<T, 2>> {
+    return linear_algebra::detail::qr(A);
+}
+
+template <typename T>
 T eager_det(Impl<T> const &A) {
     WAGGLE_ZONE("det eager");
     return linear_algebra::detail::determinant(A);
@@ -326,5 +349,20 @@ void capture_gels(CaptureContext &ctx, SlotRef a, SlotRef b) {
 
 EINSUMS_CG_ELEMENT_TYPES(EINSUMS_LAPACK_OPERATIONS)
 #undef EINSUMS_LAPACK_OPERATIONS
+
+#define EINSUMS_RETURNING_DECOMPOSITIONS(T)                                                                                                \
+    template EINSUMS_EXPORT auto returning_svd<T>(bool, Impl<T> const &, char)                                                             \
+        -> std::tuple<std::optional<Tensor<T, 2>>, Tensor<RemoveComplexT<T>, 1>, std::optional<Tensor<T, 2>>>;                             \
+    template EINSUMS_EXPORT auto returning_truncated_svd<T>(Impl<T> const &, std::size_t)                                                  \
+        -> std::tuple<Tensor<T, 2>, Tensor<RemoveComplexT<T>, 1>, Tensor<T, 2>>;                                                           \
+    template EINSUMS_EXPORT auto returning_qr<T>(Impl<T> const &) -> std::tuple<Tensor<T, 2>, Tensor<T, 2>>;
+
+EINSUMS_CG_ELEMENT_TYPES(EINSUMS_RETURNING_DECOMPOSITIONS)
+#undef EINSUMS_RETURNING_DECOMPOSITIONS
+
+template EINSUMS_EXPORT auto returning_truncated_syev<float>(Impl<float> const &, std::size_t)
+    -> std::tuple<Tensor<float, 2>, Tensor<float, 1>>;
+template EINSUMS_EXPORT auto returning_truncated_syev<double>(Impl<double> const &, std::size_t)
+    -> std::tuple<Tensor<double, 2>, Tensor<double, 1>>;
 
 EINSUMS_NAMESPACE_END(compute_graph::detail)

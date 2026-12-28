@@ -18,6 +18,7 @@
 #   BUILD_DIR  the build tree
 #   TARGET     the probe target
 #   FORBID     regular expression a header path must not match
+#   ALLOW      optional regular expression; a path that matches it is permitted although FORBID matches too
 #   EXPECT     regular expression the listing must match, proving the compiler reported its headers
 #   CONFIG     build configuration, for multi-config generators
 
@@ -54,7 +55,10 @@ if(NOT listing MATCHES "${EXPECT}")
   )
 endif()
 
-string(REGEX MATCHALL "[^\n]*${FORBID}[^\n]*" hits "${listing}")
+string(REGEX MATCHALL "[^\n]*(${FORBID})[^\n]*" hits "${listing}")
+if(DEFINED ALLOW AND NOT ALLOW STREQUAL "")
+  list(FILTER hits EXCLUDE REGEX "${ALLOW}")
+endif()
 if(hits)
   list(REMOVE_DUPLICATES hits)
   list(JOIN hits "\n" hit_lines)

@@ -14,6 +14,7 @@
 
 #include <Einsums/ComputeGraph.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 
 #include <fmt/format.h>
 

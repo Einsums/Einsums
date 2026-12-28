@@ -19,6 +19,7 @@
 
 #include <Einsums/ComputeGraph.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
+#include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Performance.hpp>
 #include <Einsums/Profile/Profile.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>

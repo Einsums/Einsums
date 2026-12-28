@@ -45,6 +45,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Detail/DeviceCoherence.hpp
     Einsums/ComputeGraph/Detail/ErasedEinsum.hpp
     Einsums/ComputeGraph/Detail/ErasedOperations.hpp
+    Einsums/ComputeGraph/Detail/ErasedTiledOperations.hpp
     Einsums/ComputeGraph/Detail/TiledPricing.hpp
     Einsums/ComputeGraph/Detail/TiledRuntimeEinsum.hpp
     Einsums/ComputeGraph/Detail/BackedWrites.hpp
@@ -157,6 +158,7 @@ set(ComputeGraphSources
     StringDispatch.cpp
     DescriptorConformance.cpp
     DescriptorRegistry.cpp
+    Diis.cpp
     ErasedEinsum.cpp
     Operations/Batched.cpp
     Operations/Blas.cpp
@@ -172,6 +174,7 @@ set(ComputeGraphSources
     Operations/Scans.cpp
     Operations/Selection.cpp
     Operations/Shape.cpp
+    Operations/Tiled.cpp
     Operations/UnaryEinsum.cpp
     Operations/Unary.cpp
     BackingIoExecutors.cpp

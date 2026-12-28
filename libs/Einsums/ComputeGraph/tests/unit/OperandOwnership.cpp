@@ -24,6 +24,7 @@
 /// These tests are that model's acceptance criteria.
 
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>

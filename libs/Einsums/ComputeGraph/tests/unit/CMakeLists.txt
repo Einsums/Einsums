@@ -119,6 +119,7 @@ set(ComputeGraphTests
     Pass_InplaceOptimization.cpp
     Pass_LinearCombinationContractionFolding.cpp
     Pass_StreamContractionFusion.cpp
+    ReturningForms.cpp
     SymmetrizedAccumulationMatch.cpp
     SymmetrizedAccumulationRewrite.cpp
     Pass_LoopInvariantHoisting.cpp
@@ -477,17 +478,28 @@ foreach(_probe HeaderClosureProbe HeaderClosureProbeSelfTest)
   target_compile_options(ComputeGraph_${_probe} PRIVATE ${_einsums_include_listing_flag})
   set_target_properties(ComputeGraph_${_probe} PROPERTIES FOLDER "Tests/Unit/Modules/ComputeGraph")
 endforeach()
-foreach(_gate HeaderClosure HeaderClosureSelfTest)
-  if(_gate STREQUAL "HeaderClosure")
-    set(_probe HeaderClosureProbe)
-  else()
+# Two rules, each with a self-test. HeaderClosure forbids TensorAlgebra. OperationsHeaderClosure forbids
+# LinearAlgebra and the tiled kernels, whose bodies src/Operations compiles once: reaching them again
+# would recompile every graph file when a kernel changes. LinearAlgebra's enumerations and the layout
+# flag, which hold no kernel, are allowed.
+foreach(_gate HeaderClosure HeaderClosureSelfTest OperationsHeaderClosure OperationsHeaderClosureSelfTest)
+  if(_gate MATCHES "SelfTest$")
     set(_probe HeaderClosureProbeSelfTest)
+  else()
+    set(_probe HeaderClosureProbe)
+  endif()
+  if(_gate MATCHES "^Operations")
+    set(_forbid "[/\\\\]LinearAlgebra[/\\\\]|[/\\\\]Detail[/\\\\]TiledRuntime")
+    set(_allow "[/\\\\]LinearAlgebra[/\\\\](Enums|Bases[/\\\\]layout_flag)\\.hpp")
+  else()
+    set(_forbid "[/\\\\]TensorAlgebra[/\\\\]")
+    set(_allow "")
   endif()
   add_test(
     NAME Tests.Unit.Modules.ComputeGraph.${_gate}
     COMMAND
       ${CMAKE_COMMAND} "-DOBJECT=$<TARGET_OBJECTS:ComputeGraph_${_probe}>" "-DBUILD_DIR=${PROJECT_BINARY_DIR}"
-      "-DTARGET=ComputeGraph_${_probe}" "-DFORBID=[/\\\\]TensorAlgebra[/\\\\]"
+      "-DTARGET=ComputeGraph_${_probe}" "-DFORBID=${_forbid}" "-DALLOW=${_allow}"
       "-DEXPECT=ComputeGraph[/\\\\]Operations\\.hpp" "-DCONFIG=$<CONFIG>" -P
       ${PROJECT_SOURCE_DIR}/cmake/scripts/check_header_closure.cmake
   )
@@ -496,10 +508,11 @@ foreach(_gate HeaderClosure HeaderClosureSelfTest)
     Tests.Unit.Modules.ComputeGraph.${_gate} PROPERTIES LABELS "UNIT_ONLY" RESOURCE_LOCK "einsums_build_tree"
   )
 endforeach()
-# The self-test passes only on the gate's own verdict: a build failure or a missing listing also
+# A self-test passes only on the gate's own verdict: a build failure or a missing listing also
 # exits nonzero, and WILL_FAIL would count either as the gate working.
 set_tests_properties(
-  Tests.Unit.Modules.ComputeGraph.HeaderClosureSelfTest PROPERTIES PASS_REGULAR_EXPRESSION "FORBIDDEN_HEADER_REACHED"
+  Tests.Unit.Modules.ComputeGraph.HeaderClosureSelfTest Tests.Unit.Modules.ComputeGraph.OperationsHeaderClosureSelfTest
+  PROPERTIES PASS_REGULAR_EXPRESSION "FORBIDDEN_HEADER_REACHED"
 )
 
 # Again with threading forced on, which these small operands never reach.

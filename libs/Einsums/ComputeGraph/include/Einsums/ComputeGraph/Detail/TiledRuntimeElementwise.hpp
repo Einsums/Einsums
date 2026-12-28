@@ -5,9 +5,13 @@
 
 #pragma once
 
+// The tiled element-wise, reduction and eigenvalue kernels. src/Operations/Tiled.cpp compiles them once per
+// element type; everything else calls them through the declarations in ErasedTiledOperations.hpp.
+
 #include <Einsums/Config.hpp>
 
 #include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>
+#include <Einsums/ComputeGraph/Detail/ErasedTiledOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/TiledRuntimeEinsum.hpp> // tiled_access::require_tile_storage
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
@@ -22,45 +26,10 @@
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
-/**
- * @brief Apply a dense per-tile operation to every populated tile.
- *
- * The building block for elementwise tiled ops (scale / element_transform /
- * axpy): walk the populated tiles of a `TiledRuntimeTensor`, materialize each,
- * and hand the underlying dense `RuntimeTensor` tile to @p op. Absent tiles are
- * rigorously zero and are skipped, which is correct for any op that maps zero to
- * zero (true for scale and y+=a*x; element_transform on a sparse tile set
- * transforms only stored tiles, see its wrapper).
- *
- * Serial over tiles; each dense op is itself BLAS/threaded.
- */
-template <typename T, typename Op>
-void tiled_for_each_tile(TiledRuntimeTensor<T> *A, Op &&op) {
-    for (auto &kv : A->tiles()) {
-        kv.second.materialize();
-        op(&kv.second);
-    }
-}
-
 /// Tiled `A *= factor` (per-tile dense scale).
 template <typename T>
 void tiled_scale(T factor, TiledRuntimeTensor<T> *A) {
     tiled_for_each_tile(A, [factor](RuntimeTensor<T> *tile) { linear_algebra::scale(factor, tile); });
-}
-
-/// Tiled in-place unary map `A[i] = op(A[i])` over every stored tile. Walks the
-/// tile's contiguous storage directly (a RuntimeTensor tile has runtime rank, so
-/// the RankTensorConcept-constrained detail::dense_element_transform doesn't
-/// apply), the same approach as the element_transform_python wrapper.
-template <typename T, typename UnaryOp>
-void tiled_element_transform(TiledRuntimeTensor<T> *A, UnaryOp unary_op) {
-    tiled_for_each_tile(A, [&unary_op](RuntimeTensor<T> *tile) {
-        T           *d = tile->data();
-        size_t const n = tile->size();
-        for (size_t i = 0; i < n; ++i) {
-            d[i] = unary_op(d[i]);
-        }
-    });
 }
 
 /// Tiled in-place complex conjugate `A := conj(A)`, applied per stored tile and a

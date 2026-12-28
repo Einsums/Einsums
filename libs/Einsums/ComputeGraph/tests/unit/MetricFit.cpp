@@ -8,6 +8,7 @@
 #include <Einsums/ComputeGraph/GraphIR.hpp>
 #include <Einsums/ComputeGraph/MetricFitFactorization.hpp>
 #include <Einsums/ComputeGraph/Passes/FactorizationPass.hpp>
+#include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 

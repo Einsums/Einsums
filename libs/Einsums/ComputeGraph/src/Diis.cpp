@@ -1,0 +1,255 @@
+//----------------------------------------------------------------------------------------------
+// Copyright (c) The Einsums Developers. All rights reserved.
+// Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+//----------------------------------------------------------------------------------------------
+
+#include <Einsums/BLAS.hpp>
+#include <Einsums/BLAS/ThreadControl.hpp>
+#include <Einsums/ComputeGraph/Diis.hpp>
+#include <Einsums/Config/Namespace.hpp>
+#include <Einsums/Errors/ThrowException.hpp>
+#include <Einsums/LinearAlgebra.hpp>
+#include <Einsums/Profile.hpp>
+#include <Einsums/Tensor/RuntimeTensor.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <stdexcept>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+EINSUMS_NAMESPACE_BEGIN(compute_graph)
+
+namespace {
+template <typename T>
+double real_part(T const &v) {
+    if constexpr (IsComplexV<T>) {
+        return static_cast<double>(v.real());
+    } else {
+        return static_cast<double>(v);
+    }
+}
+
+template <typename T>
+std::vector<size_t> dims_of(RuntimeTensorView<T> const &t) {
+    std::vector<size_t> dims(t.rank());
+    for (size_t d = 0; d < dims.size(); d++) {
+        dims[d] = t.dim(static_cast<int>(d));
+    }
+    return dims;
+}
+
+/// ``y := alpha * x``, one rounding per element, which is what ``axpby(alpha, x, 0, y)`` produced.
+template <typename T>
+void assign_scaled(T alpha, T const *x, T *y, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        y[i] = alpha * x[i];
+    }
+}
+} // namespace
+
+template <typename T>
+void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
+                                  std::function<TensorId()> step_id) {
+    if (!_history.empty()) {
+        EINSUMS_THROW_EXCEPTION(std::logic_error,
+                                "DiisAccelerator::add_pair: the history already holds {} snapshots shaped for the "
+                                "current pair list; add every pair before the first step",
+                                _history.size());
+    }
+    // The views are the general-path objects and the operands the flat-path handles; both are bound now so the hot path never asks
+    // the tensor layer for either again.
+    _amplitude_views.push_back(std::move(amplitude));
+    _step_views.push_back(std::move(step));
+    _amplitudes.push_back(bind_operand(_amplitude_views.back()));
+    _steps.push_back(bind_operand(_step_views.back()));
+    _amplitude_ids.push_back(std::move(amp_id));
+    _step_ids.push_back(std::move(step_id));
+}
+
+template <typename T>
+void DiisAccelerator<T>::step() {
+    WAGGLE_ZONE("DiisAccelerator::step");
+    if (_amplitudes.empty()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: no (amplitude, step) pairs were registered");
+    }
+
+    // Small BLAS-1 calls lose to a per-call thread team (measured 8x at (T) scale), and serial also fixes the reduction order of the
+    // B entries, so the coefficients do not depend on the thread count.
+    blas::SerialVendorScope const serial;
+    snapshot();
+    extrapolate();
+}
+
+template <typename T>
+auto DiisAccelerator<T>::bind_operand(RuntimeTensorView<T> &view) -> Operand {
+    Operand operand;
+    operand.size = view.size();
+    size_t inc   = 1;
+    // A unit increment is what both the copy and the BLAS calls below assume; a vectorable-but-strided operand is rare enough that
+    // sending it down the eager path costs nothing worth the second code path.
+    operand.flat = kRawPathAvailable && view.impl().is_totally_vectorable(&inc) && inc == 1;
+    if (operand.flat) {
+        operand.data = view.data();
+    }
+    return operand;
+}
+
+template <typename T>
+void DiisAccelerator<T>::copy_operand(Operand const &src, RuntimeTensorView<T> const &src_view, RuntimeTensor<T> &dst) {
+    if (src.flat) {
+        std::copy_n(src.data, src.size, dst.data());
+    } else {
+        linear_algebra::axpby(static_cast<T>(1.0), src_view, static_cast<T>(0.0), &dst);
+    }
+}
+
+template <typename T>
+T DiisAccelerator<T>::snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const &b) {
+    if constexpr (kRawPathAvailable) {
+        auto const n = static_cast<blas::int_t>(a.size());
+        if constexpr (IsComplexV<T>) {
+            return blas::dotc(n, a.data(), 1, b.data(), 1);
+        } else {
+            return blas::dot(n, a.data(), 1, b.data(), 1);
+        }
+    } else {
+        return linear_algebra::true_dot(a, b);
+    }
+}
+
+template <typename T>
+void DiisAccelerator<T>::snapshot() {
+    size_t const n = _amplitudes.size();
+
+    // A full history hands its evicted tensors to the new snapshot instead of allocating: the copy below overwrites every element,
+    // so a fresh allocation would pay for a zero fill nothing reads.
+    std::vector<std::unique_ptr<RuntimeTensor<T>>> recycled_t, recycled_e;
+    if (_history.size() >= _k) {
+        recycled_t = std::move(_history.front().t);
+        recycled_e = std::move(_history.front().e);
+        _history.erase(_history.begin());
+    }
+
+    Snapshot snap;
+    snap.t.reserve(n);
+    snap.e.reserve(n);
+    for (size_t c = 0; c < n; c++) {
+        auto st = recycled_t.empty() ? std::make_unique<RuntimeTensor<T>>("diis amplitude", dims_of(_amplitude_views[c]))
+                                     : std::move(recycled_t[c]);
+        copy_operand(_amplitudes[c], _amplitude_views[c], *st);
+        auto se = recycled_e.empty() ? std::make_unique<RuntimeTensor<T>>("diis step", dims_of(_step_views[c])) : std::move(recycled_e[c]);
+        copy_operand(_steps[c], _step_views[c], *se);
+        snap.t.push_back(std::move(st));
+        snap.e.push_back(std::move(se));
+    }
+    snap.id = _next_id++;
+    _history.push_back(std::move(snap));
+
+    for (auto it = _dot_cache.begin(); it != _dot_cache.end();) {
+        if (!is_live(it->first.first) || !is_live(it->first.second)) {
+            it = _dot_cache.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+template <typename T>
+bool DiisAccelerator<T>::is_live(uint64_t id) const {
+    for (auto const &snap : _history) {
+        if (snap.id == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+template <typename T>
+double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
+    auto key = std::make_pair(_history[p].id, _history[q].id);
+    if (auto it = _dot_cache.find(key); it != _dot_cache.end()) {
+        return it->second;
+    }
+    double v = 0.0;
+    for (size_t c = 0; c < _history[p].e.size(); c++) {
+        v += real_part(snapshot_dot(*_history[p].e[c], *_history[q].e[c]));
+    }
+    _dot_cache.emplace(key, v);
+    return v;
+}
+
+template <typename T>
+void DiisAccelerator<T>::extrapolate() {
+    while (_history.size() >= 2) {
+        size_t const m = _history.size();
+
+        // The augmented matrix is symmetric all the way through the border, so the fill is layout-agnostic: element (p,q) and (q,p)
+        // get the same value whichever of the two the storage order names first.
+        RuntimeTensor<double> B("diis B", std::vector<size_t>{m + 1, m + 1});
+        double               *b_data = B.data();
+        auto                  at     = [&](size_t p, size_t q) -> double                      &{ return b_data[p * (m + 1) + q]; };
+
+        double scale = 0.0;
+        for (size_t p = 0; p < m; p++) {
+            for (size_t q = p; q < m; q++) {
+                double const v = inner_product(p, q);
+                at(p, q) = at(q, p) = v;
+                scale               = std::max(scale, std::abs(v));
+            }
+        }
+        if (scale > 0.0) {
+            for (size_t p = 0; p < m; p++) {
+                for (size_t q = 0; q < m; q++) {
+                    at(p, q) /= scale;
+                }
+            }
+        }
+        for (size_t p = 0; p < m; p++) {
+            at(p, m) = at(m, p) = -1.0;
+        }
+        at(m, m) = 0.0;
+
+        RuntimeTensor<double> rhs("diis rhs", std::vector<size_t>{m + 1});
+        rhs.zero();
+        rhs.data()[m] = -1.0;
+
+        try {
+            std::ignore = linear_algebra::gesv(&B, &rhs);
+        } catch (std::runtime_error const &) {
+            // Singular subspace: forget the oldest pair and retry on what is left.
+            _history.erase(_history.begin());
+            continue;
+        }
+
+        double const *coeff = rhs.data();
+        for (size_t c = 0; c < _amplitudes.size(); c++) {
+            Operand const &amplitude = _amplitudes[c];
+            if (amplitude.flat) {
+                auto const n = static_cast<blas::int_t>(amplitude.size);
+                assign_scaled(static_cast<T>(coeff[0]), _history[0].t[c]->data(), amplitude.data, amplitude.size);
+                for (size_t s = 1; s < m; s++) {
+                    blas::axpy(n, static_cast<T>(coeff[s]), _history[s].t[c]->data(), 1, amplitude.data, 1);
+                }
+            } else {
+                linear_algebra::axpby(static_cast<T>(coeff[0]), *_history[0].t[c], static_cast<T>(0.0), &_amplitude_views[c]);
+                for (size_t s = 1; s < m; s++) {
+                    linear_algebra::axpby(static_cast<T>(coeff[s]), *_history[s].t[c], static_cast<T>(1.0), &_amplitude_views[c]);
+                }
+            }
+        }
+        return;
+    }
+}
+
+template class EINSUMS_EXPORT DiisAccelerator<float>;
+template class EINSUMS_EXPORT DiisAccelerator<double>;
+template class EINSUMS_EXPORT DiisAccelerator<std::complex<float>>;
+template class EINSUMS_EXPORT DiisAccelerator<std::complex<double>>;
+
+EINSUMS_NAMESPACE_END(compute_graph)

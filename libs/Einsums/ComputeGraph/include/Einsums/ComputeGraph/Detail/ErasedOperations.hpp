@@ -22,9 +22,11 @@
 #include <Einsums/ComputeGraphTypes/Enums.hpp>
 #include <Einsums/ComputeGraphTypes/Ids.hpp>
 #include <Einsums/Concepts/Complex.hpp>
+#include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Config/ExportDefinitions.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/PackedGemm/ContractionKey.hpp>
+#include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorBase/SymmetryDescriptor.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
@@ -36,6 +38,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -185,6 +188,11 @@ EINSUMS_EXPORT void capture_gemm(CaptureContext &ctx, char ta, char tb, bool fro
 template <typename T>
 EINSUMS_EXPORT T eager_dot(einsums::detail::TensorImpl<T> const &A, einsums::detail::TensorImpl<T> const &B, bool conjugated);
 
+/// The unconjugated dot product of two operands of different element types, in the wider of the two: float with
+/// double, or a real type with the complex type of its precision.
+template <typename TA, typename TB>
+EINSUMS_EXPORT BiggestTypeT<TA, TB> eager_mixed_dot(einsums::detail::TensorImpl<TA> const &A, einsums::detail::TensorImpl<TB> const &B);
+
 /// Record a dot product into the destination @p r_id, keyed on @p rank: 0 for a registered scalar,
 /// the destination tensor's rank otherwise.
 template <typename T>
@@ -225,6 +233,13 @@ template <typename T>
 EINSUMS_EXPORT void capture_ger(CaptureContext &ctx, bool conjugated, T alpha, SlotRef x, SlotRef y, SlotRef a);
 
 // ── LAPACK ────────────────────────────────────────────────────────────────────
+
+/// ``C := op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` when @p conjugate, eagerly. @p b_symmetry is B's
+/// declared symmetry when the outer product may use it, and null otherwise.
+template <typename T>
+EINSUMS_EXPORT void eager_symm_gemm(char trans_a, char trans_b, bool conjugate, einsums::detail::TensorImpl<T> const &A,
+                                    einsums::detail::TensorImpl<T> const &B, einsums::detail::TensorImpl<T> &C,
+                                    SymmetryDescriptor const *b_symmetry);
 
 /// Symmetric (real @p T) or Hermitian (complex @p T) eigendecomposition of A, eagerly: the
 /// eigenvalues into W, and the eigenvectors over A when @p compute_eigenvectors.
@@ -346,6 +361,25 @@ EINSUMS_EXPORT void eager_svd(einsums::detail::TensorImpl<T> &U, einsums::detail
 /// Record the singular value decomposition.
 template <typename T>
 EINSUMS_EXPORT void capture_svd(CaptureContext &ctx, SlotRef u, SlotRef s, SlotRef vt, SlotRef a);
+
+/// The returning SVD, by divide and conquer when @p divide: U and Vt are empty when @p job is 'N'.
+template <typename T>
+[[nodiscard]] EINSUMS_EXPORT auto returning_svd(bool divide, einsums::detail::TensorImpl<T> const &A, char job)
+    -> std::tuple<std::optional<Tensor<T, 2>>, Tensor<RemoveComplexT<T>, 1>, std::optional<Tensor<T, 2>>>;
+
+/// The returning rank-@p k SVD, by random projection.
+template <typename T>
+[[nodiscard]] EINSUMS_EXPORT auto returning_truncated_svd(einsums::detail::TensorImpl<T> const &A, std::size_t k)
+    -> std::tuple<Tensor<T, 2>, Tensor<RemoveComplexT<T>, 1>, Tensor<T, 2>>;
+
+/// The returning rank-@p k eigendecomposition of a real symmetric matrix, by random projection.
+template <typename T>
+[[nodiscard]] EINSUMS_EXPORT auto returning_truncated_syev(einsums::detail::TensorImpl<T> const &A, std::size_t k)
+    -> std::tuple<Tensor<T, 2>, Tensor<T, 1>>;
+
+/// The returning QR decomposition: a square Q, and an R shaped like @p A.
+template <typename T>
+[[nodiscard]] EINSUMS_EXPORT auto returning_qr(einsums::detail::TensorImpl<T> const &A) -> std::tuple<Tensor<T, 2>, Tensor<T, 2>>;
 
 /// The determinant of A, eagerly.
 template <typename T>

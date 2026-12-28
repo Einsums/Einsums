@@ -68,6 +68,20 @@ void capture_gemm(CaptureContext &ctx, char ta, char tb, bool from_flags, T alph
 
 // ── dot / trace ───────────────────────────────────────────────────────────────
 
+template <typename TA, typename TB>
+BiggestTypeT<TA, TB> eager_mixed_dot(Impl<TA> const &A, Impl<TB> const &B) {
+    // A reduction's summation order is its thread count's, so the fence is what makes this a function of the operands alone.
+    blas::SerialVendorScope const serial;
+    return linear_algebra::detail::dot(A, B);
+}
+
+template <typename T>
+void eager_symm_gemm(char trans_a, char trans_b, bool conjugate, Impl<T> const &A, Impl<T> const &B, Impl<T> &C,
+                     SymmetryDescriptor const *b_symmetry) {
+    WAGGLE_ZONE("symm_gemm eager");
+    linear_algebra::detail::symm_gemm(trans_a, trans_b, conjugate, A, B, &C, b_symmetry);
+}
+
 template <typename T>
 T eager_dot(Impl<T> const &A, Impl<T> const &B, bool conjugated) {
     WAGGLE_ZONE(conjugated ? "dotc eager" : "dot eager");
@@ -166,6 +180,8 @@ void capture_ger(CaptureContext &ctx, bool conjugated, T alpha, SlotRef x, SlotR
     template EINSUMS_EXPORT void eager_gemm<T>(char, char, T, Impl<T> const &, SymmetryDescriptor const *, Impl<T> const &,                \
                                                SymmetryDescriptor const *, T, Impl<T> &);                                                  \
     template EINSUMS_EXPORT void capture_gemm<T>(CaptureContext &, char, char, bool, T, T, bool, TensorId, TensorId, TensorId);            \
+    template EINSUMS_EXPORT void eager_symm_gemm<T>(char, char, bool, Impl<T> const &, Impl<T> const &, Impl<T> &,                         \
+                                                    SymmetryDescriptor const *);                                                           \
     template EINSUMS_EXPORT T    eager_dot<T>(Impl<T> const &, Impl<T> const &, bool);                                                     \
     template EINSUMS_EXPORT void capture_dot<T>(CaptureContext &, bool, TensorId, TensorId, TensorId, std::size_t);                        \
     template EINSUMS_EXPORT T    eager_trace<T>(Impl<T> const &);                                                                          \
@@ -177,5 +193,14 @@ void capture_ger(CaptureContext &ctx, bool conjugated, T alpha, SlotRef x, SlotR
 
 EINSUMS_CG_ELEMENT_TYPES(EINSUMS_BLAS_OPERATIONS)
 #undef EINSUMS_BLAS_OPERATIONS
+
+#define EINSUMS_MIXED_DOT(TA, TB)                                                                                                          \
+    template EINSUMS_EXPORT BiggestTypeT<TA, TB> eager_mixed_dot<TA, TB>(Impl<TA> const &, Impl<TB> const &);                              \
+    template EINSUMS_EXPORT BiggestTypeT<TB, TA> eager_mixed_dot<TB, TA>(Impl<TB> const &, Impl<TA> const &);
+
+EINSUMS_MIXED_DOT(float, double)
+EINSUMS_MIXED_DOT(float, std::complex<float>)
+EINSUMS_MIXED_DOT(double, std::complex<double>)
+#undef EINSUMS_MIXED_DOT
 
 EINSUMS_NAMESPACE_END(compute_graph::detail)

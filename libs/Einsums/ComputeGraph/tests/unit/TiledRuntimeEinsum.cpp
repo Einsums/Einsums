@@ -10,6 +10,7 @@
 // output tiles, and the tile-partition alignment guard.
 
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/ComputeGraph/Detail/TiledPricing.hpp>
 #include <Einsums/ComputeGraph/Passes/DeadNodeElimination.hpp>
 #include <Einsums/ComputeGraph/Passes/TiledExpansion.hpp>
 #include <Einsums/Tensor/Tensor.hpp>

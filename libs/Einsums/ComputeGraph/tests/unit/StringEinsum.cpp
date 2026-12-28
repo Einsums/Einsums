@@ -5,6 +5,7 @@
 
 #include <Einsums/BLAS/ThreadControl.hpp>
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/PackedGemm/Options.hpp>
 #include <Einsums/PackedGemm/PackedGemm.hpp>
 #include <Einsums/Tensor/Tensor.hpp>

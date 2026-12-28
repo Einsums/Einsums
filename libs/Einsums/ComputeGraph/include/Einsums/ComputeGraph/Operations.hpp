@@ -12,9 +12,8 @@
 #include <Einsums/ComputeGraph/Detail/DenseElementTransform.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
+#include <Einsums/ComputeGraph/Detail/ErasedTiledOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
-#include <Einsums/ComputeGraph/Detail/TiledRuntimeEinsum.hpp>
-#include <Einsums/ComputeGraph/Detail/TiledRuntimeElementwise.hpp>
 #include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ElementExpr.hpp>
@@ -26,7 +25,7 @@
 #include <Einsums/Concepts/TensorConcepts.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
-#include <Einsums/LinearAlgebra.hpp>
+#include <Einsums/LinearAlgebra/Enums.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/Python/Annotations.hpp>
 #include <Einsums/TaskPool/TaskPool.hpp>
@@ -61,6 +60,12 @@
 #include <vector>
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
+
+/// Tensors whose element type the library's kernels are compiled for: float, double, complex<float> or
+/// complex<double>. The operations' bodies are not in this header, so any other type is refused here, where
+/// the compiler can name it, rather than as a missing symbol when linking.
+template <typename... Tensors>
+concept LibraryElementTypes = (blas::IsBlasableV<typename std::remove_cvref_t<Tensors>::ValueType> && ...);
 
 namespace detail {
 
@@ -124,27 +129,6 @@ void reject_if_capturing(char const *message, char const *op, Operands const &..
     (refuse_unusable_operand(operands, op), ...);
 }
 
-/// A dense rank-2 copy of @p A, which the returning-form LAPACK wrappers need
-/// because they run against the compile-time-rank kernels while their own
-/// operand is runtime-rank. Copied through @p A's strides, since a view may be
-/// a transpose or a slice; a flat copy of its bytes read the wrong elements.
-template <typename AType>
-auto to_static_matrix(AType const &A) -> Tensor<typename AType::ValueType, 2> {
-    using T                = typename AType::ValueType;
-    std::size_t const rows = A.dim(0);
-    std::size_t const cols = A.dim(1);
-    Tensor<T, 2>      out{A.name(), rows, cols};
-    T const          *src = A.data();
-    std::size_t const s0  = A.stride(0);
-    std::size_t const s1  = A.stride(1);
-    for (std::size_t j = 0; j < cols; ++j) {
-        for (std::size_t i = 0; i < rows; ++i) {
-            out(i, j) = src[i * s0 + j * s1];
-        }
-    }
-    return out;
-}
-
 /// The sum of a square matrix's diagonal, the one arithmetic every spelling of
 /// the trace shares.
 template <typename AType>
@@ -154,6 +138,52 @@ auto diagonal_sum(AType const &a) -> typename AType::ValueType {
         sum += a(i, i);
     }
     return sum;
+}
+
+/// ``sum_i A_i * B_i`` for every operand pair the scalar forms of cg::dot take: dense tensors of one element
+/// type or of two, and tiled tensors, whose absent tiles are zero.
+template <typename AType, typename BType>
+auto scalar_dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueType, typename BType::ValueType> {
+    using TA = typename AType::ValueType;
+    using TB = typename BType::ValueType;
+    // A reduction's summation order is its thread count's, so an unfenced dot is a function of the machine as well as of
+    // the operands. See @ref blas::SerialVendorScope.
+    blas::SerialVendorScope const serial;
+    if constexpr (ImplBackedTensor<AType> && ImplBackedTensor<BType>) {
+        if constexpr (std::is_same_v<TA, TB>) {
+            return eager_dot<TA>(A.impl(), B.impl(), false);
+        } else {
+            static_assert(
+                requires(TA a, TB b) { a * b; },
+                "cg::dot: operands of two element types must be float with double, or a real type with the complex type of its precision");
+            return eager_mixed_dot<TA, TB>(A.impl(), B.impl());
+        }
+    } else if constexpr (std::is_same_v<AType, TiledRuntimeTensor<TA>> && std::is_same_v<BType, TiledRuntimeTensor<TA>>) {
+        return tiled_returning_dot<TA>(A, B);
+    } else {
+        // Compile-time rank. The grid is walked in order, so the terms are always summed in the same one.
+        constexpr std::size_t Rank = AType::Rank;
+        for (std::size_t axis = 0; axis < Rank; ++axis) {
+            if (A.grid_size(static_cast<int>(axis)) != B.grid_size(static_cast<int>(axis))) {
+                EINSUMS_THROW_EXCEPTION(TensorCompatError, "cg::dot: the tiled tensors have {} and {} tiles along axis {}",
+                                        A.grid_size(static_cast<int>(axis)), B.grid_size(static_cast<int>(axis)), axis);
+            }
+        }
+        BiggestTypeT<TA, TB>  sum{0};
+        std::array<int, Rank> tile{};
+        for (std::size_t left = A.grid_size(); left > 0; --left) {
+            if (A.has_tile(tile) && B.has_tile(tile) && !A.has_zero_size(tile) && !B.has_zero_size(tile)) {
+                sum += scalar_dot(A.tile(tile), B.tile(tile));
+            }
+            for (std::size_t axis = Rank; axis-- > 0;) {
+                if (++tile[axis] < static_cast<int>(A.grid_size(static_cast<int>(axis)))) {
+                    break;
+                }
+                tile[axis] = 0;
+            }
+        }
+        return sum;
+    }
 }
 
 /// Record a one-in one-out Custom node whose executor is just a call to @p apply.
@@ -2168,7 +2198,7 @@ void gerc(typename AType::ValueType alpha, XType const &X, YType const &Y, AType
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <TensorConcept AType, TensorConcept BType>
-    requires SameRank<AType, BType> && InSamePlace<AType, BType>
+    requires(SameRank<AType, BType> && InSamePlace<AType, BType> && LibraryElementTypes<AType, BType>)
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("linalg")
@@ -2203,17 +2233,14 @@ auto dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueTy
     detail::reject_if_capturing("cg::dot(A, B) returning scalar cannot be used during graph capture. "
                                 "Use cg::einsum(\" <- i ; i\", &result, A, B) instead.",
                                 "cg::dot", A, B);
-    // A reduction's summation order is its thread count's, so an unfenced dot is a function of the machine as well as of
-    // the operands. See @ref blas::SerialVendorScope.
-    blas::SerialVendorScope const serial;
-    return linear_algebra::dot(A, B);
+    return detail::scalar_dot(A, B);
 }
 
 /// Graph-aware dot product writing result to a pre-allocated scalar.
 /// Unlike dot(A, B) which throws during capture, this overload records the
 /// operation into the graph and can be used with distributed tensors.
 template <TensorConcept AType, TensorConcept BType>
-    requires SameRank<AType, BType> && InSamePlace<AType, BType>
+    requires(SameRank<AType, BType> && InSamePlace<AType, BType> && LibraryElementTypes<AType, BType>)
 void dot(BiggestTypeT<typename AType::ValueType, typename BType::ValueType> *result, AType const &A, BType const &B) {
     using ResultT = BiggestTypeT<typename AType::ValueType, typename BType::ValueType>;
 
@@ -2237,9 +2264,7 @@ void dot(BiggestTypeT<typename AType::ValueType, typename BType::ValueType> *res
     } else {
         if (detail::runs_eagerly(ctx, "cg::dot", A, B)) {
             WAGGLE_ZONE("dot eager");
-            // A reduction's summation order is its thread count's, so the fence is what makes this a function of the operands alone.
-            blas::SerialVendorScope const serial;
-            *result = linear_algebra::dot(A, B);
+            *result = detail::scalar_dot(A, B);
             return;
         }
 
@@ -2250,8 +2275,7 @@ void dot(BiggestTypeT<typename AType::ValueType, typename BType::ValueType> *res
 
         auto executor = [result, a_slot, b_slot]() {
             WAGGLE_ZONE("dot execute");
-            blas::SerialVendorScope const serial;
-            *result = linear_algebra::dot(*static_cast<AType const *>(a_slot->ptr), *static_cast<BType const *>(b_slot->ptr));
+            *result = detail::scalar_dot(*static_cast<AType const *>(a_slot->ptr), *static_cast<BType const *>(b_slot->ptr));
         };
 
         ctx.record(OpKind::Dot, "dot", {a_id, b_id}, {r_id}, std::move(executor));
@@ -3355,14 +3379,11 @@ APIARY_INSTANTIATE_AS("direct_product", std::complex<double>, einsums::RuntimeTe
 void direct_product(T alpha, AType const &A, BType const &B, T beta, CType *C) {
     static_assert(detail::ImplBackedTensor<AType> && detail::ImplBackedTensor<BType> && detail::ImplBackedTensor<CType>,
                   "cg::direct_product: operands must be dense tensors, views or runtime tensors");
+    static_assert(SameUnderlying<AType, BType, CType>, "cg::direct_product: operands must have one element type");
     using E   = typename CType::ValueType;
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::direct_product", A, B, C)) {
-        if constexpr (std::is_same_v<typename AType::ValueType, E> && std::is_same_v<typename BType::ValueType, E>) {
-            detail::eager_direct_product<E>(static_cast<E>(alpha), A.impl(), B.impl(), static_cast<E>(beta), C->impl());
-        } else {
-            linear_algebra::direct_product(alpha, A, B, beta, C);
-        }
+        detail::eager_direct_product<E>(static_cast<E>(alpha), A.impl(), B.impl(), static_cast<E>(beta), C->impl());
         return;
     }
     TensorId const a_id = ctx.get_slot(A).first;
@@ -3457,14 +3478,11 @@ void direct_division(T alpha, AType const &A, BType const &B, T beta, CType *C) 
     } else {
         static_assert(detail::ImplBackedTensor<AType> && detail::ImplBackedTensor<BType> && detail::ImplBackedTensor<CType>,
                       "cg::direct_division: non-tiled operands must be dense tensors, views or runtime tensors");
+        static_assert(SameUnderlying<AType, BType, CType>, "cg::direct_division: operands must have one element type");
         using E   = typename CType::ValueType;
         auto &ctx = CaptureContext::current();
         if (detail::runs_eagerly(ctx, "cg::direct_division", A, B, C)) {
-            if constexpr (std::is_same_v<typename AType::ValueType, E> && std::is_same_v<typename BType::ValueType, E>) {
-                detail::eager_direct_division<E>(static_cast<E>(alpha), A.impl(), B.impl(), static_cast<E>(beta), C->impl());
-            } else {
-                linear_algebra::direct_division(alpha, A, B, beta, C);
-            }
+            detail::eager_direct_division<E>(static_cast<E>(alpha), A.impl(), B.impl(), static_cast<E>(beta), C->impl());
             return;
         }
         TensorId const a_id = ctx.get_slot(A).first;
@@ -5173,7 +5191,8 @@ void grouped_gather_rotate(std::vector<CType *> c_list, SrcType const &src, std:
 // norm
 // ─────────────────────────────────────────────────────────────────────────────
 
-template <TensorConcept AType>
+template <CoreBasicTensorConcept AType>
+    requires LibraryElementTypes<AType>
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("linalg")
@@ -5184,47 +5203,22 @@ APIARY_INSTANTIATE_AS("norm", einsums::GeneralRuntimeTensor<std::complex<double>
 // clang-format on
 auto norm(linear_algebra::Norm norm_type, AType const &A) -> RemoveComplexT<typename AType::ValueType> {
     detail::reject_if_capturing("cg::norm() returning scalar cannot be used during graph capture.", "cg::norm", A);
-    // A reduction's summation order is its thread count's, so an unfenced norm is a function of the machine as well as of
-    // the operands. See @ref blas::SerialVendorScope.
-    blas::SerialVendorScope const serial;
-    return linear_algebra::norm(norm_type, A);
+    return detail::eager_norm<typename AType::ValueType>(static_cast<char>(norm_type), A.impl());
 }
 
 /// Graph-aware norm writing result to a pre-allocated scalar.
-template <TensorConcept AType>
+template <CoreBasicTensorConcept AType>
+    requires LibraryElementTypes<AType>
 void norm(RemoveComplexT<typename AType::ValueType> *result, linear_algebra::Norm norm_type, AType const &A) {
-    if constexpr (CoreBasicTensorConcept<AType>) {
-        using T   = typename AType::ValueType;
-        auto &ctx = CaptureContext::current();
-        if (detail::runs_eagerly(ctx, "cg::norm", A)) {
-            *result = detail::eager_norm<T>(static_cast<char>(norm_type), A.impl());
-            return;
-        }
-        auto const     a_ref = ctx.get_slot(A);
-        TensorId const r_id  = ctx.get_or_register_scalar(result, "norm_result");
-        detail::capture_norm<T>(ctx, static_cast<char>(norm_type), a_ref, r_id);
-    } else {
-        auto &ctx = CaptureContext::current();
-        if (detail::runs_eagerly(ctx, "cg::norm", A)) {
-            WAGGLE_ZONE("norm eager");
-            // A reduction's summation order is its thread count's, so the fence is what makes this a function of the operands alone.
-            blas::SerialVendorScope const serial;
-            *result = linear_algebra::norm(norm_type, A);
-            return;
-        }
-
-        WAGGLE_ZONE("norm capture");
-        auto [a_id, a_slot] = ctx.get_slot(A);
-        TensorId r_id       = ctx.get_or_register_scalar(result, "norm_result");
-
-        auto executor = [result, norm_type, a_slot]() {
-            WAGGLE_ZONE("norm execute");
-            blas::SerialVendorScope const serial;
-            *result = linear_algebra::norm(norm_type, *static_cast<AType const *>(a_slot->ptr));
-        };
-
-        ctx.record(OpKind::Norm, "norm", {a_id}, {r_id}, std::move(executor));
+    using T   = typename AType::ValueType;
+    auto &ctx = CaptureContext::current();
+    if (detail::runs_eagerly(ctx, "cg::norm", A)) {
+        *result = detail::eager_norm<T>(static_cast<char>(norm_type), A.impl());
+        return;
     }
+    auto const     a_ref = ctx.get_slot(A);
+    TensorId const r_id  = ctx.get_or_register_scalar(result, "norm_result");
+    detail::capture_norm<T>(ctx, static_cast<char>(norm_type), a_ref, r_id);
 }
 
 /// Python-friendly graph-aware norm: writes the result into ``result->data()[0]``.
@@ -5287,11 +5281,7 @@ void norm_python(ResultType *result, linear_algebra::Norm norm_type, AType const
         auto compute = [](linear_algebra::Norm nt, AType const &a) -> R {
             // A reduction's summation order is its thread count's, so the fence is what makes this a function of the operands alone.
             blas::SerialVendorScope const serial;
-            if constexpr (TiledTensorConcept<AType>) {
-                return detail::tiled_norm<typename AType::ValueType>(nt, a);
-            } else {
-                return linear_algebra::norm(nt, a);
-            }
+            return detail::tiled_norm<typename AType::ValueType>(nt, a);
         };
 
         auto &ctx = CaptureContext::current();
@@ -5481,7 +5471,7 @@ void trace_python(ResultType *result, AType const &A) {
 /// Graph-aware ``C = op(B)^T op(A) op(B)``, or ``op(B)^H op(A) op(B)`` with @p conjugate. A, B and C
 /// may be compile-time-rank matrices or runtime-rank tensors, as in @ref gemm.
 template <bool TransA, bool TransB, MatrixOperand AType, MatrixOperand BType, MatrixOperand CType>
-    requires InSamePlace<AType, BType, CType> && SameUnderlying<AType, BType, CType>
+    requires(InSamePlace<AType, BType, CType> && SameUnderlying<AType, BType, CType> && LibraryElementTypes<AType>)
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("linalg")
@@ -5535,17 +5525,15 @@ void symm_gemm(AType const &A, BType const &B, CType *C, bool conjugate = false)
     }
     // conjugate=true computes the Hermitian congruence op(B)^H op(A) op(B); the
     // default is the bilinear op(B)^T op(A) op(B). For real dtypes they coincide.
-    auto run = [conjugate](AType const &a, BType const &b, CType *c) {
-        if (conjugate) {
-            linear_algebra::hermitian_symm_gemm<TransA, TransB>(a, b, c);
-        } else {
-            linear_algebra::symm_gemm<TransA, TransB>(a, b, c);
-        }
-    };
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::symm_gemm", A, B, C)) {
-        WAGGLE_ZONE("symm_gemm eager");
-        run(A, B, C);
+        // The conjugating product consults B's declared symmetry only when B and C both have compile-time rank.
+        SymmetryDescriptor const *b_symmetry = nullptr;
+        if constexpr (MatrixConcept<BType> && MatrixConcept<CType>) {
+            b_symmetry = conjugate ? B.symmetry() : nullptr;
+        }
+        detail::eager_symm_gemm<typename AType::ValueType>(TransA ? 't' : 'n', TransB ? 't' : 'n', conjugate, A.impl(), B.impl(), C->impl(),
+                                                           b_symmetry);
         return;
     }
     WAGGLE_ZONE("symm_gemm capture");
@@ -5655,12 +5643,19 @@ void syev(AType *A, WType *W) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <bool ComputeEigenvectors = true, MatrixConcept AType>
-    requires(NotComplex<AType>)
+    requires(NotComplex<AType> && LibraryElementTypes<AType>)
 auto syev(AType const &A) -> std::tuple<RemoveViewT<AType>, BasicTensorLike<AType, typename AType::ValueType, 1>> {
     detail::reject_if_capturing("cg::syev(A) returning form cannot be used during graph capture. "
                                 "Use the in-place form cg::syev(&A, &W) with pre-allocated tensors instead.",
                                 "cg::syev", A);
-    return linear_algebra::syev<ComputeEigenvectors>(A);
+    using T = typename AType::ValueType;
+    if constexpr (TiledTensorConcept<AType>) {
+        return detail::tiled_returning_syev<ComputeEigenvectors>(A);
+    } else {
+        std::tuple<RemoveViewT<AType>, BasicTensorLike<AType, T, 1>> result{A, BasicTensorLike<AType, T, 1>{"eigenvalues", A.dim(0)}};
+        detail::eager_syev<T>(ComputeEigenvectors, std::get<0>(result).impl(), std::get<1>(result).impl());
+        return result;
+    }
 }
 
 /// Real symmetric eigendecomposition (returning): ``(V, W) = syev_eig(A)``.
@@ -6624,10 +6619,11 @@ void det(ResultType *result, AType const &A) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto svd(AType const &A) {
     detail::reject_if_capturing("cg::svd(A) returning form cannot be used during graph capture. Use cg::svd(&U, &S, &Vt, A) instead.",
                                 "cg::svd", A);
-    return linear_algebra::svd(A);
+    return detail::returning_svd<typename AType::ValueType>(false, A.impl(), 'A');
 }
 
 /// Singular value decomposition (returning): ``A = U * diag(S) * Vt``.
@@ -6673,9 +6669,10 @@ auto svd(AType const &A) -> std::tuple<
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto svd_dd(AType const &A, linear_algebra::Vectors job = linear_algebra::Vectors::ALL) {
     detail::reject_if_capturing("cg::svd_dd(A) returning form cannot be used during graph capture.", "cg::svd_dd", A);
-    return linear_algebra::svd_dd(A, job);
+    return detail::returning_svd<typename AType::ValueType>(true, A.impl(), static_cast<char>(job));
 }
 
 /// Divide-and-conquer singular value decomposition (returning): ``A = U * diag(S) * Vt``.
@@ -6708,9 +6705,7 @@ auto svd_dd(AType const &A, linear_algebra::Vectors job = linear_algebra::Vector
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
     using RR = einsums::GeneralRuntimeTensor<R, std::allocator<R>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto [U_opt, S_static, Vt_opt] = linear_algebra::svd_dd(a_static, job);
+    auto [U_opt, S_static, Vt_opt] = detail::returning_svd<T>(true, A.impl(), static_cast<char>(job));
     if (!U_opt || !Vt_opt) {
         EINSUMS_THROW_EXCEPTION(std::runtime_error, "cg::svd_dd: SVD computation did not return U and V^T as expected.");
     }
@@ -6722,9 +6717,10 @@ auto svd_dd(AType const &A, linear_algebra::Vectors job = linear_algebra::Vector
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto truncated_svd(AType const &A, size_t k) {
     detail::reject_if_capturing("cg::truncated_svd(A, k) returning form cannot be used during graph capture.", "cg::truncated_svd", A);
-    return linear_algebra::truncated_svd(A, k);
+    return detail::returning_truncated_svd<typename AType::ValueType>(A.impl(), k);
 }
 
 /// Rank-``k`` truncated SVD (returning): keeps the top ``k`` singular
@@ -6761,9 +6757,7 @@ auto truncated_svd(AType const &A, size_t k) -> std::tuple<
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
     using RR = einsums::GeneralRuntimeTensor<R, std::allocator<R>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto [U_static, S_static, Vt_static] = linear_algebra::truncated_svd(a_static, k);
+    auto [U_static, S_static, Vt_static] = detail::returning_truncated_svd<T>(A.impl(), k);
     return std::make_tuple(RT{std::move(U_static)}, RR{std::move(S_static)}, RT{std::move(Vt_static)});
 }
 
@@ -6772,10 +6766,10 @@ auto truncated_svd(AType const &A, size_t k) -> std::tuple<
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
-    requires(NotComplex<AType>)
+    requires(NotComplex<AType> && LibraryElementTypes<AType>)
 auto truncated_syev(AType const &A, size_t k) {
     detail::reject_if_capturing("cg::truncated_syev(A, k) returning form cannot be used during graph capture.", "cg::truncated_syev", A);
-    return linear_algebra::truncated_syev(A, k);
+    return detail::returning_truncated_syev<typename AType::ValueType>(A.impl(), k);
 }
 
 /// Rank-``k`` truncated symmetric eigendecomposition (returning): keeps the
@@ -6810,9 +6804,7 @@ auto truncated_syev(AType const &A, size_t k)
     using T  = typename AType::ValueType;
     using RT = einsums::GeneralRuntimeTensor<T, std::allocator<T>>;
 
-    auto a_static = detail::to_static_matrix(A);
-
-    auto [V_static, W_static] = linear_algebra::truncated_syev(a_static, k);
+    auto [V_static, W_static] = detail::returning_truncated_syev<T>(A.impl(), k);
     return std::make_tuple(RT{std::move(V_static)}, RT{std::move(W_static)});
 }
 
@@ -6821,10 +6813,11 @@ auto truncated_syev(AType const &A, size_t k)
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto qr(AType const &A) {
     detail::reject_if_capturing("cg::qr(A) returning form cannot be used during graph capture. Use cg::qr(&Q, &R, A) instead.", "cg::qr",
                                 A);
-    return linear_algebra::qr(A);
+    return detail::returning_qr<typename AType::ValueType>(A.impl());
 }
 
 /// QR decomposition (returning): ``A = Q * R``.
@@ -6864,12 +6857,19 @@ auto qr(AType const &A) -> std::tuple<einsums::GeneralRuntimeTensor<typename ATy
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto pow(AType const &A, RemoveComplexT<typename AType::ValueType> alpha,
          RemoveComplexT<typename AType::ValueType> cutoff = std::numeric_limits<RemoveComplexT<typename AType::ValueType>>::epsilon())
     -> RemoveViewT<AType> {
     detail::reject_if_capturing(
         "cg::pow(A, alpha) returning form cannot be used during graph capture. Use cg::pow(&out, A, alpha) instead.", "cg::pow", A);
-    return linear_algebra::pow(A, alpha, cutoff);
+    if constexpr (TiledTensorConcept<AType>) {
+        return detail::tiled_returning_pow(A, alpha, cutoff);
+    } else {
+        RemoveViewT<AType> result{"pow result", A.dim(0), A.dim(1)};
+        detail::eager_pow<typename AType::ValueType>(result.impl(), A.impl(), alpha, cutoff);
+        return result;
+    }
 }
 
 /// Matrix power: ``A^alpha`` via eigendecomposition.
@@ -6909,10 +6909,11 @@ auto pow(AType const &A, double alpha, std::optional<double> cutoff = std::nullo
 // ─────────────────────────────────────────────────────────────────────────────
 
 template <MatrixConcept AType>
+    requires LibraryElementTypes<AType>
 auto det(AType const &A) -> typename AType::ValueType {
     detail::reject_if_capturing("cg::det(A) returning scalar cannot be used during graph capture. Use cg::det(&result, A) instead.",
                                 "cg::det", A);
-    return linear_algebra::det(A);
+    return detail::eager_det<typename AType::ValueType>(A.impl());
 }
 
 /// Determinant of a square matrix (returning scalar).
@@ -7515,7 +7516,7 @@ void einsum(EinsumFormatString spec, typename AType::ValueType c_pf, CType *C, t
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::einsum", C, A, B)) {
         WAGGLE_ZONE("einsum eager");
-        detail::tiled_runtime_reduction<T>(parsed, c_pf, C, ab_pf, A, B);
+        detail::tiled_runtime_reduction<T>(parsed, c_pf, &C->impl(), ab_pf, A, B);
         return;
     }
 
@@ -7559,8 +7560,9 @@ void einsum(EinsumFormatString spec, typename AType::ValueType c_pf, CType *C, t
         // The reference TiledExpansion's lowering reproduces, and what runs when it declines.
         auto executor = [indices, params, a_slot, b_slot, c_slot]() {
             WAGGLE_ZONE("einsum execute");
-            detail::tiled_runtime_reduction<T>(indices.spec, as<T>(params.c_pf), static_cast<CType *>(c_slot->ptr), as<T>(params.ab_pf),
-                                               *static_cast<AType const *>(a_slot->ptr), *static_cast<BType const *>(b_slot->ptr));
+            detail::tiled_runtime_reduction<T>(indices.spec, as<T>(params.c_pf), &static_cast<CType *>(c_slot->ptr)->impl(),
+                                               as<T>(params.ab_pf), *static_cast<AType const *>(a_slot->ptr),
+                                               *static_cast<BType const *>(b_slot->ptr));
         };
 
         // Custom with a TiledEinsumDescriptor for the reason the all-tiled einsum gives: no dense
@@ -7949,7 +7951,7 @@ void tiled_unary_einsum_parsed(ParsedUnaryEinsumSpec const &parsed, T c_pf, CTyp
     if constexpr (a_view || c_view) {
         if (!ctx.is_capturing()) {
             WAGGLE_ZONE("unary einsum eager");
-            tiled_runtime_unary_einsum<T>(parsed, c_pf, C, a_pf, A);
+            tiled_runtime_unary_einsum<T>(parsed, c_pf, tiled_einsum_output(C), a_pf, A);
             return;
         }
         Graph                       &graph = *ctx.graph();
@@ -7975,7 +7977,7 @@ void tiled_unary_einsum_parsed(ParsedUnaryEinsumSpec const &parsed, T c_pf, CTyp
     } else {
         if (runs_eagerly(ctx, "cg::einsum", C, A)) {
             WAGGLE_ZONE("unary einsum eager");
-            tiled_runtime_unary_einsum<T>(parsed, c_pf, C, a_pf, A);
+            tiled_runtime_unary_einsum<T>(parsed, c_pf, tiled_einsum_output(C), a_pf, A);
             return;
         }
 
@@ -7986,7 +7988,8 @@ void tiled_unary_einsum_parsed(ParsedUnaryEinsumSpec const &parsed, T c_pf, CTyp
         // The reference TiledExpansion's lowering reproduces, and what runs when it declines.
         auto executor = [parsed, c_pf, a_pf, a_slot, c_slot]() {
             WAGGLE_ZONE("unary einsum execute");
-            tiled_runtime_unary_einsum<T>(parsed, c_pf, static_cast<CType *>(c_slot->ptr), a_pf, *static_cast<AType const *>(a_slot->ptr));
+            tiled_runtime_unary_einsum<T>(parsed, c_pf, tiled_einsum_output(static_cast<CType *>(c_slot->ptr)), a_pf,
+                                          *static_cast<AType const *>(a_slot->ptr));
         };
         // Custom, with a TiledUnaryEinsumDescriptor rather than the dense UnaryEinsumDescriptor, for the
         // reason the two-operand tiled einsum gives: no dense pass may read it as an einsum of single
