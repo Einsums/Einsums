@@ -26,7 +26,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
+#include <memory>
+#include <random>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "GraphBackdoor.hpp"
@@ -1006,4 +1010,186 @@ TEST_CASE("Manifest - two unallocated interface tensors of one name are not one 
         cg::axpby(2.0, A, 0.0, &Y);
     }
     REQUIRE_THROWS_WITH(graph.manifest(), Catch::Matchers::ContainsSubstring("both named 'tmp'"));
+}
+
+// ── Reuse: a bind does not rebuild a manifest that has not changed ─────────
+
+namespace {
+
+/// Every field of a manifest, in order, for an exact comparison.
+auto fields_of(cg::InterfaceManifest const &contract) {
+    auto const row = [](cg::ManifestEntry const &e) {
+        return std::tuple{e.name,        e.id,     e.direction,       e.dtype, e.rank,          e.dims,
+                          e.dim_symbols, e.spaces, e.spaces_inferred, e.scope, e.aliases_input, e.also};
+    };
+    std::vector<decltype(row(contract.inputs.front()))> inputs, outputs;
+    for (auto const &entry : contract.inputs) {
+        inputs.push_back(row(entry));
+    }
+    for (auto const &entry : contract.outputs) {
+        outputs.push_back(row(entry));
+    }
+    return std::pair{inputs, outputs};
+}
+
+} // namespace
+
+TEST_CASE("Manifest - binding fresh storage reuses the manifest", "[ComputeGraph][Manifest][Bind]") {
+    // A replay loop binds the same slots to new tensors of the same shape, which changes nothing the
+    // manifest says; rebuilding it was half the cost of the bind.
+    using cg::detail::GraphBackdoor;
+    auto A = create_random_tensor<double>("A", 4, 3);
+    auto B = create_random_tensor<double>("B", 3, 5);
+    auto C = create_zero_tensor<double>("C", 4, 5);
+
+    cg::Graph graph("manifest_reuse");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &C, A, B);
+    }
+
+    auto const first = GraphBackdoor::interface_contract(graph);
+    for (int problem = 0; problem < 3; ++problem) {
+        auto A2 = create_random_tensor<double>("a tensor of another name", 4, 3);
+        auto B2 = create_random_tensor<double>("and another", 3, 5);
+        auto C2 = create_zero_tensor<double>("and a third", 4, 5);
+        graph.clear_bindings();
+        graph.bind("A", A2, "B", B2, "C", C2);
+        CHECK(GraphBackdoor::interface_contract(graph) == first);
+        graph.execute();
+        einsums::testing::require_tensors_close(C2, einsums::testing::reference_einsum("ij <- ik ; kj", A2, B2));
+    }
+}
+
+TEST_CASE("Manifest - a kept manifest is never one the graph has outgrown", "[ComputeGraph][Manifest][Bind]") {
+    // Random edits, bound storage and extents among them, some made straight to a handle with no
+    // version counter told. After each the manifest a bind would get equals one built afresh.
+    using cg::detail::GraphBackdoor;
+    auto const   seed = GENERATE(range(0U, 24U));
+    std::mt19937 rng(seed);
+    auto const   pick = [&](std::size_t n) { return std::uniform_int_distribution<std::size_t>(0, n - 1)(rng); };
+
+    cg::SpaceRegistry                 registry;
+    cg::SpaceId const                 virt = registry.register_space(cg::make_index_space("virt", "nv", 40.0));
+    std::deque<RuntimeTensor<double>> pool; // Every tensor handed out, at a stable address.
+    auto const                        fresh = [&](std::size_t rows, std::size_t cols) -> RuntimeTensor<double>                        &{
+        auto &t = pool.emplace_back("t" + std::to_string(pool.size()), std::vector<std::size_t>{rows, cols});
+        t.zero();
+        return t;
+    };
+
+    std::size_t extent = 4;
+    auto       &A      = fresh(extent, extent);
+    auto       &B      = fresh(extent, extent);
+    auto       &C      = fresh(extent, extent);
+    cg::Graph   graph("manifest_fuzz");
+    graph.set_space_registry(registry);
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ik;kj->ij", &C, A, B);
+        cg::scale(2.0, &C);
+    }
+    std::vector<cg::TensorId> const ids{graph.find_tensor_id_by_ptr(&A), graph.find_tensor_id_by_ptr(&B), graph.find_tensor_id_by_ptr(&C)};
+    for (auto const id : ids) {
+        REQUIRE(id != 0);
+        graph.annotate_dims(id, {"n", "n"});
+    }
+
+    // By the names the slots have now: a slot no bind has pinned takes the name of what it is rebound to.
+    auto const bind_all = [&] {
+        auto const contract = GraphBackdoor::build_manifest(graph);
+        auto const name     = [&](std::size_t slot) {
+            auto const *entry = contract.find_by_id(ids[slot]);
+            REQUIRE(entry != nullptr);
+            return entry->name;
+        };
+        graph.bind(name(0), fresh(extent, extent), name(1), fresh(extent, extent), name(2), fresh(extent, extent));
+    };
+
+    std::size_t reused = 0;
+    auto        before = GraphBackdoor::interface_contract(graph);
+    for (int step = 0; step < 60; ++step) {
+        std::size_t const what = pick(12);
+        std::size_t const slot = pick(3);
+        auto             &h    = GraphBackdoor::tensor(graph, ids[slot]);
+        CAPTURE(seed, step, what, slot);
+        switch (what) {
+        case 0:
+        case 1:
+        case 2: // Fresh storage of the same shape.
+            graph.clear_bindings();
+            bind_all();
+            break;
+        case 3: // Another problem size.
+            extent = 2 + pick(4);
+            graph.clear_bindings();
+            bind_all();
+            break;
+        case 4: // One slot, by id, which renames the handle.
+            graph.rebind(ids[slot], fresh(extent, extent));
+            break;
+        case 5:
+            graph.annotate_spaces(ids[slot], pick(2) == 0 ? std::vector<cg::SpaceId>{virt, virt} : std::vector<cg::SpaceId>{});
+            break;
+        case 6:
+            h.spaces_inferred = !h.spaces_inferred;
+            break;
+        case 7: // One more node, over a tensor new to the graph.
+        {
+            auto                  &extra = fresh(extent, extent);
+            cg::CaptureGuard const guard(graph);
+            cg::scale(1.0, &extra);
+            break;
+        }
+        case 8:
+            h.ownership = h.ownership == cg::TensorOwnership::Graph ? cg::TensorOwnership::Workspace : cg::TensorOwnership::Graph;
+            break;
+        case 9: // Hidden for this step only, so that every slot can be bound again.
+            h.is_intermediate = true;
+            break;
+        case 10: // The node's own lists: the operand is read where it was not.
+        {
+            auto &inputs = GraphBackdoor::nodes(graph).back().inputs;
+            if (inputs.empty()) {
+                inputs.push_back(ids[slot]);
+            } else {
+                inputs.pop_back();
+            }
+            graph.mark_sorted();
+            break;
+        }
+        default: // Nothing at all.
+            break;
+        }
+
+        auto const now = GraphBackdoor::interface_contract(graph);
+        REQUIRE(fields_of(*now) == fields_of(GraphBackdoor::build_manifest(graph)));
+        reused += now == before ? 1 : 0;
+        before            = now;
+        h.is_intermediate = false;
+    }
+    CHECK(reused > 0); // Or the comparison above only ever compared two fresh builds.
+}
+
+TEST_CASE("Manifest - a rebind that moves an alias is not answered from the kept manifest", "[ComputeGraph][Manifest][Bind]") {
+    using cg::detail::GraphBackdoor;
+    auto parent = create_random_tensor<double>("parent", 4, 4);
+    auto slice  = parent(AllT{}, Range{0, 2});
+    auto out    = create_zero_tensor<double>("out", 4, 2);
+
+    cg::Graph graph("manifest_alias_moves");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::permute("ij <- ij", 0.0, &out, 1.0, slice);
+        cg::scale(1.0, &parent);
+    }
+    std::string const slice_name = slice.name();
+    REQUIRE(entry_named(graph.manifest(), slice_name).aliases_input != 0);
+
+    // A slice of another tensor, which shares nothing with the parent.
+    auto other       = create_random_tensor<double>("other", 4, 4);
+    auto other_slice = other(AllT{}, Range{0, 2});
+    graph.bind(slice_name, other_slice);
+    CHECK(entry_named(graph.manifest(), slice_name).aliases_input == 0);
+    CHECK(fields_of(graph.manifest()) == fields_of(GraphBackdoor::build_manifest(graph)));
 }

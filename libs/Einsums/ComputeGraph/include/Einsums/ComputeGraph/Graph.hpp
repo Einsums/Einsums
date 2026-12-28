@@ -14,6 +14,7 @@
 #include <Einsums/ComputeGraph/Detail/BindingSession.hpp>
 #include <Einsums/ComputeGraph/Detail/CommonTensorTypes.hpp>
 #include <Einsums/ComputeGraph/Detail/MaintainedViews.hpp>
+#include <Einsums/ComputeGraph/Detail/ManifestCache.hpp>
 #include <Einsums/ComputeGraph/Detail/NodeList.hpp>
 #include <Einsums/ComputeGraph/Detail/OptimizationRecord.hpp>
 #include <Einsums/ComputeGraph/Detail/ParamStore.hpp>
@@ -869,6 +870,10 @@ struct GraphState {
     /// names, the ragged extent tables, the setup key, and a bind still being assembled.
     /// @see bind, bind_begin, set_setup_key, bind_ragged_extents
     BindingSession _binding;
+
+    /// The manifest last built, reused while what it was built from has not changed.
+    /// @see manifest
+    ManifestCache _manifest_cache;
 
     std::string _name;
     std::string _pipeline_name;   ///< Parent pipeline name (empty if standalone)
@@ -5495,6 +5500,20 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
     /// done: a slot this bind replaces counts with its new storage only, and one whose tensor has been
     /// destroyed does not count, since the address it was given may be anyone's by now.
     void refuse_undeclared_overlap(InterfaceManifest const &contract, DimSolution const &solution) const;
+
+    /// The manifest, built only when something it is built from has changed since the last call.
+    ///
+    /// Shared, so a caller that goes on to change the graph keeps the one it was given.
+    [[nodiscard]] std::shared_ptr<InterfaceManifest const> interface_contract();
+
+    /// Build the manifest from the graph as it stands; the alias links are already current.
+    [[nodiscard]] InterfaceManifest build_manifest();
+
+    /// Whether everything the kept manifest was built from is as it was.
+    [[nodiscard]] bool manifest_current() const;
+
+    /// Keep @p contract with what it was built from, unless its kind is never kept.
+    void keep_manifest(std::shared_ptr<InterfaceManifest const> contract);
 
     /// Whether the tensor bound to @p id is known to have been destroyed.
     [[nodiscard]] bool bound_tensor_destroyed(TensorId id) const;

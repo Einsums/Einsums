@@ -946,7 +946,8 @@ void Graph::add_alloc_node(TensorId id, std::string const &name, size_t size_byt
 }
 
 void Graph::run_bind(std::vector<PendingBind> const &pending) {
-    InterfaceManifest const contract = manifest();
+    std::shared_ptr<InterfaceManifest const> const held     = interface_contract();
+    InterfaceManifest const                       &contract = *held;
 
     DimSolution solution;
     for (auto const &slot : pending) {

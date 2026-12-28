@@ -41,7 +41,7 @@
 ///   lease and resync bookkeeping), the rest of `_replay`
 ///   (run context, run metrics, device shadows, arena, executor, profiler
 ///   payloads), `_content_mutex`, the rest of `_node_list` (the dependency lists,
-///   the usage and sub-graph caches and the counters that guard them), `_binding`, the extents and tilings in
+///   the usage and sub-graph caches and the counters that guard them), `_manifest_cache`, `_binding`, the extents and tilings in
 ///   `_spaces`. `_binding` and the space extents and tilings are
 ///   bind-time state about the CALLER's problem (what is bound, what each space
 ///   measures, how it is partitioned), and a loaded graph is bound afresh.

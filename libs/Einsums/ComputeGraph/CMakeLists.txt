@@ -52,6 +52,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Detail/RunContext.hpp
     Einsums/ComputeGraph/Detail/GroupedBatchedGemm.hpp
     Einsums/ComputeGraph/Detail/MaintainedViews.hpp
+    Einsums/ComputeGraph/Detail/ManifestCache.hpp
     Einsums/ComputeGraph/Detail/NodeList.hpp
     Einsums/ComputeGraph/Detail/OperandOverlap.hpp
     Einsums/ComputeGraph/Detail/OptimizationRecord.hpp

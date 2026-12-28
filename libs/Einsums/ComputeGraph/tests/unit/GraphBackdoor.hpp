@@ -8,6 +8,7 @@
 #include <Einsums/ComputeGraph/Graph.hpp>
 #include <Einsums/Config/Namespace.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,15 @@ struct GraphBackdoor {
 
     /// Follow @p id's alias links alone, ignoring slot redirects, for a test of the links themselves.
     static TensorId resolve_alias(Graph const &graph, TensorId id) { return graph.resolve_alias(id); }
+
+    /// The manifest as a bind gets it, for a test of when it is reused: a reused one is the same object.
+    static std::shared_ptr<InterfaceManifest const> interface_contract(Graph &graph) { return graph.interface_contract(); }
+
+    /// The manifest built from the graph as it stands, whatever is kept.
+    static InterfaceManifest build_manifest(Graph &graph) {
+        graph.link_alias_storage();
+        return graph.build_manifest();
+    }
 
     /// Place a graph in a pipeline without building one, for a test of what a graph carries.
     static void set_stage(Graph &graph, std::string const &pipeline, std::string const &workspace, std::string const &stage,

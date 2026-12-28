@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <ranges>
@@ -174,10 +175,115 @@ TensorOwnership Graph::scope_for_ptr(void const *ptr) const noexcept {
 // ── Graph::manifest ────────────────────────────────────────────────────────
 
 InterfaceManifest Graph::manifest() {
+    return *interface_contract();
+}
+
+std::shared_ptr<InterfaceManifest const> Graph::interface_contract() {
     // A view registered outside capture only learns its parent here, and
     // ManifestEntry::aliases_input is derived from that link. Idempotent.
     link_alias_storage();
 
+    if (manifest_current()) {
+        return _manifest_cache.contract;
+    }
+    auto contract = std::make_shared<InterfaceManifest const>(build_manifest());
+    keep_manifest(contract);
+    return contract;
+}
+
+bool Graph::manifest_current() const {
+    detail::ManifestCache const &kept = _manifest_cache;
+    if (kept.contract == nullptr || kept.handles.size() != _registry.handles().size() || kept.redirects != _registry.redirects()) {
+        return false;
+    }
+
+    std::size_t at   = 0;
+    auto const  next = [&](TensorId value) { return at < kept.operands.size() && kept.operands[at++] == value; };
+    for (Node const &node : _node_list.nodes()) {
+        if (is_control_flow(node.kind)) {
+            return false;
+        }
+        for (auto const *ids : {&node.inputs, &node.outputs}) {
+            if (!next(ids->size()) || !std::ranges::all_of(*ids, next)) {
+                return false;
+            }
+        }
+    }
+    if (at != kept.operands.size()) {
+        return false;
+    }
+
+    // An unordered_map nothing was inserted into iterates in one order, and an insertion moved the
+    // count or gave some position another id.
+    auto was = kept.handles.begin();
+    for (auto const &[id, handle] : _registry.handles()) {
+        detail::ManifestCache::HandleInputs const &before   = *was++;
+        bool const                                 withheld = handle.backing != nullptr || handle.lu_pivots;
+        if (before.id != id || before.aliases != handle.aliases || before.is_intermediate != handle.is_intermediate ||
+            before.withheld != withheld) {
+            return false;
+        }
+        if (handle.is_intermediate || withheld) {
+            continue;
+        }
+        std::string const *pinned = _binding.interface_name(id);
+        if (before.name != (pinned != nullptr ? *pinned : handle.name) || before.dims != handle.dims || before.rank != handle.rank ||
+            before.dtype != handle.dtype || before.ownership != handle.ownership || before.dim_symbols != handle.dim_symbols ||
+            before.spaces != handle.spaces || before.spaces_inferred != handle.spaces_inferred) {
+            return false;
+        }
+        for (std::size_t axis = 0; axis < handle.spaces.size(); ++axis) {
+            if (handle.spaces[axis].valid() && space_registry().name_of(handle.spaces[axis]) != before.space_names[axis]) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void Graph::keep_manifest(std::shared_ptr<InterfaceManifest const> contract) {
+    detail::ManifestCache kept;
+
+    auto const folded   = [](ManifestEntry const &entry) { return !entry.also.empty(); };
+    bool const keepable = std::ranges::none_of(_node_list.nodes(), [](Node const &node) { return is_control_flow(node.kind); }) &&
+                          std::ranges::none_of(contract->inputs, folded) && std::ranges::none_of(contract->outputs, folded);
+    if (keepable) {
+        kept.contract  = std::move(contract);
+        kept.redirects = _registry.redirects();
+        for (Node const &node : _node_list.nodes()) {
+            for (auto const *ids : {&node.inputs, &node.outputs}) {
+                kept.operands.push_back(ids->size());
+                kept.operands.insert(kept.operands.end(), ids->begin(), ids->end());
+            }
+        }
+        kept.handles.reserve(_registry.handles().size());
+        for (auto const &[id, handle] : _registry.handles()) {
+            auto &inputs           = kept.handles.emplace_back();
+            inputs.id              = id;
+            inputs.aliases         = handle.aliases;
+            inputs.is_intermediate = handle.is_intermediate;
+            inputs.withheld        = handle.backing != nullptr || handle.lu_pivots;
+            if (inputs.is_intermediate || inputs.withheld) {
+                continue;
+            }
+            std::string const *pinned = _binding.interface_name(id);
+            inputs.name               = pinned != nullptr ? *pinned : handle.name;
+            inputs.dims               = handle.dims;
+            inputs.rank               = handle.rank;
+            inputs.dtype              = handle.dtype;
+            inputs.ownership          = handle.ownership;
+            inputs.dim_symbols        = handle.dim_symbols;
+            inputs.spaces             = handle.spaces;
+            inputs.spaces_inferred    = handle.spaces_inferred;
+            for (SpaceId const space : handle.spaces) {
+                inputs.space_names.push_back(space.valid() ? space_registry().name_of(space) : std::string{});
+            }
+        }
+    }
+    _manifest_cache = std::move(kept);
+}
+
+InterfaceManifest Graph::build_manifest() {
     // The analysis REGISTERS HANDLES: a buffer only a sub-graph names gets a parent id out of
     // effective I/O, and a setup body a pass emitted reads the caller's tensors through views
     // of the pass's own, so this is the ordinary case rather than a corner. Those handles are
@@ -384,7 +490,7 @@ InterfaceManifest Graph::manifest() {
 
 std::vector<std::string> Graph::unbound_manifest_entries() {
     std::vector<std::string> out;
-    for (auto const &entry : manifest().entries()) {
+    for (auto const &entry : interface_contract()->entries()) {
         if (!_binding.is_bound(entry.id)) {
             out.push_back(entry.name);
         }
@@ -438,8 +544,8 @@ GateFlags Graph::gate_flags(std::string_view name) const {
 // ── Graph::bind internals ──────────────────────────────────────────────────
 
 void Graph::bind_scalar_impl(std::string const &name, void *storage, packed_gemm::ScalarType dtype, std::size_t element_size) {
-    InterfaceManifest const contract = manifest();
-    ManifestEntry const    &entry    = lookup_manifest_entry(contract, name);
+    std::shared_ptr<InterfaceManifest const> const contract = interface_contract();
+    ManifestEntry const                           &entry    = lookup_manifest_entry(*contract, name);
     if (entry.rank != 0) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument,
                                 "Graph '{}': bind_scalar('{}'): that slot is rank {}, not a scalar; bind a tensor to it with bind()", _name,

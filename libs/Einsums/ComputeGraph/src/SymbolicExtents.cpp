@@ -713,8 +713,8 @@ void Graph::validate_node_extents() const {
 // ── Ragged extent tables ───────────────────────────────────────────────────
 
 void Graph::bind_ragged_extents(std::string const &name, std::size_t axis, std::vector<std::size_t> extents) {
-    InterfaceManifest const contract = manifest();
-    ManifestEntry const    &entry    = lookup_manifest_entry(contract, name);
+    std::shared_ptr<InterfaceManifest const> const contract = interface_contract();
+    ManifestEntry const                           &entry    = lookup_manifest_entry(*contract, name);
 
     if (axis >= entry.rank || axis >= entry.dim_symbols.size() || !is_ragged_symbol(entry.dim_symbols[axis])) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument,
