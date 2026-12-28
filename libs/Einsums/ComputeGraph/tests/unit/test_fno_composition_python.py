@@ -46,19 +46,23 @@ from test_fno_projection_python import _FAMILY, _mp2, _tensor, family, water  # 
 _EPSILON = 1e-5
 
 
-def _program(problem, name):
+def _program(problem, name, virtual_names=("eps_vir", "eps_vir")):
     """``E = sum (2K - K^x) * K / D`` with ``D`` built inside the capture.
 
     The denominator is a chain the quadrature can verify, an outer sum of the two
     energy vectors and a reciprocal, which is what lets both passes see the same
     orbital energies rather than a number one of them computed.
+
+    ``virtual_names`` names the virtual energies of the two electrons. Two names
+    are two tensors holding the same energies.
     """
     nocc, nvir = problem["nocc"], problem["nvir"]
     shape = [nocc, nvir, nocc, nvir]
 
     three = _tensor("B_ov", problem["B_ov"])
     occupied = _tensor("eps_occ", problem["eps_occ"])
-    virtual = _tensor("eps_vir", problem["eps_vir"])
+    virtuals = {vector: _tensor(vector, problem["eps_vir"]) for vector in virtual_names}
+    first, second = (virtuals[vector] for vector in virtual_names)
     energy = einsums.create_zero_tensor("E_corr", [1])
 
     graph = cg.Graph(name)
@@ -69,7 +73,7 @@ def _program(problem, name):
     denominator = graph.scratch("D", shape, "float64")
 
     with cg.capture(graph):
-        la.outer_sum(denominator, [occupied, virtual, occupied, virtual], [1.0, -1.0, 1.0, -1.0])
+        la.outer_sum(denominator, [occupied, first, occupied, second], [1.0, -1.0, 1.0, -1.0])
         la.element_transform(denominator, "recip")
         einsums.einsum("Q,i,a ; Q,j,b -> i,a,j,b", integrals, three, three)
         la.direct_product(1.0, integrals, denominator, 0.0, amplitudes)
@@ -80,14 +84,15 @@ def _program(problem, name):
 
     cg.annotate(three, ("aux", "occ", "vir"), graph=graph)
     cg.annotate(occupied, ("occ",), graph=graph)
-    cg.annotate(virtual, ("vir",), graph=graph)
+    for virtual in virtuals.values():
+        cg.annotate(virtual, ("vir",), graph=graph)
     for scratch in (integrals, amplitudes, exchange, combination, denominator):
         cg.annotate(scratch, ("occ", "vir", "occ", "vir"), graph=graph)
     graph.annotate_tag(denominator, _G.LaplaceTransform.denominator_tag(
-        ["eps_occ", "eps_vir", "eps_occ", "eps_vir"], "+-+-"))
+        ["eps_occ", virtual_names[0], "eps_occ", virtual_names[1]], "+-+-"))
     graph.annotate_tag(three, _G.ProvenanceTag.make("eri"))
 
-    return {"graph": graph, "three": three, "occupied": occupied, "virtual": virtual,
+    return {"graph": graph, "three": three, "occupied": occupied, "virtual": first,
             "energy": energy, "denominator": denominator}
 
 
@@ -194,6 +199,31 @@ def test_the_denominator_recipe_is_rewritten_to_name_the_semicanonical_energies(
     stale.add_energy("eps_occ", program["occupied"])
     stale.add_energy("eps_vir", program["virtual"])
     assert not _apply(graph, stale)
+
+
+def test_every_energy_vector_the_recipe_names_is_renamed(water):
+    """A denominator over two vectors of the truncated space, which hold the same energies.
+
+    Both are replaced, and only the last was renamed in the recipe. The other
+    kept a name the outer sum no longer reads, so the quadrature declined.
+    """
+    program = _program(water, "compose_two_vectors", virtual_names=("eps_vir_1", "eps_vir_2"))
+    graph = program["graph"]
+
+    truncation = _truncation(water)
+    assert _apply(graph, truncation), dict(truncation.skip_reasons)
+
+    transform = cg.LaplaceTransform()
+    transform.set_epsilon(_EPSILON)
+    transform.add_energy("eps_occ", program["occupied"])
+    transform.add_energy(_G.BasisTruncation.energies_name(), truncation.energies())
+    assert _apply(graph, transform), dict(transform.skip_reasons)
+    assert transform.num_transformed == 1
+
+    graph.apply(cg.default_pass_manager())
+    graph.execute()
+    full = _mp2(water["ovov"], water["eps_occ"], water["eps_vir"])
+    assert abs(float(np.asarray(program["energy"])[0]) - full) <= _composed_bound(graph, full)
 
 
 # ──────────────────────────────────────────────────────────────────────────

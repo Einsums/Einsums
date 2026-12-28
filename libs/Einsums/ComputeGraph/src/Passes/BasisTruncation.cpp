@@ -931,7 +931,7 @@ bool BasisTruncation::transform(Graph &graph) {
         repoint(target.source, target.projected);
         _stats.projected.push_back(projected_name(target.name));
     }
-    std::string replaced_energies;
+    std::vector<std::string> replaced_energies;
     if (!to_replace.empty()) {
         TensorId const energies_id = graph.find_tensor_id_by_ptr(_energies.get());
         if (energies_id == 0) {
@@ -941,11 +941,11 @@ bool BasisTruncation::transform(Graph &graph) {
         graph.get_or_create_slot(*_energies, energies_id);
         for (Candidate const *candidate : to_replace) {
             repoint(candidate->id, energies_id);
-            replaced_energies = candidate->name;
+            replaced_energies.push_back(candidate->name);
         }
 
-        // A denominator RECIPE names its energy vectors by name, and the vector this pass just
-        // pointed the outer sum away from is one of them. Left alone, the recipe describes a
+        // A denominator RECIPE names its energy vectors by name, and the vectors this pass just
+        // pointed the outer sum away from are among them. Left alone, the recipe describes a
         // chain that is no longer there and the quadrature that would read it declines for
         // being unverifiable, which is a composition lost to a stale annotation rather than to
         // anything about the two approximations. So the name is substituted where the tag
@@ -957,7 +957,7 @@ bool BasisTruncation::transform(Graph &graph) {
             ProvenanceTag renamed = handle.tag;
             bool          moved   = false;
             for (auto &[key, value] : renamed.attributes) {
-                if (key.starts_with("axis") && value == replaced_energies) {
+                if (key.starts_with("axis") && std::ranges::find(replaced_energies, value) != replaced_energies.end()) {
                     value = energies_name();
                     moved = true;
                 }
@@ -1020,7 +1020,8 @@ bool BasisTruncation::transform(Graph &graph) {
                               space_name(), _stats.correction));
     }
     if (!replaced_energies.empty()) {
-        report(1, fmt::format("replaced the orbital energies '{}' with the semicanonical ones the setup produces", replaced_energies));
+        report(1, fmt::format("replaced the orbital energies '{}' with the semicanonical ones the setup produces",
+                              fmt::join(replaced_energies, "', '")));
     }
     return true;
 }
