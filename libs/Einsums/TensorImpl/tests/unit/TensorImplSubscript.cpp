@@ -6,7 +6,6 @@
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <array>
-#include <atomic>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cstddef>
 #include <cstdlib>
@@ -20,13 +19,15 @@
 using namespace einsums;
 
 namespace {
-std::atomic<std::size_t> g_allocations{0};
+// Per thread: the runtime's own threads allocate whenever they like, and one of them doing so during
+// a counted stretch is not that stretch allocating.
+thread_local constinit std::size_t t_allocations = 0;
 } // namespace
 
-// Counts every plain allocation this executable makes, so a test can assert that a stretch of code
+// Counts every plain allocation the calling thread makes, so a test can assert that a stretch of code
 // makes none. The array and nothrow forms forward here by default.
 void *operator new(std::size_t size) {
-    g_allocations.fetch_add(1, std::memory_order_relaxed);
+    ++t_allocations;
     if (void *ptr = std::malloc(size == 0 ? 1 : size)) {
         return ptr;
     }
@@ -438,7 +439,7 @@ TEST_CASE("Reading one element allocates nothing", "[tensor]") {
     detail::TensorImpl<double> const &view = impl;
 
     double            checked = 0.0, unchecked = 0.0, negative = 0.0;
-    std::size_t const before = g_allocations.load();
+    std::size_t const before = t_allocations;
     for (int i = 0; i < 2; ++i) {
         for (int j = 0; j < 3; ++j) {
             for (int k = 0; k < 4; ++k) {
@@ -450,7 +451,7 @@ TEST_CASE("Reading one element allocates nothing", "[tensor]") {
             }
         }
     }
-    std::size_t const after = g_allocations.load();
+    std::size_t const after = t_allocations;
 
     CHECK(after == before);
     CHECK(checked == 324.0); // 0 + ... + 23, and 2 added to each of 24
