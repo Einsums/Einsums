@@ -3667,17 +3667,18 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      * What the next @ref execute would do anyway, pulled forward for a caller who wants the
      * fitting cost paid at a moment of their choosing rather than inside the first replay's
      * timing. Nothing else differs: the same guards apply, so a body already computed for
-     * the bound problem is skipped here exactly as it would be there.
+     * the bound problem is skipped here exactly as it would be there. A setup inside a loop or
+     * a branch may read what that body computes first, so it still runs when its body does.
      *
      * @param[in] force Run every body whatever its state, ignoring both the computed flag
-     *            and the key. The escape hatch for a caller who changed the CONTENTS of a
-     *            bound tensor without rebinding it, which nothing can observe.
+     *            and the key; one inside a loop or a branch runs again the next time it is reached. The escape hatch for a caller who
+     * changed the CONTENTS of a bound tensor without rebinding it, which nothing can observe.
      * @versionadded{2.0.0}
      */
     APIARY_EXPOSE APIARY_RELEASE_GIL void run_setup(bool force = false);
 
     /**
-     * @brief Mark every setup body as needing recomputation.
+     * @brief Mark every setup body as needing recomputation, including those inside loops and branches.
      *
      * Called by @ref bind, which is the one event that can change what a setup body would
      * produce. Public because a caller who mutates a bound tensor in place has made the same

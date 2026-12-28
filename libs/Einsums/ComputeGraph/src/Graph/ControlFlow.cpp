@@ -247,17 +247,35 @@ bool Graph::has_setup() const noexcept {
     return std::any_of(_node_list.nodes().begin(), _node_list.nodes().end(), [](Node const &node) { return node.kind == OpKind::Setup; });
 }
 
+namespace {
+
+/// Visit the state of every setup node in @p graph and in every body below it. A setup inside a loop
+/// or a branch reads what the caller bound just as a top-level one does.
+template <typename F>
+void for_each_setup_state(Graph const &graph, F const &visit) {
+    for (auto const &node : graph.nodes()) {
+        if (auto const *desc = node.op_data.get_if<SetupDescriptor>(); desc != nullptr && desc->state != nullptr) {
+            visit(*desc->state);
+        }
+        for_each_child_graph(node, [&visit](Graph const &child) { for_each_setup_state(child, visit); });
+    }
+}
+
+} // namespace
+
 void Graph::run_setup(bool force) {
+    if (force) {
+        // Clear both, not just the flag: a stale key would otherwise let the very next
+        // guard skip the body that this call exists to force.
+        for_each_setup_state(*this, [](SetupState &state) {
+            state.computed = false;
+            state.computed_key.clear();
+        });
+    }
     for (auto &node : _node_list.nodes()) {
         auto *desc = node.op_data.get_if<SetupDescriptor>();
         if (desc == nullptr || !desc->body) {
             continue;
-        }
-        if (force && desc->state != nullptr) {
-            // Clear both, not just the flag: a stale key would otherwise let the very next
-            // guard skip the body that this call exists to force.
-            desc->state->computed = false;
-            desc->state->computed_key.clear();
         }
         // Through the node's own executor rather than by calling body->execute() here, so
         // there is one place that decides whether a setup body runs. A second copy of the
@@ -267,13 +285,7 @@ void Graph::run_setup(bool force) {
 }
 
 void Graph::invalidate_setup() {
-    for (auto &node : _node_list.nodes()) {
-        auto *desc = node.op_data.get_if<SetupDescriptor>();
-        if (desc == nullptr || desc->state == nullptr) {
-            continue;
-        }
-        desc->state->computed = false;
-    }
+    for_each_setup_state(*this, [](SetupState &state) { state.computed = false; });
 }
 
 // ── The accuracy contract ───────────────────────────────────────────────────
@@ -319,13 +331,7 @@ void Graph::clear_accuracy_budget() {
 
 void Graph::set_setup_key(std::string key) {
     _binding.set_setup_key(std::move(key));
-    for (auto &node : _node_list.nodes()) {
-        auto *desc = node.op_data.get_if<SetupDescriptor>();
-        if (desc == nullptr || desc->state == nullptr) {
-            continue;
-        }
-        desc->state->pending_key = _binding.setup_key();
-    }
+    for_each_setup_state(*this, [this](SetupState &state) { state.pending_key = _binding.setup_key(); });
 }
 
 EINSUMS_NAMESPACE_END(compute_graph)

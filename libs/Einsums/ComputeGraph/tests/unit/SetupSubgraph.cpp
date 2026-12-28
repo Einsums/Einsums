@@ -279,6 +279,78 @@ TEST_CASE("Setup - run_setup pulls the body forward, and force ignores both guar
     REQUIRE(run_count(fit) == Catch::Approx(2.0));
 }
 
+// Only the top level was invalidated, so a setup inside a loop or a branch kept what it had computed for the previous
+// problem: right on the first replay and silently wrong after a bind.
+TEST_CASE("Setup - a setup inside a body is invalidated like any other", "[ComputeGraph][Setup][Bind]") {
+    std::string const where = GENERATE("loop", "two loops", "then", "else", "setup");
+    CAPTURE(where);
+    auto const fill = [](Tensor<double, 2> &t, double value) {
+        for (std::size_t i = 0; i < 2; ++i) {
+            for (std::size_t j = 0; j < 2; ++j) {
+                t(i, j) = value;
+            }
+        }
+    };
+    auto given = create_zero_tensor<double>("given", 2, 2);
+    auto fit   = create_zero_tensor<double>("fit", 2, 2);
+    auto out   = create_zero_tensor<double>("out", 2, 2);
+    fill(given, 1.0);
+
+    cg::Graph  graph("setup_nested");
+    auto const once = [](std::size_t) { return false; };
+    cg::Graph *body = nullptr;
+    if (where == "loop") {
+        body = &graph.add_loop("loop", 1, once);
+    } else if (where == "two loops") {
+        body = &graph.add_loop("outer", 1, once).add_loop("inner", 1, once);
+    } else if (where == "setup") {
+        body = &graph.add_setup("outer");
+    } else {
+        auto [then_graph, else_graph] = graph.add_conditional("branch", [&where] { return where == "then"; });
+        body                          = where == "then" ? &then_graph : &else_graph;
+    }
+    {
+        cg::CaptureGuard const guard(body->add_setup("fit"));
+        cg::permute("ij <- ij", 0.0, &fit, 2.0, given);
+    }
+    {
+        cg::CaptureGuard const guard(*body);
+        cg::permute("ij <- ij", 0.0, &out, 1.0, fit);
+    }
+    graph.execute();
+    REQUIRE(out(0, 0) == 2.0);
+
+    // Overwritten in place, which the graph cannot see until it is told.
+    fill(given, 3.0);
+    graph.execute();
+    CHECK(out(0, 0) == 2.0);
+    graph.invalidate_setup();
+    graph.execute();
+    CHECK(out(0, 0) == 6.0);
+
+    fill(given, 4.0);
+    graph.run_setup(/*force=*/true);
+    graph.execute();
+    CHECK(out(0, 0) == 8.0);
+
+    auto other = create_zero_tensor<double>("given", 2, 2);
+    fill(other, 5.0);
+    graph.set_setup_key("a");
+    graph.bind("given", other);
+    graph.execute();
+    CHECK(out(0, 0) == 10.0);
+
+    // The key reaches it as well: the same problem is not fitted again, and another one is.
+    fill(other, 6.0);
+    graph.bind("given", other);
+    graph.execute();
+    CHECK(out(0, 0) == 10.0);
+    graph.set_setup_key("b");
+    graph.bind("given", other);
+    graph.execute();
+    CHECK(out(0, 0) == 12.0);
+}
+
 TEST_CASE("Setup - a key alone does not skip a body that has never run", "[ComputeGraph][Setup]") {
     auto ones  = create_zero_tensor<double>("ones", 2, 2);
     auto fit   = create_zero_tensor<double>("fit", 2, 2);

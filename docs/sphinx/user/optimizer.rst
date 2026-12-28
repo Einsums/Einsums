@@ -924,6 +924,21 @@ rather than during the bind itself, so a bind that is never executed costs
 nothing, and ``Graph.run_setup`` is there for a caller who wants the fitting
 paid at a moment of their choosing.
 
+A setup body does not notice when you **change a bound tensor in place**. The
+rest of the graph reads the new values and the fitted factors are still those
+of the old ones, so the answer is wrong and nothing says so. Call
+``Graph.invalidate_setup()`` after changing the values, and the next
+``execute`` fits again:
+
+.. code-block:: python
+
+    np.asarray(orbital_energies)[...] = new_energies
+    graph.invalidate_setup()
+    graph.execute()
+
+Binding a tensor does this for you. So does ``Graph.run_setup(True)``, which
+also ignores the key described next.
+
 Repeated binds of one problem can skip the refit. ``Graph.set_setup_key`` takes a
 caller-supplied problem identity, and a body whose key matches what it last
 computed for is skipped; the default is an empty key, which refits on every

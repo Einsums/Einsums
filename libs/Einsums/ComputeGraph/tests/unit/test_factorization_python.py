@@ -83,6 +83,43 @@ def test_a_tag_is_constructible():
     assert qualified.attribute("missing") is None
 
 
+def test_a_fit_inside_nested_loops_follows_a_bind():
+    """The fit of a contraction two loops down is prepared in the outer loop's body.
+
+    A bind did not reach it there, so the factors stayed those of the first
+    integrals and the result was wrong without a word.
+    """
+    three, metric, dense = _fitted_problem(20261228)
+    operand = np.random.default_rng(6).standard_normal((_N, _N))
+
+    def named(name, array):
+        tensor = einsums.create_zero_tensor(name, list(array.shape))
+        np.asarray(tensor)[...] = array
+        return tensor
+
+    M, T, C = named("M", dense), named("T", operand), einsums.create_zero_tensor("C", [_N, _N])
+    g = cg.Graph("autodf_nested")
+    inner = g.add_loop("outer", 1, lambda k: False).add_loop("inner", 1, lambda k: False)
+    with cg.capture(inner):
+        einsums.einsum("m,n,p,q ; p,q -> m,n", C, M, T)
+    inner.annotate_tag(M, _G.ProvenanceTag.make("eri"))
+
+    registry = _G.FactorizationRegistry()
+    registry.add(_G.MetricFitFactorization("eri", named("three", three), named("metric", metric), 0.0))
+    pm = cg.PassManager()
+    pm.add(_G.FactorizationPass(registry))
+    assert g.apply(pm)
+    g.apply(cg.default_pass_manager())
+    g.execute()
+    want = np.einsum("mnpq,pq->mn", dense, operand)
+    assert_close(C, want, atol=1e-12, rtol=1e-10)
+
+    scaled = named("three", 1.5 * three)
+    g.bind("three", scaled)
+    g.execute()
+    assert_close(C, 2.25 * want, atol=1e-12, rtol=1e-10)
+
+
 def test_the_whole_loop_from_python():
     """Tag, register, factorize, execute, and get the dense answer back.
 
