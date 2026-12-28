@@ -1127,22 +1127,6 @@ void require_same_shape(char const *op, char const *role, RefType const &ref, Ot
     }
 }
 
-/// @brief Refuse a destination that partly overlaps an operand.
-/// @param[in] op   The op's name, for the message.
-/// @param[in] role Which operand, for the message.
-/// @param[in] out  The destination.
-/// @param[in] in   The operand.
-/// @throws std::invalid_argument When they provably share elements without being the same layout.
-template <typename Out, typename In>
-void reject_partial_alias(char const *op, char const *role, Out const &out, In const &in) {
-    if (unsafe_elementwise_alias(out, in)) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                "{}: the destination overlaps {} without being the same tensor; an in-place call must pass the very "
-                                "same tensor or view, and anything else needs a separate destination",
-                                op, role);
-    }
-}
-
 } // namespace detail
 
 /// Graph-aware reduction: sum @p A over @p axes, writing the surviving axes to
@@ -2563,8 +2547,8 @@ void elementwise_max_min(char const *op_name, MaxMinOp op, CType *C, AType const
     using T = typename CType::ValueType;
     require_same_shape(op_name, "A", *C, A);
     require_same_shape(op_name, "B", *C, B);
-    reject_partial_alias(op_name, "A", *C, A);
-    reject_partial_alias(op_name, "B", *C, B);
+    refuse_partial_overlap(op_name, "A", *C, A);
+    refuse_partial_overlap(op_name, "B", *C, B);
 
     auto &ctx = CaptureContext::current();
     if (runs_eagerly(ctx, op_name, C, A, B)) {
@@ -2815,8 +2799,8 @@ void compare(ResultType *out, AType const &A, BType const &B, std::string_view o
     CmpOp const cmp = detail::compare_op_from_name("cg::compare", op);
     detail::require_same_shape("cg::compare", "A", *out, A);
     detail::require_same_shape("cg::compare", "B", *out, B);
-    detail::reject_partial_alias("cg::compare", "A", *out, A);
-    detail::reject_partial_alias("cg::compare", "B", *out, B);
+    detail::refuse_partial_overlap("cg::compare", "A", *out, A);
+    detail::refuse_partial_overlap("cg::compare", "B", *out, B);
 
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::compare", out, A, B)) {
@@ -2862,7 +2846,7 @@ void compare(ResultType *out, AType const &A, double scalar, std::string_view op
     using T         = typename ResultType::ValueType;
     CmpOp const cmp = detail::compare_op_from_name("cg::compare", op);
     detail::require_same_shape("cg::compare", "A", *out, A);
-    detail::reject_partial_alias("cg::compare", "A", *out, A);
+    detail::refuse_partial_overlap("cg::compare", "A", *out, A);
 
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::compare", out, A)) {
@@ -2940,9 +2924,9 @@ void where(ResultType *out, MaskType const &mask, AType const &A, BType const &B
     detail::require_same_shape("cg::where", "mask", *out, mask);
     detail::require_same_shape("cg::where", "A", *out, A);
     detail::require_same_shape("cg::where", "B", *out, B);
-    detail::reject_partial_alias("cg::where", "mask", *out, mask);
-    detail::reject_partial_alias("cg::where", "A", *out, A);
-    detail::reject_partial_alias("cg::where", "B", *out, B);
+    detail::refuse_partial_overlap("cg::where", "mask", *out, mask);
+    detail::refuse_partial_overlap("cg::where", "A", *out, A);
+    detail::refuse_partial_overlap("cg::where", "B", *out, B);
 
     auto &ctx = CaptureContext::current();
     if (detail::runs_eagerly(ctx, "cg::where", out, mask, A, B)) {
@@ -3183,7 +3167,7 @@ void scan(ResultType *out, AType const &A, size_t axis, std::string_view op, boo
         }
     }
     detail::require_same_shape("cg::scan", "out", A, *out);
-    detail::reject_partial_alias("cg::scan", "A", *out, A);
+    detail::refuse_partial_overlap("cg::scan", "A", *out, A);
 
     ScanDescriptor const desc{.op = scan_op, .axis = axis, .exclusive = exclusive, .reverse = reverse};
     auto                &ctx = CaptureContext::current();

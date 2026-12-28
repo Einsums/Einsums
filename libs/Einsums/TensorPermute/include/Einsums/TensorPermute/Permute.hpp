@@ -23,6 +23,7 @@
 #include <Einsums/HPTT/Transpose.hpp>
 #include <Einsums/Profile.hpp>
 #include <Einsums/StringUtil/StringOps.hpp>
+#include <Einsums/TensorImpl/OperandOverlap.hpp>
 #include <Einsums/TensorImpl/StridedForEach.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 #include <Einsums/TensorImpl/TensorImplOperations.hpp>
@@ -106,6 +107,16 @@ void check_permute_extents(std::span<int const> c_to_a, einsums::detail::TensorI
             EINSUMS_THROW_EXCEPTION(DimensionError, "permute: output axis {} has extent {}, but the input axis it takes has extent {}", i,
                                     C.dim(static_cast<int>(i)), A.dim(c_to_a[i]));
         }
+    }
+}
+
+/// Throws when C provably overlaps A, unless the permutation leaves every element where it is.
+template <typename T>
+void refuse_permute_overlap(std::span<int const> c_to_a, einsums::detail::TensorImpl<T> const &C, einsums::detail::TensorImpl<T> const &A) {
+    if (einsums::detail::provably_overlap(C, A)) [[unlikely]] {
+        // A with its axes in C's order: in place, an element is then its own source.
+        einsums::detail::refuse_partial_overlap("permute", "the input", C,
+                                                A.permute_view(std::vector<std::size_t>(c_to_a.begin(), c_to_a.end())));
     }
 }
 
@@ -252,6 +263,7 @@ template <bool ConjA = false, typename T>
 void permute(T beta, std::span<int const> c_to_a, einsums::detail::TensorImpl<T> *C, T alpha, einsums::detail::TensorImpl<T> const &A) {
     WAGGLE_ZONE("permute");
     check_axis_map(c_to_a, *C, A);
+    refuse_permute_overlap(c_to_a, *C, A);
     if (!has_permute_plan(*C, A)) {
         permute_by_loop<ConjA>(beta, c_to_a, C, alpha, A);
         return;
@@ -377,6 +389,8 @@ std::shared_ptr<hptt::Transpose<T>> compile_permute(std::string_view spec, T bet
  * @brief Run a plan from @ref compile_permute on new data of the same shapes. A null plan, which
  * compile_permute returns for empty operands, does nothing.
  *
+ * @throws std::invalid_argument when @p C provably overlaps @p A, whatever the plan: a plan does not say which permutation it is.
+ *
  * @versionadded{2.0.0}
  */
 template <typename T>
@@ -384,6 +398,7 @@ void permute(einsums::detail::TensorImpl<T> *C, einsums::detail::TensorImpl<T> c
     if (plan == nullptr) {
         return; // compile_permute's answer for empty operands
     }
+    einsums::detail::refuse_overlap("permute", "the input", *C, A);
     plan->set_input_ptr(A.data());
     plan->set_output_ptr(C->data());
 
@@ -404,6 +419,7 @@ void permute(einsums::detail::TensorImpl<T> *C, einsums::detail::TensorImpl<T> c
  * @throws RankError when a side does not have one letter per axis of its operand, or the two sides
  *         do not name the same axes.
  * @throws DimensionError when an axis of @p C does not have the extent of the axis of @p A it takes.
+ * @throws std::invalid_argument when @p C provably overlaps @p A, unless they are one tensor and no element moves.
  *
  * @versionadded{2.0.0}
  */
@@ -418,6 +434,7 @@ void permute(std::string_view spec, T beta, einsums::detail::TensorImpl<T> *C, T
  *
  * @throws RankError when either operand is not rank 2.
  * @throws DimensionError when @p C does not have the extents of the transposed @p A.
+ * @throws std::invalid_argument when @p C provably overlaps @p A.
  *
  * @versionadded{2.0.0}
  */
@@ -459,6 +476,7 @@ concept HasTensorImpl = requires(T &t, T const &ct) {
  * @throws RankError when a side does not have one letter per axis of its operand, or the two sides
  *         do not name the same axes.
  * @throws DimensionError when an axis of @p C does not have the extent of the axis of @p A it takes.
+ * @throws std::invalid_argument when @p C provably overlaps @p A, unless they are one tensor and no element moves.
  *
  * @versionadded{2.0.0}
  */
@@ -485,6 +503,7 @@ void permute(std::string_view spec, CType *C, AType const &A) {
  *
  * @throws RankError when either operand is not rank 2.
  * @throws DimensionError when @p C does not have the extents of the transposed @p A.
+ * @throws std::invalid_argument when @p C provably overlaps @p A.
  *
  * @versionadded{2.0.0}
  */

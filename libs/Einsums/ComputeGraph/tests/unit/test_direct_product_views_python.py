@@ -201,7 +201,8 @@ def _parent(dtype):
 @pytest.mark.parametrize("operand", ["A", "B"])
 @pytest.mark.parametrize("beta", [0.0, 0.5])
 @pytest.mark.parametrize("dtype", ALL_DTYPES)
-def test_direct_product_input_overlapping_output(dtype, beta, operand, shift, mode):
+@pytest.mark.parametrize("op", ["product", "division"])
+def test_direct_product_input_overlapping_output(op, dtype, beta, operand, shift, mode):
     (ar, ac, cr, cc) = _SHIFTS[shift]
     alpha = (0.5 - 0.75j) if np.dtype(dtype).kind == "c" else 2.0
     P = _parent(dtype)
@@ -213,7 +214,8 @@ def test_direct_product_input_overlapping_output(dtype, beta, operand, shift, mo
     def body():
         shared = _view(P, ar, ac, mode)
         A, B = (shared, other) if operand == "A" else (other, shared)
-        einsums.linalg.direct_product(alpha, A, B, beta, _view(P, cr, cc, mode))
+        combine = einsums.linalg.direct_product if op == "product" else einsums.linalg.direct_division
+        combine(alpha, A, B, beta, _view(P, cr, cc, mode))
 
     if mode == "eager":
         body()
@@ -226,6 +228,14 @@ def test_direct_product_input_overlapping_output(dtype, beta, operand, shift, mo
         g.execute()
 
     expected = before.copy()
-    expected[slice(*cr), slice(*cc)] = (alpha * before[slice(*ar), slice(*ac)] * other_vals
-                                        + beta * before[slice(*cr), slice(*cc)])
-    np.testing.assert_array_equal(np.asarray(P), expected)
+    shared_vals = before[slice(*ar), slice(*ac)]
+    if op == "product":
+        combined = alpha * shared_vals * other_vals
+    else:
+        left, right = (shared_vals, other_vals) if operand == "A" else (other_vals, shared_vals)
+        combined = alpha * left / right
+    expected[slice(*cr), slice(*cc)] = combined + beta * before[slice(*cr), slice(*cc)]
+    if op == "product":
+        np.testing.assert_array_equal(np.asarray(P), expected)
+    else:
+        assert_close(np.asarray(P), expected)

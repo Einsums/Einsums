@@ -5,6 +5,7 @@
 
 #include <Einsums/ComputeGraph/CaptureContext.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
@@ -104,6 +105,7 @@ void capture_complex_part(CaptureContext &ctx, ComplexPart part, SlotRef out, Sl
 namespace {
 template <typename T>
 void run_sqrt(Impl<T> &o, Impl<T> const &a) {
+    refuse_partial_overlap("cg::sqrt", "the input", o, a);
     size_t const        N = a.rank();
     std::vector<size_t> o_str(N), a_str(N), dims(N);
     for (size_t k = 0; k < N; ++k) {
@@ -145,6 +147,15 @@ void run_diagonal(Impl<T> &o, Impl<T> const &a) {
     T           *o_data = o.data();
     T const     *a_data = a.data();
     size_t const s0 = a.stride(0), s1 = a.stride(1), os = o.stride(0);
+    if (provably_overlap(o, a)) {
+        // Writing one element may overwrite a later one of the diagonal: read them all first.
+        std::vector<T> held(n);
+        for (size_t i = 0; i < n; ++i)
+            held[i] = a_data[i * s0 + i * s1];
+        for (size_t i = 0; i < n; ++i)
+            o_data[i * os] = held[i];
+        return;
+    }
     for (size_t i = 0; i < n; ++i)
         o_data[i * os] = a_data[i * s0 + i * s1];
 }

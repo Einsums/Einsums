@@ -41,6 +41,19 @@ void impl_direct_division(CType alpha, einsums::detail::TensorImpl<AType> const 
         EINSUMS_THROW_EXCEPTION(DimensionError, "Can not combine tensors with different sizes!");
     }
 
+    // An input that is C, element for element, is read before it is written. Any other overlap is read through a copy.
+    auto const needs_copy = [&](auto const &in) {
+        return einsums::detail::impl_storage_overlaps(in, *C) && !einsums::detail::impl_same_operand(in, *C);
+    };
+    if (needs_copy(A)) {
+        einsums::detail::impl_with_snapshot(A, [&](auto const &a) { impl_direct_division(alpha, a, B, beta, C); });
+        return;
+    }
+    if (needs_copy(B)) {
+        einsums::detail::impl_with_snapshot(B, [&](auto const &b) { impl_direct_division(alpha, A, b, beta, C); });
+        return;
+    }
+
     // A zero beta never reads C, as BLAS never reads an output scaled by zero.
     bool const                         discard = beta == CType{0};
     einsums::detail::ParallelThreshold par;

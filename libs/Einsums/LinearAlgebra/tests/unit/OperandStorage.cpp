@@ -11,6 +11,7 @@
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/Testing/OperandStates.hpp>
 
+#include <algorithm>
 #include <complex>
 #include <stdexcept>
 #include <string>
@@ -177,4 +178,25 @@ TEST_CASE("an empty tensor is not one without storage", "[linear_algebra][storag
     CHECK(la::dot(E, E) == 0.0);
     RuntimeTensor<double> none("none", {0, 3});
     CHECK_NOTHROW(la::scale(2.0, &none));
+}
+
+// BLAS forbids an output that overlaps an input, and returned wrong numbers for one.
+TEST_CASE("An output that is also an input", "[linear-algebra]") {
+    Matrix       a = matrix(), other = matrix();
+    Vector       x        = vector();
+    Matrix const a_before = a;
+    Vector const x_before = x;
+
+    CHECK_THROWS_AS(la::gemm('n', 'n', 1.0, a, other, 0.0, &a), std::invalid_argument);
+    CHECK_THROWS_AS(la::gemm('n', 't', 1.0, other, a, 0.5, &a), std::invalid_argument);
+    CHECK_THROWS_AS(la::gemv('n', 1.0, a, x, 0.0, &x), std::invalid_argument);
+    // ger takes two vectors of one type.
+    auto const column = a(All, 1), apart = other(All, 1);
+    CHECK_THROWS_AS(la::ger(1.0, column, apart, &a), std::invalid_argument);
+    CHECK_THROWS_AS(la::ger(1.0, apart, column, &a), std::invalid_argument);
+    CHECK_THROWS_AS((la::symm_gemm<false, false>(a, other, &a)), std::invalid_argument);
+    CHECK_THROWS_AS((la::symm_gemm<false, false>(other, a, &a)), std::invalid_argument);
+    CHECK_THROWS_AS((la::hermitian_symm_gemm<false, false>(other, a, &a)), std::invalid_argument);
+    CHECK(std::equal(a.data(), a.data() + a.size(), a_before.data()));
+    CHECK(std::equal(x.data(), x.data() + x.size(), x_before.data()));
 }

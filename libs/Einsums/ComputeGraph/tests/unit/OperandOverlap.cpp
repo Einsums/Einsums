@@ -1,0 +1,385 @@
+//----------------------------------------------------------------------------------------------
+// Copyright (c) The Einsums Developers. All rights reserved.
+// Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+//----------------------------------------------------------------------------------------------
+
+// An output that shares elements with an input. Every operand of a call is a window on one buffer, and the output's
+// window slides over the input's one element at a time. At each position the call must either compute what it computes
+// from separate operands or refuse, eagerly and in a graph alike, and it must not refuse windows that share nothing.
+
+#include <Einsums/ComputeGraph.hpp>
+#include <Einsums/LinearAlgebra.hpp>
+#include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/TensorPermute/Permute.hpp>
+
+#include <algorithm>
+#include <complex>
+#include <functional>
+#include <optional>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <Einsums/Testing.hpp>
+
+using namespace einsums;
+namespace cg = einsums::compute_graph;
+namespace la = einsums::linear_algebra;
+
+namespace {
+
+using RT    = RuntimeTensor<double>;
+using View  = RuntimeTensorView<double>;
+using Sizes = std::vector<size_t>;
+using Lists = std::vector<std::vector<size_t>>;
+
+/// The extents and strides of one operand's window.
+struct Shape {
+    Sizes dims, strides;
+
+    [[nodiscard]] std::vector<size_t> offsets() const {
+        std::vector<size_t> all{0};
+        for (size_t axis = 0; axis < dims.size(); axis++) {
+            std::vector<size_t> next;
+            for (size_t i = 0; i < dims[axis]; i++) {
+                for (size_t const offset : all) {
+                    next.push_back(offset + i * strides[axis]);
+                }
+            }
+            all = std::move(next);
+        }
+        return all;
+    }
+    [[nodiscard]] size_t span() const { return std::ranges::max(offsets()) + 1; }
+    [[nodiscard]] bool   packed() const { return span() == offsets().size(); }
+};
+
+using Call = std::function<void(View *out, View const &in)>;
+
+/// What became of one call.
+enum class Outcome { Right, Wrong, Refused };
+
+constexpr size_t kBuffer = 160;
+
+RT filled_buffer() {
+    RT buffer("buffer", Sizes{kBuffer});
+    for (size_t i = 0; i < kBuffer; i++) {
+        buffer(i) = 1.0 + static_cast<double>((i * 37) % 101) / 8.0;
+    }
+    return buffer;
+}
+
+/// How many positions refused, over a sweep.
+struct Tally {
+    int right = 0, refused = 0;
+};
+
+/// Slides @p out over @p in and checks @p call at every position.
+Tally sweep(char const *what, Shape const &out, Shape const &in, Call const &call) {
+    Tally        tally;
+    size_t const in_at = out.span();
+    for (size_t out_at = 0; out_at <= in_at + in.span(); out_at++) {
+        CAPTURE(what, in_at, out_at);
+        RT const start = filled_buffer();
+
+        // What separate operands give.
+        RT expected = start, source = start;
+        {
+            View result(expected, out.dims, out.strides, Sizes{out_at});
+            View input(source, in.dims, in.strides, Sizes{in_at});
+            call(&result, input);
+        }
+
+        std::set<size_t> read;
+        for (size_t const offset : in.offsets()) {
+            read.insert(in_at + offset);
+        }
+        bool shares = false;
+        for (size_t const offset : out.offsets()) {
+            shares = shares || read.contains(out_at + offset);
+        }
+
+        auto const judge = [&](std::function<void(View *, View const &)> const &run) {
+            RT   buffer = start;
+            View result(buffer, out.dims, out.strides, Sizes{out_at});
+            View input(buffer, in.dims, in.strides, Sizes{in_at});
+            try {
+                run(&result, input);
+            } catch (std::invalid_argument const &) {
+                // A refusal writes nothing.
+                bool const untouched = std::equal(buffer.begin(), buffer.end(), start.begin());
+                CHECK(untouched);
+                return Outcome::Refused;
+            }
+            // The output's own elements: an operand's others are not the operation's to change.
+            for (size_t const offset : out.offsets()) {
+                if (std::abs(buffer(out_at + offset) - expected(out_at + offset)) > 1e-10 * (1.0 + std::abs(expected(out_at + offset)))) {
+                    return Outcome::Wrong;
+                }
+            }
+            return Outcome::Right;
+        };
+
+        Outcome const eager    = judge(call);
+        Outcome const captured = judge([&](View *result, View const &input) {
+            cg::Graph graph("overlap");
+            {
+                cg::CaptureGuard const guard(graph);
+                call(result, input);
+            }
+            // The addresses are settled at the replay, so that is where a captured call is refused.
+            graph.execute();
+        });
+        CHECK(eager == captured);
+
+        if (!shares) {
+            CHECK(eager == Outcome::Right);
+        } else if ((out.packed() && in.packed()) || out_at == in_at) {
+            // Provable. Two windows with gaps that share an element somewhere are not, and are the caller's to avoid.
+            CHECK(eager != Outcome::Wrong);
+        }
+        tally.right += eager == Outcome::Right ? 1 : 0;
+        tally.refused += eager == Outcome::Refused ? 1 : 0;
+    }
+    return tally;
+}
+
+Shape const column_major{{4, 4}, {1, 4}}, row_major{{4, 4}, {4, 1}}, padded{{4, 4}, {1, 6}}, vec{{4}, {1}}, strided{{4}, {3}};
+
+RT square(double seed) {
+    RT m("m", Sizes{4, 4});
+    for (size_t j = 0; j < 4; j++) {
+        for (size_t i = 0; i < 4; i++) {
+            m(i, j) = seed + static_cast<double>(3 * i + 7 * j) / 4.0;
+        }
+    }
+    return m;
+}
+
+RT ramp() {
+    RT v("v", Sizes{4});
+    for (size_t i = 0; i < 4; i++) {
+        v(i) = 0.5 + static_cast<double>(i);
+    }
+    return v;
+}
+
+} // namespace
+
+// Each of these returned wrong numbers for some overlapping output, and said nothing.
+TEST_CASE("Operand overlap - matrix products", "[ComputeGraph][OperandOverlap]") {
+    RT const other = square(1.0), x = ramp();
+    for (Shape const &c : {column_major, row_major, padded}) {
+        for (Shape const &a : {column_major, row_major, padded}) {
+            sweep("gemm, A", c, a, [&](View *out, View const &in) { cg::gemm<false, false>(1.0, in, other, 0.5, out); });
+            sweep("gemm, B", c, a, [&](View *out, View const &in) { cg::gemm<true, false>(1.0, other, in, 0.0, out); });
+            sweep("gemm, flags", c, a,
+                  [&](View *out, View const &in) { cg::gemm(1.0, in, other, 0.0, out, la::Transpose::N, la::Transpose::T); });
+            sweep("symm_gemm, A", c, a, [&](View *out, View const &in) { cg::symm_gemm<false, false>(in, other, out); });
+            sweep("symm_gemm, B", c, a, [&](View *out, View const &in) { cg::symm_gemm<false, false>(other, in, out); });
+        }
+        for (Shape const &v : {vec, strided}) {
+            sweep("ger, x", c, v, [&](View *out, View const &in) { cg::ger(2.0, in, x, out); });
+            sweep("ger, y", c, v, [&](View *out, View const &in) { cg::ger(2.0, x, in, out); });
+            sweep("gemv, A", v, c, [&](View *out, View const &in) { cg::gemv<false>(1.0, in, x, 0.5, out); });
+        }
+    }
+    for (Shape const &y : {vec, strided}) {
+        for (Shape const &z : {vec, strided}) {
+            sweep("gemv, x", y, z, [&](View *out, View const &in) { cg::gemv<false>(1.0, other, in, 0.0, out); });
+            sweep("gemv, flag", y, z, [&](View *out, View const &in) { cg::gemv(1.0, other, in, 0.0, out, la::Transpose::T); });
+        }
+    }
+}
+
+TEST_CASE("Operand overlap - rearranging elements", "[ComputeGraph][OperandOverlap]") {
+    Shape const cube{{2, 3, 4}, {1, 2, 6}}, turned{{4, 2, 3}, {1, 4, 8}}, flat{{16}, {1}}, wide{{2, 8}, {1, 2}}, wide_rows{{2, 8}, {8, 1}};
+    for (Shape const &c : {column_major, row_major, padded}) {
+        for (Shape const &a : {column_major, row_major, padded}) {
+            sweep("permute", c, a, [](View *out, View const &in) { cg::permute("ij <- ji", 0.5, out, 2.0, in); });
+            sweep("permute, same letters", c, a, [](View *out, View const &in) { cg::permute("ij <- ij", 0.5, out, 2.0, in); });
+            sweep("permute, same letters, overwriting", c, a, [](View *out, View const &in) { cg::permute("ij <- ij", out, in); });
+            sweep("permute, operator", c, a, [](View *out, View const &in) { cg::permute("ij <- P(i/j) ij", 0.5, out, 2.0, in); });
+            sweep("transpose", c, a, [](View *out, View const &in) { cg::transpose(out, in); });
+        }
+        sweep("reshape", wide, c, [](View *out, View const &in) { cg::reshape(out, in, false); });
+        sweep("reshape", flat, c, [](View *out, View const &in) { cg::reshape(out, in, false); });
+        sweep("reshape, row-major", wide_rows, c, [](View *out, View const &in) { cg::reshape(out, in, true); });
+        sweep("reshape, row-major", c, flat, [](View *out, View const &in) { cg::reshape(out, in, true); });
+    }
+    sweep("permute, rank 3", turned, cube, [](View *out, View const &in) { cg::permute("kij <- ijk", out, in); });
+
+    // In place is still allowed where the elements stay put.
+    auto const in_place = [](char const *what, Shape const &shape, Call const &call) {
+        CAPTURE(what);
+        RT   buffer = filled_buffer();
+        View both(buffer, shape.dims, shape.strides, Sizes{8});
+        CHECK_NOTHROW(call(&both, both));
+    };
+    in_place("permute", padded, [](View *out, View const &in) { cg::permute("ij <- ij", 0.0, out, 2.0, in); });
+    in_place("sqrt", padded, [](View *out, View const &in) { cg::sqrt(out, in); });
+    in_place("abs", padded, [](View *out, View const &in) { cg::abs(out, in); });
+    in_place("reshape", padded, [](View *out, View const &in) { cg::reshape(out, in, true); });
+    in_place("one column turned into one row", {{4, 1}, {1, 4}}, [](View *out, View const &in) {
+        View row(*out, Sizes{1, 4}, Sizes{4, 1}, Sizes{0, 0});
+        cg::permute("ij <- ji", &row, in);
+    });
+    RT   buffer = filled_buffer();
+    View matrix(buffer, column_major.dims, column_major.strides, Sizes{8}), line(buffer, flat.dims, flat.strides, Sizes{8});
+    View rows(buffer, wide_rows.dims, wide_rows.strides, Sizes{8}), row_matrix(buffer, row_major.dims, row_major.strides, Sizes{8});
+    CHECK_NOTHROW(cg::reshape(&line, matrix, false));
+    CHECK_THROWS_AS(cg::reshape(&line, matrix, true), std::invalid_argument);
+    CHECK_NOTHROW(cg::reshape(&rows, row_matrix, true));
+    CHECK_THROWS_AS(cg::reshape(&rows, row_matrix, false), std::invalid_argument);
+}
+
+TEST_CASE("Operand overlap - element by element and reductions", "[ComputeGraph][OperandOverlap]") {
+    RT const other = square(1.0);
+    for (Shape const &c : {column_major, row_major, padded}) {
+        for (Shape const &a : {column_major, row_major, padded}) {
+            sweep("sqrt", c, a, [](View *out, View const &in) { cg::sqrt(out, in); });
+            sweep("abs", c, a, [](View *out, View const &in) { cg::abs(out, in); });
+            // These read the input through a copy, and refuse nothing.
+            Tally const by_a =
+                sweep("direct_division, A", c, a, [&](View *out, View const &in) { cg::direct_division(2.0, in, other, 0.5, out); });
+            Tally const by_b =
+                sweep("direct_division, B", c, a, [&](View *out, View const &in) { cg::direct_division(2.0, other, in, 0.0, out); });
+            Tally const product =
+                sweep("direct_product", c, a, [&](View *out, View const &in) { cg::direct_product(2.0, in, other, 0.5, out); });
+            Tally const real = sweep("real of a real", c, a, [](View *out, View const &in) { cg::real(out, in); });
+            Tally const imag = sweep("imag of a real", c, a, [](View *out, View const &in) { cg::imag(out, in); });
+            CHECK(by_a.refused + by_b.refused + product.refused + real.refused + imag.refused == 0);
+        }
+        for (Shape const &v : {vec, strided}) {
+            sweep("sum_axes 0", v, c, [](View *out, View const &in) { cg::sum_axes(out, in, Sizes{0}); });
+            sweep("sum_axes 1", v, c, [](View *out, View const &in) { cg::sum_axes(out, in, Sizes{1}); });
+            CHECK(sweep("diagonal", v, c, [](View *out, View const &in) { cg::diagonal(out, in); }).refused == 0);
+        }
+    }
+    RT const   ones = ramp();
+    View const second(ones);
+    for (Shape const &c : {column_major, row_major, padded}) {
+        sweep("outer_sum", c, vec,
+              [&](View *out, View const &in) { cg::outer_sum(out, std::vector<View const *>{&in, &second}, {1.0, -1.0}); });
+    }
+}
+
+TEST_CASE("Operand overlap - blocks and selections", "[ComputeGraph][OperandOverlap]") {
+    Shape const small{{2, 2}, {1, 2}}, small_padded{{2, 2}, {1, 4}};
+    for (Shape const &c : {column_major, row_major, padded}) {
+        for (Shape const &a : {column_major, row_major, padded}) {
+            sweep("block_copy", c, a, [](View *out, View const &in) { cg::block_copy(out, in, Sizes{0, 0}, Sizes{0, 0}, Sizes{4, 4}); });
+            sweep("gather", c, a, [](View *out, View const &in) { cg::gather(out, in, Lists{{3, 1, 0, 2}, {0, 1, 3, 2}}); });
+            sweep("gather, turned", c, a,
+                  [](View *out, View const &in) { cg::gather(out, in, Lists{{0, 1, 2, 3}, {0, 1, 2, 3}}, Sizes{1, 0}); });
+            sweep("scatter", c, a, [](View *out, View const &in) { cg::scatter(out, in, Lists{{3, 1, 0, 2}, {0, 1, 3, 2}}); });
+            sweep("scatter_add", c, a, [](View *out, View const &in) { cg::scatter_add(out, in, Lists{{3, 1, 1, 2}, {0, 1, 3, 2}}); });
+        }
+    }
+    sweep("gather a part", small, column_major, [](View *out, View const &in) { cg::gather(out, in, Lists{{1, 2}, {0, 3}}); });
+    sweep("scatter a part", column_major, small, [](View *out, View const &in) { cg::scatter(out, in, Lists{{1, 2}, {0, 3}}); });
+
+    // Two parts of one tensor that share nothing are a copy like any other.
+    RT const   start = filled_buffer();
+    RT         t("t", Sizes{6, 6});
+    auto const reset = [&] { std::copy_n(start.begin(), t.size(), t.begin()); };
+    reset();
+    RT const before = t;
+    cg::block_copy(&t, t, Sizes{0, 0}, Sizes{3, 0}, Sizes{3, 6});
+    CHECK(t(0, 0) == before(3, 0));
+    CHECK(t(2, 5) == before(5, 5));
+    CHECK(t(4, 5) == before(4, 5));
+    CHECK_NOTHROW(cg::block_copy(&t, t, Sizes{1, 1}, Sizes{1, 1}, Sizes{3, 3}));
+    CHECK_THROWS_AS(cg::block_copy(&t, t, Sizes{0, 0}, Sizes{1, 0}, Sizes{3, 6}), std::invalid_argument);
+    CHECK_THROWS_AS(cg::block_copy(&t, t, Sizes{0, 0}, Sizes{1, 1}, Sizes{3, 3}), std::invalid_argument);
+
+    reset();
+    View columns(t, Sizes{6, 2}, Sizes{1, 6}, Sizes{0, 0}); // columns 0 and 1
+    cg::gather(&columns, t, Lists{{0, 1, 2, 3, 4, 5}, {5, 3}});
+    CHECK(t(2, 0) == before(2, 5));
+    CHECK(t(2, 1) == before(2, 3));
+    CHECK_THROWS_AS(cg::gather(&columns, t, Lists{{0, 1, 2, 3, 4, 5}, {1, 3}}), std::invalid_argument);
+
+    reset();
+    cg::scatter(&t, columns, Lists{{0, 1, 2, 3, 4, 5}, {5, 3}});
+    CHECK(t(2, 5) == before(2, 0));
+    CHECK(t(2, 3) == before(2, 1));
+    CHECK_THROWS_AS(cg::scatter(&t, columns, Lists{{0, 1, 2, 3, 4, 5}, {1, 3}}), std::invalid_argument);
+
+    Sizes const all{0, 1, 2, 3, 4, 5};
+    CHECK_NOTHROW(cg::gather(&t, t, Lists{all, all}));
+    CHECK_NOTHROW(cg::scatter(&t, t, Lists{all, all}));
+}
+
+// Tensors a graph declared all hold one placeholder address until it runs, which is not an overlap.
+TEST_CASE("Operand overlap - operands declared in a graph", "[ComputeGraph][OperandOverlap]") {
+    cg::Graph graph("declared");
+    RT       &a = graph.declare_runtime_tensor<double>("a", Sizes{4, 4}), &b = graph.declare_runtime_tensor<double>("b", Sizes{4, 4});
+    RT       &c = graph.declare_runtime_tensor<double>("c", Sizes{4, 4}), &v = graph.declare_runtime_tensor<double>("v", Sizes{4});
+    RT       &w = graph.declare_runtime_tensor<double>("w", Sizes{4});
+
+    std::optional<cg::CaptureGuard> guard(std::in_place, graph);
+    CHECK_NOTHROW(cg::max_axes(&v, a, Sizes{0}));
+    CHECK_NOTHROW(cg::maximum(&c, a, b));
+    CHECK_NOTHROW(cg::sum_axes(&w, a, Sizes{0}));
+    CHECK_NOTHROW(cg::gemm<false, false>(1.0, a, b, 0.0, &c));
+    CHECK_NOTHROW(cg::gemv<false>(1.0, a, v, 0.0, &w));
+    CHECK_NOTHROW(cg::ger(1.0, v, w, &c));
+    CHECK_NOTHROW(cg::symm_gemm<false, false>(a, b, &c));
+    CHECK_NOTHROW(cg::permute("ij <- ji", &c, a));
+    CHECK_NOTHROW(cg::transpose(&c, a));
+    CHECK_NOTHROW(cg::gather(&c, a, Lists{{3, 2, 1, 0}, {0, 1, 2, 3}}));
+
+    guard.reset();
+
+    cg::Graph in_place("in place");
+    RT       &d = in_place.declare_runtime_tensor<double>("d", Sizes{4, 4});
+    {
+        cg::CaptureGuard const capture(in_place);
+        cg::scale(0.0, &d);
+        cg::transpose(&d, d);
+    }
+    auto passes = cg::PassManager::create_default();
+    in_place.apply(passes);
+    CHECK_THROWS_AS(in_place.execute(), std::invalid_argument);
+}
+
+// Rebinding can bring two operands together that were apart when the graph was captured.
+TEST_CASE("Operand overlap - checked again at each replay", "[ComputeGraph][OperandOverlap]") {
+    RT        a = square(1.0), b = square(2.0), c = square(3.0);
+    cg::Graph graph("bound");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::gemm<false, false>(1.0, a, b, 0.0, &c);
+    }
+    CHECK_NOTHROW(graph.execute());
+    RT const before = c;
+    graph.rebind(a, c);
+    CHECK_THROWS_AS(graph.execute(), std::invalid_argument);
+    CHECK(std::equal(c.begin(), c.end(), before.begin()));
+}
+
+TEST_CASE("Operand overlap - complex parts and declared symmetry", "[ComputeGraph][OperandOverlap]") {
+    using C         = std::complex<double>;
+    RT       buffer = filled_buffer();
+    RT const other  = square(1.0);
+
+    // The parts of a complex tensor written over the tensor itself.
+    RuntimeTensor<C> z("z", Sizes{4, 4});
+    z.set_all(C{3.0, 4.0});
+    View over(einsums::detail::TensorImpl<double>(reinterpret_cast<double *>(z.data()), Sizes{4, 4}, false));
+    CHECK_THROWS_AS(cg::real(&over, z), std::invalid_argument);
+    CHECK_THROWS_AS(cg::imag(&over, z), std::invalid_argument);
+    CHECK_THROWS_AS(cg::abs(&over, z), std::invalid_argument);
+    CHECK(z(1, 0) == C{3.0, 4.0});
+
+    // A declared symmetry takes another kernel, symm, which forbids the overlap too.
+    Tensor<double, 2> s("s", 4, 4), t("t", 4, 4);
+    s.set_all(1.0);
+    t.set_all(2.0);
+    s.set_symmetry(SymmetryDescriptor::symmetric_pair(0, 1));
+    CHECK_THROWS_AS(la::gemm('n', 'n', 1.0, s, t, 0.0, &t), std::invalid_argument);
+    CHECK_THROWS_AS(la::gemm('n', 'n', 1.0, s, t, 0.0, &s), std::invalid_argument);
+    CHECK(t(0, 0) == 2.0);
+}

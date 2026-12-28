@@ -9,6 +9,7 @@
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/Error.hpp>
 #include <Einsums/Hardware/CpuInfo.hpp>
+#include <Einsums/TensorImpl/OperandOverlap.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <complex>
@@ -26,6 +27,9 @@ void impl_ger_update(T alpha, einsums::detail::TensorImpl<T> const &x, einsums::
     if (x.dim(0) != a.dim(0) || y.dim(0) != a.dim(1)) {
         EINSUMS_THROW_EXCEPTION(TensorCompatError, "The dimensions of the tensors passed to ger are incompatible!");
     }
+
+    einsums::detail::refuse_overlap("ger", "the first vector", a, x);
+    einsums::detail::refuse_overlap("ger", "the second vector", a, y);
 
     constexpr bool conjugate = Conjugate && IsComplexV<T>;
     size_t const   rows = a.dim(0), cols = a.dim(1), incx = x.get_incx(), incy = y.get_incy();

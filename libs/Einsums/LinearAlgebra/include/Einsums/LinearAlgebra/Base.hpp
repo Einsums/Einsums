@@ -28,6 +28,7 @@
 #include <Einsums/Profile.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorBase/IndexUtilities.hpp>
+#include <Einsums/TensorImpl/OperandOverlap.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 #include <Einsums/TensorImpl/TensorImplOperations.hpp>
 #include <Einsums/TensorUtilities/CreateTensorLike.hpp>
@@ -125,6 +126,8 @@ void gemm(char transA, char transB, AlphaType const alpha, einsums::detail::Tens
         return;
     }
 
+    einsums::detail::refuse_overlap("gemm", "A", *C, A);
+    einsums::detail::refuse_overlap("gemm", "B", *C, B);
     impl_gemm(transA, transB, alpha, A, B, beta, C);
 }
 
@@ -197,6 +200,8 @@ void gemv(char transA, AlphaType alpha, einsums::detail::TensorImpl<AType> const
         einsums::detail::impl_scal(beta, *Y);
         return;
     }
+    einsums::detail::refuse_overlap("gemv", "the matrix", *Y, A);
+    einsums::detail::refuse_overlap("gemv", "the input vector", *Y, X);
     impl_gemv(transA, alpha, A, X, beta, Y);
 }
 
@@ -950,6 +955,7 @@ void gerc(typename XYType::ValueType alpha, XYType const &X, XYType const &Y, AT
  * @throws RankError When an operand is not rank 2.
  * @throws std::invalid_argument When a transpose character is not ``'n'`` or ``'t'``.
  * @throws TensorCompatError When the shapes do not compose.
+ * @throws std::invalid_argument When C provably overlaps A or B.
  */
 template <typename T>
 void symm_gemm(char trans_a, char trans_b, bool conjugate, einsums::detail::TensorImpl<T> const &A, einsums::detail::TensorImpl<T> const &B,
@@ -973,6 +979,9 @@ void symm_gemm(char trans_a, char trans_b, bool conjugate, einsums::detail::Tens
     if (!shape_test) {
         EINSUMS_THROW_EXCEPTION(TensorCompatError, "The shapes of the input and output tensors are incompatible!");
     }
+
+    einsums::detail::refuse_overlap("symm_gemm", "A", *C, A);
+    einsums::detail::refuse_overlap("symm_gemm", "B", *C, B);
 
     int const temp_rows = static_cast<int>(transposed_a ? A.dim(1) : A.dim(0));
     int const temp_cols = static_cast<int>(transposed_b ? B.dim(0) : B.dim(1));

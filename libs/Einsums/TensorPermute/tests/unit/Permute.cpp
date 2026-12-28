@@ -543,3 +543,32 @@ TEST_CASE("TensorPermute - a permute without a plan", "[TensorPermute][layout]")
     tp::detail::permute(T{2}, std::span<int const>{}, &into, T{1}, from);
     check_close(other[0], T{12, 17});
 }
+
+// Transposing a matrix onto itself returned numbers from neither matrix.
+TEST_CASE("permute refuses an output that overlaps its input", "[tensor_permute]") {
+    std::vector<double> buffer(32);
+    for (size_t n = 0; n < buffer.size(); n++) {
+        buffer[n] = static_cast<double>(n);
+    }
+    std::vector<double> const   before = buffer;
+    std::array<size_t, 2> const dims{4, 4}, strides{1, 4};
+    TensorImpl<double>          matrix(buffer.data(), dims, strides), shifted(buffer.data() + 4, dims, strides);
+
+    CHECK_THROWS_AS(tp::permute("ji <- ij", 0.0, &matrix, 1.0, matrix), std::invalid_argument);
+    CHECK_THROWS_AS(tp::permute("ij <- ij", 0.0, &matrix, 1.0, shifted), std::invalid_argument);
+    CHECK_THROWS_AS(tp::transpose(&shifted, matrix), std::invalid_argument);
+
+    std::vector<double> apart(16);
+    TensorImpl<double>  other(apart.data(), dims, strides);
+    auto const          plan = tp::compile_permute("ji <- ij", 0.0, &other, 1.0, matrix);
+    CHECK_THROWS_AS(tp::permute(&matrix, matrix, plan), std::invalid_argument);
+    CHECK(buffer == before);
+
+    // No element moves here, whatever the letters say of the second.
+    tp::permute("ij <- ij", 1.0, &matrix, 1.0, matrix);
+    CHECK(buffer[5] == 10.0);
+    std::array<size_t, 2> const column{4, 1}, row{1, 4}, row_strides{4, 1};
+    TensorImpl<double>          tall(buffer.data(), column, strides), wide(buffer.data(), row, row_strides);
+    tp::permute("ji <- ij", 0.0, &wide, 0.5, tall);
+    CHECK(buffer[3] == 3.0);
+}

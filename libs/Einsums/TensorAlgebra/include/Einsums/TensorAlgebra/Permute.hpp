@@ -81,8 +81,8 @@ void permute(T beta, std::tuple<CIndices...> const &C_indices, einsums::detail::
  * where the original value of the output tensor is scaled and added back into
  * the output.
  *
- * This function uses HPTT, which can only handle out-of-place tensor transpositions. The tensors passed in should not
- * have overlapping storage.
+ * This function uses HPTT, which can only handle out-of-place tensor transpositions. An output that provably overlaps
+ * the input throws std::invalid_argument, unless they are one tensor and no element moves.
  *
  * @param UC_prefactor The prefactor for mixing the output tensor.
  * @param C_indices The indices for the output tensor.
@@ -226,8 +226,8 @@ void permute(CType *C, AType const &A, std::shared_ptr<hptt::Transpose<typename 
 /**
  * @brief Permutes the elements of a tensor and puts it into an output tensor.
  *
- * This function uses HPTT, which can only handle out-of-place tensor transpositions. The tensors passed in should not
- * have overlapping storage.
+ * This function uses HPTT, which can only handle out-of-place tensor transpositions. An output that provably overlaps
+ * the input throws std::invalid_argument, unless they are one tensor and no element moves.
  *
  * @param C_indices The indices for the output tensor.
  * @param C The output tensor.

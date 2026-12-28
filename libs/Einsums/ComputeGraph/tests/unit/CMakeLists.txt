@@ -32,6 +32,7 @@ set(ComputeGraphTests
     AntisymmetrizerLinearity.cpp
     AxisTiling.cpp
     OperandChecks.cpp
+    OperandOverlap.cpp
     SlabStreaming.cpp
     StringEinsumLayouts.cpp
     BisectDriver.cpp
@@ -205,6 +206,7 @@ set(ComputeGraphTests
     test_diis_cpp_differential_python.py
     test_direct_division_python.py
     test_direct_product_views_python.py
+    test_operand_overlap_python.py
     test_einsum_conj_passes_python.py
     test_einsum_conj_properties_python.py
     test_einsum_python.py

@@ -12,6 +12,7 @@
 #include <Einsums/Hardware/CpuInfo.hpp>
 #include <Einsums/Logging.hpp>
 #include <Einsums/Profile.hpp>
+#include <Einsums/TensorImpl/OperandOverlap.hpp>
 #include <Einsums/TensorImpl/StridedForEach.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
@@ -145,6 +146,7 @@ bool nothing_to_do(TensorImpl<T> const &in, TensorImpl<U> const &out, char const
 template <int Part, typename T, typename TOther>
 void impl_complex_part(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
     require_same_shape(in, out, "copy");
+    refuse_partial_overlap(Part == 0 ? "real" : "imag", "the input", out, in);
     ParallelThreshold par;
     size_t const      total = out.size();
     strided_for_each_run(
@@ -177,6 +179,7 @@ template <typename T, typename TOther>
 void impl_abs(TensorImpl<TOther> const &in, TensorImpl<T> &out) {
     WAGGLE_ZONE_FUNC();
     require_same_shape(in, out, "copy");
+    refuse_partial_overlap("abs", "the input", out, in);
     ParallelThreshold par;
     strided_for_each_run(
         out.dims(),

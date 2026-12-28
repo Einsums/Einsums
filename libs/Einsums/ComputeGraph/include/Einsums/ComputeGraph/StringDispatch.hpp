@@ -1330,6 +1330,7 @@ void mixed_string_einsum(ParsedEinsumSpec const &parsed, typename CType::ValueTy
  * @param[in] alpha Prefactor on the source.
  * @param[in] A Source geometry.
  * @throws std::runtime_error When an output index does not appear in the input.
+ * @throws std::invalid_argument When C provably overlaps A, unless they are one tensor and no element moves.
  */
 template <typename T>
 void string_permute_impl(ParsedPermuteSpec const &parsed, T beta, einsums::detail::TensorImpl<T> *C, T alpha,
@@ -1342,6 +1343,7 @@ void string_permute_impl(ParsedPermuteSpec const &parsed, T beta, einsums::detai
     // term. The identity term is always first, so that term is also the one that
     // may legitimately overwrite.
     if (!parsed.operators.empty()) {
+        einsums::detail::refuse_overlap("permute", "the input", *C, A);
         auto const terms = expand_permutation_operators(parsed.c_indices, parsed.operators);
 
         ParsedPermuteSpec term_spec;
@@ -1396,6 +1398,13 @@ void string_permute_impl(ParsedPermuteSpec const &parsed, T beta, einsums::detai
     if (rank >= 2 && compute_graph::detail::canonical_dense(*C) && compute_graph::detail::canonical_dense(A)) {
         std::vector<int> const c_to_a(perm.begin(), perm.end());
         tensor_permute::detail::permute<false, T>(beta, std::span<int const>{c_to_a}, C, alpha, A);
+        return;
+    }
+
+    if (einsums::detail::provably_overlap(*C, A)) [[unlikely]] {
+        tensor_permute::detail::refuse_permute_overlap(std::span<int const>{std::vector<int>(perm.begin(), perm.end())}, *C, A);
+        // C is A, and no element moves. The loop below would read what the scaling just wrote.
+        linear_algebra::detail::scale(static_cast<T>(beta + alpha), C);
         return;
     }
 

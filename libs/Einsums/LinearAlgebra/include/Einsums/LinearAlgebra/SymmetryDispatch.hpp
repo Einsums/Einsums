@@ -16,6 +16,7 @@
 #include <Einsums/Concepts/Complex.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/TensorBase/SymmetryDescriptor.hpp>
+#include <Einsums/TensorImpl/OperandOverlap.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <cctype>
@@ -100,6 +101,9 @@ bool try_symmetric_gemm(char transA, char transB, T alpha, einsums::detail::Tens
             blas::symm<T>(flipped, 'U', n, m, alpha, sym_ptr, sym_lda, oth_ptr, oth_lda, beta, C->data(), C->get_lda());
         }
     };
+
+    einsums::detail::refuse_overlap("gemm", "A", *C, A);
+    einsums::detail::refuse_overlap("gemm", "B", *C, B);
 
     if (sym_eligible(tA, desc_a, tB)) {
         call_symm('L', A.data(), A.get_lda(), B.data(), B.get_lda());

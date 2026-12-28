@@ -5,6 +5,7 @@
 
 #include <Einsums/ComputeGraph/CaptureContext.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
@@ -24,6 +25,7 @@ namespace {
 
 template <typename T>
 void run_sum_axes(Impl<T> &o, Impl<T> const &a, std::vector<size_t> const &kept) {
+    refuse_overlap("cg::sum_axes", "the tensor being summed", o, a);
     size_t const        N = a.rank();
     std::vector<size_t> dims(N), a_str(N);
     for (size_t k = 0; k < N; ++k) {
@@ -48,8 +50,33 @@ void run_sum_axes(Impl<T> &o, Impl<T> const &a, std::vector<size_t> const &kept)
     });
 }
 
+/// Whether @p t holds its elements one after another in the order a reshape walks them.
+template <typename T>
+[[nodiscard]] bool packed_in_order(Impl<T> const &t, bool row_major) {
+    size_t step = 1;
+    for (size_t n = 0; n < t.rank(); ++n) {
+        size_t const axis = row_major ? t.rank() - 1 - n : n;
+        if (t.dim(axis) != 1 && t.stride(axis) != step) {
+            return false;
+        }
+        step *= t.dim(axis);
+    }
+    return true;
+}
+
+/// In place, a reshape is right only where every element is already at home: one layout, or both packed in the order
+/// walked, so that the walk reads and writes the same address throughout.
+template <typename T>
+void refuse_reshape_overlap(Impl<T> const &o, Impl<T> const &a, bool row_major) {
+    if (o.data() == a.data() && packed_in_order(o, row_major) && packed_in_order(a, row_major)) {
+        return;
+    }
+    refuse_partial_overlap("cg::reshape", "the input", o, a);
+}
+
 template <typename T>
 void run_reshape(Impl<T> &o, Impl<T> const &a, bool row_major) {
+    refuse_reshape_overlap(o, a, row_major);
     size_t const a_rank = a.rank(), o_rank = o.rank();
     size_t       a_total = 1;
     for (size_t k = 0; k < a_rank; ++k)
@@ -104,6 +131,9 @@ void run_outer_sum(Impl<T> &r, std::vector<Impl<T> const *> const &vecs, std::ve
             EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::outer_sum: vector[{}] length ({}) doesn't match result dim {} ({})", k,
                                     vecs[k]->dim(0), k, r.dim(k));
         }
+    }
+    for (Impl<T> const *vec : vecs) {
+        refuse_overlap("cg::outer_sum", "one of the vectors", r, *vec);
     }
     std::vector<size_t> dims(N), strides(N);
     for (size_t k = 0; k < N; ++k) {

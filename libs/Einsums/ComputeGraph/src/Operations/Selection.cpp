@@ -5,15 +5,23 @@
 
 #include <Einsums/ComputeGraph/CaptureContext.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/ComputeGraph/TensorRank.hpp>
 #include <Einsums/Config/Namespace.hpp>
+#include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/PackedGemm/ContractionKey.hpp>
 #include <Einsums/Profile.hpp>
 
+#include <fmt/ranges.h>
+
 #include <algorithm>
 #include <complex>
+#include <cstdint>
+#include <functional>
+#include <numeric>
+#include <stdexcept>
 #include <vector>
 
 #include "Record.hpp"
@@ -22,9 +30,87 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
 namespace {
 
+/// The block of @p t starting at @p offsets, as an operand of its own.
+template <typename T>
+[[nodiscard]] Impl<T> block_of(Impl<T> const &t, std::vector<size_t> const &offsets, std::vector<size_t> const &extents) {
+    std::vector<size_t> strides(extents.size());
+    size_t              start = 0;
+    for (size_t k = 0; k < extents.size(); ++k) {
+        strides[k] = t.stride(k);
+        start += offsets[k] * strides[k];
+    }
+    return Impl<T>(const_cast<T *>(t.data()) + start, extents, strides);
+}
+
+/// Refuses blocks that share an element, unless they are the same block. Two parts of one tensor are compared by the
+/// ranges they cover, which settles it; the rest by the rule every operation uses.
+template <typename T>
+void refuse_block_overlap(Impl<T> const &d, Impl<T> const &s, std::vector<size_t> const &dst_offsets,
+                          std::vector<size_t> const &src_offsets, std::vector<size_t> const &extents) {
+    if (!provably_overlap(d, s) || std::ranges::find(extents, size_t{0}) != extents.end()) {
+        return;
+    }
+    if (same_layout(d, s) && dst_offsets != src_offsets) {
+        for (size_t k = 0; k < extents.size(); ++k) {
+            if (dst_offsets[k] + extents[k] <= src_offsets[k] || src_offsets[k] + extents[k] <= dst_offsets[k]) {
+                return;
+            }
+        }
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "cg::block_copy: the block at [{}] overlaps the one at [{}] it is copied from; copy it to a tensor of its "
+                                "own first",
+                                fmt::join(dst_offsets, ", "), fmt::join(src_offsets, ", "));
+    }
+    refuse_partial_overlap("cg::block_copy", "the block it copies", block_of(d, dst_offsets, extents), block_of(s, src_offsets, extents));
+}
+
+/// Whether an element of @p t lies @p offset elements past its first. Never true when none does; an operand whose
+/// strides are not multiples of each other, which no slice of a dense tensor is, may have one this does not find.
+template <typename T>
+[[nodiscard]] bool has_element_at(Impl<T> const &t, std::vector<size_t> const &slowest_first, size_t offset) {
+    for (size_t const axis : slowest_first) {
+        size_t const step  = t.stride(axis);
+        size_t const index = step == 0 ? 0 : std::min(offset / step, t.dim(axis) - 1);
+        offset -= index * step;
+    }
+    return offset == 0;
+}
+
+/// Refuses a gather or scatter that would read an element it has written from another one. @p indexed is the operand
+/// addressed through the index lists, whose selected elements alone count, and @p linear the one walked in full.
+template <typename T>
+void refuse_selection_overlap(char const *op, Impl<T> const &indexed, Impl<T> const &linear, std::vector<size_t> const &indexed_strides,
+                              std::vector<size_t> const &linear_strides, std::vector<std::vector<size_t>> const &indices,
+                              std::vector<size_t> const &extents) {
+    if (!provably_overlap(indexed, linear)) {
+        return;
+    }
+    std::vector<size_t> axes(linear.rank());
+    std::iota(axes.begin(), axes.end(), size_t{0});
+    std::ranges::sort(axes, std::ranges::greater{}, [&](size_t axis) { return linear.stride(axis); });
+
+    // Addresses, since the operands may start anywhere in the storage they share.
+    auto const first = reinterpret_cast<std::uintptr_t>(linear.data()), base = reinterpret_cast<std::uintptr_t>(indexed.data());
+    for_each_selection_run(indices, extents, indexed_strides, linear_strides, [&](size_t i_off, size_t l_off, size_t n) {
+        if (base + i_off * sizeof(T) == first + l_off * sizeof(T)) {
+            return; // each element of the run is its own source
+        }
+        for (size_t i = 0; i < n; ++i) {
+            std::uintptr_t const at = base + (i_off + i) * sizeof(T);
+            if (at >= first && (at - first) % sizeof(T) == 0 && has_element_at(linear, axes, (at - first) / sizeof(T))) {
+                EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                        "{}: the output overlaps elements that are read from the input; pass a separate output, or copy "
+                                        "the input first",
+                                        op);
+            }
+        }
+    });
+}
+
 template <typename T>
 void run_block_copy(Impl<T> &d, Impl<T> const &s, std::vector<size_t> const &dst_offsets, std::vector<size_t> const &src_offsets,
                     std::vector<size_t> const &extents) {
+    refuse_block_overlap(d, s, dst_offsets, src_offsets, extents);
     size_t const        N = extents.size();
     std::vector<size_t> d_str(N), s_str(N);
     for (size_t k = 0; k < N; ++k) {
@@ -58,6 +144,7 @@ void run_gather(Impl<T> &d, Impl<T> const &s, std::vector<std::vector<size_t>> c
         d_str[k] = d.stride(dst_axis[k]);
         s_str[k] = s.stride(k);
     }
+    refuse_selection_overlap("cg::gather", s, d, s_str, d_str, indices, extents);
     T       *d_data = d.data();
     T const *s_data = s.data();
 
@@ -79,6 +166,7 @@ void run_scatter(bool accumulate, Impl<T> &d, Impl<T> const &s, std::vector<std:
         d_str[k] = d.stride(k);
         s_str[k] = s.stride(k);
     }
+    refuse_selection_overlap(accumulate ? "cg::scatter_add" : "cg::scatter", d, s, d_str, s_str, indices, extents);
     T       *d_data = d.data();
     T const *s_data = s.data();
 

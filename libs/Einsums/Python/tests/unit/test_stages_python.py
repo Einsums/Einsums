@@ -338,17 +338,18 @@ def test_an_eager_stage_forces_a_segment_boundary():
 def test_report_names_every_stage_and_flags_splits():
     A = einsums.RuntimeTensorD("A", [2, 2])
     A.set_all(1.0)
+    C = einsums.RuntimeTensorD("C", [2, 2])
 
     @stage
-    def captured(x: TensorD) -> None:
-        einsums.linalg.gemm(1.0, x, x, 0.0, x)
+    def captured(x: TensorD, out: TensorD) -> None:
+        einsums.linalg.gemm(1.0, x, x, 0.0, out)
 
     @stage(eager=True, promotable=False)
     def eager_only(x: TensorD) -> None: ...
 
     s = stages.session("report")
     with s.capture():
-        captured(A)
+        captured(A, C)
         eager_only(A)
     s.run()
 

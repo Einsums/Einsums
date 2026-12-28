@@ -103,6 +103,7 @@ void sum_square(AType const &a, RemoveComplexT<typename AType::ValueType> *scale
  *
  * @throws RankError If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
  * @throws TensorCompatError If the tensors have incompatible dimensions.
+ * @throws std::invalid_argument If the output provably overlaps an input.
  *
  * @versionadded{1.0.0}
  * @versionchangeddesc{2.0.0}
@@ -269,6 +270,7 @@ template <bool TransA, bool TransB, MatrixConcept AType, MatrixConcept BType, ty
  *
  * @throws RankError If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
  * @throws TensorCompatError If the tensors have incompatible dimensions.
+ * @throws std::invalid_argument If the output provably overlaps an input.
  *
  * @versionadded{1.0.0}
  * @versionchangeddesc{2.0.0}
@@ -379,6 +381,7 @@ void hermitian_symm_gemm(AType const &A, BType const &B, CType *C) {
  *
  * @throws RankError If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
  * @throws TensorCompatError If the tensors have incompatible dimensions.
+ * @throws std::invalid_argument If the output provably overlaps an input.
  *
  * @versionadded{1.0.0}
  * @versionchangeddesc{2.0.0}
@@ -2094,7 +2097,7 @@ void direct_product(T alpha, AType const &A, BType const &B, T beta, CType *C) {
  * @tparam CType The type of the C tensor.
  * @tparam T The type of the scale factors.
  * @param[in] alpha The scale factor for the quotient.
- * @param[in] A,B The numerator and denominator tensors.
+ * @param[in] A,B The numerator and denominator tensors. Either may overlap C; one that is not C itself is then copied.
  * @param[in] beta The scale factor for the output.
  * @param[out] C The output tensor.
  *
