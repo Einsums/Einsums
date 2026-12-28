@@ -229,8 +229,8 @@ int start(Function &&f, int argc, char const *const *argv, InitParams const &par
 /**
  * \brief Initialize the runtime.
  *
- * \param f entry point of the first task on the einsums runtime. f will be passed all non-einsums
- * command line arguments.
+ * \param f entry point of the first task on the einsums runtime. f is passed every argument, Einsums' own options
+ * included.
  * \param argv array of arguments. The first element is ignored.
  * \param params The initialization parameters.
  *
@@ -318,8 +318,8 @@ inline void initialize(std::vector<std::string> const &argv, InitParams const &p
  * \brief Initialize the runtime.
  *
  * The runtime must be initialized early on, before other Einsums facilities are
- * used. The entry point \p f is executed as if it were `main`, receiving the
- * command-line arguments not consumed by Einsums, and the initialization
+ * used. The entry point \p f is executed as if it were `main`, receiving every
+ * command-line argument, Einsums' own options included, and the initialization
  * parameters are passed on to the initialization routine.
  *
  * \param f entry point of the first task on the einsums runtime
@@ -338,8 +338,8 @@ EINSUMS_EXPORT void initialize(std::function<int(int, char **)> f, int argc, cha
  * \brief Initialize the runtime.
  *
  * The runtime must be initialized early on, before other Einsums facilities are
- * used. The entry point \p f is executed as if it were `main`, receiving the
- * command-line arguments not consumed by Einsums, and the initialization
+ * used. The entry point \p f is executed as if it were `main`, receiving every
+ * command-line argument, Einsums' own options included, and the initialization
  * parameters are passed on to the initialization routine.
  *
  * \param f entry point of the first task on the einsums runtime
