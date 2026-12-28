@@ -132,13 +132,17 @@ Tally sweep(char const *what, Shape const &out, Shape const &in, Call const &cal
             // The addresses are settled at the replay, so that is where a captured call is refused.
             graph.execute();
         });
-        CHECK(eager == captured);
+        CHECK((eager == Outcome::Refused) == (captured == Outcome::Refused));
 
         if (!shares) {
             CHECK(eager == Outcome::Right);
+            CHECK(captured == Outcome::Right);
         } else if ((out.packed() && in.packed()) || out_at == in_at) {
-            // Provable. Two windows with gaps that share an element somewhere are not, and are the caller's to avoid.
+            // Provable. Two windows with gaps that share an element somewhere are not, and are the caller's to avoid. What
+            // those compute depends on the buffer's address: a vectorized copy first writes up to an aligned element, and
+            // later reads see what that wrote. The two buffers here may be aligned differently, so the two runs may differ.
             CHECK(eager != Outcome::Wrong);
+            CHECK(captured != Outcome::Wrong);
         }
         tally.right += eager == Outcome::Right ? 1 : 0;
         tally.refused += eager == Outcome::Refused ? 1 : 0;
