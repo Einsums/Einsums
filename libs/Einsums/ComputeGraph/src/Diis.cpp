@@ -51,6 +51,59 @@ void assign_scaled(T alpha, T const *x, T *y, size_t n) {
         y[i] = alpha * x[i];
     }
 }
+
+/// The reciprocal condition number, in the 1-norm, of a small symmetric matrix; 0 when it is singular. The matrix is at most as wide as
+/// the history, so the inverse is formed outright and the number is exact up to rounding, not an estimate.
+double reciprocal_condition(std::vector<double> a, size_t n) {
+    auto one_norm = [n](std::vector<double> const &m) {
+        double worst = 0.0;
+        for (size_t col = 0; col < n; col++) {
+            double sum = 0.0;
+            for (size_t row = 0; row < n; row++) {
+                sum += std::abs(m[col * n + row]);
+            }
+            worst = std::max(worst, sum);
+        }
+        return worst;
+    };
+
+    double const             norm  = one_norm(a);
+    auto const               order = static_cast<blas::int_t>(n);
+    std::vector<blas::int_t> pivots(n);
+    if (blas::getrf(order, order, a.data(), order, pivots.data()) != 0 || blas::getri(order, a.data(), order, pivots.data()) != 0) {
+        return 0.0;
+    }
+    double const rcond = 1.0 / (norm * one_norm(a));
+    return std::isfinite(rcond) ? rcond : 0.0;
+}
+
+/// The conditioning of the differences ``e_i - e_newest``, each scaled to unit length, from the inner products ``gram(p, q)`` of @p m
+/// error vectors. The extrapolant is the newest vector plus a combination of these differences, so they alone fix the coefficients.
+template <typename Gram>
+double difference_rcond(Gram const &gram, size_t m) {
+    size_t const        last = m - 1;
+    std::vector<double> d(last * last);
+    for (size_t i = 0; i < last; i++) {
+        for (size_t j = 0; j < last; j++) {
+            d[i * last + j] = gram(i, j) - gram(i, last) - gram(last, j) + gram(last, last);
+        }
+    }
+    std::vector<double> length(last);
+    for (size_t i = 0; i < last; i++) {
+        double const squared = d[i * last + i];
+        // Two equal vectors, whose difference may round to either side of zero.
+        if (!(squared > 0.0)) {
+            return 0.0;
+        }
+        length[i] = std::sqrt(squared);
+    }
+    for (size_t i = 0; i < last; i++) {
+        for (size_t j = 0; j < last; j++) {
+            d[i * last + j] /= length[i] * length[j];
+        }
+    }
+    return reciprocal_condition(std::move(d), last);
+}
 } // namespace
 
 template <typename T>
@@ -82,8 +135,11 @@ void DiisAccelerator<T>::step() {
     // Small BLAS-1 calls lose to a per-call thread team (measured 8x at (T) scale), and serial also fixes the reduction order of the
     // B entries, so the coefficients do not depend on the thread count.
     blas::SerialVendorScope const serial;
+    _diagnostics         = {};
+    _diagnostics.evicted = _history.size() >= _k;
     snapshot();
     extrapolate();
+    _diagnostics.history_size = _history.size();
 }
 
 template <typename T>
@@ -186,6 +242,11 @@ double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
 
 template <typename T>
 void DiisAccelerator<T>::extrapolate() {
+    // The entry is cached, so the B assembly below reads it back instead of computing it twice.
+    _diagnostics.error_norm = std::sqrt(inner_product(_history.size() - 1, _history.size() - 1));
+    // What holds if no solve succeeds: the newest snapshot stands as it is.
+    _diagnostics.coefficients = {1.0};
+
     while (_history.size() >= 2) {
         size_t const m = _history.size();
 
@@ -210,6 +271,14 @@ void DiisAccelerator<T>::extrapolate() {
                 }
             }
         }
+
+        double const rcond = difference_rcond(at, m);
+        if (rcond < _rcond) {
+            _history.erase(_history.begin());
+            _diagnostics.dropped_ill_conditioned++;
+            continue;
+        }
+
         for (size_t p = 0; p < m; p++) {
             at(p, m) = at(m, p) = -1.0;
         }
@@ -224,10 +293,13 @@ void DiisAccelerator<T>::extrapolate() {
         } catch (std::runtime_error const &) {
             // Singular subspace: forget the oldest pair and retry on what is left.
             _history.erase(_history.begin());
+            _diagnostics.dropped_singular++;
             continue;
         }
 
-        double const *coeff = rhs.data();
+        double const *coeff       = rhs.data();
+        _diagnostics.rcond        = rcond;
+        _diagnostics.coefficients = std::vector<double>(coeff, coeff + m);
         for (size_t c = 0; c < _amplitudes.size(); c++) {
             Operand const &amplitude = _amplitudes[c];
             if (amplitude.flat) {

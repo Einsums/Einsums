@@ -356,6 +356,145 @@ TEST_CASE("DiisAccelerator - the optimizer keeps the node and its place", "[Comp
     }
 }
 
+namespace {
+
+/// Feed three error vectors whose two differences are nearly parallel: ``w + v``, ``(1 + delta) w + 2 v`` and ``w + 3 v`` for unit
+/// vectors w and v. The angle between the differences is about delta, and the least-squares coefficients are exactly
+/// ``(50 + 1.5, -100, 50 - 0.5)`` for delta = 0.01, where the combination vanishes.
+template <typename T>
+void feed_nearly_dependent(cg::DiisAccelerator<T> &acc, RuntimeTensor<T> &t, RuntimeTensor<T> &s, double delta) {
+    using R                = RemoveComplexT<T>;
+    double const errors[3] = {1.0, 1.0 + delta, 1.0};
+    for (size_t it = 0; it < 3; it++) {
+        s.zero();
+        s.data()[0] = T{static_cast<R>(errors[it])};
+        s.data()[1] = T{static_cast<R>(it + 1)};
+        linear_algebra::axpby(T{1.0}, s, T{1.0}, &t);
+        acc.step();
+    }
+}
+
+} // namespace
+
+TEST_CASE("DiisAccelerator - diagnostics describe the last step", "[ComputeGraph][DIIS]") {
+    RuntimeTensor<double> t("t", std::vector<size_t>{4});
+    RuntimeTensor<double> s("s", std::vector<size_t>{4});
+    t.zero();
+    s.zero();
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(2);
+    cg::diis_add_pair(acc.get(), &t, &s);
+    CHECK(acc->diagnostics().coefficients.empty());
+
+    // Orthogonal errors of lengths 3 and 4, for which the coefficients are 16/25 and 9/25.
+    s.data()[0] = 3.0;
+    acc->step();
+    auto d = acc->diagnostics();
+    CHECK(d.coefficients == std::vector<double>{1.0});
+    CHECK(d.error_norm == 3.0);
+    CHECK(d.rcond == 1.0);
+    CHECK(d.history_size == 1);
+    CHECK_FALSE(d.evicted);
+
+    s.zero();
+    s.data()[1] = 4.0;
+    acc->step();
+    d = acc->diagnostics();
+    REQUIRE(d.coefficients.size() == 2);
+    CHECK_THAT(d.coefficients[0], Catch::Matchers::WithinAbs(16.0 / 25.0, 1e-14));
+    CHECK_THAT(d.coefficients[1], Catch::Matchers::WithinAbs(9.0 / 25.0, 1e-14));
+    CHECK(d.error_norm == 4.0);
+    CHECK(d.history_size == 2);
+    CHECK_FALSE(d.evicted);
+
+    // The history is full, so this one evicts.
+    s.zero();
+    s.data()[2] = 1.0;
+    acc->step();
+    d = acc->diagnostics();
+    CHECK(d.evicted);
+    CHECK(d.dropped_singular == 0);
+    CHECK(d.dropped_ill_conditioned == 0);
+
+    // The same error again: the pair of equal vectors is exactly singular, with the guard off.
+    acc->step();
+    d = acc->diagnostics();
+    CHECK(d.dropped_singular == 1);
+    CHECK(d.dropped_ill_conditioned == 0);
+    CHECK(d.history_size == 1);
+    CHECK(d.coefficients == std::vector<double>{1.0});
+
+    acc->reset();
+    CHECK(acc->diagnostics().coefficients.empty());
+    CHECK(acc->diagnostics().error_norm == 0.0);
+}
+
+TEMPLATE_TEST_CASE("DiisAccelerator - the guard drops a nearly dependent history", "[ComputeGraph][DIIS]", float, double,
+                   std::complex<float>, std::complex<double>) {
+    using T                = TestType;
+    constexpr double delta = 0.01;
+    // For two unit vectors with cosine c, the reciprocal condition number of their Gram matrix is (1 - c) / (1 + c).
+    double const cosine   = 1.0 / std::sqrt(1.0 + delta * delta);
+    double const expected = (1.0 - cosine) / (1.0 + cosine);
+    double const tol      = std::is_same_v<RemoveComplexT<T>, float> ? 0.1 : 1e-8;
+
+    auto run = [&](double rcond) {
+        RuntimeTensor<T> t("t", std::vector<size_t>{6});
+        RuntimeTensor<T> s("s", std::vector<size_t>{6});
+        t.zero();
+        auto acc = std::make_shared<cg::DiisAccelerator<T>>(4, rcond);
+        cg::diis_add_pair(acc.get(), &t, &s);
+        feed_nearly_dependent(*acc, t, s, delta);
+        return acc->diagnostics();
+    };
+
+    // Off: the solve goes through, and the coefficients are what the guard is for.
+    auto const off = run(0.0);
+    CHECK(off.dropped_ill_conditioned == 0);
+    REQUIRE(off.coefficients.size() == 3);
+    CHECK_THAT(off.coefficients[1], Catch::Matchers::WithinRel(-100.0, tol));
+    CHECK_THAT(off.rcond, Catch::Matchers::WithinRel(expected, tol));
+
+    // A threshold the history clears changes nothing, to the last bit.
+    auto const clear = run(expected / 2.0);
+    CHECK(clear.dropped_ill_conditioned == 0);
+    CHECK(clear.coefficients == off.coefficients);
+
+    // One it does not clear drops the oldest, which leaves one difference.
+    auto const on = run(1e-3);
+    CHECK(on.dropped_ill_conditioned == 1);
+    CHECK(on.dropped_singular == 0);
+    CHECK(on.history_size == 2);
+    REQUIRE(on.coefficients.size() == 2);
+    CHECK_THAT(on.coefficients[0], Catch::Matchers::WithinRel((3.0 - delta) / (1.0 + delta * delta), 1e-5));
+    CHECK_THAT(on.rcond, Catch::Matchers::WithinAbs(1.0, 1e-12));
+}
+
+TEST_CASE("DiisAccelerator - converging well does not read as ill conditioned", "[ComputeGraph][DIIS]") {
+    // Orthogonal errors that shrink a thousandfold a step. B spans twelve orders of magnitude, so its own condition number would condemn
+    // this history; its directions could not be more independent.
+    RuntimeTensor<double> t("t", std::vector<size_t>{4});
+    RuntimeTensor<double> s("s", std::vector<size_t>{4});
+    t.zero();
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(4, 0.1);
+    cg::diis_add_pair(acc.get(), &t, &s);
+    for (size_t it = 0; it < 3; it++) {
+        s.zero();
+        s.data()[it] = std::pow(1e-3, static_cast<double>(it));
+        acc->step();
+        CHECK(acc->diagnostics().dropped_ill_conditioned == 0);
+        CHECK(acc->history_size() == it + 1);
+    }
+    CHECK(acc->diagnostics().rcond > 0.99);
+}
+
+TEST_CASE("DiisAccelerator - the guard's threshold is validated", "[ComputeGraph][DIIS]") {
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, -0.1), std::invalid_argument);
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, 1.0), std::invalid_argument);
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, std::nan("")), std::invalid_argument);
+    CHECK(cg::DiisAccelerator<double>(4).rcond() == 0.0);
+    CHECK(cg::DiisAccelerator<double>(4, 1e-6).rcond() == 1e-6);
+}
+
 #ifdef _OPENMP
 TEST_CASE("DiisAccelerator - the step does not depend on the thread count", "[ComputeGraph][DIIS]") {
     // A threaded vendor `dot` sums per-thread partials, so its last bits move

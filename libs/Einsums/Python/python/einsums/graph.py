@@ -29,6 +29,7 @@ import contextlib as _contextlib
 import functools as _functools
 import importlib as _importlib
 import threading as _threading
+import types as _types
 
 _graph_patched = False
 _graph_patch_lock = _threading.Lock()
@@ -450,6 +451,36 @@ def bind(graph, mapping):
     return graph
 
 
+def _diis_threshold(rcond):
+    """The conditioning threshold as a number: ``None`` means the guard is off, which is 0."""
+    if rcond is None:
+        return 0.0
+    if not 0.0 <= rcond < 1.0:
+        raise ValueError(f"the DIIS conditioning threshold must be in [0, 1), got rcond={rcond}")
+    return float(rcond)
+
+
+def _no_diis_diagnostics():
+    """The fields of :class:`AcceleratorDiagnostics` as they stand before a step."""
+    return _types.SimpleNamespace(coefficients=[], error_norm=0.0, rcond=1.0, history_size=0, evicted=False,
+                                  dropped_singular=0, dropped_ill_conditioned=0)
+
+
+def _difference_rcond(np, gram):
+    """Conditioning of the unit-length differences ``e_i - e_newest``, from the errors' Gram matrix."""
+    d = gram[:-1, :-1] - gram[:-1, -1:] - gram[-1:, :-1] + gram[-1, -1]
+    squared = np.diag(d)
+    if not np.all(squared > 0.0):
+        return 0.0
+    length = np.sqrt(squared)
+    d = d / np.outer(length, length)
+    try:
+        value = 1.0 / (np.linalg.norm(d, 1) * np.linalg.norm(np.linalg.inv(d), 1))
+    except np.linalg.LinAlgError:
+        return 0.0
+    return float(value) if np.isfinite(value) else 0.0
+
+
 class _PyDiis:
     """Pure-Python Pulay DIIS, the reference the C++ accelerator is checked against.
 
@@ -481,16 +512,18 @@ class _PyDiis:
     floats, and doing it element by element through pybind indexing cost
     more than the dots it was assembling. A singular B drops the oldest
     history pair and retries; B is normalized by its largest element before
-    the solve.
+    the solve. ``rcond`` is the conditioning guard :func:`diis` describes.
     """
 
-    def __init__(self, pairs, k=8):
+    def __init__(self, pairs, k=8, rcond=None):
         if k < 2:
             raise ValueError(f"DIIS needs a history of at least 2, got k={k}")
         self._pairs = list(pairs)
         if not self._pairs:
             raise ValueError("DIIS needs at least one (amplitude, step) pair")
         self._k = k
+        self._rcond = _diis_threshold(rcond)
+        self._diagnostics = _no_diis_diagnostics()
         self._T = []
         self._E = []
         self._dots = None  # lazily-created per-pair scalar workspaces for dotc
@@ -507,6 +540,11 @@ class _PyDiis:
     def history_size(self):
         """Snapshots currently held, which ramps to ``k`` and can drop on a singular B."""
         return len(self._T)
+
+    @property
+    def diagnostics(self):
+        """What the last step did, with the fields of :class:`AcceleratorDiagnostics`."""
+        return self._diagnostics
 
     def wrap(self, condition=None):
         """Return a loop predicate: evaluate ``condition``, then take a DIIS step.
@@ -540,6 +578,8 @@ class _PyDiis:
         # allocating: zeros_like pays an allocation plus a zero-fill pass that
         # the axpby overwrite makes pure waste, once per component per replay.
         recycled = None
+        report = self._diagnostics = _no_diis_diagnostics()
+        report.evicted = len(self._T) >= self._k
         if len(self._T) >= self._k:
             recycled = (self._T.pop(0), self._E.pop(0))
             self._ids.pop(0)
@@ -559,6 +599,29 @@ class _PyDiis:
         for key in [key for key in self._dot_cache if key[0] not in live or key[1] not in live]:
             del self._dot_cache[key]
 
+        report.error_norm = float(np.sqrt(self._inner_product(la, -1, -1)))
+        report.coefficients = [1.0]
+        self._extrapolate(ein, np, la, report)
+        report.history_size = len(self._T)
+
+    def _inner_product(self, la, p, q):
+        """``Re<e_p, e_q>`` summed over the components, cached by snapshot identity."""
+        key = (self._ids[p], self._ids[q])
+        v = self._dot_cache.get(key)
+        if v is None:
+            v = 0.0
+            for c, work in enumerate(self._dots):
+                la.dotc(work, self._E[p][c], self._E[q][c])
+                v += complex(work[0]).real
+            self._dot_cache[key] = v
+        return v
+
+    def _drop_oldest(self):
+        self._T.pop(0)
+        self._E.pop(0)
+        self._ids.pop(0)
+
+    def _extrapolate(self, ein, np, la, report):
         while len(self._T) >= 2:
             m = len(self._T)
             # B[p,q] = sum over components of Re<e_p, e_q> (dotc conjugates,
@@ -570,18 +633,15 @@ class _PyDiis:
             B_np = np.zeros((m + 1, m + 1))
             for p in range(m):
                 for q in range(p, m):
-                    key = (self._ids[p], self._ids[q])
-                    v = self._dot_cache.get(key)
-                    if v is None:
-                        v = 0.0
-                        for c, work in enumerate(self._dots):
-                            la.dotc(work, self._E[p][c], self._E[q][c])
-                            v += complex(work[0]).real
-                        self._dot_cache[key] = v
-                    B_np[p, q] = B_np[q, p] = v
+                    B_np[p, q] = B_np[q, p] = self._inner_product(la, p, q)
             scale = float(np.abs(B_np[:m, :m]).max())
             if scale > 0.0:
                 B_np[:m, :m] /= scale
+            rcond = _difference_rcond(np, B_np[:m, :m])
+            if rcond < self._rcond:
+                self._drop_oldest()
+                report.dropped_ill_conditioned += 1
+                continue
             B_np[:m, m] = B_np[m, :m] = -1.0
             B = ein.zeros((m + 1, m + 1), dtype="float64")
             np.asarray(B)[...] = B_np
@@ -592,13 +652,14 @@ class _PyDiis:
                 la.gesv(B, rhs)
             except RuntimeError:
                 # Singular subspace: forget the oldest pair and retry.
-                self._T.pop(0)
-                self._E.pop(0)
-                self._ids.pop(0)
+                self._drop_oldest()
+                report.dropped_singular += 1
                 continue
 
             # t <- sum_s c_s T_s, in place on the live amplitude tensors.
             coeff = np.asarray(rhs).copy()
+            report.rcond = rcond
+            report.coefficients = coeff[:m].tolist()
             for c, (t, _) in enumerate(self._pairs):
                 la.axpby(float(coeff[0]), self._T[0][c], 0.0, t)
                 for s in range(1, m):
@@ -670,9 +731,12 @@ class DIISAccelerator:
     the graph. The accelerator binds to the storage the operands hold when it is
     constructed, so an operand must not be rebound or resized afterwards; this
     object keeps a reference to every one of them, so they stay alive.
+
+    ``rcond`` is the conditioning guard :func:`diis` describes, and
+    :attr:`diagnostics` says what the last step did.
     """
 
-    def __init__(self, pairs, k=8):
+    def __init__(self, pairs, k=8, rcond=None):
         if k < 2:
             raise ValueError(f"DIIS needs a history of at least 2, got k={k}")
         self._pairs = list(pairs)
@@ -682,7 +746,7 @@ class DIISAccelerator:
         if dtype is None:
             raise TypeError("the C++ DIIS accelerator needs dense runtime tensors of one dtype")
         core = _core()
-        self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(k)
+        self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(k, _diis_threshold(rcond))
         for amplitude, step in self._pairs:
             core.diis_add_pair(self._acc, amplitude, step)
 
@@ -690,6 +754,17 @@ class DIISAccelerator:
     def history_size(self):
         """Snapshots currently held, which ramps to ``k`` and can drop on a singular B."""
         return self._acc.history_size
+
+    @property
+    def diagnostics(self):
+        """What the last step did, as an :class:`AcceleratorDiagnostics`.
+
+        ``coefficients`` (oldest snapshot first), ``error_norm``, ``rcond``,
+        ``history_size``, ``evicted``, ``dropped_singular`` and
+        ``dropped_ill_conditioned``. Each read is a copy, so one kept from an
+        earlier step stays as it was.
+        """
+        return self._acc.diagnostics
 
     def wrap(self, condition=None):
         """Return a loop predicate: evaluate ``condition``, then take a DIIS step.
@@ -881,7 +956,7 @@ def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, to
                        several, correction, allow_unconverged)
 
 
-def diis(pairs, k=8):
+def diis(pairs, k=8, rcond=None):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 
     ``pairs`` is a list of ``(amplitude, step)`` tensor pairs the loop body
@@ -894,6 +969,13 @@ def diis(pairs, k=8):
         with cg.capture(body):
             ...  # residuals; rd = r/D; t += rd
 
+    ``rcond`` turns on the conditioning guard, which is off by default. A
+    history whose error vectors are nearly dependent gives large coefficients
+    that cancel; with ``rcond`` set, the oldest snapshot is dropped while the
+    history measures below it. The measure runs from 1, independent, to 0,
+    dependent, and ``acc.diagnostics.rcond`` reports it whether or not the
+    guard is on.
+
     Pairs of dense runtime tensors of one dtype get the C++ accelerator.
     Anything else - tiled amplitudes, mixed dtypes - gets :class:`_PyDiis`,
     which computes the same thing through per-operand Python calls.
@@ -904,8 +986,8 @@ def diis(pairs, k=8):
     if not pairs:
         raise ValueError("DIIS needs at least one (amplitude, step) pair")
     if _diis_cpp_dtype(pairs) is None:
-        return _PyDiis(pairs, k)
-    return DIISAccelerator(pairs, k)
+        return _PyDiis(pairs, k, rcond)
+    return DIISAccelerator(pairs, k, rcond)
 
 
 @_contextlib.contextmanager

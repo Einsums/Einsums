@@ -260,3 +260,74 @@ def test_captured_diis_step_is_one_node_and_replays():
     # The node does what the host-side call does, on the same schedule.
     assert np.array_equal(in_graph, from_host)
     np.testing.assert_allclose(in_graph, exact, rtol=1e-7, atol=1e-9)
+
+
+def _assert_same_diagnostics(got, want):
+    """Bitwise for what the solve produced; the condition number comes from two different inverses."""
+    assert list(got.coefficients) == want.coefficients
+    assert got.error_norm == want.error_norm
+    assert got.history_size == want.history_size
+    assert got.evicted == want.evicted
+    assert got.dropped_singular == want.dropped_singular
+    assert got.dropped_ill_conditioned == want.dropped_ill_conditioned
+    # Rounding moves the condition number by about its own size over the machine epsilon.
+    assert got.rcond == pytest.approx(want.rcond, rel=1e-3, abs=1e-12)
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("rcond", [None, 1e-2])
+def test_guard_and_diagnostics_match_the_oracle(dtype, rcond):
+    """Two slow modes over a dead remainder, so the history turns dependent once both are found."""
+    n = 12
+    rng = np.random.default_rng(99)
+    Q, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    # The remainder decays at 1e-2: slowly enough that every difference stays above single-precision rounding.
+    M = (Q * np.r_[0.95, 0.9, np.full(n - 2, 1e-2)]) @ Q.T
+    b = rng.standard_normal(n)
+    body = _flat_linear_body(M.astype(dtype), b.astype(dtype), [(n,)], dtype)
+
+    def run(factory):
+        reports = []
+
+        def make(pairs):
+            acc = factory(pairs, k=4, rcond=rcond)
+            step = acc.step
+
+            class Recorder:
+                history_size = property(lambda _self: acc.history_size)
+
+                def step(self):
+                    step()
+                    reports.append(acc.diagnostics)
+
+            return Recorder()
+
+        trace, _ = _drive(make, [(n,)], dtype, 4, body)
+        return trace, reports
+
+    cpp, cpp_reports = run(cg.DIISAccelerator)
+    py, py_reports = run(cg._PyDiis)
+    _assert_bitwise(cpp, py, f"rcond={rcond}, {dtype}")
+    for got, want in zip(cpp_reports, py_reports):
+        _assert_same_diagnostics(got, want)
+        assert sum(got.coefficients) == pytest.approx(1.0, abs=1e-9)
+
+    dropped = sum(r.dropped_ill_conditioned for r in cpp_reports)
+    assert (dropped > 0) == (rcond is not None)
+
+
+def test_guard_reaches_the_python_fallback_and_is_validated():
+    t = einsums.zeros((4,), dtype="float64")
+    s = einsums.zeros((4,), dtype="float64")
+    s32 = einsums.zeros((4,), dtype="float32")
+    for step in (s, s32):
+        acc = cg.diis([(t, step)], rcond=1e-3)
+        # Equal errors: the guard sees them first, so the solve is never tried.
+        np.asarray(step)[...] = 1.0
+        acc.step()
+        acc.step()
+        assert acc.diagnostics.dropped_ill_conditioned == 1
+        assert acc.diagnostics.dropped_singular == 0
+        for bad in (-0.1, 1.0, float("nan")):
+            with pytest.raises(ValueError):
+                cg.diis([(t, step)], rcond=bad)
