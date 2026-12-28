@@ -52,7 +52,15 @@ void refuse_batch_overlap(char const *op, BatchRegions const &regions) {
         std::sort(outputs.begin(), outputs.end(), by_address);
     }
     unsigned char const *reach = nullptr;
-    for (Output &output : outputs) {
+    for (std::size_t i = 0; i < outputs.size(); ++i) {
+        Output    &output  = outputs[i];
+        bool const gapless = output.hi != nullptr;
+        if ((i > 0 && outputs[i - 1].lo == output.lo) || (gapless && reach != nullptr && reach > output.lo)) [[unlikely]] {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                    "{}: the outputs of two members overlap. The members run at once, so they would race; give each its "
+                                    "own output, or split them into separate calls",
+                                    op);
+        }
         reach        = std::max(reach, output.hi);
         output.reach = reach;
     }

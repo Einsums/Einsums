@@ -108,16 +108,16 @@ struct BatchRegions {
 };
 
 /**
- * @brief Refuse a batch in which any member's output provably overlaps any member's input.
+ * @brief Refuse a batch in which any member's output provably overlaps another output or any member's input.
  *
- * The members run at once and in no order, so an output has to stay clear of the inputs of every member, not only
- * its own. Provable means what it means for a single product: see @ref einsums::detail::provably_overlap.
+ * The members run at once and in no order, so an output has to stay clear of every other output and of the inputs of
+ * every member, not only its own. Provable means what it means for a single product: see @ref einsums::detail::provably_overlap.
  *
  * Takes n log n steps for n members, because comparing every pair is too slow for batches of tens of thousands.
  *
  * @param[in] op      The operation's name, for the message.
  * @param[in] regions The operands of every member.
- * @throws std::invalid_argument When an output and an input provably share an element.
+ * @throws std::invalid_argument When two outputs, or an output and an input, provably share an element.
  */
 EINSUMS_EXPORT void refuse_batch_overlap(char const *op, BatchRegions const &regions);
 

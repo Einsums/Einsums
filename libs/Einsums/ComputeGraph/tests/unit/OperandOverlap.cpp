@@ -301,6 +301,68 @@ TEST_CASE("Operand overlap - batches writing blocks", "[ComputeGraph][OperandOve
     }
 }
 
+// Two members writing one element race, and which of them wins, or whether both accumulate, was a matter of timing.
+TEST_CASE("Operand overlap - batch members sharing an output", "[ComputeGraph][OperandOverlap]") {
+    using Ins          = std::vector<View const *>;
+    using Outs         = std::vector<View *>;
+    RT         p_store = square(1.0), q_store = square(2.0), blocks("blocks", Sizes{4, 8});
+    View const p(p_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0}), q(q_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+    double     beta = 0.0;
+
+    // The two outputs are windows on one buffer, and the second slides over the first.
+    using Pair = std::function<void(View *, View *)>;
+    std::vector<std::pair<char const *, Pair>> const forms{
+        {"batched", [&](View *x, View *y) { cg::batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); }},
+        {"grouped", [&](View *x, View *y) { cg::grouped_batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); }},
+    };
+    for (auto const &[name, batch] : forms) {
+        for (Shape const &shape : {column_major, row_major, padded}) {
+            size_t const at = shape.span();
+            for (size_t other_at = 0; other_at <= 2 * at; other_at++) {
+                for (bool const captured : {false, true}) {
+                    beta = other_at % 2 == 0 ? 0.0 : 1.0;
+                    CAPTURE(name, at, other_at, captured, beta);
+                    RT const start  = filled_buffer();
+                    RT       buffer = start;
+                    View     x(buffer, shape.dims, shape.strides, Sizes{at}), y(buffer, shape.dims, shape.strides, Sizes{other_at});
+
+                    std::set<size_t> written;
+                    for (size_t const offset : shape.offsets()) {
+                        written.insert(at + offset);
+                    }
+                    bool shares = false;
+                    for (size_t const offset : shape.offsets()) {
+                        shares = shares || written.contains(other_at + offset);
+                    }
+
+                    auto const run = [&] {
+                        if (!captured) {
+                            batch(&x, &y);
+                            return;
+                        }
+                        cg::Graph graph("shared");
+                        {
+                            cg::CaptureGuard const guard(graph);
+                            batch(&x, &y);
+                        }
+                        graph.execute();
+                    };
+                    if (!shares) {
+                        CHECK_NOTHROW(run());
+                    } else if (shape.packed() || other_at == at) {
+                        CHECK_THROWS_AS(run(), std::invalid_argument);
+                        CHECK(std::equal(buffer.begin(), buffer.end(), start.begin()));
+                    }
+                }
+            }
+        }
+    }
+
+    blocks.zero();
+    CHECK_THROWS_AS(cg::batched_gemm_blocked(1.0, Ins{&p, &q}, Ins{&q, &p}, 1.0, &blocks, Sizes{0, 12}, 4, 4), std::invalid_argument);
+    CHECK_NOTHROW(cg::batched_gemm_blocked(1.0, Ins{&p, &q}, Ins{&q, &p}, 1.0, &blocks, Sizes{0, 16}, 4, 4));
+}
+
 TEST_CASE("Operand overlap - rearranging elements", "[ComputeGraph][OperandOverlap]") {
     Shape const cube{{2, 3, 4}, {1, 2, 6}}, turned{{4, 2, 3}, {1, 4, 8}}, flat{{16}, {1}}, wide{{2, 8}, {1, 2}}, wide_rows{{2, 8}, {8, 1}};
     for (Shape const &c : {column_major, row_major, padded}) {
@@ -480,6 +542,16 @@ TEST_CASE("Operand overlap - a batch is checked again at each replay", "[Compute
     graph.rebind(a0, c1);
     CHECK_THROWS_AS(graph.execute(), std::invalid_argument);
     CHECK(std::equal(c1.begin(), c1.end(), before.begin()));
+
+    RT        d0 = square(3.0), d1 = square(4.0);
+    cg::Graph outputs("bound outputs");
+    {
+        cg::CaptureGuard const guard(outputs);
+        cg::batched_gemm(1.0, std::vector<RT const *>{&a0, &a1}, std::vector<RT const *>{&b, &b}, 0.0, std::vector<RT *>{&d0, &d1});
+    }
+    CHECK_NOTHROW(outputs.execute());
+    outputs.rebind(d0, d1);
+    CHECK_THROWS_AS(outputs.execute(), std::invalid_argument);
 }
 
 TEST_CASE("Operand overlap - complex parts and declared symmetry", "[ComputeGraph][OperandOverlap]") {

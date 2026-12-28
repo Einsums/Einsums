@@ -3723,8 +3723,8 @@ void require_same_address(Require const &require, MatrixAddress got, MatrixAddre
 ///                two members sharing a destination race.
 /// @param trans_a Transpose each A_i.
 /// @param trans_b Transpose each B_i.
-/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
-///         call is checked at each replay.
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an input of any member, since the members
+///         run at once. A captured call is checked at each replay.
 template <CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -3869,8 +3869,8 @@ void batched_gemm(double alpha, std::vector<AType const *> a_list, std::vector<B
 /// the graph does not know a view write touches its parent, so that ordering
 /// has to be forced with a graph boundary.
 ///
-/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
-///         call is checked at each replay.
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an input of any member, since the members
+///         run at once. A captured call is checked at each replay.
 template <TensorConcept AType, TensorConcept BType, TensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -4046,8 +4046,8 @@ group_gemm_shapes(std::vector<GemmShapeKey> const &keys, bool trans_a, bool tran
 /// These forms thread over their members, so a shared destination is a data
 /// race with no ordering to fall back on - the contract
 /// @ref grouped_batched_gemm states, for the same reason. Like that check this
-/// compares the operand handles, so two DISTINCT views of one buffer pass it;
-/// splitting a tensor across members is the caller's promise either way.
+/// compares the operand handles, which is all there is to compare before the
+/// storage exists. A batched GEMM compares the addresses too when it runs.
 template <typename CType>
 void require_distinct_destinations(std::vector<CType *> const &c_list, char const *who) {
     std::vector<CType const *> seen(c_list.begin(), c_list.end());
@@ -4098,8 +4098,8 @@ void require_distinct_destinations(std::vector<CType *> const &c_list, char cons
 ///                members sharing a destination race.
 /// @param trans_a Transpose each A_i.
 /// @param trans_b Transpose each B_i.
-/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
-///         call is checked at each replay.
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an input of any member, since the members
+///         run at once. A captured call is checked at each replay.
 template <CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -4200,9 +4200,9 @@ void grouped_batched_gemm(double alpha, std::vector<AType const *> a_list, std::
     auto [d, flat] = detail::group_gemm_shapes<T>(keys, trans_a, trans_b, alpha, beta, "");
 
     // Two members sharing a destination race, because the call gives no
-    // ordering between them. @ref batched_gemm carries the same contract and
-    // leaves it to the caller, but merging separate calls is exactly how two
-    // accumulations into one C arise, so check here.
+    // ordering between them. The run checks the addresses, as it does for
+    // @ref batched_gemm, but merging separate calls is exactly how two
+    // accumulations into one C arise, so name the mistake here already.
     detail::require_distinct_destinations(c_list, "cg::grouped_batched_gemm");
 
     auto &ctx = CaptureContext::current();
@@ -4254,8 +4254,8 @@ void grouped_batched_gemm(double alpha, std::vector<AType const *> a_list, std::
 ///                  base, in elements.
 /// @param trans_a   Transpose each A_i.
 /// @param trans_b   Transpose each B_i.
-/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
-///         call is checked at each replay.
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an input of any member, since the members
+///         run at once. A captured call is checked at each replay.
 template <TensorConcept AType, TensorConcept BType, TensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)

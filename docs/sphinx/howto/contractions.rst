@@ -238,7 +238,7 @@ The other operations follow the same rule, and raise the same error, ``ValueErro
    * - ``gemm``, ``gemv``, ``ger``, ``gerc``, ``symm_gemm``, ``sum_axes``, ``max_axes``, ``min_axes``, ``outer_sum``
      - Rejected.
    * - ``batched_gemm``, ``grouped_batched_gemm`` and their blocked forms
-     - Rejected, and so is an output that overlaps the input of another member of the batch, because the members run at once.
+     - Rejected, and so is an output that overlaps the input or the output of another member of the batch, because the members run at once.
    * - ``sqrt``, ``abs``, ``real``, ``imag``, ``maximum``, ``minimum``, ``compare``, ``where``
      - Allowed when it is the very same tensor or view.
    * - ``permute``, ``transpose``, ``reshape``, ``block_copy``, ``gather``, ``scatter``, ``scatter_add``
