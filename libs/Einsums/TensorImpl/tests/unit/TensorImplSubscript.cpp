@@ -6,13 +6,38 @@
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <array>
+#include <atomic>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <cstddef>
+#include <cstdlib>
+#include <new>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
 #include <Einsums/Testing.hpp>
 
 using namespace einsums;
+
+namespace {
+std::atomic<std::size_t> g_allocations{0};
+} // namespace
+
+// Counts every plain allocation this executable makes, so a test can assert that a stretch of code
+// makes none. The array and nothrow forms forward here by default.
+void *operator new(std::size_t size) {
+    g_allocations.fetch_add(1, std::memory_order_relaxed);
+    if (void *ptr = std::malloc(size == 0 ? 1 : size)) {
+        return ptr;
+    }
+    throw std::bad_alloc();
+}
+void operator delete(void *ptr) noexcept {
+    std::free(ptr);
+}
+void operator delete(void *ptr, std::size_t) noexcept {
+    std::free(ptr);
+}
 
 TEMPLATE_TEST_CASE("Tensor impl subscripting.", "[tensor]", float, double, int) {
     std::vector<TestType> vector_data(27);
@@ -399,4 +424,42 @@ TEST_CASE("TensorImpl ranges wrap and are bounded", "[tensor]") {
     CHECK(part.data() == nullptr);
     CHECK(part.dims()[0] == 2); // dim() reports 0 until there is storage
     CHECK(part.dims()[1] == 4);
+}
+
+TEST_CASE("Reading one element allocates nothing", "[tensor]") {
+    // The indices used to be packed into a std::vector, which put a heap allocation behind every
+    // A(i, j) and made an element loop more than ten times slower than one over data().
+    std::vector<double> data(24);
+    for (size_t n = 0; n < data.size(); ++n) {
+        data[n] = static_cast<double>(n);
+    }
+    bool const                        row_major = GENERATE(false, true);
+    detail::TensorImpl<double>        impl(data.data(), {2, 3, 4}, row_major);
+    detail::TensorImpl<double> const &view = impl;
+
+    double            checked = 0.0, unchecked = 0.0, negative = 0.0;
+    std::size_t const before = g_allocations.load();
+    for (int i = 0; i < 2; ++i) {
+        for (int j = 0; j < 3; ++j) {
+            for (int k = 0; k < 4; ++k) {
+                impl.subscript(i, j, k) += 1.0;
+                impl.subscript_no_check(i, j, k) += 1.0;
+                checked += view.subscript(i, j, k);
+                unchecked += view.subscript_no_check(i, j, k);
+                negative += view.subscript(i - 2, j - 3, k - 4);
+            }
+        }
+    }
+    std::size_t const after = g_allocations.load();
+
+    CHECK(after == before);
+    CHECK(checked == 324.0); // 0 + ... + 23, and 2 added to each of 24
+    CHECK(unchecked == 324.0);
+    CHECK(negative == 324.0);
+
+    CHECK(impl.data(1, 2, 3) == impl.data(-1, -1, -1));
+    CHECK_THROWS_AS(view.subscript(2, 0, 0), std::out_of_range);
+    CHECK_THROWS_AS(view.subscript(0, -4, 0), std::out_of_range);
+    CHECK_THROWS_AS(view.subscript(0, 0), NotEnoughArgs);
+    CHECK_THROWS_AS(view.subscript(0, 0, 0, 0), TooManyArgs);
 }

@@ -18,6 +18,7 @@
 #include <Einsums/TensorBase/IndexUtilities.hpp>
 #include <Einsums/TensorBase/Options.hpp>
 
+#include <array>
 #include <cmath>
 #include <initializer_list>
 #include <mutex>
@@ -339,7 +340,8 @@ struct TensorImpl final {
             return nullptr;
         }
 
-        return _ptr + einsums::indices_to_sentinel_negative_check(_strides, _dims, ShapeVector<size_t>{static_cast<size_t>(index)...});
+        return _ptr + einsums::indices_to_sentinel_negative_check(_strides, _dims,
+                                                                  std::array<size_t, sizeof...(MultiIndex)>{static_cast<size_t>(index)...});
     }
 
     /**
@@ -362,7 +364,8 @@ struct TensorImpl final {
             return nullptr;
         }
 
-        return _ptr + einsums::indices_to_sentinel_negative_check(_strides, _dims, ShapeVector<size_t>{static_cast<size_t>(index)...});
+        return _ptr + einsums::indices_to_sentinel_negative_check(_strides, _dims,
+                                                                  std::array<size_t, sizeof...(MultiIndex)>{static_cast<size_t>(index)...});
     }
 
     /**
@@ -386,7 +389,7 @@ struct TensorImpl final {
             return nullptr;
         }
 
-        return _ptr + einsums::indices_to_sentinel(_strides, ShapeVector<size_t>{static_cast<size_t>(index)...});
+        return _ptr + einsums::indices_to_sentinel(_strides, std::array<size_t, sizeof...(MultiIndex)>{static_cast<size_t>(index)...});
     }
 
     /**
@@ -410,7 +413,7 @@ struct TensorImpl final {
             return nullptr;
         }
 
-        return _ptr + einsums::indices_to_sentinel(_strides, ShapeVector<size_t>{static_cast<size_t>(index)...});
+        return _ptr + einsums::indices_to_sentinel(_strides, std::array<size_t, sizeof...(MultiIndex)>{static_cast<size_t>(index)...});
     }
 
     /**
