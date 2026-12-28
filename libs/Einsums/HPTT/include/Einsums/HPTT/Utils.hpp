@@ -37,9 +37,7 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
-#include <algorithm>
 #include <cstddef>
-#include <cstdint>
 #include <list>
 #include <vector>
 
@@ -86,14 +84,6 @@ stripes::bfloat16_t conj(stripes::bfloat16_t x) {
 }
 #endif
 
-/**
- * Check whether a vector contains an item.
- */
-template <typename t>
-int has_item(std::vector<t> const &vec, t value) {
-    return (std::find(vec.begin(), vec.end(), value) != vec.end());
-}
-
 /// Log the contents of a vector.
 template <typename t>
 void print_vector(std::vector<t> const &vec, char const *label) {
@@ -113,22 +103,7 @@ void print_vector(std::list<t> const &vec, char const *label) {
  * @param n The number to factor.
  * @param primeFactors The list of factors.
  */
-template <typename T>
-void get_prime_factors(T n, std::list<T> &primeFactors);
-
-template <>
-void get_prime_factors(std::uint8_t n, std::list<std::uint8_t> &primeFactors);
-template <>
-void get_prime_factors(std::uint16_t n, std::list<std::uint16_t> &primeFactors);
-template <>
-void get_prime_factors(std::uint32_t n, std::list<std::uint32_t> &primeFactors);
-
-template <>
-void get_prime_factors(std::int8_t n, std::list<std::int8_t> &primeFactors);
-template <>
-void get_prime_factors(std::int16_t n, std::list<std::int16_t> &primeFactors);
-template <>
-void get_prime_factors(std::int32_t n, std::list<std::int32_t> &primeFactors);
+void get_prime_factors(int n, std::list<int> &primeFactors);
 
 /**
  * Find where a value is in an array.
@@ -151,18 +126,6 @@ int find_pos(t value, std::vector<t> const &array) {
  * @return The position of the value, or -1 if not found.
  */
 int find_pos(int value, int const *array, int n);
-
-/**
- * Calculate the factorial of a number. Can only take factorials of numbers up to but not
- * including 21.
- *
- * @param n The number to take the factorial of.
- *
- * @return The factorial of that number.
- *
- * @throws std::overflow_error Throws this if the result would be too high to represent.
- */
-std::uint64_t factorial(std::uint8_t n);
 
 /**
  * The bytes a tensor with these outer sizes spans.
