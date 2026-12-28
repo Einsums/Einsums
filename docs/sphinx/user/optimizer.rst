@@ -358,7 +358,7 @@ in cc-pVDZ that is 16 points at ``1e-3`` and 60 at ``1e-8``, and the emitted
 node count is the same at both, because the quadrature index becomes an ordinary
 contracted letter rather than a loop over terms.
 
-Two things about writing the denominator are worth knowing before the pass
+Three things about writing the denominator are worth knowing before the pass
 declines your program.
 
 The denominator may be built inside the capture, but only as a **recipe the pass
@@ -376,6 +376,12 @@ formula is not read either.
     with cg.capture(g):
         einsums.linalg.outer_sum(D, [eps_o, eps_v, eps_o, eps_v], [1.0, -1.0, 1.0, -1.0])
         einsums.linalg.element_transform(D, "recip")     # the registered op, not a lambda
+
+The energies you hand over must be **the ones the denominator is made of**, by
+value and not only by name and length. A copy is fine; energies from another
+geometry are declined, and the exact denominator runs. A denominator formed
+before the capture is checked element by element when the pass runs, so fill it
+before optimizing.
 
 The pass takes its own copy of the numerator it rewrites and leaves the
 definition standing for whatever else reads it, so **one integral is the correct

@@ -11,6 +11,7 @@
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -632,6 +633,106 @@ TEST_CASE("LaplaceTransform - a tag naming an energy this graph cannot use is de
     Outcome const outcome = run_pass(graph, eo, ev);
     REQUIRE(outcome.transformed == 0);
     REQUIRE(mentions(outcome.skips, "cannot use"));
+}
+
+// Names and lengths were all that was compared, so energies from another geometry were accepted: the quadrature was fitted to
+// them, and the result was off by far more than the bound the pass recorded.
+TEMPLATE_TEST_CASE("LaplaceTransform - energies that are not the denominator's are declined", "[ComputeGraph][Laplace]", float, double) {
+    using T          = TestType;
+    auto const eo    = occupied<T>();
+    auto const ev    = virtuals<T>();
+    auto const A     = create_random_tensor<T>("A", nocc, nlnk);
+    auto const B     = create_random_tensor<T>("B", nlnk, nvir);
+    auto const eo_rt = as_runtime(eo);
+    auto const ev_rt = as_runtime(ev);
+
+    // The denominator the program divides by, formed before the capture or inside it.
+    bool const inside = GENERATE(false, true);
+    CAPTURE(inside);
+    auto D = denominator<T>(eo, ev);
+
+    auto expected = create_zero_tensor<T>("P", nocc, nvir);
+    for (std::size_t i = 0; i < nocc; ++i) {
+        for (std::size_t a = 0; a < nvir; ++a) {
+            for (std::size_t k = 0; k < nlnk; ++k) {
+                expected(i, a) += A(i, k) * B(k, a) * D(i, a);
+            }
+        }
+    }
+
+    auto const run = [&](Tensor<T, 1> const &given_eo, Tensor<T, 1> const &given_ev) {
+        auto       P = create_zero_tensor<T>("P", nocc, nvir);
+        cg::Graph  graph("given");
+        auto const tag = cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+");
+        if (inside) {
+            auto &built     = graph.declare_runtime_tensor<T>("denom", {nocc, nvir}, /*intermediate=*/true);
+            auto &numerator = graph.scratch<T, 2>("numerator", nocc, nvir);
+            {
+                cg::CaptureGuard const guard(graph);
+                cg::outer_sum(&built, std::vector<RuntimeTensor<T> const *>{&eo_rt, &ev_rt}, {-1.0, 1.0});
+                cg::element_transform(&built, "recip");
+                cg::einsum("i,k ; k,a -> i,a", &numerator, A, B);
+                cg::direct_product(T{1}, numerator, built, T{0}, &P);
+            }
+            graph.annotate_tag(built, tag);
+        } else {
+            capture_program<T>(graph, A, B, D, &P);
+            graph.annotate_tag(D, tag);
+        }
+        Outcome outcome = run_pass(graph, given_eo, given_ev);
+        apply_defaults(graph);
+        graph.execute();
+        // Declined or not, the answer is the program's. The default tolerance is loose, so this one is too.
+        for (std::size_t i = 0; i < nocc; ++i) {
+            for (std::size_t a = 0; a < nvir; ++a) {
+                CHECK(std::abs(P(i, a) - expected(i, a)) < 1.0e-3);
+            }
+        }
+        return outcome;
+    };
+    auto const declined = [&](Outcome const &outcome) {
+        return outcome.transformed == 0 && mentions(outcome.skips, "not the one the registered energies give");
+    };
+
+    // The vectors themselves and copies of them. A copy may have been rounded once more.
+    CHECK(run(eo, ev).transformed == 1);
+    Tensor<T, 1> rounded = ev;
+    rounded(nvir - 1)    = std::nextafter(rounded(nvir - 1), T{100});
+    CHECK(run(Tensor<T, 1>(eo), rounded).transformed == 1);
+
+    Tensor<T, 1> shifted = ev, last = ev, reversed = ev, unset = ev;
+    for (std::size_t a = 0; a < nvir; ++a) {
+        shifted(a) += T(0.05);
+        reversed(a) = ev(nvir - 1 - a);
+    }
+    last(nvir - 1) += T(0.01);
+    unset(2) = std::numeric_limits<T>::quiet_NaN();
+    CHECK(declined(run(eo, shifted)));
+    CHECK(declined(run(eo, last)));
+    CHECK(declined(run(eo, reversed)));
+    CHECK(run(eo, unset).transformed == 0);
+    Tensor<T, 1> other = eo;
+    other(0) -= T(0.01);
+    CHECK(declined(run(other, ev)));
+}
+
+TEST_CASE("LaplaceTransform - every element of a denominator formed beforehand is checked", "[ComputeGraph][Laplace]") {
+    auto const eo = occupied<double>();
+    auto const ev = virtuals<double>();
+    auto const A  = create_random_tensor<double>("A", nocc, nlnk);
+    auto const B  = create_random_tensor<double>("B", nlnk, nvir);
+    for (std::size_t i = 0; i < nocc; ++i) {
+        for (std::size_t a = 0; a < nvir; ++a) {
+            CAPTURE(i, a);
+            auto D  = denominator<double>(eo, ev);
+            auto P  = create_zero_tensor<double>("P", nocc, nvir);
+            D(i, a) = 0.0; // a pair the caller leaves out
+            cg::Graph graph("masked");
+            capture_program<double>(graph, A, B, D, &P);
+            graph.annotate_tag(D, cg::passes::LaplaceTransform::denominator_tag({"eps_o", "eps_v"}, "-+"));
+            CHECK(run_pass(graph, eo, ev).transformed == 0);
+        }
+    }
 }
 
 TEST_CASE("LaplaceTransform - the tag helper refuses a list it cannot mean", "[ComputeGraph][Laplace]") {

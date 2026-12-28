@@ -77,6 +77,10 @@
  *   an operand rewritten in between would give the quadrature a different value to ride on.
  * - A complex denominator. A complex energy is not a thing, and the exponential integral that
  *   represents a reciprocal needs a spectral range on the real line.
+ * - A denominator the registered energies do not give. A name and a length are what two
+ *   geometries of one molecule share, so the values are compared as well: the vectors an outer
+ *   sum in the graph reads, or every element of a denominator formed beforehand. The second has
+ *   to hold its values when the pass runs, so fill it before optimizing.
  * - A tagged tensor some node WRITES. Its quadrature would go stale whenever it changed, and
  *   the setup body runs once per bound problem. This is the same refusal
  *   @ref FactorizationPass makes, for the same reason.
@@ -150,6 +154,10 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_HOLDER(std::shared_ptr) EINSUM
      * never seen them. Registering them on the graph instead would leave it holding a handle
      * nothing uses beside the one the setup body captures, two tensors under one name, and a
      * manifest binds by name.
+     *
+     * It has to hold the energies the denominator is made of. The pass compares them when it
+     * runs and declines on a difference beyond rounding, which leaves the exact denominator in
+     * the program. A copy of the program's own vector is fine.
      *
      * The vector becomes an interface tensor of the transformed graph, under this name,
      * because the setup body captures it. That is what lets a saved graph refit its quadrature

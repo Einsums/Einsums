@@ -27,9 +27,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -77,10 +79,11 @@ enum class WriterVerdict : std::uint8_t { None, Verified, Unverifiable };
 /// @param[in]  energy_names One name per axis, from the tag.
 /// @param[in]  signs        One sign per axis, from the tag.
 /// @param[in]  options      Where the registered energy vectors come from.
+/// @param[out] summed       What a verified chain sums, one tensor per axis.
 /// @param[out] trouble      Why an unverifiable chain is unverifiable.
 /// @return The verdict.
 WriterVerdict classify_writers(Graph const &graph, TensorId id, std::vector<std::string> const &energy_names, std::vector<int> const &signs,
-                               quadrature::RewriteOptions const &options, std::string &trouble) {
+                               quadrature::RewriteOptions const &options, std::vector<TensorId> &summed, std::string &trouble) {
     auto const                owner = graph.buffer_of(id);
     std::vector<Node const *> writers;
     std::size_t               readers = 0;
@@ -161,7 +164,122 @@ WriterVerdict classify_writers(Graph const &graph, TensorId id, std::vector<std:
         trouble = "the reciprocal does not read the sum it is supposed to invert";
         return WriterVerdict::Unverifiable;
     }
+    summed = sum->inputs;
     return WriterVerdict::Verified;
+}
+
+/// How far two values may sit apart, in units of the rounding of what they were computed from, and
+/// still be the same number computed twice.
+constexpr double kRoundingUnits = 64.0;
+
+/// @brief Whether a registered vector holds what the graph sums along one axis.
+///
+/// The tag, the operand and the registration agree on a NAME, which two geometries of one molecule
+/// share. A copy is fine and a different vector is not: the quadrature is fitted to the registered
+/// one and stands in for a sum over the other.
+///
+/// @param[in] graph The graph.
+/// @param[in] id    The outer sum's operand on this axis.
+/// @param[in] held  The vector registered for it, of the same length.
+/// @return Why the two are not the same vector, or an empty string.
+std::string energy_mismatch(Graph const &graph, TensorId id, LaplaceTransform::EnergyVector const &held) {
+    TensorHandle const &operand = graph.tensor(id);
+    if (operand.dtype != held.dtype) {
+        return fmt::format("'{}' and the vector the graph sums have different element types", held.name);
+    }
+    return compute_graph::detail::dispatch_scalar_type(held.dtype, [&]<typename T>(T /*tag*/) -> std::string {
+        if constexpr (!std::is_floating_point_v<T>) {
+            return {};
+        } else {
+            auto const &given = static_cast<RuntimeTensorView<T> const *>(held.view.get())->impl();
+            auto const *read  = static_cast<::einsums::detail::TensorImpl<T> const *>(operand.impl());
+            if (read == nullptr || read->data() == nullptr) {
+                // A loaded graph has no values until it is bound, and a bind supplies the vector by
+                // this name. One the graph makes for itself never arrives that way.
+                return operand.is_intermediate
+                           ? fmt::format("the graph computes the vector it sums as '{}', so the one registered cannot be checked",
+                                         held.name)
+                           : std::string{};
+            }
+            std::size_t const extent = given.dim(0), given_inc = given.stride(0), read_inc = read->stride(0);
+            if (given.data() == read->data() && given_inc == read_inc) {
+                return {};
+            }
+            T largest{0};
+            for (std::size_t i = 0; i < extent; ++i) {
+                largest = std::max(largest, std::abs(read->data()[i * read_inc]));
+            }
+            T const allowed = static_cast<T>(kRoundingUnits) * std::numeric_limits<T>::epsilon() * largest;
+            for (std::size_t i = 0; i < extent; ++i) {
+                T const have = given.data()[i * given_inc], want = read->data()[i * read_inc];
+                if (!(std::abs(have - want) <= allowed)) { // a NaN differs from everything
+                    return fmt::format("entry {} of '{}' is {} and the graph sums {}", i, held.name, have, want);
+                }
+            }
+            return {};
+        }
+    });
+}
+
+/// @brief Whether a denominator nothing in the graph writes is the reciprocal its tag says it is.
+///
+/// @param[in] denominator The tagged tensor.
+/// @param[in] energies    The registered vector of each axis, each as long as that axis.
+/// @param[in] signs       One sign per axis, from the tag.
+/// @return The first element that is not the reciprocal, or an empty string.
+std::string denominator_mismatch(TensorHandle const &denominator, std::vector<LaplaceTransform::EnergyVector const *> const &energies,
+                                 std::vector<int> const &signs) {
+    return compute_graph::detail::dispatch_scalar_type(denominator.dtype, [&]<typename T>(T /*tag*/) -> std::string {
+        if constexpr (!std::is_floating_point_v<T>) {
+            return {};
+        } else {
+            auto const *impl = static_cast<::einsums::detail::TensorImpl<T> const *>(denominator.impl());
+            if (impl == nullptr || impl->data() == nullptr) {
+                return {}; // Not bound yet, as in a loaded graph.
+            }
+            std::size_t const                rank = energies.size();
+            std::vector<std::vector<double>> terms(rank);
+            for (std::size_t axis = 0; axis < rank; ++axis) {
+                auto const &energy = static_cast<RuntimeTensorView<T> const *>(energies[axis]->view.get())->impl();
+                terms[axis].resize(energy.dim(0));
+                for (std::size_t i = 0; i < terms[axis].size(); ++i) {
+                    terms[axis][i] = signs[axis] * static_cast<double>(energy.data()[i * energy.stride(0)]);
+                }
+            }
+
+            // The first axis runs in the inner loop and the others count up like an odometer.
+            double const             unit = kRoundingUnits * static_cast<double>(std::numeric_limits<T>::epsilon());
+            std::size_t const        n0 = terms[0].size(), inc = impl->stride(0);
+            std::vector<std::size_t> index(rank, 0);
+            while (true) {
+                std::size_t offset = 0;
+                double      rest = 0.0, size = 0.0;
+                for (std::size_t axis = 1; axis < rank; ++axis) {
+                    double const term = terms[axis][index[axis]];
+                    offset += index[axis] * impl->stride(static_cast<int>(axis));
+                    rest += term;
+                    size += std::abs(term);
+                }
+                for (std::size_t i = 0; i < n0; ++i) {
+                    double const sum   = terms[0][i] + rest;
+                    double const value = static_cast<double>(impl->data()[offset + i * inc]);
+                    // value * sum is one, to the rounding of a sum whose terms may cancel.
+                    double const allowed = unit * (1.0 + (std::abs(terms[0][i]) + size) / std::abs(sum));
+                    if (!(std::abs(value * sum - 1.0) <= allowed)) { // a NaN is not a reciprocal
+                        index[0] = i;
+                        return fmt::format("element ({}) is {} and the energies give {}", fmt::join(index, ", "), value, 1.0 / sum);
+                    }
+                }
+                std::size_t axis = 1;
+                while (axis < rank && ++index[axis] == terms[axis].size()) {
+                    index[axis++] = 0;
+                }
+                if (axis >= rank) {
+                    return {};
+                }
+            }
+        }
+    });
 }
 
 } // namespace
@@ -548,9 +666,10 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
 
             // The writers, now that the recipe the tag describes is known: the pass either finds
             // none, or one it can read the whole of, or something it declines.
-            std::string writer_trouble;
-            auto const  verdict             = classify_writers(graph, denominator_id, energy_names, signs, options, writer_trouble);
-            bool const  dissolvable_writers = verdict == WriterVerdict::Verified;
+            std::vector<TensorId> summed;
+            std::string           writer_trouble;
+            auto const            verdict = classify_writers(graph, denominator_id, energy_names, signs, options, summed, writer_trouble);
+            bool const            dissolvable_writers = verdict == WriterVerdict::Verified;
             if (verdict == WriterVerdict::Unverifiable) {
                 decline(denominator_id, name,
                         "the tagged denominator has a writer this pass cannot verify, so its quadrature could go stale",
@@ -721,6 +840,27 @@ std::vector<RewriteOutcome> rewrite_denominators(Graph &graph, std::vector<Tenso
             } catch (std::exception const &error) {
                 decline(denominator_id, name, "no quadrature represents this denominator",
                         fmt::format("tensor '{}': {}", name, error.what()));
+                continue;
+            }
+
+            // The values, last of the checks because the second reads the whole denominator. What
+            // the quadrature is fitted to has to be what the program divides by, and until here
+            // only names and lengths have said that it is.
+            std::string mismatch;
+            if (verdict == WriterVerdict::Verified) {
+                for (std::size_t axis = 0; axis < summed.size() && mismatch.empty(); ++axis) {
+                    mismatch = energy_mismatch(graph, summed[axis], *options.energy(energy_names[axis]));
+                }
+            } else {
+                std::vector<LaplaceTransform::EnergyVector const *> held;
+                for (auto const &energy_name : energy_names) {
+                    held.push_back(options.energy(energy_name));
+                }
+                mismatch = denominator_mismatch(*denominator, held, signs);
+            }
+            if (!mismatch.empty()) {
+                decline(denominator_id, name, "the denominator is not the one the registered energies give",
+                        fmt::format("tensor '{}': {}", name, mismatch));
                 continue;
             }
 
