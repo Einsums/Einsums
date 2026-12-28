@@ -248,6 +248,7 @@ set(ComputeGraphTests
     test_pass_operand_lifetime_after_rewrite_python.py
     test_factorization_python.py
     test_grouped_factorization_python.py
+    test_grouped_batched_gemm_blocked_python.py
     test_grouped_quadruplet_chain_python.py
     test_thc_python.py
     test_thc_mp2_python.py

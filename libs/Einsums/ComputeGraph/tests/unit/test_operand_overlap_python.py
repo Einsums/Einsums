@@ -27,6 +27,7 @@ _CALLS = {
     "batched_gemm": lambda A, B, x: cg.batched_gemm(1.0, [A], [B], 0.0, [A]),
     "grouped_batched_gemm": lambda A, B, x: cg.grouped_batched_gemm(1.0, [B], [A], 0.0, [A]),
     "batched_gemm_blocked": lambda A, B, x: cg.batched_gemm_blocked(1.0, [A], [B], 0.0, A, [0], 4, 4),
+    "grouped_batched_gemm_blocked": lambda A, B, x: cg.grouped_batched_gemm_blocked(1.0, [B], [A], 0.0, [A], [0]),
     "batched_gemm sharing an output": lambda A, B, x: cg.batched_gemm(1.0, [B, B], [B, B], 1.0, [A, A]),
     "permute": lambda A, B, x: einsums.permute("ij <- ji", A, A),
     "sum_axes": lambda A, B, x: einsums.linalg.sum_axes(A, A, []),
