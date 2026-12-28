@@ -14,6 +14,7 @@
 #include <Einsums/Testing/ReferenceEinsum.hpp>
 #include <Einsums/Testing/TensorCompare.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -21,6 +22,7 @@
 #include <limits>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <Einsums/Testing.hpp>
 
@@ -1193,6 +1195,122 @@ TEMPLATE_LIST_TEST_CASE("String einsum - the fused route reads views through the
     cg::einsum("ijk <- ijl ; lk", &C, A, B);
     CHECK(std::string{cg::dispatch::last_dispatch_route()} == "gemm_fused_runtime");
     einsums::testing::require_tensors_close(C, expect);
+}
+
+// ── A tensor times itself ─────────────────────────────────────────────────────
+
+namespace {
+
+/// The contraction of @p A and @p B into an output that starts as NaN, so whatever the route fails to
+/// write shows up in the comparison. Returns the route.
+template <typename T, typename AType, typename BType>
+std::string self_case(std::string const &spec, std::vector<size_t> const &c_dims, AType const &A, BType const &B) {
+    RuntimeTensor<T> C("C", c_dims);
+    std::fill_n(C.data(), C.size(), T{std::numeric_limits<RemoveComplexT<T>>::quiet_NaN()});
+    auto const expected = reference_einsum(spec, T{-2}, A, B);
+    // NOLINTNEXTLINE(einsums-cg-call-outside-capture)
+    cg::einsum(cg::EinsumFormatString{std::string_view{spec}}, T{0}, &C, T{-2}, A, B);
+    std::string route{cg::dispatch::last_dispatch_route()};
+    INFO("spec " << spec << " route " << route);
+    einsums::testing::require_tensors_close(C, expected);
+    return route;
+}
+
+} // namespace
+
+TEMPLATE_TEST_CASE("String einsum - a tensor times itself computes half its blocks", "[ComputeGraph][StringEinsum][SelfBlocks]", double,
+                   std::complex<float>, std::complex<double>) {
+    using T              = TestType;
+    std::string const kR = "self_blocks_runtime";
+    size_t const      n = 32, m = 8, k = 32; // the smallest double shape the route takes; b and c span the blocks
+
+    // The operand is not symmetric in b and d: only the exchange of the two operands is used.
+    auto const A = filled_runtime<T>("A", {n, m, k}, 0.1);
+    CHECK(self_case<T>("cbed <- bdq ; ceq", {n, n, m, m}, A, A) == kR); // C's blocks stored by row
+    CHECK(self_case<T>("bced <- bdq ; ceq", {n, n, m, m}, A, A) == kR); // and by column
+    CHECK(self_case<T>("bcde <- bdq ; ceq", {n, n, m, m}, A, A) == kR);
+
+    // The contracted letter first or in the middle, the outer letter on either free axis, and two
+    // contracted letters that merge.
+    auto const k_first = filled_runtime<T>("k_first", {k, n, m}, 0.3);
+    CHECK(self_case<T>("cbed <- qbd ; qce", {n, n, m, m}, k_first, k_first) == kR);
+    auto const outer_middle = filled_runtime<T>("outer_middle", {k, m, n}, 0.9);
+    CHECK(self_case<T>("cbed <- qdb ; qec", {n, n, m, m}, outer_middle, outer_middle) == kR);
+    auto const k_middle = filled_runtime<T>("k_middle", {n, k, m}, 0.5);
+    CHECK(self_case<T>("cbed <- bqd ; cqe", {n, n, m, m}, k_middle, k_middle) == kR);
+    auto const k_pair = filled_runtime<T>("k_pair", {n, m, 4, 8}, 0.7);
+    CHECK(self_case<T>("cbed <- bdpq ; cepq", {n, n, m, m}, k_pair, k_pair) == kR);
+
+    // A permuted view: b keeps the unit stride, from another axis of the storage.
+    auto       stored = filled_runtime<T>("stored", {n, k, m}, 0.2);
+    auto const view   = stored.permute_view({0, 2, 1});
+    CHECK(self_case<T>("cbed <- bdq ; ceq", {n, n, m, m}, view, view) == kR);
+}
+
+TEMPLATE_TEST_CASE("String einsum - a tensor times itself keeps its old route where halving is wrong or slower",
+                   "[ComputeGraph][StringEinsum][SelfBlocks]", double, std::complex<double>) {
+    using T              = TestType;
+    std::string const kR = "self_blocks_runtime";
+    size_t const      n = 32, m = 8, k = 32;
+    auto const        A    = filled_runtime<T>("A", {n, m, k}, 0.1);
+    std::string const spec = "cbed <- bdq ; ceq";
+
+    // Equal values in separate storage are not one tensor.
+    auto const twin = filled_runtime<T>("twin", {n, m, k}, 0.1);
+    CHECK(self_case<T>(spec, {n, n, m, m}, A, twin) != kR);
+
+    // One pointer read through two layouts: the product is not symmetric.
+    auto       cube    = filled_runtime<T>("cube", {16, 16, k}, 0.4);
+    auto const swapped = cube.permute_view({1, 0, 2});
+    auto const as_is   = cube.permute_view({0, 1, 2});
+    CHECK(self_case<T>(spec, {16, 16, 16, 16}, as_is, swapped) != kR);
+
+    // The contracted letters on different axes of the two operands.
+    auto const crossed = filled_runtime<T>("crossed", {n, m, 6, 6}, 0.6);
+    CHECK(self_case<T>("cbed <- bdpq ; ceqp", {n, n, m, m}, crossed, crossed) != kR);
+
+    // One GEMM over merged axes needs no permute, and keeps the fused route.
+    CHECK(self_case<T>("bdce <- bdq ; ceq", {n, m, n, m}, A, A) != kR);
+
+    // Small blocks lose to one packed product.
+    auto const small = filled_runtime<T>("small", {8, m, k}, 0.8);
+    CHECK(self_case<T>(spec, {8, 8, m, m}, small, small) != kR);
+
+    // An output that is added to.
+    auto       C    = filled_runtime<T>("C", {n, n, m, m}, 1.1);
+    auto const want = reference_einsum(spec, T{0.5}, C, T{2}, A, A);
+    // NOLINTNEXTLINE(einsums-cg-call-outside-capture)
+    cg::einsum("cbed <- bdq ; ceq", T{0.5}, &C, T{2}, A, A);
+    CHECK(std::string{cg::dispatch::last_dispatch_route()} != kR);
+    einsums::testing::require_tensors_close(C, want);
+}
+
+TEST_CASE("String einsum - a captured tensor times itself takes the blocks at any thread count",
+          "[ComputeGraph][StringEinsum][SelfBlocks]") {
+    auto      A = filled_runtime<double>("A", {40, 9, 50}, 0.1);
+    auto      C = filled_runtime<double>("C", {40, 40, 9, 9}, 1.3);
+    cg::Graph graph("self");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("cbed <- bdq ; ceq", 0.0, &C, 1.0, A, A);
+    }
+    auto const expected = reference_einsum("cbed <- bdq ; ceq", A, A);
+    auto const replay   = [&] {
+        std::fill_n(C.data(), C.size(), std::numeric_limits<double>::quiet_NaN());
+        graph.execute();
+        CHECK(std::string{cg::dispatch::last_dispatch_route()} == "self_blocks_runtime");
+        einsums::testing::require_tensors_close(C, expected);
+    };
+#ifdef _OPENMP
+    int const before = omp_get_max_threads();
+    for (int threads : {1, 3}) {
+        omp_set_num_threads(threads);
+        replay();
+    }
+    omp_set_num_threads(before);
+#else
+    replay();
+#endif
 }
 
 // ── The parse cache ───────────────────────────────────────────────────────────

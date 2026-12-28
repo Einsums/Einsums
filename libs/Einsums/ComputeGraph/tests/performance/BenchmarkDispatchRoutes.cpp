@@ -169,3 +169,28 @@ EINSUMS_TEST_CASE("Bench DispatchRoute: elementwise crossover", "[ComputeGraph][
                      t_full.avg, t_route.avg, t_kernel.avg, t_loop.avg, t_loop.avg / t_route.avg);
     }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// A tensor times itself, "cbed <- bdq ; ceq": the four-external integral build
+// (db|ec) from one three-index tensor. The result is symmetric, so half of its
+// blocks are computed; an equal tensor in separate storage gives the full product.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+EINSUMS_TEST_CASE("Bench DispatchRoute: a tensor times itself", "[ComputeGraph][DispatchRoute][benchmark]") {
+    WAGGLE_ZONE_FUNC();
+    for (size_t n : {32UL, 40UL, 60UL}) {
+        auto                    A = create_random_tensor<double>(std::string("A"), n, n, size_t{300});
+        Tensor<double, 3> const twin(A);
+        auto                    C = create_zero_tensor<double>(std::string("C"), n, n, n, n);
+
+        // NOLINTNEXTLINE(einsums-cg-call-outside-capture)
+        auto t = time_us("self", [&]() { cg::einsum("cbed <- bdq ; ceq", 0.0, &C, 1.0, A, A); }, kReps);
+        REQUIRE(cgd::last_dispatch_route() == std::string_view{"self_blocks_runtime"});
+        report(fmt::format("self-product n={}", n), n * n * n * n, t);
+
+        // NOLINTNEXTLINE(einsums-cg-call-outside-capture)
+        t = time_us("twin", [&]() { cg::einsum("cbed <- bdq ; ceq", 0.0, &C, 1.0, A, twin); }, kReps);
+        REQUIRE(cgd::last_dispatch_route() == std::string_view{"packed_gemm"});
+        report(fmt::format("full product n={}", n), n * n * n * n, t);
+    }
+}

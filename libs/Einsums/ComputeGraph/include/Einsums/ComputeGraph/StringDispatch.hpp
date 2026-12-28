@@ -17,6 +17,7 @@
 #include <Einsums/Config.hpp>
 
 #include <Einsums/BLAS/ThreadControl.hpp>
+#include <Einsums/BLASVendor/Vendor.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>
 #include <Einsums/ComputeGraph/Detail/ImplLayout.hpp>
 #include <Einsums/ComputeGraph/Detail/MixedPrecision.hpp>
@@ -35,12 +36,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <limits>
 #include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -579,6 +583,186 @@ bool try_fused_gemm(std::vector<std::string> const &c_idx, std::vector<std::stri
                       as_int(a->ld), c_pf, C->data(), as_int(c->ld));
     }
     return true;
+}
+
+/// @brief A contraction of a tensor with itself, read as one square matrix product per pair of outer indices.
+///
+/// ``C(x, y, u, v) = sum_K A(x, u, K) A(y, v, K)``, with x and y the outer indices, u and v the inner
+/// ones and K the contracted ones merged into one axis. @see find_self_blocks
+struct SelfBlocks {
+    std::size_t outer{0};      ///< The extent of x and y.
+    std::size_t inner{0};      ///< The extent of u and v, the order of each block.
+    std::size_t contracted{0}; ///< The extent of K.
+
+    std::ptrdiff_t a_outer{0}; ///< A's stride along its outer axis.
+    std::ptrdiff_t c_x{0};     ///< C's stride along x.
+    std::ptrdiff_t c_y{0};     ///< C's stride along y.
+    std::ptrdiff_t c_u{0};     ///< C's stride along u.
+    std::ptrdiff_t c_v{0};     ///< C's stride along v.
+
+    BlasOperand a{}; ///< How BLAS reads one (u, K) slice of A.
+    BlasOperand c{}; ///< How BLAS reads one (u, v) block of C.
+};
+
+/// @brief Whether computing half the blocks one at a time beats PackedGemm on the whole product.
+///
+/// Many small GEMMs lose to one large one when the blocks are small, whatever arithmetic they save.
+/// Measured on an M4 against PackedGemm on one thread, blocks win from order 32 in double and from
+/// order 8 to 16 in the complex types; in float they never won by more than a few percent up to order
+/// 80, so float keeps PackedGemm. With under 32 contracted elements the saving disappears.
+///
+/// The answer depends on the shape and the type, never on the thread count, so a node's bits do not
+/// move with its width.
+template <typename T>
+[[nodiscard]] constexpr bool self_blocks_pay(SelfBlocks const &s) noexcept {
+    if constexpr (std::is_same_v<T, float>) {
+        return false;
+    } else {
+        constexpr std::size_t kMinInner = IsComplexV<T> ? 16 : 32;
+        return s.inner >= kMinInner && s.outer >= 8 && s.contracted >= 32;
+    }
+}
+
+/**
+ * @brief Read a contraction as a tensor times itself with a symmetric result, if it is one.
+ *
+ * Holds when both operands are the same elements (one pointer, extents and strides), the contracted
+ * letters sit on the same axes of both, and each operand keeps exactly two axes of its own:
+ * ``debc <- Qdb ; Qec`` with one tensor on both sides. Exchanging the operands then changes nothing, so
+ * C(x, y, u, v) = C(y, x, v, u). The operand itself need not be symmetric.
+ */
+template <typename CType, typename AType, typename BType>
+std::optional<SelfBlocks> find_self_blocks(std::vector<std::string> const &c_idx, std::vector<std::string> const &a_idx,
+                                           std::vector<std::string> const &b_idx, std::vector<std::string> const &links, CType const &C,
+                                           AType const &A, BType const &B) {
+    // The pointer test comes first: it is what turns away every ordinary contraction.
+    if (static_cast<void const *>(A.data()) != static_cast<void const *>(B.data()) || c_idx.size() != 4 || a_idx.size() != b_idx.size() ||
+        a_idx.size() != links.size() + 2 || a_idx.size() > FusedAxis::kMaxAxes) {
+        return std::nullopt;
+    }
+    std::array<char, FusedAxis::kMaxAxes> roles{};
+    std::array<std::size_t, 2>            free{};
+    std::size_t                           n_free = 0;
+    for (std::size_t d = 0; d < a_idx.size(); ++d) {
+        if (A.dim(d) != B.dim(d) || A.stride(d) != B.stride(d)) {
+            return std::nullopt;
+        }
+        if (a_idx[d] == b_idx[d]) {
+            if (std::ranges::find(links, a_idx[d]) == links.end()) {
+                return std::nullopt; // a batch letter
+            }
+            roles[d] = 'k';
+        } else {
+            if (n_free == free.size()) {
+                return std::nullopt;
+            }
+            free[n_free++] = d;
+        }
+    }
+    if (n_free != free.size()) {
+        return std::nullopt;
+    }
+    FusedAxis const k = fuse_axes(a_idx, A, roles, 'k');
+    if (!k.ok) {
+        return std::nullopt;
+    }
+
+    auto const c_axis = [&](std::string const &letter) -> std::optional<std::size_t> {
+        auto const at = std::ranges::find(c_idx, letter);
+        return at == c_idx.end() ? std::nullopt : std::optional<std::size_t>(static_cast<std::size_t>(at - c_idx.begin()));
+    };
+    // Either free axis can be the outer one. The blocks must be matrices BLAS can address in both A and C.
+    for (std::size_t pick = 0; pick < 2; ++pick) {
+        std::size_t const o = free[pick], i = free[1 - pick];
+        auto const        x = c_axis(a_idx[o]), y = c_axis(b_idx[o]), u = c_axis(a_idx[i]), v = c_axis(b_idx[i]);
+        if (!x || !y || !u || !v) {
+            return std::nullopt;
+        }
+        auto const axis = [](std::size_t extent, auto stride) {
+            FusedAxis f;
+            f.extent = extent;
+            f.stride = static_cast<std::size_t>(stride);
+            f.ok     = true;
+            return f;
+        };
+        auto const a = blas_operand(axis(A.dim(i), A.stride(i)), k);
+        auto const c = blas_operand(axis(C.dim(*u), C.stride(*u)), axis(C.dim(*v), C.stride(*v)));
+        if (!a || !c) {
+            continue;
+        }
+        constexpr auto kIntMax = static_cast<std::size_t>(std::numeric_limits<blas::int_t>::max());
+        if (A.dim(i) > kIntMax || k.extent > kIntMax || a->ld > kIntMax || c->ld > kIntMax) {
+            return std::nullopt;
+        }
+        return SelfBlocks{.outer      = A.dim(o),
+                          .inner      = A.dim(i),
+                          .contracted = k.extent,
+                          .a_outer    = static_cast<std::ptrdiff_t>(A.stride(o)),
+                          .c_x        = static_cast<std::ptrdiff_t>(C.stride(*x)),
+                          .c_y        = static_cast<std::ptrdiff_t>(C.stride(*y)),
+                          .c_u        = static_cast<std::ptrdiff_t>(C.stride(*u)),
+                          .c_v        = static_cast<std::ptrdiff_t>(C.stride(*v)),
+                          .a          = *a,
+                          .c          = *c};
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief Overwrite C with alpha times the self-contraction @p s describes, computing each symmetric pair of blocks once.
+ *
+ * One GEMM per pair x >= y goes straight into C and is copied, transposed, to its mirror while it is
+ * still in cache, so no scratch is needed.
+ */
+template <typename T>
+void run_self_blocks(SelfBlocks const &s, T alpha, T const *a, T *c) {
+    auto const as_int = [](std::size_t v) { return static_cast<blas::int_t>(v); };
+    auto const n = as_int(s.inner), k = as_int(s.contracted), lda = as_int(s.a.ld), ldc = as_int(s.c.ld);
+    char const plain = s.a.trans, flipped = s.a.trans == 'n' ? 't' : 'n';
+    auto const pairs = static_cast<std::ptrdiff_t>(s.outer * (s.outer + 1) / 2);
+
+    double const flops = (IsComplexV<T> ? 8.0 : 2.0) * static_cast<double>(pairs) * static_cast<double>(s.inner) *
+                         static_cast<double>(s.inner) * static_cast<double>(s.contracted);
+    // The batched GEMM's gate: enough work for a team, and never inside another one.
+    [[maybe_unused]] bool const threaded = blas::vendor::gemm_batch_wants_threads(flops);
+#ifdef _OPENMP
+#    pragma omp parallel for schedule(dynamic) if (threaded)
+#endif
+    for (std::ptrdiff_t pair = 0; pair < pairs; ++pair) {
+        // The pair's x is the largest with x (x + 1) / 2 <= pair. The square root can land one off.
+        auto const at = static_cast<std::size_t>(pair);
+        auto       x  = static_cast<std::size_t>((std::sqrt(8.0 * static_cast<double>(at) + 1.0) - 1.0) / 2.0);
+        while (x * (x + 1) / 2 > at) {
+            --x;
+        }
+        while ((x + 1) * (x + 2) / 2 <= at) {
+            ++x;
+        }
+        auto const px = static_cast<std::ptrdiff_t>(x), py = static_cast<std::ptrdiff_t>(at - x * (x + 1) / 2);
+
+        T const *const ax = a + px * s.a_outer, *const ay = a + py * s.a_outer;
+        T *const block = c + px * s.c_x + py * s.c_y;
+        if (s.c.trans == 'n') {
+            blas::gemm<T>(plain, flipped, n, n, k, alpha, ax, lda, ay, lda, T{0}, block, ldc);
+        } else {
+            blas::gemm<T>(plain, flipped, n, n, k, alpha, ay, lda, ax, lda, T{0}, block, ldc);
+        }
+        if (px == py) {
+            continue;
+        }
+        T *const                 mirror = c + py * s.c_x + px * s.c_y;
+        constexpr std::ptrdiff_t kTile  = 16;
+        auto const               order  = static_cast<std::ptrdiff_t>(s.inner);
+        for (std::ptrdiff_t v0 = 0; v0 < order; v0 += kTile) {
+            for (std::ptrdiff_t u0 = 0; u0 < order; u0 += kTile) {
+                for (std::ptrdiff_t v = v0; v < std::min(v0 + kTile, order); ++v) {
+                    for (std::ptrdiff_t u = u0; u < std::min(u0 + kTile, order); ++u) {
+                        mirror[v * s.c_u + u * s.c_v] = block[u * s.c_u + v * s.c_v];
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -1158,6 +1342,18 @@ void string_einsum(ParsedEinsumSpec const &parsed, typename AType::ValueType c_p
             WAGGLE_ANNOTATE("dispatch", "gemm_fused_runtime");
             last_dispatch_route() = "gemm_fused_runtime";
             return;
+        }
+
+        // ── A tensor times itself: half the blocks, each written twice ──
+        // Only a contraction no single GEMM takes gets here. An output that is added to is left to
+        // PackedGemm: mirroring would need each block's product apart from C.
+        if (c_pf == T{0}) {
+            if (auto const blocks = find_self_blocks(c_idx, a_idx, b_idx, links, *C, A, B); blocks && self_blocks_pay<T>(*blocks)) {
+                WAGGLE_ANNOTATE("dispatch", "self_blocks_runtime");
+                last_dispatch_route() = "self_blocks_runtime";
+                run_self_blocks<T>(*blocks, ab_pf, A.data(), C->data());
+                return;
+            }
         }
 
         // ── Direct product at ANY rank ───────────────────────────────

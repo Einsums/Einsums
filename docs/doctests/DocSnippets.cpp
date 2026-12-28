@@ -521,6 +521,13 @@ TEST_CASE("docs - front page and README: the routes their examples name", "[Docs
         CHECK(route_of([&] { cg::einsum("ijk <- ilj ; lk", &C, A, B); }) == "packed_gemm");
     }
 
+    SECTION("contractions: a tensor contracted with itself") {
+        auto A = create_random_tensor("A", 32, 8, 32);
+        auto C = create_tensor("C", 32, 32, 8, 8);
+        CHECK(route_of([&] { cg::einsum("bdq;ceq->cbed", 0.0, &C, 1.0, A, A); }) == "self_blocks_runtime");
+        CHECK(route_of([&] { cg::einsum("bdq;ceq->cbed", 1.0, &C, 1.0, A, A); }) == "packed_gemm");
+    }
+
     SECTION("README: the two-electron Fock build") {
         size_t const n = 6;
         auto         g = create_random_tensor("g", n, n, n, n);
