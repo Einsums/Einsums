@@ -10,16 +10,12 @@
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
-#include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/Profile.hpp>
 
 #include <fmt/format.h>
 
-#include <algorithm>
 #include <complex>
 #include <cstddef>
-#include <iterator>
-#include <stdexcept>
 #include <vector>
 
 #include "Record.hpp"
@@ -27,68 +23,6 @@
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
 // ── batched gemm ──────────────────────────────────────────────────────────────
-
-void refuse_batch_overlap(char const *op, BatchRegions const &regions) {
-    using ::einsums::detail::ByteRegion;
-
-    // The outputs in address order, each with the furthest byte that a gapless output up to it reaches. An input then
-    // needs two binary searches: a gapless one shares an element with some gapless output that starts before its end
-    // exactly when one of those reaches past its start, and any one does with an output that starts where it starts.
-    struct Output {
-        unsigned char const *lo;
-        unsigned char const *hi;
-        unsigned char const *reach;
-    };
-    std::vector<Output> outputs;
-    outputs.reserve(regions.c.size());
-    for (ByteRegion const &c : regions.c) {
-        if (!c.empty) {
-            outputs.push_back({.lo = c.lo, .hi = c.contiguous ? c.hi : nullptr, .reach = nullptr});
-        }
-    }
-    auto const by_address = [](Output const &x, Output const &y) { return x.lo < y.lo; };
-    // Blocks of one tensor usually come in order already.
-    if (!std::is_sorted(outputs.begin(), outputs.end(), by_address)) {
-        std::sort(outputs.begin(), outputs.end(), by_address);
-    }
-    unsigned char const *reach = nullptr;
-    for (std::size_t i = 0; i < outputs.size(); ++i) {
-        Output    &output  = outputs[i];
-        bool const gapless = output.hi != nullptr;
-        if ((i > 0 && outputs[i - 1].lo == output.lo) || (gapless && reach != nullptr && reach > output.lo)) [[unlikely]] {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                    "{}: the outputs of two members overlap. The members run at once, so they would race; give each its "
-                                    "own output, or split them into separate calls",
-                                    op);
-        }
-        reach        = std::max(reach, output.hi);
-        output.reach = reach;
-    }
-
-    auto const refuse_if_written = [&](ByteRegion const &in, char const *role) {
-        if (in.empty) {
-            return;
-        }
-        auto const start   = std::lower_bound(outputs.begin(), outputs.end(), in.lo,
-                                              [](Output const &output, unsigned char const *at) { return output.lo < at; });
-        bool       written = start != outputs.end() && start->lo == in.lo;
-        if (!written && in.contiguous) {
-            auto const end =
-                std::lower_bound(start, outputs.end(), in.hi, [](Output const &output, unsigned char const *at) { return output.lo < at; });
-            written = end != outputs.begin() && std::prev(end)->reach > in.lo;
-        }
-        if (written) [[unlikely]] {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                    "{}: the output of one member overlaps {} of the same or another member. The members run at once, so "
-                                    "it would be read after parts of it were overwritten; pass a separate output, or copy the input first",
-                                    op, role);
-        }
-    };
-    for (std::size_t i = 0; i < regions.a.size(); ++i) {
-        refuse_if_written(regions.a[i], "A");
-        refuse_if_written(regions.b[i], "B");
-    }
-}
 
 template <typename T>
 void eager_batched_gemm(BatchedGemmDescriptor const &d, std::vector<MatrixRef<T const>> const &a, std::vector<MatrixRef<T const>> const &b,

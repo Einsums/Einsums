@@ -8,10 +8,12 @@
 #include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/GroupedMembers.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
+#include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/LinearAlgebra/Base.hpp>
 #include <Einsums/PackedGemm/ContractionKey.hpp>
 #include <Einsums/Profile.hpp>
@@ -19,14 +21,85 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
+#include <algorithm>
 #include <complex>
+#include <cstddef>
+#include <initializer_list>
+#include <iterator>
+#include <span>
+#include <stdexcept>
 #include <vector>
 
 #include "Record.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
-namespace {} // namespace
+// ── what a run of members may share ───────────────────────────────────────────
+
+void refuse_member_overlap(char const *op, std::span<ByteRegion const> outputs, std::initializer_list<MemberInputs> inputs, OwnInput own) {
+    struct Output {
+        unsigned char const *lo;
+        unsigned char const *hi;
+        std::size_t          member;
+    };
+    // The outputs in address order, and those of them without gaps. Provably overlapping takes a common start, or two
+    // operands without gaps that intersect.
+    std::vector<Output> starts, gapless;
+    starts.reserve(outputs.size());
+    for (std::size_t i = 0; i < outputs.size(); ++i) {
+        if (!outputs[i].empty) {
+            starts.push_back({.lo = outputs[i].lo, .hi = outputs[i].hi, .member = i});
+        }
+    }
+    auto const by_address = [](Output const &x, Output const &y) { return x.lo < y.lo; };
+    // Blocks of one tensor usually come in order already.
+    if (!std::is_sorted(starts.begin(), starts.end(), by_address)) {
+        std::sort(starts.begin(), starts.end(), by_address);
+    }
+    gapless.reserve(starts.size());
+    for (std::size_t i = 0; i < starts.size(); ++i) {
+        bool shared = i > 0 && starts[i - 1].lo == starts[i].lo;
+        if (outputs[starts[i].member].contiguous) {
+            shared = shared || (!gapless.empty() && gapless.back().hi > starts[i].lo);
+            gapless.push_back(starts[i]);
+        }
+        if (shared) [[unlikely]] {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                    "{}: the outputs of two members overlap. The members run at once, so they would race; give each its "
+                                    "own output, or split them into separate calls",
+                                    op);
+        }
+    }
+
+    // From here every start is one member's and the gapless outputs are disjoint, so an input is found by searching.
+    auto const before = [](Output const &output, unsigned char const *at) { return output.lo < at; };
+    for (MemberInputs const &input : inputs) {
+        for (std::size_t i = 0; i < input.regions.size(); ++i) {
+            ByteRegion const &in = input.regions[i];
+            if (in.empty) {
+                continue;
+            }
+            auto const counts = [&](Output const &output) { return own == OwnInput::Refused || output.member != i; };
+            auto const start  = std::lower_bound(starts.begin(), starts.end(), in.lo, before);
+            bool       shared = start != starts.end() && start->lo == in.lo && counts(*start);
+            if (!shared && in.contiguous) {
+                // The gapless outputs that reach into the input end at the last one that starts before its end. Only one
+                // of them can be the member's own, so this looks at two at most.
+                auto at = std::lower_bound(gapless.begin(), gapless.end(), in.hi, before);
+                while (!shared && at != gapless.begin() && std::prev(at)->hi > in.lo) {
+                    --at;
+                    shared = counts(*at);
+                }
+            }
+            if (shared) [[unlikely]] {
+                EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                        "{}: the output of one member overlaps {} of {} member. The members run at once, so it would be "
+                                        "read after parts of it were overwritten; pass a separate output, or copy the input first",
+                                        op, input.role, own == OwnInput::Refused ? "the same or another" : "another");
+            }
+        }
+    }
+}
 
 // ── grouped_dot ───────────────────────────────────────────────────────────────
 
@@ -124,6 +197,8 @@ template <typename T>
 void eager_grouped_permute(ParsedPermuteSpec const &parsed, std::vector<T> const &c_pfs, std::vector<Impl<T> *> const &c,
                            std::vector<T> const &a_pfs, std::vector<Impl<T> const *> const &a) {
     WAGGLE_ZONE("grouped_permute eager");
+    refuse_overlap_among_members(
+        "cg::grouped_permute", c.size(), [&](size_t i) -> auto const & { return *c[i]; }, [&](size_t i) -> auto const & { return *a[i]; });
     run_grouped_members(c.size(), [&](size_t i) { dispatch::string_permute_impl<T>(parsed, c_pfs[i], c[i], a_pfs[i], *a[i]); });
 }
 
@@ -160,6 +235,9 @@ void capture_grouped_permute(CaptureContext &ctx, ParsedPermuteSpec parsed, std:
     auto executor = [parsed = std::move(parsed), c_pfs = std::move(c_pfs), a_pfs = std::move(a_pfs), c_access = accessors<T>(c),
                      a_access = accessors<T>(a)]() {
         WAGGLE_ZONE("grouped_permute execute");
+        refuse_overlap_among_members(
+            "cg::grouped_permute", c_access.size(), [&](size_t i) -> auto const & { return *c_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *a_access[i].template impl<T>(); });
         run_grouped_members(c_access.size(), [&](size_t i) {
             dispatch::string_permute_impl<T>(parsed, c_pfs[i], c_access[i].template impl<T>(), a_pfs[i], *a_access[i].template impl<T>());
         });
@@ -185,6 +263,9 @@ void eager_grouped_binary(OpKind kind, std::vector<T> const &alphas, std::vector
                           std::vector<Impl<T> const *> const &b, std::vector<T> const &betas, std::vector<Impl<T> *> const &c) {
     bool const division = kind == OpKind::GroupedDirectDivision;
     WAGGLE_ZONE(division ? "grouped_direct_division eager" : "grouped_direct_product eager");
+    refuse_overlap_among_members(
+        division ? "cg::grouped_direct_division" : "cg::grouped_direct_product", c.size(), [&](size_t i) -> auto const & { return *c[i]; },
+        [&](size_t i) -> auto const & { return *a[i]; }, [&](size_t i) -> auto const & { return *b[i]; });
     run_grouped_members(c.size(), [&](size_t i) { run_binary<T>(division, alphas[i], *a[i], *b[i], betas[i], c[i]); });
 }
 
@@ -208,6 +289,11 @@ void capture_grouped_binary(CaptureContext &ctx, OpKind kind, char const *label,
     }
 
     auto executor = [division, alphas, betas, a_access = accessors<T>(a), b_access = accessors<T>(b), c_access = accessors<T>(c)]() {
+        refuse_overlap_among_members(
+            division ? "cg::grouped_direct_division" : "cg::grouped_direct_product", c_access.size(),
+            [&](size_t i) -> auto const & { return *c_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *a_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *b_access[i].template impl<T>(); });
         run_grouped_members(c_access.size(), [&](size_t i) {
             run_binary<T>(division, alphas[i], *a_access[i].template impl<T>(), *b_access[i].template impl<T>(), betas[i],
                           c_access[i].template impl<T>());

@@ -237,12 +237,14 @@ The other operations follow the same rule, and raise the same error, ``ValueErro
      - Output that overlaps an input
    * - ``gemm``, ``gemv``, ``ger``, ``gerc``, ``symm_gemm``, ``sum_axes``, ``max_axes``, ``min_axes``, ``outer_sum``
      - Rejected.
-   * - ``batched_gemm``, ``grouped_batched_gemm`` and their blocked forms
+   * - ``batched_gemm``, ``grouped_batched_gemm`` and their blocked forms, ``grouped_sandwich``, ``grouped_gather_rotate``
      - Rejected, and so is an output that overlaps the input or the output of another member of the batch, because the members run at once.
    * - ``sqrt``, ``abs``, ``real``, ``imag``, ``maximum``, ``minimum``, ``compare``, ``where``
      - Allowed when it is the very same tensor or view.
    * - ``permute``, ``transpose``, ``reshape``, ``block_copy``, ``gather``, ``scatter``, ``scatter_add``
      - Allowed when no element is read after another one was written over it, as in ``permute("ij <- ij", ...)`` or a ``block_copy`` between two separate blocks of one tensor.
+   * - ``grouped_permute``, ``grouped_direct_product``, ``grouped_direct_division``
+     - Each member follows the rule of its single operation. An output that overlaps the input or the output of another member is rejected.
    * - ``axpy``, ``axpby``, ``direct_product``, ``direct_division``, ``diagonal``
      - Allowed. An input that is not the output itself is copied first.
 

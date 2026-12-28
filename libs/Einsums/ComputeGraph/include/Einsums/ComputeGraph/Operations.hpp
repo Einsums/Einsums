@@ -4047,7 +4047,7 @@ group_gemm_shapes(std::vector<GemmShapeKey> const &keys, bool trans_a, bool tran
 /// race with no ordering to fall back on - the contract
 /// @ref grouped_batched_gemm states, for the same reason. Like that check this
 /// compares the operand handles, which is all there is to compare before the
-/// storage exists. A batched GEMM compares the addresses too when it runs.
+/// storage exists. The run compares the addresses.
 template <typename CType>
 void require_distinct_destinations(std::vector<CType *> const &c_list, char const *who) {
     std::vector<CType const *> seen(c_list.begin(), c_list.end());
@@ -4722,6 +4722,8 @@ void grouped_permute_parsed(ParsedPermuteSpec parsed, std::vector<CType *> c_lis
 ///               means the member reads C as well as writing it, which the node
 ///               records as a dependency.
 /// @param a_pfs  Per-member prefactor on the source.
+/// @throws std::invalid_argument When a destination provably overlaps another destination or another member's input, since the members
+///         run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
 template <CoreBasicTensorConcept AType, CoreBasicTensorConcept CType>
     requires std::is_same_v<typename AType::ValueType, typename CType::ValueType>
 // clang-format off
@@ -4823,6 +4825,9 @@ void grouped_binary_elementwise(char const *who, OpKind kind, char const *label,
 /// else. Destinations must be distinct.
 ///
 /// Outside capture this executes immediately, so the same call works eagerly.
+///
+/// @throws std::invalid_argument When a destination provably overlaps another destination or another member's input, since the members
+///         run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
 template <typename T, CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires std::is_same_v<typename AType::ValueType, T> && std::is_same_v<typename BType::ValueType, T> &&
              std::is_same_v<typename CType::ValueType, T>
@@ -4872,6 +4877,9 @@ void grouped_direct_product(std::vector<T> alphas, std::vector<AType const *> a_
 /// bit-identity and distinct destinations holds here unchanged.
 ///
 /// Outside capture this executes immediately, so the same call works eagerly.
+///
+/// @throws std::invalid_argument When a destination provably overlaps another destination or another member's input, since the members
+///         run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
 template <typename T, CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires std::is_same_v<typename AType::ValueType, T> && std::is_same_v<typename BType::ValueType, T> &&
              std::is_same_v<typename CType::ValueType, T>
@@ -4942,6 +4950,9 @@ void grouped_direct_division(std::vector<T> alphas, std::vector<AType const *> a
 /// arbitrary views. Destinations must be distinct.
 ///
 /// Outside capture this executes immediately, so the same call works eagerly.
+///
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an element any member reads, its own
+///         member included. A captured call is checked at each replay.
 template <CoreBasicTensorConcept CType, CoreBasicTensorConcept AType, CoreBasicTensorConcept MType, CoreBasicTensorConcept PType,
           CoreBasicTensorConcept SType>
     requires(std::is_same_v<typename CType::ValueType, typename AType::ValueType> &&
@@ -5065,6 +5076,9 @@ void grouped_sandwich(std::vector<CType *> c_list, std::vector<AType const *> a_
 /// return, except that an empty ``u`` selection writes its destination's zeros.
 ///
 /// Outside capture this executes immediately, so the same call works eagerly.
+///
+/// @throws std::invalid_argument When a destination provably overlaps another destination or an element any member reads, its own
+///         member included. A captured call is checked at each replay.
 template <CoreBasicTensorConcept CType, CoreBasicTensorConcept SrcType, CoreBasicTensorConcept XType>
     requires(std::is_same_v<typename CType::ValueType, typename SrcType::ValueType> &&
              std::is_same_v<typename CType::ValueType, typename XType::ValueType> && std::is_floating_point_v<typename CType::ValueType>)

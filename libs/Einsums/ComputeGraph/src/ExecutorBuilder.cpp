@@ -2303,6 +2303,9 @@ std::function<void()> build_grouped_elementwise(OpKind kind, packed_gemm::Scalar
         if (kind == OpKind::GroupedPermute) {
             return [parsed, alphas = std::move(alphas), betas = std::move(betas), a = std::move(a), c = std::move(c)]() {
                 WAGGLE_ZONE("grouped_permute execute");
+                detail::refuse_overlap_among_members(
+                    "cg::grouped_permute", c.size(), [&](std::size_t i) -> auto const & { return *c[i].impl<T>(); },
+                    [&](std::size_t i) -> auto const & { return *a[i].impl<T>(); });
                 detail::run_grouped_members(c.size(), [&](std::size_t i) {
                     dispatch::string_permute_impl<T>(parsed, betas[i], c[i].impl<T>(), alphas[i], *a[i].impl<T>());
                 });
@@ -2310,6 +2313,11 @@ std::function<void()> build_grouped_elementwise(OpKind kind, packed_gemm::Scalar
         }
         return [divide, alphas = std::move(alphas), betas = std::move(betas), a = std::move(a), b = std::move(b), c = std::move(c)]() {
             WAGGLE_ZONE("grouped_elementwise execute");
+            detail::refuse_overlap_among_members(
+                divide ? "cg::grouped_direct_division" : "cg::grouped_direct_product", c.size(),
+                [&](std::size_t i) -> auto const & { return *c[i].impl<T>(); },
+                [&](std::size_t i) -> auto const & { return *a[i].impl<T>(); },
+                [&](std::size_t i) -> auto const & { return *b[i].impl<T>(); });
             detail::run_grouped_members(c.size(), [&](std::size_t i) {
                 if (divide) {
                     linear_algebra::detail::direct_division<T, T, T>(alphas[i], *a[i].impl<T>(), *b[i].impl<T>(), betas[i], c[i].impl<T>());

@@ -77,7 +77,7 @@ using BatchedGemmOperands = std::vector<BatchedGemmOperand>;
 
 /// The bytes every operand of a batch spans, by member, as the BLAS call addresses them.
 struct BatchRegions {
-    std::vector<::einsums::detail::ByteRegion> a, b, c;
+    std::vector<ByteRegion> a, b, c;
 
     explicit BatchRegions(std::size_t count) : a(count), b(count), c(count) {}
 
@@ -96,30 +96,24 @@ struct BatchRegions {
 
   private:
     template <typename T>
-    static ::einsums::detail::ByteRegion region(T const *data, int rows, int cols, int lead) {
+    static ByteRegion region(T const *data, int rows, int cols, int lead) {
         if (rows <= 0 || cols <= 0) {
-            return ::einsums::detail::byte_region_of(data, 0);
+            return byte_region_of(data, 0);
         }
-        auto out       = ::einsums::detail::byte_region_of(data, static_cast<std::size_t>(cols - 1) * static_cast<std::size_t>(lead) +
-                                                                     static_cast<std::size_t>(rows));
+        auto out =
+            byte_region_of(data, static_cast<std::size_t>(cols - 1) * static_cast<std::size_t>(lead) + static_cast<std::size_t>(rows));
         out.contiguous = cols == 1 || lead == rows;
         return out;
     }
 };
 
-/**
- * @brief Refuse a batch in which any member's output provably overlaps another output or any member's input.
- *
- * The members run at once and in no order, so an output has to stay clear of every other output and of the inputs of
- * every member, not only its own. Provable means what it means for a single product: see @ref einsums::detail::provably_overlap.
- *
- * Takes n log n steps for n members, because comparing every pair is too slow for batches of tens of thousands.
- *
- * @param[in] op      The operation's name, for the message.
- * @param[in] regions The operands of every member.
- * @throws std::invalid_argument When two outputs, or an output and an input, provably share an element.
- */
-EINSUMS_EXPORT void refuse_batch_overlap(char const *op, BatchRegions const &regions);
+/// Refuse a batch in which any member's output provably overlaps another output or any member's input, its own included.
+/// @param[in] op      The operation's name, for the message.
+/// @param[in] regions The operands of every member.
+/// @throws std::invalid_argument When two of them provably share an element.
+inline void refuse_batch_overlap(char const *op, BatchRegions const &regions) {
+    refuse_member_overlap(op, regions.c, {{.role = "A", .regions = regions.a}, {.role = "B", .regions = regions.b}}, OwnInput::Refused);
+}
 
 /**
  * @brief Resolve every member of a uniform batch from its live operands and issue the call.

@@ -301,6 +301,47 @@ TEST_CASE("Operand overlap - batches writing blocks", "[ComputeGraph][OperandOve
     }
 }
 
+/// Slides one member's output over another's, both windows of @p shape on one buffer. @p beta alternates between
+/// assigning and accumulating.
+void slide_outputs(std::string const &name, Shape const &shape, double &beta, std::function<void(View *, View *)> const &call) {
+    size_t const     at = shape.span();
+    std::set<size_t> written;
+    for (size_t const offset : shape.offsets()) {
+        written.insert(at + offset);
+    }
+    for (size_t other_at = 0; other_at <= 2 * at; other_at++) {
+        bool shares = false;
+        for (size_t const offset : shape.offsets()) {
+            shares = shares || written.contains(other_at + offset);
+        }
+        for (bool const captured : {false, true}) {
+            beta = other_at % 2 == 0 ? 0.0 : 1.0;
+            CAPTURE(name, at, other_at, captured, beta);
+            RT const   start  = filled_buffer();
+            RT         buffer = start;
+            View       x(buffer, shape.dims, shape.strides, Sizes{at}), y(buffer, shape.dims, shape.strides, Sizes{other_at});
+            auto const run = [&] {
+                if (!captured) {
+                    call(&x, &y);
+                    return;
+                }
+                cg::Graph graph("shared");
+                {
+                    cg::CaptureGuard const guard(graph);
+                    call(&x, &y);
+                }
+                graph.execute();
+            };
+            if (!shares) {
+                CHECK_NOTHROW(run());
+            } else if (shape.packed() || other_at == at) {
+                CHECK_THROWS_AS(run(), std::invalid_argument);
+                CHECK(std::equal(buffer.begin(), buffer.end(), start.begin()));
+            }
+        }
+    }
+}
+
 // Two members writing one element race, and which of them wins, or whether both accumulate, was a matter of timing.
 TEST_CASE("Operand overlap - batch members sharing an output", "[ComputeGraph][OperandOverlap]") {
     using Ins          = std::vector<View const *>;
@@ -309,58 +350,168 @@ TEST_CASE("Operand overlap - batch members sharing an output", "[ComputeGraph][O
     View const p(p_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0}), q(q_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
     double     beta = 0.0;
 
-    // The two outputs are windows on one buffer, and the second slides over the first.
-    using Pair = std::function<void(View *, View *)>;
-    std::vector<std::pair<char const *, Pair>> const forms{
-        {"batched", [&](View *x, View *y) { cg::batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); }},
-        {"grouped", [&](View *x, View *y) { cg::grouped_batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); }},
-    };
-    for (auto const &[name, batch] : forms) {
-        for (Shape const &shape : {column_major, row_major, padded}) {
-            size_t const at = shape.span();
-            for (size_t other_at = 0; other_at <= 2 * at; other_at++) {
-                for (bool const captured : {false, true}) {
-                    beta = other_at % 2 == 0 ? 0.0 : 1.0;
-                    CAPTURE(name, at, other_at, captured, beta);
-                    RT const start  = filled_buffer();
-                    RT       buffer = start;
-                    View     x(buffer, shape.dims, shape.strides, Sizes{at}), y(buffer, shape.dims, shape.strides, Sizes{other_at});
-
-                    std::set<size_t> written;
-                    for (size_t const offset : shape.offsets()) {
-                        written.insert(at + offset);
-                    }
-                    bool shares = false;
-                    for (size_t const offset : shape.offsets()) {
-                        shares = shares || written.contains(other_at + offset);
-                    }
-
-                    auto const run = [&] {
-                        if (!captured) {
-                            batch(&x, &y);
-                            return;
-                        }
-                        cg::Graph graph("shared");
-                        {
-                            cg::CaptureGuard const guard(graph);
-                            batch(&x, &y);
-                        }
-                        graph.execute();
-                    };
-                    if (!shares) {
-                        CHECK_NOTHROW(run());
-                    } else if (shape.packed() || other_at == at) {
-                        CHECK_THROWS_AS(run(), std::invalid_argument);
-                        CHECK(std::equal(buffer.begin(), buffer.end(), start.begin()));
-                    }
-                }
-            }
-        }
+    for (Shape const &shape : {column_major, row_major, padded}) {
+        slide_outputs("batched", shape, beta, [&](View *x, View *y) { cg::batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); });
+        slide_outputs("grouped", shape, beta,
+                      [&](View *x, View *y) { cg::grouped_batched_gemm(1.0, Ins{&p, &q}, Ins{&q, &p}, beta, Outs{x, y}); });
     }
 
     blocks.zero();
     CHECK_THROWS_AS(cg::batched_gemm_blocked(1.0, Ins{&p, &q}, Ins{&q, &p}, 1.0, &blocks, Sizes{0, 12}, 4, 4), std::invalid_argument);
     CHECK_NOTHROW(cg::batched_gemm_blocked(1.0, Ins{&p, &q}, Ins{&q, &p}, 1.0, &blocks, Sizes{0, 16}, 4, 4));
+}
+
+// The other operations that run many members at once: they looked only for one tensor passed twice, or for nothing.
+TEST_CASE("Operand overlap - grouped element by element", "[ComputeGraph][OperandOverlap]") {
+    using Ins          = std::vector<View const *>;
+    using Outs         = std::vector<View *>;
+    using Reals        = std::vector<double>;
+    RT         p_store = square(1.0), q_store = square(2.0), d_store = square(3.0);
+    View const p(p_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0}), q(q_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+    View       apart(d_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+    double     beta = 0.0;
+
+    // C_i from one operand that may move and one that stays apart.
+    using Run = std::function<void(Outs, Ins, Ins, double)>;
+    std::vector<std::pair<char const *, Run>> const forms{
+        {"permute, same letters",
+         [](Outs c, Ins a, Ins, double b) { cg::grouped_permute("ij <- ij", c, a, Reals(c.size(), b), Reals(c.size(), 2.0)); }},
+        {"permute, turned",
+         [](Outs c, Ins a, Ins, double b) { cg::grouped_permute("ij <- ji", c, a, Reals(c.size(), b), Reals(c.size(), 2.0)); }},
+        {"product, A",
+         [](Outs c, Ins a, Ins o, double b) { cg::grouped_direct_product(Reals(c.size(), 2.0), a, o, Reals(c.size(), b), c); }},
+        {"product, B",
+         [](Outs c, Ins a, Ins o, double b) { cg::grouped_direct_product(Reals(c.size(), 2.0), o, a, Reals(c.size(), b), c); }},
+        {"division, A",
+         [](Outs c, Ins a, Ins o, double b) { cg::grouped_direct_division(Reals(c.size(), 2.0), a, o, Reals(c.size(), b), c); }},
+        {"division, B",
+         [](Outs c, Ins a, Ins o, double b) { cg::grouped_direct_division(Reals(c.size(), 2.0), o, a, Reals(c.size(), b), c); }},
+    };
+    for (auto const &[name, run] : forms) {
+        CAPTURE(name);
+        for (Shape const &c : {column_major, row_major, padded}) {
+            slide_outputs(name, c, beta, [&](View *x, View *y) { run({x, y}, {&p, &q}, {&q, &p}, beta); });
+            for (Shape const &in_shape : {column_major, row_major, padded}) {
+                // Its own input is judged as the single operation judges it, and in place stays allowed.
+                Tally const own = sweep("its own input", c, in_shape, [&](View *out, View const &in) { run({out}, {&in}, {&q}, 0.5); });
+                CHECK(own.right > 0);
+                sweep("its own input, among others", c, in_shape,
+                      [&](View *out, View const &in) { run({&apart, out}, {&p, &in}, {&q, &q}, 0.5); });
+                for (double const b : {0.0, 0.5}) {
+                    Tally const later = sweep("a later member's input", c, in_shape,
+                                              [&](View *out, View const &in) { run({out, &apart}, {&p, &in}, {&q, &q}, b); });
+                    CHECK(later.refused > 0);
+                    Tally const earlier = sweep("an earlier member's input", c, in_shape,
+                                                [&](View *out, View const &in) { run({&apart, out}, {&in, &p}, {&q, &q}, b); });
+                    CHECK(earlier.refused > 0);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("Operand overlap - grouped sandwich", "[ComputeGraph][OperandOverlap]") {
+    using Ins  = std::vector<View const *>;
+    using Outs = std::vector<View *>;
+    Shape const three_a{{3, 4, 4}, {1, 3, 12}}, three_m{{3, 2, 4}, {1, 3, 6}}, two{{2, 4}, {1, 2}};
+    RT          store = filled_buffer(), other = filled_buffer();
+    auto const  window = [&](RT &from, Shape const &shape, size_t at) { return View(from, shape.dims, shape.strides, Sizes{at}); };
+    View const  a = window(store, three_a, 0), m = window(store, three_m, 48), p = window(store, two, 80),
+                s     = window(store, column_major, 100);
+    View        apart = window(other, column_major, 0);
+    double      beta  = 0.0;
+
+    for (Shape const &c : {column_major, row_major, padded}) {
+        slide_outputs("sandwich", c, beta,
+                      [&](View *x, View *y) { cg::grouped_sandwich(Outs{x, y}, Ins{&a, &a}, Ins{&m, &m}, Ins{&p, &p}, Ins{&s, &s}); });
+        struct Role {
+            char const                             *name;
+            Shape                                   shape;
+            std::function<void(Outs, View const &)> run;
+        };
+        // Each run has its last member read @c in as the operand it names.
+        std::vector<Role> const roles{
+            {"A", three_a,
+             [&](Outs out, View const &in) {
+                 Ins as(out.size(), &a);
+                 as.back() = &in;
+                 cg::grouped_sandwich(out, as, Ins(out.size(), &m), Ins(out.size(), &p), Ins(out.size(), &s));
+             }},
+            {"M", three_m,
+             [&](Outs out, View const &in) {
+                 Ins ms(out.size(), &m);
+                 ms.back() = &in;
+                 cg::grouped_sandwich(out, Ins(out.size(), &a), ms, Ins(out.size(), &p), Ins(out.size(), &s));
+             }},
+            {"P", two,
+             [&](Outs out, View const &in) {
+                 Ins ps(out.size(), &p);
+                 ps.back() = &in;
+                 cg::grouped_sandwich(out, Ins(out.size(), &a), Ins(out.size(), &m), ps, Ins(out.size(), &s));
+             }},
+            {"S", column_major,
+             [&](Outs out, View const &in) {
+                 Ins ss(out.size(), &s);
+                 ss.back() = &in;
+                 cg::grouped_sandwich(out, Ins(out.size(), &a), Ins(out.size(), &m), Ins(out.size(), &p), ss);
+             }},
+        };
+        for (Role const &role : roles) {
+            CAPTURE(role.name);
+            Tally const own = sweep("its own", c, role.shape, [&](View *out, View const &in) { role.run({out}, in); });
+            CHECK(own.right > 0);
+            CHECK(own.refused > 0);
+            CHECK(sweep("another member's", c, role.shape, [&](View *out, View const &in) { role.run({out, &apart}, in); }).refused > 0);
+        }
+    }
+}
+
+TEST_CASE("Operand overlap - grouped gather and rotate", "[ComputeGraph][OperandOverlap]") {
+    using Ins   = std::vector<View const *>;
+    using Outs  = std::vector<View *>;
+    using Lists = std::vector<Sizes>;
+    Shape const source{{2, 3, 3}, {1, 2, 6}}, turn{{3, 2}, {1, 3}}, out_shape{{2, 2, 2}, {1, 2, 4}}, out_padded{{2, 2, 2}, {1, 3, 7}};
+    RT          store = filled_buffer(), other = filled_buffer();
+    View const  src(store, source.dims, source.strides, Sizes{0}), x(store, turn.dims, turn.strides, Sizes{40});
+    View        apart(other, out_shape.dims, out_shape.strides, Sizes{0});
+    Lists const q2{{0, 1}, {1, 0}}, u2{{0, 1, 2}, {2, 0, 1}}, q1{{0, 1}}, u1{{0, 1, 2}};
+    double      beta = 0.0;
+
+    for (Shape const &c : {out_shape, out_padded}) {
+        slide_outputs("gather_rotate", c, beta, [&](View *y, View *z) { cg::grouped_gather_rotate(Outs{y, z}, src, q2, u2, Ins{&x, &x}); });
+        CHECK(sweep("the source, alone", c, source, [&](View *out, View const &in) {
+                  cg::grouped_gather_rotate(Outs{out}, in, q1, u1, Ins{&x});
+              }).refused > 0);
+        CHECK(sweep("the source", c, source, [&](View *out, View const &in) {
+                  cg::grouped_gather_rotate(Outs{out, &apart}, in, q2, u2, Ins{&x, &x});
+              }).refused > 0);
+        CHECK(sweep("its own X", c, turn, [&](View *out, View const &in) {
+                  cg::grouped_gather_rotate(Outs{out}, src, q1, u1, Ins{&in});
+              }).refused > 0);
+        CHECK(sweep("a later member's X", c, turn, [&](View *out, View const &in) {
+                  cg::grouped_gather_rotate(Outs{out, &apart}, src, q2, u2, Ins{&x, &in});
+              }).refused > 0);
+    }
+
+    // An output inside the source is fine where no index list selects its elements.
+    Shape const wide{{2, 4, 4}, {1, 2, 8}};
+    Lists const pair{{0, 1}};
+    View const  rotation(store, Sizes{2, 2}, Sizes{1, 2}, Sizes{50});
+    for (bool const selected : {false, true}) {
+        CAPTURE(selected);
+        RT         buffer = filled_buffer(), expected("expected", Sizes{2, 2, 2});
+        View const whole(buffer, wide.dims, wide.strides, Sizes{0});
+        View       inside(buffer, out_shape.dims, out_shape.strides, Sizes{size_t{selected ? 8U : 16U}});
+        cg::grouped_gather_rotate(std::vector<RT *>{&expected}, whole, pair, pair, Ins{&rotation});
+        if (selected) {
+            CHECK_THROWS_AS(cg::grouped_gather_rotate(Outs{&inside}, whole, pair, pair, Ins{&rotation}), std::invalid_argument);
+            continue;
+        }
+        cg::grouped_gather_rotate(Outs{&inside}, whole, pair, pair, Ins{&rotation});
+        for (size_t i = 0; i < 8; i++) {
+            CHECK_THAT(buffer(16 + i), Catch::Matchers::WithinRel(expected.data()[i], 1e-12));
+        }
+    }
 }
 
 TEST_CASE("Operand overlap - rearranging elements", "[ComputeGraph][OperandOverlap]") {

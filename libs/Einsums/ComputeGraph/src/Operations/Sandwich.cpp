@@ -8,6 +8,7 @@
 #include <Einsums/ComputeGraph/Detail/BlasAddressable.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/GroupedMembers.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
@@ -305,6 +306,56 @@ void run_gather_rotate_member(Impl<T> &ci, Impl<T> const &si, Impl<T> const &xi,
     gather_rotate_member(si.data(), sq, qoff.data(), nq, uoff.data(), voff.data(), nu, x, nt, ci.data(), ci.stride(0), ci.stride(1),
                          ci.stride(2));
 }
+
+/// Refuses a run whose outputs share elements, or hold elements some member reads. Each member reads its operands a tile
+/// at a time while it writes, so its own count too. @p c_of and the others take a member's index.
+template <typename COf, typename AOf, typename MOf, typename POf, typename SOf>
+void refuse_sandwich_overlap(size_t count, COf const &c_of, AOf const &a_of, MOf const &m_of, POf const &p_of, SOf const &s_of) {
+    // With nothing to dress with, P is a placeholder that is never read.
+    auto const p_read = [&](size_t i) { return m_of(i).dim(1) == 0 ? ByteRegion{.empty = true} : byte_region_of(p_of(i)); };
+    refuse_member_overlap("cg::grouped_sandwich", member_regions(count, c_of),
+                          {{.role = "A", .regions = member_regions(count, a_of)},
+                           {.role = "M", .regions = member_regions(count, m_of)},
+                           {.role = "P", .regions = member_regions(count, p_read)},
+                           {.role = "S", .regions = member_regions(count, s_of)}},
+                          OwnInput::Refused);
+}
+
+/// The same for the gather-rotate. Its members read only what their lists select from the source they share, so an output
+/// may lie anywhere else in it.
+template <typename T, typename COf, typename XOf>
+void refuse_gather_rotate_overlap(size_t count, COf const &c_of, Impl<T> const &src, XOf const &x_of,
+                                  std::vector<std::vector<size_t>> const &q_list, std::vector<std::vector<size_t>> const &u_list) {
+    std::vector<ByteRegion> const outputs = member_regions(count, c_of);
+    refuse_member_overlap("cg::grouped_gather_rotate", outputs, {{.role = "X", .regions = member_regions(count, x_of)}}, OwnInput::Refused);
+
+    ByteRegion const source = byte_region_of(src);
+    for (size_t j = 0; j < count; j++) {
+        if (!provably_overlap(outputs[j], source)) {
+            continue;
+        }
+        Impl<T> const            &c     = c_of(j);
+        std::vector<size_t> const axes  = slowest_axes_first(c);
+        auto const                first = reinterpret_cast<std::uintptr_t>(c.data()), base = reinterpret_cast<std::uintptr_t>(src.data());
+        for (size_t i = 0; i < count; i++) {
+            if (outputs[i].empty) {
+                continue; // reads nothing
+            }
+            for (size_t const v : u_list[i]) {
+                for (size_t const u : u_list[i]) {
+                    for (size_t const q : q_list[i]) {
+                        std::uintptr_t const at = base + (q * src.stride(0) + u * src.stride(1) + v * src.stride(2)) * sizeof(T);
+                        if (at >= first && (at - first) % sizeof(T) == 0 && has_element_at(c, axes, (at - first) / sizeof(T))) {
+                            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                                    "cg::grouped_gather_rotate: the output of one member overlaps elements that a member "
+                                                    "selects from the source; pass a separate output, or copy the source first");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 } // namespace
 
 template <typename T>
@@ -316,6 +367,10 @@ void eager_grouped_sandwich(std::vector<Impl<T> *> const &c, std::vector<Impl<T>
     // an OpenMP team, never a caller-created thread pool (trap 7). An
     // exception may not cross the region boundary (that terminates), so
     // the first one is carried out by hand.
+    refuse_sandwich_overlap(
+        c.size(), [&](size_t i) -> auto const & { return *c[i]; }, [&](size_t i) -> auto const & { return *a[i]; },
+        [&](size_t i) -> auto const & { return *m[i]; }, [&](size_t i) -> auto const & { return *p[i]; },
+        [&](size_t i) -> auto const & { return *s[i]; });
     run_grouped_members(c.size(), [&](size_t i) { run_sandwich_member<T>(*c[i], *a[i], *m[i], *p[i], *s[i]); });
 }
 
@@ -357,6 +412,12 @@ void capture_grouped_sandwich(CaptureContext &ctx, std::vector<SlotRef> const &c
     auto executor = [c_access = std::move(c_access), a_access = std::move(a_access), m_access = std::move(m_access),
                      p_access = std::move(p_access), s_access = std::move(s_access)]() {
         WAGGLE_ZONE("grouped_sandwich execute");
+        refuse_sandwich_overlap(
+            c_access.size(), [&](size_t i) -> auto const & { return *c_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *a_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *m_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *p_access[i].template impl<T>(); },
+            [&](size_t i) -> auto const & { return *s_access[i].template impl<T>(); });
         run_grouped_members(c_access.size(), [&](size_t i) {
             run_sandwich_member<T>(*c_access[i].template impl<T>(), *a_access[i].template impl<T>(), *m_access[i].template impl<T>(),
                                    *p_access[i].template impl<T>(), *s_access[i].template impl<T>());
@@ -375,6 +436,8 @@ void eager_grouped_gather_rotate(std::vector<Impl<T> *> const &c, Impl<T> const 
     // never a caller-created thread pool. An exception may not cross the
     // region boundary (that terminates, and takes a libomp worker with it),
     // so the first one is carried out by hand.
+    refuse_gather_rotate_overlap<T>(
+        c.size(), [&](size_t i) -> auto const & { return *c[i]; }, src, [&](size_t i) -> auto const & { return *x[i]; }, q_list, u_list);
     run_grouped_members(c.size(), [&](size_t i) { run_gather_rotate_member<T>(*c[i], src, *x[i], q_list[i], u_list[i]); });
 }
 
@@ -414,6 +477,9 @@ void capture_grouped_gather_rotate(CaptureContext &ctx, std::vector<SlotRef> con
     auto executor = [s_access, c_access = std::move(c_access), x_access = std::move(x_access), q_list = std::move(q_list),
                      u_list = std::move(u_list)]() {
         WAGGLE_ZONE("grouped_gather_rotate execute");
+        refuse_gather_rotate_overlap<T>(
+            c_access.size(), [&](size_t i) -> auto const & { return *c_access[i].template impl<T>(); }, *s_access.template impl<T>(),
+            [&](size_t i) -> auto const & { return *x_access[i].template impl<T>(); }, q_list, u_list);
         run_grouped_members(c_access.size(), [&](size_t i) {
             run_gather_rotate_member<T>(*c_access[i].template impl<T>(), *s_access.template impl<T>(), *x_access[i].template impl<T>(),
                                         q_list[i], u_list[i]);

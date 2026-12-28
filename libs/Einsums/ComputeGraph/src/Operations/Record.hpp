@@ -18,7 +18,10 @@
 #include <Einsums/Profile.hpp>
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
+#include <algorithm>
 #include <cstddef>
+#include <functional>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -30,6 +33,27 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::detail)
 
 template <typename T>
 using Impl = einsums::detail::TensorImpl<T>;
+
+/// The axes of @p t from the largest stride to the smallest.
+template <typename T>
+[[nodiscard]] std::vector<size_t> slowest_axes_first(Impl<T> const &t) {
+    std::vector<size_t> axes(t.rank());
+    std::iota(axes.begin(), axes.end(), size_t{0});
+    std::ranges::sort(axes, std::ranges::greater{}, [&](size_t axis) { return t.stride(axis); });
+    return axes;
+}
+
+/// Whether an element of @p t lies @p offset elements past its first. Never true when none does; an operand whose
+/// strides are not multiples of each other, which no slice of a dense tensor is, may have one this does not find.
+template <typename T>
+[[nodiscard]] bool has_element_at(Impl<T> const &t, std::vector<size_t> const &slowest_first, size_t offset) {
+    for (size_t const axis : slowest_first) {
+        size_t const step  = t.stride(axis);
+        size_t const index = step == 0 ? 0 : std::min(offset / step, t.dim(axis) - 1);
+        offset -= index * step;
+    }
+    return offset == 0;
+}
 
 /// Record a one-in one-out node calling ``apply(dst, src)`` on the operands' live impls, the way the
 /// eager entry calls it. @p reads_dst lists the destination as an input too, for an op that reads

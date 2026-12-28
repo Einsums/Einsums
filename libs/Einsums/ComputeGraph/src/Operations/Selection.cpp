@@ -64,18 +64,6 @@ void refuse_block_overlap(Impl<T> const &d, Impl<T> const &s, std::vector<size_t
     refuse_partial_overlap("cg::block_copy", "the block it copies", block_of(d, dst_offsets, extents), block_of(s, src_offsets, extents));
 }
 
-/// Whether an element of @p t lies @p offset elements past its first. Never true when none does; an operand whose
-/// strides are not multiples of each other, which no slice of a dense tensor is, may have one this does not find.
-template <typename T>
-[[nodiscard]] bool has_element_at(Impl<T> const &t, std::vector<size_t> const &slowest_first, size_t offset) {
-    for (size_t const axis : slowest_first) {
-        size_t const step  = t.stride(axis);
-        size_t const index = step == 0 ? 0 : std::min(offset / step, t.dim(axis) - 1);
-        offset -= index * step;
-    }
-    return offset == 0;
-}
-
 /// Refuses a gather or scatter that would read an element it has written from another one. @p indexed is the operand
 /// addressed through the index lists, whose selected elements alone count, and @p linear the one walked in full.
 template <typename T>
@@ -85,9 +73,7 @@ void refuse_selection_overlap(char const *op, Impl<T> const &indexed, Impl<T> co
     if (!provably_overlap(indexed, linear)) {
         return;
     }
-    std::vector<size_t> axes(linear.rank());
-    std::iota(axes.begin(), axes.end(), size_t{0});
-    std::ranges::sort(axes, std::ranges::greater{}, [&](size_t axis) { return linear.stride(axis); });
+    std::vector<size_t> const axes = slowest_axes_first(linear);
 
     // Addresses, since the operands may start anywhere in the storage they share.
     auto const first = reinterpret_cast<std::uintptr_t>(linear.data()), base = reinterpret_cast<std::uintptr_t>(indexed.data());
