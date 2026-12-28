@@ -2610,16 +2610,17 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
       What the next ``execute`` would do anyway, pulled forward for a caller who wants the
       fitting cost paid at a moment of their choosing rather than inside the first replay's
       timing. Nothing else differs: the same guards apply, so a body already computed for
-      the bound problem is skipped here exactly as it would be there.
+      the bound problem is skipped here exactly as it would be there. A setup inside a loop or
+      a branch may read what that body computes first, so it still runs when its body does.
 
       .. versionadded:: 2.0.0
 
-      :param force: Run every body whatever its state, ignoring both the computed flag and the key. The escape hatch for a caller who changed the CONTENTS of a bound tensor without rebinding it, which nothing can observe.
+      :param force: Run every body whatever its state, ignoring both the computed flag and the key; one inside a loop or a branch runs again the next time it is reached. The escape hatch for a caller who changed the CONTENTS of a bound tensor without rebinding it, which nothing can observe.
 
 
    .. cpp:function:: void invalidate_setup()
 
-      Mark every setup body as needing recomputation.
+      Mark every setup body as needing recomputation, including those inside loops and branches.
 
       Called by ``bind``, which is the one event that can change what a setup body would
       produce. Public because a caller who mutates a bound tensor in place has made the same

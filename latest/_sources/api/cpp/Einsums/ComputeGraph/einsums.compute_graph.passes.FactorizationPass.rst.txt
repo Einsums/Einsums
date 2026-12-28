@@ -55,8 +55,8 @@ Defined in header ``Einsums/ComputeGraph/Passes/FactorizationPass.hpp``.
    writes a chain whose leaves are the three-index integral twice and the doubles amplitude once,
    so the tags land on the leaves the flattening exposes. Every such leaf is offered to its own
    providers, every combination of one plan per leaf is bracketed, and the cost of the whole
-   doubly substituted cone is what decides. Neither fit pays alone there, which is the same shape
-   the joint quadrature decision has: replacing the amplitude leaves the integral's indices to be
+   doubly substituted cone is what decides. Neither fit pays alone there:
+   replacing the amplitude leaves the integral's indices to be
    carried through and replacing the integral leaves the amplitude's, and only both together
    collapse the contraction onto the grid letters.
 
@@ -163,37 +163,25 @@ Defined in header ``Einsums/ComputeGraph/Passes/FactorizationPass.hpp``.
 
    .. cpp:function:: void set_laplace_transform(std::shared_ptr<LaplaceTransform> transform)
 
-      Decide profitability jointly with this transform, and emit both rewrites together.
+      Price a tagged tensor times a tagged denominator together with this transform, and report the result.
 
-      On canonical MP2 the tagged integral is read elementwise and never as a contraction
-      operand, so this pass has no candidate at all; and until the integral is factored the
-      transform's numerator is a leaf and it has nothing to ride on. Neither can go first, and
-      a veto taken on either alone refuses a rewrite that only the pair could make pay.
+      On canonical MP2 the tagged integral is read elementwise and never as a contraction operand, so this pass has
+      nothing to re-associate; and until the integral is factored the transform's numerator is a leaf and it has nothing
+      to ride on. With a transform set, this pass prices the two rewrites as one and records why the pair is declined.
 
-      With a transform set, a tagged tensor multiplied by a tagged denominator becomes a
-      candidate: the substituted product is emitted into an intermediate, the transform is
-      applied to the TRIAL expression, and the cost of the pair is what decides. Both rewrites
-      are then emitted together and both records land on the output.
+      The pair is never applied. The product is one elementwise multiply, and the pair rebuilds the same tensor as a sum
+      over the auxiliary and quadrature indices, so it cannot cost less. What would pay is never forming that tensor,
+      which ``MultiTermFactorization`` can reach.
 
-      The transform supplies its tolerance, its point override and its energy vectors, so it
-      has to be handed the energies through ``LaplaceTransform::add_energy`` exactly as it
-      would be if it were running on its own. It does NOT need to be in the same pass manager;
-      adding it there as well is harmless and reports the denominator as unclaimed, because
-      this pass has already taken it.
+      The transform supplies its tolerance, its point override and its energy vectors, so it has to be handed the
+      energies through ``LaplaceTransform::add_energy``. It does not need to be in the same pass manager.
 
       .. note::
 
          Keeps the transform alive for as long as the pass, because a Python caller has no
          other reason to keep a reference to it.
 
-      :param transform: The transform, or null to take every fit on its own merits.
-
-
-   .. cpp:function:: std::size_t num_joint() const
-
-      How many rewrites were taken as one decision with a following quadrature.
-
-      :returns: The count.
+      :param transform: The transform, or null to price nothing.
 
 
    .. cpp:function:: std::string accept_rung() const
@@ -239,18 +227,6 @@ Defined in header ``Einsums/ComputeGraph/Passes/FactorizationPass.hpp``.
 
 
 
-   .. cpp:class:: PendingQuadrature
-
-      A setup body a quadrature this pass applied still needs emitted. Separate from
-      ``PendingSetup`` because a quadrature's body takes no factor list: it writes tensors
-      this pass declared and the callback closed over them when it was built.
-
-
-      .. cpp:member:: std::string label
-
-      .. cpp:member:: std::function<void (Graph &, Graph &)> emit
-
-
    .. cpp:class:: Stats
 
       What one run found, which reset_stats starts afresh.
@@ -267,11 +243,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/FactorizationPass.hpp``.
 
       .. cpp:member:: std::size_t num_multi
 
-      .. cpp:member:: std::size_t num_joint
-
       .. cpp:member:: std::vector<PendingSetup> pending
-
-      .. cpp:member:: std::vector<PendingQuadrature> pending_quadrature
 
       .. cpp:member:: std::vector<TensorId> considered
 

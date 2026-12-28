@@ -116,15 +116,6 @@ Defined in header ``Einsums/BufferAllocator/BufferAllocator.hpp``.
       :returns: The number of elements available to allocate.
 
 
-   .. cpp:function:: size_type work_buffer_size() const
-
-      Query the recommended work buffer size.
-
-      This will give the recommended size of a work buffer.
-
-      .. versionadded:: 2.0.0
-
-
    .. cpp:function:: constexpr bool operator==(const BufferAllocator<T> &other) const
 
       Test whether two buffer allocators are the same.

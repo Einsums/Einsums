@@ -549,6 +549,8 @@ Functions
 
     Outside capture this executes immediately, so the same call works eagerly.
 
+    :raises Exception: When a destination provably overlaps another destination or another member's input, since the members run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
+
 
 .. py:function:: grouped_direct_product(alphas: list[Any], a_list: list[Any], b_list: list[Any], betas: list[Any], c_list: list[Any]) -> None
 
@@ -566,6 +568,8 @@ Functions
     else. Destinations must be distinct.
 
     Outside capture this executes immediately, so the same call works eagerly.
+
+    :raises Exception: When a destination provably overlaps another destination or another member's input, since the members run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
 
 
 .. py:function:: grouped_dot(results: list[Any], a_list: list[Any], b_list: list[Any]) -> None
@@ -641,6 +645,8 @@ Functions
 
     Outside capture this executes immediately, so the same call works eagerly.
 
+    :raises Exception: When a destination provably overlaps another destination or an element any member reads, its own member included. A captured call is checked at each replay.
+
 
 .. py:function:: grouped_permute(spec: str, c_list: list[Any], a_list: list[Any], c_pfs: list[float], a_pfs: list[float]) -> None
 
@@ -674,6 +680,7 @@ Functions
     :param a_list: Sources, same length as ``c_list``.
     :param c_pfs: Per-member prefactor on the destination. A non-zero entry means the member reads C as well as writing it, which the node records as a dependency.
     :param a_pfs: Per-member prefactor on the source.
+    :raises Exception: When a destination provably overlaps another destination or another member's input, since the members run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.
 
 
 .. py:function:: grouped_sandwich(c_list: list[Any], a_list: list[Any], m_list: list[Any], p_list: list[Any], s_list: list[Any]) -> None
@@ -702,6 +709,8 @@ Functions
     arbitrary views. Destinations must be distinct.
 
     Outside capture this executes immediately, so the same call works eagerly.
+
+    :raises Exception: When a destination provably overlaps another destination or an element any member reads, its own member included. A captured call is checked at each replay.
 
 
 .. py:function:: heev(A: Any, W: Any) -> None

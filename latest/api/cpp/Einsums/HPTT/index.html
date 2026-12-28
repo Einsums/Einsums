@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1037,6 +1037,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LaplaceQuadratureDescriptor.html">einsums::compute_graph::LaplaceQuadratureDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.letter_vars_for.html">einsums::compute_graph::letter_vars_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LibraryElementTypes.html">einsums::compute_graph::LibraryElementTypes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearOptions.html">einsums::compute_graph::LinearOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearTensors.html">einsums::compute_graph::LinearTensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
@@ -1459,8 +1460,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicLockableConcept.html">einsums::BasicLockableConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicTensorConcept.html">einsums::BasicTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BiggestType.html">einsums::BiggestType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BlockTensorConcept.html">einsums::BlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BufferableTensorConcept.html">einsums::BufferableTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CanBeComplex.html">einsums::CanBeComplex</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CollectedTensorConcept.html">einsums::CollectedTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.Complex.html">einsums::Complex</a></li>
@@ -1468,8 +1467,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOf.html">einsums::ContainerOf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOrInitializer.html">einsums::ContainerOrInitializer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBasicTensorConcept.html">einsums::CoreBasicTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBlockTensorConcept.html">einsums::CoreBlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html">einsums::CoreRankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankTensor.html">einsums::CoreRankTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTensorConcept.html">einsums::CoreTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTiledTensorConcept.html">einsums::CoreTiledTensorConcept</a></li>
@@ -1494,7 +1491,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NotTensorConcept.html">einsums::NotTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NumOfType.html">einsums::NumOfType</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBasicTensor.html">einsums::RankBasicTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBlockTensor.html">einsums::RankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankTensorConcept.html">einsums::RankTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RemoveView.html">einsums::RemoveView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.SameRank.html">einsums::SameRank</a></li>
@@ -1655,22 +1651,13 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.ComputeNode.html">einsums::hptt::ComputeNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.conj.html">einsums::hptt::conj</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.create_plan.html">einsums::hptt::create_plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.factorial.html">einsums::hptt::factorial</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.FileHeader.html">einsums::hptt::FileHeader</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.find_pos.html">einsums::hptt::find_pos</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.get_prime_factors.html">einsums::hptt::get_prime_factors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.get_zero_threshold.html">einsums::hptt::get_zero_threshold</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.has_item.html">einsums::hptt::has_item</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.Plan.html">einsums::hptt::Plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.PlanTarget.html">einsums::hptt::PlanTarget</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.print_vector.html">einsums::hptt::print_vector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.storage_bytes.html">einsums::hptt::storage_bytes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.Transpose.html">einsums::hptt::Transpose</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.verify_file.html">einsums::hptt::verify_file</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt_plan_selection.html">einsums::hptt_plan_selection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.register_Einsums_HPTT_options.html">einsums::register_Einsums_HPTT_options</a></li>
-<li class="toctree-l3"><a class="reference internal" href="enums.html">Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="types.html">Types</a></li>
-<li class="toctree-l3"><a class="reference internal" href="variables.html">Variables</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Iterator/index.html">Iterator C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -2003,7 +1990,6 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Tensor/index.html">Tensor C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.ArithmeticTensor.html">einsums::ArithmeticTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.BlockTensor.html">einsums::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.check_symmetry.html">einsums::check_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor.html">einsums::create_disk_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor_like.html">einsums::create_disk_tensor_like</a></li>
@@ -2031,7 +2017,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeRankWalkable.html">einsums::RuntimeRankWalkable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html">einsums::RuntimeTensorView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.symmetrize.html">einsums::symmetrize</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.BlockTensor.html">einsums::tensor_base::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.FunctionTensor.html">einsums::tensor_base::FunctionTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.TiledTensor.html">einsums::tensor_base::TiledTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.TensorPrintOptions.html">einsums::TensorPrintOptions</a></li>
@@ -2089,7 +2074,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryDescriptor.html">einsums::SymmetryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryOp.html">einsums::SymmetryOp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.AlgebraOptimizedTensor.html">einsums::tensor_base::AlgebraOptimizedTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.BlockTensorNoExtra.html">einsums::tensor_base::BlockTensorNoExtra</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.CoreTensor.html">einsums::tensor_base::CoreTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.DiskTensor.html">einsums::tensor_base::DiskTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.RuntimeTensorNoType.html">einsums::tensor_base::RuntimeTensorNoType</a></li>
@@ -2140,7 +2124,6 @@
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../TensorUtilities/index.html">TensorUtilities C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.apply_view.html">einsums::apply_view</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.arange.html">einsums::arange</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_identity_tensor.html">einsums::create_identity_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_incremented_tensor.html">einsums::create_incremented_tensor</a></li>
@@ -2290,9 +2273,7 @@
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="einsums.hptt.ComputeNode.html#_CPPv4N7einsums4hptt11ComputeNodeE" title="einsums::hptt::ComputeNode"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ComputeNode</span></code></a> - A ComputeNode encodes a loop.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.FileHeader.html#_CPPv4N7einsums4hptt10FileHeaderE" title="einsums::hptt::FileHeader"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">FileHeader</span></code></a> - File header specification for transpose files.</p></li>
 <li><p><a class="reference internal" href="einsums.hptt.Plan.html#_CPPv4N7einsums4hptt4PlanE" title="einsums::hptt::Plan"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">Plan</span></code></a> - A plan encodes the execution of a tensor transposition.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.PlanTarget.html#_CPPv4N7einsums4hptt10PlanTargetE" title="einsums::hptt::PlanTarget"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PlanTarget</span></code></a> - The machine geometry a plan was built for; follows the FileHeader from format version 1 on.</p></li>
 <li><p><a class="reference internal" href="einsums.hptt.Transpose.html#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">Transpose</span></code></a> - Arch-neutral interface to a compiled tensor-transposition plan.</p></li>
 </ul>
 </section>
@@ -2301,22 +2282,11 @@
 <ul class="simple">
 <li><p><a class="reference internal" href="einsums.hptt.account_for_row_major.html#_CPPv4N7einsums4hptt21account_for_row_majorEPK6size_tPK6size_tPK6size_tPK6size_tPK6size_tPKiP6size_tP6size_tP6size_tP6size_tP6size_tPiKiKb" title="einsums::hptt::account_for_row_major"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">account_for_row_major</span></code></a> - Reorders parameters to swap between row-major and column-major forms.</p></li>
 <li><p><a class="reference internal" href="einsums.hptt.conj.html#_CPPv4I0EN7einsums4hptt4conjE9floatType9floatType" title="einsums::hptt::conj"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">conj</span></code></a> - Find the conjugate of the given type.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.create_plan.html#_CPPv4I0EN7einsums4hptt11create_planENSt10shared_ptrI9TransposeI1TEEEPKii1TPK1TPK6size_tPK6size_t1TP1TPK6size_t15SelectionMethodiPKib" title="einsums::hptt::create_plan"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">create_plan</span></code></a> - Create a transposition plan (basic).</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.factorial.html#_CPPv4N7einsums4hptt9factorialENSt7uint8_tE" title="einsums::hptt::factorial"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">factorial</span></code></a> - Calculate the factorial of a number. Can only take factorials of numbers up to but not including 21.</p></li>
+<li><p><a class="reference internal" href="einsums.hptt.create_plan.html#_CPPv4I0EN7einsums4hptt11create_planENSt10shared_ptrI9TransposeI1TEEEPKii1TPK1TPK6size_tPK6size_t1TP1TPK6size_tiPKib" title="einsums::hptt::create_plan"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">create_plan</span></code></a> - Create a transposition plan (basic).</p></li>
 <li><p><a class="reference internal" href="einsums.hptt.find_pos.html#_CPPv4I0EN7einsums4hptt8find_posEi1tRKNSt6vectorI1tEE" title="einsums::hptt::find_pos"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">find_pos</span></code></a> - Find where a value is in an array.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.get_prime_factors.html#_CPPv4I0EN7einsums4hptt17get_prime_factorsEv1TRNSt4listI1TEE" title="einsums::hptt::get_prime_factors"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">get_prime_factors</span></code></a> - Gets the prime factors of a number. If zero or one is passed, the prime factors output will be empty.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.get_zero_threshold.html#_CPPv4I0EN7einsums4hptt18get_zero_thresholdEdv" title="einsums::hptt::get_zero_threshold"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">get_zero_threshold</span></code></a> - Get the value that we consider to be zero.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.has_item.html#_CPPv4I0EN7einsums4hptt8has_itemEiRKNSt6vectorI1tEE1t" title="einsums::hptt::has_item"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">has_item</span></code></a> - Check whether a vector contains an item.</p></li>
+<li><p><a class="reference internal" href="einsums.hptt.get_prime_factors.html#_CPPv4N7einsums4hptt17get_prime_factorsEiRNSt4listIiEE" title="einsums::hptt::get_prime_factors"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">get_prime_factors</span></code></a> - Gets the prime factors of a number. If zero or one is passed, the prime factors output will be empty.</p></li>
 <li><p><a class="reference internal" href="einsums.hptt.print_vector.html#_CPPv4I0EN7einsums4hptt12print_vectorEvRKNSt6vectorI1tEEPKc" title="einsums::hptt::print_vector"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">print_vector</span></code></a> - Log the contents of a vector.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt.verify_file.html#_CPPv4N7einsums4hptt11verify_fileEPNSt4FILEE" title="einsums::hptt::verify_file"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">verify_file</span></code></a> - Check a transpose file’s header and checksum.</p></li>
-<li><p><a class="reference internal" href="einsums.hptt_plan_selection.html#_CPPv4N7einsums19hptt_plan_selectionEv" title="einsums::hptt_plan_selection"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">hptt_plan_selection</span></code></a> - How hard HPTT should search for a plan. Reads <code class="docutils literal notranslate"><span class="pre">option::HpttSelectionMethod</span></code> and maps it to HPTT’s enum.</p></li>
-<li><p><a class="reference internal" href="einsums.register_Einsums_HPTT_options.html#_CPPv4N7einsums29register_Einsums_HPTT_optionsEv" title="einsums::register_Einsums_HPTT_options"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">register_Einsums_HPTT_options</span></code></a> - Give HPTT’s option its command-line presence. Idempotent.</p></li>
-</ul>
-</section>
-<section id="enumerations">
-<h2>Enumerations<a class="headerlink" href="#enumerations" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums4hptt15SelectionMethodE" title="einsums::hptt::SelectionMethod"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">SelectionMethod</span></code></a> - Determines the duration of the auto-tuning process.</p></li>
+<li><p><a class="reference internal" href="einsums.hptt.storage_bytes.html#_CPPv4N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE" title="einsums::hptt::storage_bytes"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">storage_bytes</span></code></a> - The bytes a tensor with these outer sizes spans.</p></li>
 </ul>
 </section>
 <section id="types">
@@ -2324,13 +2294,6 @@
 <ul class="simple">
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums4hptt13DoubleComplexE" title="einsums::hptt::DoubleComplex"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DoubleComplex</span></code></a> - Alias for std::complex&lt;double&gt;.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums4hptt12FloatComplexE" title="einsums::hptt::FloatComplex"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">FloatComplex</span></code></a> - Alias for std::complex&lt;float&gt;.</p></li>
-</ul>
-</section>
-<section id="variables">
-<h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums4hptt16plan_file_formatE" title="einsums::hptt::plan_file_format"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">plan_file_format</span></code></a> - Format version written to <code class="docutils literal notranslate"><span class="pre">FileHeader::version[2]</span></code>.</p></li>
-<li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option19HpttSelectionMethodE" title="einsums::option::HpttSelectionMethod"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">HpttSelectionMethod</span></code></a> - How hard HPTT looks for a good transpose plan: estimate, measure, patient, or crazy, in increasing order of search effort.</p></li>
 </ul>
 <div class="toctree-wrapper compound">
 </div>
@@ -2386,9 +2349,7 @@
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enumerations">Enumerations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#types">Types</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variables">Variables</a></li>
 </ul>
   </nav></div>
 

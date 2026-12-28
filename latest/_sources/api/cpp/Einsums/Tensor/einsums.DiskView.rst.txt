@@ -33,17 +33,18 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
    .. cpp:function:: template <size_t BaseRank> DiskView(const DiskTensor<T, BaseRank> &parent, const Dim<rank> &dims, hid_t dataset, hid_t dataspace)
 
-      Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+      Construct a view of a tensor with the given dimensions and with the given dataset and dataspace. The view is read only.
 
 
    .. cpp:function:: template <size_t BaseRank> DiskView(DiskView<T, BaseRank> &parent, const Dim<rank> &dims, hid_t dataset, hid_t dataspace)
 
-      Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+      Construct a view of a view with the given dimensions and with the given dataset and dataspace. It is read only if the
+      parent is.
 
 
    .. cpp:function:: template <size_t BaseRank> DiskView(const DiskView<T, BaseRank> &parent, const Dim<rank> &dims, hid_t dataset, hid_t dataspace)
 
-      Construct a view of a tensor with the given dimensions and with the given dataset and dataspace.
+      Construct a view of a view with the given dimensions and with the given dataset and dataspace. The view is read only.
 
 
    .. cpp:function:: DiskView(const DiskView<T, rank> &other)
@@ -66,6 +67,11 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
       Make the tensor view read only.
 
 
+   .. cpp:function:: bool is_read_only() const
+
+      Check whether the view is read only. A view of a read-only view starts out read only as well.
+
+
    .. cpp:function:: DiskView<T, rank> & operator=(const T *other)
 
       Copy data from a pointer to the view.
@@ -82,7 +88,8 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
    .. cpp:function:: BufferTensor<T, rank> & get()
 
-      Gets the underlying tensor holding the data.
+      Gets the underlying tensor holding the data. What is changed through it reaches the disk with ``put`` or
+      ``unget``, or when this object is destroyed.
 
 
    .. cpp:function:: const BufferTensor<T, rank> & get() const
@@ -107,10 +114,18 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
       Writes the buffered tensor's data to the disk then destroys the buffered tensor.
       There is no const version.
 
+      :throws std::runtime_error: If the data could not be written. The buffer is then kept.
+
 
    .. cpp:function:: void put()
 
-      Push any changes to the view to the disk.
+      Push any changes to the view to the disk. Nothing is written if the view is read only or its data was only read.
+
+      .. versionchanged:: 2.0.0
+
+         A failed write now throws. It was ignored before.
+
+      :throws std::runtime_error: If the data could not be written, as when it was changed and the file is read only.
 
 
    .. cpp:function:: template <typename... MultiIndex> requires (NoneOfType<AllT, MultiIndex...> && NoneOfType<Range, MultiIndex...>) const T & operator()(MultiIndex &&... index) const

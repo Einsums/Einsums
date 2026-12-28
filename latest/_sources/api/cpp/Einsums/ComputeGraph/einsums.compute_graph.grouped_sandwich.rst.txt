@@ -44,3 +44,5 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    arbitrary views. Destinations must be distinct.
 
    Outside capture this executes immediately, so the same call works eagerly.
+
+   :throws std::invalid_argument: When a destination provably overlaps another destination or an element any member reads, its own member included. A captured call is checked at each replay.

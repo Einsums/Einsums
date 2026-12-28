@@ -22,4 +22,5 @@ Defined in header ``Einsums/Options/Parse.hpp``.
 
    Read a `key = value` or flat-JSON config file into a map.
 
-   Keys are lower-cased; a missing or unreadable file yields an empty map.
+   Keys are lower-cased; a missing or unreadable file yields an empty map. Lines starting with `#` are comments. A JSON
+   entry whose value is null, an object or an array is skipped.

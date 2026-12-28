@@ -56,6 +56,14 @@ Defined in header ``Einsums/Runtime/InitRuntime.hpp``.
    :param params: The initialization parameters.
 
 
+.. cpp:function:: int start(std::nullptr_t, std::vector<std::string> &argv, const InitParams &params)
+
+   The overload above for arguments that are not const, which would otherwise be ambiguous with those taking an entry
+   point.
+
+   .. versionadded:: 2.0.0
+
+
 .. cpp:function:: int start(std::function<int (int, char **)> f, std::vector<std::string> &argv, const InitParams &params)
 
    Initialize the runtime and start a function.

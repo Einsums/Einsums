@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>einsums::tensor_base::BlockTensorNoExtra &#8212; Einsums main documentation</title>
+    <title>einsums::hptt::storage_bytes &#8212; Einsums main documentation</title>
   
   
   
@@ -46,7 +46,7 @@
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../../_static/copybutton.js?v=f281be69"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
-    <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/TensorBase/einsums.tensor_base.BlockTensorNoExtra';</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/HPTT/einsums.hptt.storage_bytes';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
@@ -55,16 +55,16 @@
             false;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <link rel="canonical" href="https://einsums.github.io/Einsums/latest/api/cpp/Einsums/TensorBase/einsums.tensor_base.BlockTensorNoExtra.html" />
+    <link rel="canonical" href="https://einsums.github.io/Einsums/latest/api/cpp/Einsums/HPTT/einsums.hptt.storage_bytes.html" />
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
-    <link rel="next" title="einsums::tensor_base::CoreTensor" href="einsums.tensor_base.CoreTensor.html" />
-    <link rel="prev" title="einsums::tensor_base::AlgebraOptimizedTensor" href="einsums.tensor_base.AlgebraOptimizedTensor.html" />
+    <link rel="next" title="einsums::hptt::Transpose" href="einsums.hptt.Transpose.html" />
+    <link rel="prev" title="einsums::hptt::print_vector" href="einsums.hptt.print_vector.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1037,6 +1037,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LaplaceQuadratureDescriptor.html">einsums::compute_graph::LaplaceQuadratureDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.letter_vars_for.html">einsums::compute_graph::letter_vars_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LibraryElementTypes.html">einsums::compute_graph::LibraryElementTypes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearOptions.html">einsums::compute_graph::LinearOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearTensors.html">einsums::compute_graph::LinearTensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
@@ -1459,8 +1460,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicLockableConcept.html">einsums::BasicLockableConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicTensorConcept.html">einsums::BasicTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BiggestType.html">einsums::BiggestType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BlockTensorConcept.html">einsums::BlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BufferableTensorConcept.html">einsums::BufferableTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CanBeComplex.html">einsums::CanBeComplex</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CollectedTensorConcept.html">einsums::CollectedTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.Complex.html">einsums::Complex</a></li>
@@ -1468,8 +1467,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOf.html">einsums::ContainerOf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOrInitializer.html">einsums::ContainerOrInitializer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBasicTensorConcept.html">einsums::CoreBasicTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBlockTensorConcept.html">einsums::CoreBlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html">einsums::CoreRankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankTensor.html">einsums::CoreRankTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTensorConcept.html">einsums::CoreTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTiledTensorConcept.html">einsums::CoreTiledTensorConcept</a></li>
@@ -1494,7 +1491,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NotTensorConcept.html">einsums::NotTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NumOfType.html">einsums::NumOfType</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBasicTensor.html">einsums::RankBasicTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBlockTensor.html">einsums::RankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankTensorConcept.html">einsums::RankTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RemoveView.html">einsums::RemoveView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.SameRank.html">einsums::SameRank</a></li>
@@ -1650,27 +1646,18 @@
 <li class="toctree-l3"><a class="reference internal" href="../Hardware/variables.html">Variables</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../HPTT/index.html">HPTT C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.account_for_row_major.html">einsums::hptt::account_for_row_major</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.ComputeNode.html">einsums::hptt::ComputeNode</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.conj.html">einsums::hptt::conj</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.create_plan.html">einsums::hptt::create_plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.factorial.html">einsums::hptt::factorial</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.FileHeader.html">einsums::hptt::FileHeader</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.find_pos.html">einsums::hptt::find_pos</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.get_prime_factors.html">einsums::hptt::get_prime_factors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.get_zero_threshold.html">einsums::hptt::get_zero_threshold</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.has_item.html">einsums::hptt::has_item</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.Plan.html">einsums::hptt::Plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.PlanTarget.html">einsums::hptt::PlanTarget</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.print_vector.html">einsums::hptt::print_vector</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.Transpose.html">einsums::hptt::Transpose</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.verify_file.html">einsums::hptt::verify_file</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt_plan_selection.html">einsums::hptt_plan_selection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.register_Einsums_HPTT_options.html">einsums::register_Einsums_HPTT_options</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/enums.html">Enumerations</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/types.html">Types</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/variables.html">Variables</a></li>
+<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">HPTT C++ API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.account_for_row_major.html">einsums::hptt::account_for_row_major</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.ComputeNode.html">einsums::hptt::ComputeNode</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.conj.html">einsums::hptt::conj</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.create_plan.html">einsums::hptt::create_plan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.find_pos.html">einsums::hptt::find_pos</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.get_prime_factors.html">einsums::hptt::get_prime_factors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.Plan.html">einsums::hptt::Plan</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.print_vector.html">einsums::hptt::print_vector</a></li>
+<li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">einsums::hptt::storage_bytes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.Transpose.html">einsums::hptt::Transpose</a></li>
+<li class="toctree-l3"><a class="reference internal" href="types.html">Types</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Iterator/index.html">Iterator C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -2003,7 +1990,6 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Tensor/index.html">Tensor C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.ArithmeticTensor.html">einsums::ArithmeticTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.BlockTensor.html">einsums::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.check_symmetry.html">einsums::check_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor.html">einsums::create_disk_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor_like.html">einsums::create_disk_tensor_like</a></li>
@@ -2031,7 +2017,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeRankWalkable.html">einsums::RuntimeRankWalkable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html">einsums::RuntimeTensorView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.symmetrize.html">einsums::symmetrize</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.BlockTensor.html">einsums::tensor_base::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.FunctionTensor.html">einsums::tensor_base::FunctionTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.TiledTensor.html">einsums::tensor_base::TiledTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.TensorPrintOptions.html">einsums::TensorPrintOptions</a></li>
@@ -2066,37 +2051,36 @@
 <li class="toctree-l3"><a class="reference internal" href="../TensorAlgebra/macros.html">Macros</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">TensorBase C++ API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="einsums.AllT.html">einsums::AllT</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Chunk.html">einsums::Chunk</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Count.html">einsums::Count</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.default_row_major.html">einsums::default_row_major</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Dim.html">einsums::Dim</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.dims_to_strides.html">einsums::dims_to_strides</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hashes.ContainerHash.html">einsums::hashes::ContainerHash</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.indices_to_sentinel.html">einsums::indices_to_sentinel</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.indices_to_sentinel_negative_check.html">einsums::indices_to_sentinel_negative_check</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Offset.html">einsums::Offset</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Range.html">einsums::Range</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.register_Einsums_TensorBase_options.html">einsums::register_Einsums_TensorBase_options</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.RemovableRange.html">einsums::RemovableRange</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.sentinel_to_indices.html">einsums::sentinel_to_indices</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.sentinel_to_indices_mult_imp.html">einsums::sentinel_to_indices_mult_imp</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.sentinel_to_sentinels.html">einsums::sentinel_to_sentinels</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.sentinel_to_sentinels_mult_imp.html">einsums::sentinel_to_sentinels_mult_imp</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.sentinel_to_sentinels_zero_imp.html">einsums::sentinel_to_sentinels_zero_imp</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.Stride.html">einsums::Stride</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.SymmetryDescriptor.html">einsums::SymmetryDescriptor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.SymmetryOp.html">einsums::SymmetryOp</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.AlgebraOptimizedTensor.html">einsums::tensor_base::AlgebraOptimizedTensor</a></li>
-<li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">einsums::tensor_base::BlockTensorNoExtra</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.CoreTensor.html">einsums::tensor_base::CoreTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.DiskTensor.html">einsums::tensor_base::DiskTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.RuntimeTensorNoType.html">einsums::tensor_base::RuntimeTensorNoType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.RuntimeTensorViewNoType.html">einsums::tensor_base::RuntimeTensorViewNoType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.tensor_base.TiledTensorNoExtra.html">einsums::tensor_base::TiledTensorNoExtra</a></li>
-<li class="toctree-l3"><a class="reference internal" href="variables.html">Variables</a></li>
-<li class="toctree-l3"><a class="reference internal" href="macros.html">Macros</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../TensorBase/index.html">TensorBase C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.AllT.html">einsums::AllT</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Chunk.html">einsums::Chunk</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Count.html">einsums::Count</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.default_row_major.html">einsums::default_row_major</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Dim.html">einsums::Dim</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.dims_to_strides.html">einsums::dims_to_strides</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.hashes.ContainerHash.html">einsums::hashes::ContainerHash</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.indices_to_sentinel.html">einsums::indices_to_sentinel</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.indices_to_sentinel_negative_check.html">einsums::indices_to_sentinel_negative_check</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Offset.html">einsums::Offset</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Range.html">einsums::Range</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.register_Einsums_TensorBase_options.html">einsums::register_Einsums_TensorBase_options</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.RemovableRange.html">einsums::RemovableRange</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.sentinel_to_indices.html">einsums::sentinel_to_indices</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.sentinel_to_indices_mult_imp.html">einsums::sentinel_to_indices_mult_imp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.sentinel_to_sentinels.html">einsums::sentinel_to_sentinels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.sentinel_to_sentinels_mult_imp.html">einsums::sentinel_to_sentinels_mult_imp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.sentinel_to_sentinels_zero_imp.html">einsums::sentinel_to_sentinels_zero_imp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.Stride.html">einsums::Stride</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryDescriptor.html">einsums::SymmetryDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryOp.html">einsums::SymmetryOp</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.AlgebraOptimizedTensor.html">einsums::tensor_base::AlgebraOptimizedTensor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.CoreTensor.html">einsums::tensor_base::CoreTensor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.DiskTensor.html">einsums::tensor_base::DiskTensor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.RuntimeTensorNoType.html">einsums::tensor_base::RuntimeTensorNoType</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.RuntimeTensorViewNoType.html">einsums::tensor_base::RuntimeTensorViewNoType</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.TiledTensorNoExtra.html">einsums::tensor_base::TiledTensorNoExtra</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/variables.html">Variables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../TensorBase/macros.html">Macros</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="../TensorImpl/index.html">TensorImpl C++ API</a></li>
@@ -2140,7 +2124,6 @@
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../TensorUtilities/index.html">TensorUtilities C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.apply_view.html">einsums::apply_view</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.arange.html">einsums::arange</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_identity_tensor.html">einsums::create_identity_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_incremented_tensor.html">einsums::create_incremented_tensor</a></li>
@@ -2263,9 +2246,9 @@
     <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">C++ API Reference</a></li>
     
     
-    <li class="breadcrumb-item"><a href="index.html" class="nav-link">TensorBase C++ API</a></li>
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">HPTT C++ API</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">einsums::tensor_base::BlockTensorNoExtra</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">einsums::hptt::storage_bytes</span></li>
   </ul>
 </nav>
 </div>
@@ -2282,17 +2265,17 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="einsums-tensor-base-blocktensornoextra">
-<span id="api-cpp-einsums-tensor-base-blocktensornoextra"></span><h1>einsums::tensor_base::BlockTensorNoExtra<a class="headerlink" href="#einsums-tensor-base-blocktensornoextra" title="Link to this heading">#</a></h1>
+  <section id="einsums-hptt-storage-bytes">
+<span id="api-cpp-einsums-hptt-storage-bytes"></span><h1>einsums::hptt::storage_bytes<a class="headerlink" href="#einsums-hptt-storage-bytes" title="Link to this heading">#</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Generated from the C++ headers by <code class="docutils literal notranslate"><span class="pre">apiary</span> <span class="pre">--emit-cpp-docs-json</span></code>.</p>
 </div>
-<p>Defined in header <code class="docutils literal notranslate"><span class="pre">Einsums/TensorBase/TensorBase.hpp</span></code>.</p>
-<dl class="cpp class">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums11tensor_base18BlockTensorNoExtraE">
-<span id="_CPPv3N7einsums11tensor_base18BlockTensorNoExtraE"></span><span id="_CPPv2N7einsums11tensor_base18BlockTensorNoExtraE"></span><span id="einsums::tensor_base::BlockTensorNoExtra"></span><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">BlockTensorNoExtra</span></span></span><a class="headerlink" href="#_CPPv4N7einsums11tensor_base18BlockTensorNoExtraE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Marks a block tensor without template parameters. Internal; use BlockTensorBase.</p>
+<p>Defined in header <code class="docutils literal notranslate"><span class="pre">Einsums/HPTT/Utils.hpp</span></code>.</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE">
+<span id="_CPPv3N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE"></span><span id="_CPPv2N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE"></span><span id="einsums::hptt::storage_bytes__std::vector:std::s:CR.std::s"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">storage_bytes</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">outerSizes</span></span>, <span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">elementSize</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE" title="Link to this definition">#</a><br /></dt>
+<dd><p>The bytes a tensor with these outer sizes spans.</p>
 </dd></dl>
 
 </section>
@@ -2308,20 +2291,20 @@
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="einsums.tensor_base.AlgebraOptimizedTensor.html"
+       href="einsums.hptt.print_vector.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">einsums::tensor_base::AlgebraOptimizedTensor</p>
+        <p class="prev-next-title">einsums::hptt::print_vector</p>
       </div>
     </a>
     <a class="right-next"
-       href="einsums.tensor_base.CoreTensor.html"
+       href="einsums.hptt.Transpose.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">einsums::tensor_base::CoreTensor</p>
+        <p class="prev-next-title">einsums::hptt::Transpose</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -2344,7 +2327,7 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums11tensor_base18BlockTensorNoExtraE"><code class="docutils literal notranslate"><span class="pre">BlockTensorNoExtra</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt13storage_bytesERKNSt6vectorINSt6size_tEEENSt6size_tE"><code class="docutils literal notranslate"><span class="pre">storage_bytes</span></code></a></li>
 </ul>
   </nav></div>
 

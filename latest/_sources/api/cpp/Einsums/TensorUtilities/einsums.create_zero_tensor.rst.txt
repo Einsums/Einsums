@@ -18,7 +18,7 @@ Defined in header ``Einsums/TensorUtilities/CreateZeroTensor.hpp``.
 
 .. cpp:namespace:: einsums
 
-.. cpp:function:: template <typename T = double, typename... MultiIndex> Tensor<T, sizeof...(MultiIndex)> create_zero_tensor(const std::string &name, MultiIndex... index)
+.. cpp:function:: template <typename T = double, std::integral... MultiIndex> Tensor<T, sizeof...(MultiIndex)> create_zero_tensor(const std::string &name, MultiIndex... index)
 
    Create a tensor and zero its  data.
 

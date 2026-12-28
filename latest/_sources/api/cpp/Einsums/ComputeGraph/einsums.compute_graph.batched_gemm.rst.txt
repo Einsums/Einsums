@@ -44,3 +44,4 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    :param c_list: Destinations, same length as ``a_list``. Must be distinct tensors: `gemm_batch` gives no ordering between members, so two members sharing a destination race.
    :param trans_a: Transpose each A_i.
    :param trans_b: Transpose each B_i.
+   :throws std::invalid_argument: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.

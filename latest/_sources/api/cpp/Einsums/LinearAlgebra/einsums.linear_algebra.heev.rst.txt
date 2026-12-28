@@ -28,7 +28,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    `std::complex<float>` pairs with `float`. The following tensor types are supported.
 
    - `BasicTensor` matrix with `BasicTensor` eigenvalue vector
-   - `BlockTensor` matrix with `BasicTensor` eigenvalue vector
+   - `TiledTensor` matrix with `BasicTensor` eigenvalue vector; the matrix needs to be block diagonal
 
    .. code-block:: text
 

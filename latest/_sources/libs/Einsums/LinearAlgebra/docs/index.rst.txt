@@ -16,6 +16,12 @@ details.
 Public API
 ----------
 
+Every function throws ``std::logic_error`` when an operand is a tensor whose storage is not allocated, or one that was moved from.
+A tensor with a zero extent is a valid operand.
+
+``gemm``, ``gemv``, ``ger``, ``gerc``, ``symm_gemm`` and ``hermitian_symm_gemm`` throw ``std::invalid_argument`` when the output provably overlaps an input.
+``axpy``, ``axpby``, ``direct_product`` and ``direct_division`` accept an overlapping output, and read the input through a copy when it is not the output itself.
+
 Here are some of the public symbols that are available to use. More can be found in the :ref:`API reference <modules_Einsums_LinearAlgebra_api>`.
 
 - :cpp:func:`~einsums::linear_algebra::sum_square` - accumulates the scaled sum of squares of a tensor's elements.

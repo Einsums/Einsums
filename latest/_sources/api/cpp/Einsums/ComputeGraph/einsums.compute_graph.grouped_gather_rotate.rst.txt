@@ -54,3 +54,5 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    return, except that an empty ``u`` selection writes its destination's zeros.
 
    Outside capture this executes immediately, so the same call works eagerly.
+
+   :throws std::invalid_argument: When a destination provably overlaps another destination or an element any member reads, its own member included. A captured call is checked at each replay.

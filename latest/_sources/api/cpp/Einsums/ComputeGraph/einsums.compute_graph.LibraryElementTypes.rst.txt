@@ -1,0 +1,25 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.LibraryElementTypes:
+
+===========================================
+einsums::compute_graph::LibraryElementTypes
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:concept:: template <typename... Tensors> LibraryElementTypes
+
+   Tensors whose element type the library's kernels are compiled for: float, double, complex<float> or
+   complex<double>. The operations' bodies are not in this header, so any other type is refused here, where
+   the compiler can name it, rather than as a missing symbol when linking.

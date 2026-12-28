@@ -26,6 +26,7 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
 
    :throws RankError: when either operand is not rank 2.
    :throws DimensionError: when ``C`` does not have the extents of the transposed ``A``.
+   :throws std::invalid_argument: when ``C`` provably overlaps ``A``.
 
 
 .. cpp:function:: template <bool ConjA = false, HasTensorImpl CType, HasTensorImpl AType> requires std::is_same_v<typename CType::ValueType, typename AType::ValueType> void transpose(CType *C, const AType &A)
@@ -36,3 +37,4 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
 
    :throws RankError: when either operand is not rank 2.
    :throws DimensionError: when ``C`` does not have the extents of the transposed ``A``.
+   :throws std::invalid_argument: when ``C`` provably overlaps ``A``.

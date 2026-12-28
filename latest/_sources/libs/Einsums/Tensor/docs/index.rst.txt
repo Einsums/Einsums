@@ -21,7 +21,6 @@ Public Reference
 - :cpp:class:`~einsums::TensorView` - a view of a tensor, which may have a different rank and different dimensions.
 - :cpp:class:`~einsums::DiskTensor` - a tensor whose data is stored on disk.
 - :cpp:class:`~einsums::DiskView` - a view of a :cpp:class:`~einsums::DiskTensor`.
-- :cpp:class:`~einsums::BlockTensor` - a tensor with square blocks of entries along its main diagonal.
 - :cpp:class:`~einsums::TiledTensor` - a tile-wise sparse tensor; tiles that are rigorously zero are not stored.
 - :cpp:class:`~einsums::TiledTensorView` - a view of a :cpp:class:`~einsums::TiledTensor`, holding a view of each tile.
 - :cpp:class:`~einsums::tensor_base::FunctionTensor` - optional public base class for tensors that pass indices on to a function.

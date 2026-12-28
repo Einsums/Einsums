@@ -42,3 +42,4 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    :param C: The output tensor.
    :throws RankError: If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
    :throws TensorCompatError: If the tensors have incompatible dimensions.
+   :throws std::invalid_argument: If the output provably overlaps an input.

@@ -352,7 +352,9 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
 
       Gets the rank-1 view of the tensor.
 
-      This does not work well for tensor views due to the variation in strides.
+      The elements come in memory order.
+
+      :throws TensorCompatError: If no single increment reaches every element, as in a block of a larger matrix.
 
 
    .. cpp:function:: virtual size_t size() const noexcept
@@ -446,9 +448,9 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
 
    .. cpp:function:: const RuntimeTensorView<T> to_column_major() const
 
-   .. cpp:function:: template <std::integral... MultiIndex> RuntimeTensorView<T> tie_indices(MultiIndex &&... index)
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) RuntimeTensorView<T> tie_indices(MultiIndex &&... index)
 
-   .. cpp:function:: template <std::integral... MultiIndex> const RuntimeTensorView<T> tie_indices(MultiIndex &&... index) const
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) const RuntimeTensorView<T> tie_indices(MultiIndex &&... index) const
 
    .. cpp:function:: std::weak_ptr<void> liveness_token() const
 

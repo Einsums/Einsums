@@ -33,7 +33,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    tensor types are supported.
 
    - `BasicTensor` input with `BasicTensor` outputs
-   - `BlockTensor` input with `BasicTensor` eigenvalues and `BlockTensor` eigenvectors
 
    .. versionadded:: 1.0.0
 

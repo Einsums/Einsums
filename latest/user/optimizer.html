@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -832,7 +832,7 @@ time from the tolerance and the range the bound orbital energies span. At water
 in cc-pVDZ that is 16 points at <code class="docutils literal notranslate"><span class="pre">1e-3</span></code> and 60 at <code class="docutils literal notranslate"><span class="pre">1e-8</span></code>, and the emitted
 node count is the same at both, because the quadrature index becomes an ordinary
 contracted letter rather than a loop over terms.</p>
-<p>Two things about writing the denominator are worth knowing before the pass
+<p>Three things about writing the denominator are worth knowing before the pass
 declines your program.</p>
 <p>The denominator may be built inside the capture, but only as a <strong>recipe the pass
 can read</strong>: an <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code> over the tagged energy vectors followed by the
@@ -848,6 +848,11 @@ formula is not read either.</p>
     <span class="n">einsums</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">element_transform</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="s2">"recip"</span><span class="p">)</span>     <span class="c1"># the registered op, not a lambda</span>
 </pre></div>
 </div>
+<p>The energies you hand over must be <strong>the ones the denominator is made of</strong>, by
+value and not only by name and length. A copy is fine; energies from another
+geometry are declined, and the exact denominator runs. A denominator formed
+before the capture is checked element by element when the pass runs, so fill it
+before optimizing.</p>
 <p>The pass takes its own copy of the numerator it rewrites and leaves the
 definition standing for whatever else reads it, so <strong>one integral is the correct
 program</strong>. A caller who writes the contraction twice gets the same rewrite, the
@@ -1318,6 +1323,18 @@ points and weights. A setup body runs at the first <code class="docutils literal
 rather than during the bind itself, so a bind that is never executed costs
 nothing, and <code class="docutils literal notranslate"><span class="pre">Graph.run_setup</span></code> is there for a caller who wants the fitting
 paid at a moment of their choosing.</p>
+<p>A setup body does not notice when you <strong>change a bound tensor in place</strong>. The
+rest of the graph reads the new values and the fitted factors are still those
+of the old ones, so the answer is wrong and nothing says so. Call
+<code class="docutils literal notranslate"><span class="pre">Graph.invalidate_setup()</span></code> after changing the values, and the next
+<code class="docutils literal notranslate"><span class="pre">execute</span></code> fits again:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">orbital_energies</span><span class="p">)[</span><span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_energies</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">invalidate_setup</span><span class="p">()</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Binding a tensor does this for you. So does <code class="docutils literal notranslate"><span class="pre">Graph.run_setup(True)</span></code>, which
+also ignores the key described next.</p>
 <p>Repeated binds of one problem can skip the refit. <code class="docutils literal notranslate"><span class="pre">Graph.set_setup_key</span></code> takes a
 caller-supplied problem identity, and a body whose key matches what it last
 computed for is skipped; the default is an empty key, which refits on every

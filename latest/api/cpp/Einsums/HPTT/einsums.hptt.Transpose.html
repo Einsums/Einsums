@@ -59,13 +59,13 @@
     <link rel="canonical" href="https://einsums.github.io/Einsums/latest/api/cpp/Einsums/HPTT/einsums.hptt.Transpose.html" />
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
-    <link rel="next" title="einsums::hptt::verify_file" href="einsums.hptt.verify_file.html" />
-    <link rel="prev" title="einsums::hptt::print_vector" href="einsums.hptt.print_vector.html" />
+    <link rel="next" title="Types" href="types.html" />
+    <link rel="prev" title="einsums::hptt::storage_bytes" href="einsums.hptt.storage_bytes.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1038,6 +1038,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LaplaceQuadratureDescriptor.html">einsums::compute_graph::LaplaceQuadratureDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.letter_vars_for.html">einsums::compute_graph::letter_vars_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LibraryElementTypes.html">einsums::compute_graph::LibraryElementTypes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearOptions.html">einsums::compute_graph::LinearOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearTensors.html">einsums::compute_graph::LinearTensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
@@ -1460,8 +1461,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicLockableConcept.html">einsums::BasicLockableConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicTensorConcept.html">einsums::BasicTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BiggestType.html">einsums::BiggestType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BlockTensorConcept.html">einsums::BlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BufferableTensorConcept.html">einsums::BufferableTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CanBeComplex.html">einsums::CanBeComplex</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CollectedTensorConcept.html">einsums::CollectedTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.Complex.html">einsums::Complex</a></li>
@@ -1469,8 +1468,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOf.html">einsums::ContainerOf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOrInitializer.html">einsums::ContainerOrInitializer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBasicTensorConcept.html">einsums::CoreBasicTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBlockTensorConcept.html">einsums::CoreBlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html">einsums::CoreRankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankTensor.html">einsums::CoreRankTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTensorConcept.html">einsums::CoreTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTiledTensorConcept.html">einsums::CoreTiledTensorConcept</a></li>
@@ -1495,7 +1492,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NotTensorConcept.html">einsums::NotTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NumOfType.html">einsums::NumOfType</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBasicTensor.html">einsums::RankBasicTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBlockTensor.html">einsums::RankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankTensorConcept.html">einsums::RankTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RemoveView.html">einsums::RemoveView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.SameRank.html">einsums::SameRank</a></li>
@@ -1656,22 +1652,13 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.ComputeNode.html">einsums::hptt::ComputeNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.conj.html">einsums::hptt::conj</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.create_plan.html">einsums::hptt::create_plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.factorial.html">einsums::hptt::factorial</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.FileHeader.html">einsums::hptt::FileHeader</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.find_pos.html">einsums::hptt::find_pos</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.get_prime_factors.html">einsums::hptt::get_prime_factors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.get_zero_threshold.html">einsums::hptt::get_zero_threshold</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.has_item.html">einsums::hptt::has_item</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.Plan.html">einsums::hptt::Plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.PlanTarget.html">einsums::hptt::PlanTarget</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.hptt.print_vector.html">einsums::hptt::print_vector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.storage_bytes.html">einsums::hptt::storage_bytes</a></li>
 <li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">einsums::hptt::Transpose</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt.verify_file.html">einsums::hptt::verify_file</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.hptt_plan_selection.html">einsums::hptt_plan_selection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.register_Einsums_HPTT_options.html">einsums::register_Einsums_HPTT_options</a></li>
-<li class="toctree-l3"><a class="reference internal" href="enums.html">Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="types.html">Types</a></li>
-<li class="toctree-l3"><a class="reference internal" href="variables.html">Variables</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Iterator/index.html">Iterator C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -2004,7 +1991,6 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Tensor/index.html">Tensor C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.ArithmeticTensor.html">einsums::ArithmeticTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.BlockTensor.html">einsums::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.check_symmetry.html">einsums::check_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor.html">einsums::create_disk_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor_like.html">einsums::create_disk_tensor_like</a></li>
@@ -2032,7 +2018,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeRankWalkable.html">einsums::RuntimeRankWalkable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html">einsums::RuntimeTensorView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.symmetrize.html">einsums::symmetrize</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.BlockTensor.html">einsums::tensor_base::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.FunctionTensor.html">einsums::tensor_base::FunctionTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.TiledTensor.html">einsums::tensor_base::TiledTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.TensorPrintOptions.html">einsums::TensorPrintOptions</a></li>
@@ -2090,7 +2075,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryDescriptor.html">einsums::SymmetryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryOp.html">einsums::SymmetryOp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.AlgebraOptimizedTensor.html">einsums::tensor_base::AlgebraOptimizedTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.BlockTensorNoExtra.html">einsums::tensor_base::BlockTensorNoExtra</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.CoreTensor.html">einsums::tensor_base::CoreTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.DiskTensor.html">einsums::tensor_base::DiskTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.RuntimeTensorNoType.html">einsums::tensor_base::RuntimeTensorNoType</a></li>
@@ -2141,7 +2125,6 @@
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../TensorUtilities/index.html">TensorUtilities C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.apply_view.html">einsums::apply_view</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.arange.html">einsums::arange</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_identity_tensor.html">einsums::create_identity_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorUtilities/einsums.create_incremented_tensor.html">einsums::create_incremented_tensor</a></li>
@@ -2295,7 +2278,7 @@
 <span id="_CPPv3I0EN7einsums4hptt9TransposeE"></span><span id="_CPPv2I0EN7einsums4hptt9TransposeE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">floatType</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Transpose</span></span></span><a class="headerlink" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="Link to this definition">#</a><br /></dt>
 <dd><p>Arch-neutral interface to a compiled tensor-transposition plan.</p>
 <p>Create once (hptt::create_plan()), execute() many times; repoint buffers, scales and conjugation
-between runs. clone() copies; write_to_file()/read_from_file() persist.</p>
+between runs. clone() copies.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Template Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>floatType</strong> – The element type this plan transposes.</p>
@@ -2345,14 +2328,6 @@ between runs. clone() copies; write_to_file()/read_from_file() persist.</p>
 </dd></dl>
 
 <dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums4hptt9Transpose13write_to_fileEPNSt4FILEE">
-<span id="_CPPv3NK7einsums4hptt9Transpose13write_to_fileEPNSt4FILEE"></span><span id="_CPPv2NK7einsums4hptt9Transpose13write_to_fileEPNSt4FILEE"></span><span id="einsums::hptt::Transpose::write_to_file__std::FILEPC"></span><span class="k"><span class="pre">virtual</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">write_to_file</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">FILE</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">fp</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><a class="headerlink" href="#_CPPv4NK7einsums4hptt9Transpose13write_to_fileEPNSt4FILEE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Serialize this plan (parameters and compiled loop structure) to a file
-previously prepared with hptt::setup_file(). Restore with
-read_from_file().</p>
-</dd></dl>
-
-<dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4NK7einsums4hptt9Transpose5cloneEv">
 <span id="_CPPv3NK7einsums4hptt9Transpose5cloneEv"></span><span id="_CPPv2NK7einsums4hptt9Transpose5cloneEv"></span><span id="einsums::hptt::Transpose::cloneC"></span><span class="k"><span class="pre">virtual</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">shared_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose"><span class="n"><span class="pre">Transpose</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">clone</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><a class="headerlink" href="#_CPPv4NK7einsums4hptt9Transpose5cloneEv" title="Link to this definition">#</a><br /></dt>
 <dd><p>Deep-copy this plan.</p>
@@ -2363,8 +2338,8 @@ it at new buffers.</p>
 </dd></dl>
 
 <dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeK15SelectionMethodKiPKiKb">
-<span id="_CPPv3N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeK15SelectionMethodKiPKiKb"></span><span id="_CPPv2N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeK15SelectionMethodKiPKiKb"></span><span id="einsums::hptt::Transpose::create__sCP.iCP.sCP.sCP.sCP.sCP.sC.sC.iC.floatTypeCP.floatTypeC.floatTypeP.floatTypeC.SelectionMethodC.iC.iCP.bC"></span><span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">shared_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose"><span class="n"><span class="pre">Transpose</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">create</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">sizeA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">perm</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">outerSizeA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">outerSizeB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">offsetA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">offsetB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">innerStrideA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">innerStrideB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">dim</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">A</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">B</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="enums.html#_CPPv4N7einsums4hptt15SelectionMethodE" title="einsums::hptt::SelectionMethod"><span class="n"><span class="pre">SelectionMethod</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">selectionMethod</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">numThreads</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">threadIds</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">useRowMajor</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeK15SelectionMethodKiPKiKb" title="Link to this definition">#</a><br /></dt>
+<dt class="sig sig-object cpp" id="_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeKiPKiKb">
+<span id="_CPPv3N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeKiPKiKb"></span><span id="_CPPv2N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeKiPKiKb"></span><span id="einsums::hptt::Transpose::create__sCP.iCP.sCP.sCP.sCP.sCP.sC.sC.iC.floatTypeCP.floatTypeC.floatTypeP.floatTypeC.iC.iCP.bC"></span><span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">shared_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose"><span class="n"><span class="pre">Transpose</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">create</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">sizeA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">perm</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">outerSizeA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">outerSizeB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">offsetA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">offsetB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">innerStrideA</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">innerStrideB</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">dim</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">A</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">B</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">numThreads</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">threadIds</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">useRowMajor</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeKiPKiKb" title="Link to this definition">#</a><br /></dt>
 <dd><p>Create a transposition plan.</p>
 <p>The factory behind every hptt::create_plan() overload.</p>
 <dl class="field-list simple">
@@ -2383,21 +2358,12 @@ it at new buffers.</p>
 <li><p><strong>alpha</strong> – Scaling factor for A.</p></li>
 <li><p><strong>B</strong> – Pointer to the raw data of the output tensor B.</p></li>
 <li><p><strong>beta</strong> – Scaling factor for B.</p></li>
-<li><p><strong>selectionMethod</strong> – Whether/how to auto-tune (see hptt::SelectionMethod). ATTENTION: auto-tuning (e.g. hptt::MEASURE) writes to B during tuning.</p></li>
 <li><p><strong>numThreads</strong> – Number of threads participating in the transposition.</p></li>
 <li><p><strong>threadIds</strong> – OpenMP thread IDs participating, for execution inside an existing parallel region.</p></li>
 <li><p><strong>useRowMajor</strong> – Row-major memory layout when set (default: column-major).</p></li>
 </ul>
 </dd>
 </dl>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums4hptt9Transpose14read_from_fileEPNSt4FILEE9floatTypePK9floatType9floatTypeP9floatType">
-<span id="_CPPv3N7einsums4hptt9Transpose14read_from_fileEPNSt4FILEE9floatTypePK9floatType9floatTypeP9floatType"></span><span id="_CPPv2N7einsums4hptt9Transpose14read_from_fileEPNSt4FILEE9floatTypePK9floatType9floatTypeP9floatType"></span><span id="einsums::hptt::Transpose::read_from_file__std::FILEP.floatType.floatTypeCP.floatType.floatTypeP"></span><span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">shared_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose"><span class="n"><span class="pre">Transpose</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">read_from_file</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">FILE</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">fp</span></span>, <a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">A</span></span>, <a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span>, <a class="reference internal" href="#_CPPv4I0EN7einsums4hptt9TransposeE" title="einsums::hptt::Transpose::floatType"><span class="n"><span class="pre">floatType</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n sig-param"><span class="pre">B</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums4hptt9Transpose14read_from_fileEPNSt4FILEE9floatTypePK9floatType9floatTypeP9floatType" title="Link to this definition">#</a><br /></dt>
-<dd><p>Reconstruct a plan previously saved with write_to_file().</p>
-<p>The data pointers, alpha, and beta are not part of the serialized
-form and must be supplied afresh.</p>
 </dd></dl>
 
 </dd></dl>
@@ -2415,20 +2381,20 @@ form and must be supplied afresh.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="einsums.hptt.print_vector.html"
+       href="einsums.hptt.storage_bytes.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">einsums::hptt::print_vector</p>
+        <p class="prev-next-title">einsums::hptt::storage_bytes</p>
       </div>
     </a>
     <a class="right-next"
-       href="einsums.hptt.verify_file.html"
+       href="types.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">einsums::hptt::verify_file</p>
+        <p class="prev-next-title">Types</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -2459,10 +2425,8 @@ form and must be supplied afresh.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose9set_alphaE9floatType"><code class="docutils literal notranslate"><span class="pre">Transpose::set_alpha</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose8set_betaE9floatType"><code class="docutils literal notranslate"><span class="pre">Transpose::set_beta</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose10set_conj_aEb"><code class="docutils literal notranslate"><span class="pre">Transpose::set_conj_a</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums4hptt9Transpose13write_to_fileEPNSt4FILEE"><code class="docutils literal notranslate"><span class="pre">Transpose::write_to_file</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums4hptt9Transpose5cloneEv"><code class="docutils literal notranslate"><span class="pre">Transpose::clone</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeK15SelectionMethodKiPKiKb"><code class="docutils literal notranslate"><span class="pre">Transpose::create</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose14read_from_fileEPNSt4FILEE9floatTypePK9floatType9floatTypeP9floatType"><code class="docutils literal notranslate"><span class="pre">Transpose::read_from_file</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums4hptt9Transpose6createEPK6size_tPKiPK6size_tPK6size_tPK6size_tPK6size_tK6size_tK6size_tKiPK9floatTypeK9floatTypeP9floatTypeK9floatTypeKiPKiKb"><code class="docutils literal notranslate"><span class="pre">Transpose::create</span></code></a></li>
 </ul>
 </li>
 </ul>

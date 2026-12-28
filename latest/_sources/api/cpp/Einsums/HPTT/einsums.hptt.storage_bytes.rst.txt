@@ -5,19 +5,19 @@
     ----------------------------------------------------------------------------------------------
 
 
-.. _api_cpp_einsums.register_Einsums_HPTT_options:
+.. _api_cpp_einsums.hptt.storage_bytes:
 
-======================================
-einsums::register_Einsums_HPTT_options
-======================================
+============================
+einsums::hptt::storage_bytes
+============================
 
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in header ``Einsums/HPTT/Options.hpp``.
+Defined in header ``Einsums/HPTT/Utils.hpp``.
 
-.. cpp:namespace:: einsums
+.. cpp:namespace:: einsums::hptt
 
-.. cpp:function:: int register_Einsums_HPTT_options()
+.. cpp:function:: std::size_t storage_bytes(const std::vector<std::size_t> &outerSizes, std::size_t elementSize)
 
-   Give HPTT's option its command-line presence. Idempotent.
+   The bytes a tensor with these outer sizes spans.

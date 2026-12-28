@@ -122,9 +122,20 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
       :param dims: The dimensions of the new tensor in Dim form.
 
 
-   .. cpp:function:: explicit GeneralTensor(bool row_major, Dim<Rank> dims)
+   .. cpp:function:: explicit GeneralTensor(std::string name, Dim<Rank> dims)
+
+      Construct a new Tensor object with the given name, using the dimensions given by Dim object.
+
+      :param name: Name of the new tensor.
+      :param dims: The dimensions of the new tensor in Dim form.
+
+
+   .. cpp:function:: explicit GeneralTensor(std::same_as<bool> auto row_major, Dim<Rank> dims)
 
       Construct a new Tensor object using the dimensions given by Dim object.
+
+      Only an actual ``bool`` is taken for the memory order. A string literal converts to ``bool`` more readily than
+      to ``std::string``, so a name in that place would otherwise be read as one.
 
       :param row_major: Lay the elements out in row-major order instead of column-major.
       :param dims: The dimensions of the new tensor in Dim form.
@@ -338,6 +349,9 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
    .. cpp:function:: void resize(Dim<Rank> dims)
 
       Resize a tensor.
+
+      Keeps the memory order, and does not keep the elements. A default-constructed or moved-from tensor
+      gets storage in the default memory order. Resizing to the extents the tensor has does nothing.
 
       :param dims: The new dimensions of a tensor.
 
@@ -695,9 +709,9 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
 
    .. cpp:function:: bool is_totally_vectorable(size_t *incx) const
 
-   .. cpp:function:: template <std::integral... MultiIndex> TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index)
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index)
 
-   .. cpp:function:: template <std::integral... MultiIndex> const TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index) const
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) const TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index) const
 
    .. cpp:function:: std::weak_ptr<void> liveness_token() const
 

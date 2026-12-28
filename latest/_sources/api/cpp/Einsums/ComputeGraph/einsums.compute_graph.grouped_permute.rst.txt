@@ -50,3 +50,4 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    :param a_list: Sources, same length as ``c_list``.
    :param c_pfs: Per-member prefactor on the destination. A non-zero entry means the member reads C as well as writing it, which the node records as a dependency.
    :param a_pfs: Per-member prefactor on the source.
+   :throws std::invalid_argument: When a destination provably overlaps another destination or another member's input, since the members run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.

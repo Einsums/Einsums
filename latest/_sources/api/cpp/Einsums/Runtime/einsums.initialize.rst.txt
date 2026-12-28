@@ -36,7 +36,7 @@ Defined in header ``Einsums/Runtime/InitRuntime.hpp``.
 
    .. versionadded:: 1.0.0
 
-   :param f: entry point of the first task on the einsums runtime. f will be passed all non-einsums command line arguments.
+   :param f: entry point of the first task on the einsums runtime. f is passed every argument, Einsums' own options included.
    :param argv: array of arguments. The first element is ignored.
    :param params: The initialization parameters.
 
@@ -101,6 +101,14 @@ Defined in header ``Einsums/Runtime/InitRuntime.hpp``.
    :param params: The initialization parameters.
 
 
+.. cpp:function:: void initialize(std::nullptr_t, std::vector<std::string> &argv, const InitParams &params)
+
+   The overload above for arguments that are not const, which would otherwise be ambiguous with those taking an entry
+   point.
+
+   .. versionadded:: 2.0.0
+
+
 .. cpp:function:: void initialize(const std::vector<std::string> &argv, const InitParams &params)
 
    Initialize the runtime.
@@ -130,8 +138,8 @@ Defined in header ``Einsums/Runtime/InitRuntime.hpp``.
    Initialize the runtime.
 
    The runtime must be initialized early on, before other Einsums facilities are
-   used. The entry point ``f`` is executed as if it were `main`, receiving the
-   command-line arguments not consumed by Einsums, and the initialization
+   used. The entry point ``f`` is executed as if it were `main`, receiving every
+   command-line argument, Einsums' own options included, and the initialization
    parameters are passed on to the initialization routine.
 
    .. admonition:: Precondition
@@ -155,8 +163,8 @@ Defined in header ``Einsums/Runtime/InitRuntime.hpp``.
    Initialize the runtime.
 
    The runtime must be initialized early on, before other Einsums facilities are
-   used. The entry point ``f`` is executed as if it were `main`, receiving the
-   command-line arguments not consumed by Einsums, and the initialization
+   used. The entry point ``f`` is executed as if it were `main`, receiving every
+   command-line argument, Einsums' own options included, and the initialization
    parameters are passed on to the initialization routine.
 
    .. admonition:: Precondition

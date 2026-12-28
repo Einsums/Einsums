@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -720,7 +720,8 @@ they always were, and the view only changes where the walk starts and how far it
 are counted in elements rather than bytes, and Einsums and BLAS both handle non-unit strides.</p>
 <p>Two disjoint views of one tensor may be the two inputs of a contraction, and a view may be the
 output while another is an input. What is rejected is an output that provably overlaps an input
-under a different index list; see <a class="reference internal" href="../howto/contractions.html#howto-contractions"><span class="std std-ref">Contractions</span></a>.</p>
+under a different index list, and the other operations that would read what they have already
+written reject it too; see <a class="reference internal" href="../howto/contractions.html#howto-contractions"><span class="std std-ref">Contractions</span></a>.</p>
 </section>
 <section id="view-lifetime">
 <h2>View Lifetime<a class="headerlink" href="#view-lifetime" title="Link to this heading">#</a></h2>

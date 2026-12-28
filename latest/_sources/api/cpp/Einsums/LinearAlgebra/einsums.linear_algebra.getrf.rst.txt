@@ -42,8 +42,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
       The pivots can now be any contiguous container of blas::int_t , such as vectors and arrays.
       It can also be spans.
       Can also handle non-unit strides and row- and column-major layouts.
-      The BlockTensor implementation no longer creates temporary buffers for the pivots at each step. Instead, it uses spans to process
-      sections of the pivots.
 
    :tparam TensorType: The type for the tensor to decompose.
    :tparam Pivots: The type for the pivots.

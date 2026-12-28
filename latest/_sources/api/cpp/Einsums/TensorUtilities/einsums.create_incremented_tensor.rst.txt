@@ -18,7 +18,7 @@ Defined in header ``Einsums/TensorUtilities/CreateIncrementedTensor.hpp``.
 
 .. cpp:namespace:: einsums
 
-.. cpp:function:: template <typename T = double, std::same_as<bool> RowMajor = bool, typename... MultiIndex> Tensor<T, sizeof...(MultiIndex)> create_incremented_tensor(RowMajor row_major, const std::string &name, MultiIndex... index)
+.. cpp:function:: template <typename T = double, std::same_as<bool> RowMajor = bool, std::integral... MultiIndex> Tensor<T, sizeof...(MultiIndex)> create_incremented_tensor(RowMajor row_major, const std::string &name, MultiIndex... index)
 
    Create a new tensor with ``name`` and ``index`` filled with incremental data.
 
@@ -44,7 +44,7 @@ Defined in header ``Einsums/TensorUtilities/CreateIncrementedTensor.hpp``.
    :returns: A new tensor filled with incremented data
 
 
-.. cpp:function:: template <typename T = double, typename... MultiIndex> Tensor<T, sizeof...(MultiIndex)> create_incremented_tensor(const std::string &name, MultiIndex &&... index)
+.. cpp:function:: template <typename T = double, typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) Tensor<T, sizeof...(MultiIndex)> create_incremented_tensor(const std::string &name, MultiIndex &&... index)
 
    Create a new tensor with ``name`` and ``index`` filled with incremental data.
 

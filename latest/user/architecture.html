@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -813,8 +813,7 @@ a strided slice, or to alias the same buffer with a different shape.</p></li>
 when those can’t be known at compile time. For example, the
 <a class="reference internal" href="../libs/Einsums/Python/docs/index.html#modules-einsums-python"><span class="std std-ref">Python bindings</span></a> always go through
 <code class="docutils literal notranslate"><span class="pre">RuntimeTensor</span></code> because Python doesn’t have C++ templates.</p></li>
-<li><p><a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.BlockTensor.html#_CPPv4I0_6size_tEN7einsums11BlockTensorE" title="einsums::BlockTensor"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">einsums::BlockTensor</span></code></a> is a block-diagonal sparse variant, and
-<a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensor.html#_CPPv4I0_6size_tEN7einsums11TiledTensorE" title="einsums::TiledTensor"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">einsums::TiledTensor</span></code></a> is a tiled variant for cache-friendly
+<li><p><a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensor.html#_CPPv4I0_6size_tEN7einsums11TiledTensorE" title="einsums::TiledTensor"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">einsums::TiledTensor</span></code></a> is a tiled, blockwise sparse variant for cache-friendly
 access on operations that walk the matrix in blocks. The Python
 surface supports the dense types and <code class="docutils literal notranslate"><span class="pre">TiledRuntimeTensor</span></code>.</p></li>
 <li><p><a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.DiskTensor.html#_CPPv4I0_6size_tEN7einsums10DiskTensorE" title="einsums::DiskTensor"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">einsums::DiskTensor</span></code></a> (in

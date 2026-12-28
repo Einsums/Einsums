@@ -35,8 +35,6 @@ Defined in header ``Einsums/HPTT/Plan.hpp``.
       :param numThreadsAtLoop: Contains the number of threads for each level of loop. Used to find the number of tasks as well.
 
 
-   .. cpp:function:: Plan(std::FILE *fp, bool swap_endian)
-
    .. cpp:function:: ~Plan() = default
 
    .. cpp:function:: const ComputeNode * get_root_node(int threadId) const
@@ -57,6 +55,3 @@ Defined in header ``Einsums/HPTT/Plan.hpp``.
    .. cpp:function:: void print() const
 
       Print the loop order and number of threads for each level of loop.
-
-
-   .. cpp:function:: void write_to_file(std::FILE *fp) const

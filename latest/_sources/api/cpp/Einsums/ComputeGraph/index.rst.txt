@@ -311,6 +311,7 @@ Concepts
 - :cpp:any:`~einsums::compute_graph::DenseOrTiled` - A dense in-core tensor or a tiled one: the two operand families most cg:: operations accept.
 - :cpp:any:`~einsums::compute_graph::GraphCapturableTensor` - A tensor the graph can capture into a handle.
 - :cpp:any:`~einsums::compute_graph::HasCompileTimeRank`
+- :cpp:any:`~einsums::compute_graph::LibraryElementTypes` - Tensors whose element type the library's kernels are compiled for: float, double, complex<float> or complex<double>. The operations' bodies are not in this header, so any other type is refused here, where the compiler can name it, rather than as a missing symbol when linking.
 - :cpp:any:`~einsums::compute_graph::MatrixOperand` - A rank-2 operand of the BLAS and LAPACK wrappers below: either a tensor that fixes rank 2 in its type, or a runtime-rank tensor whose rank the wrapper checks at the call. One body serves both families, so one constraint names both.
 - :cpp:any:`~einsums::compute_graph::MatrixOrVectorOperand` - An operand a wrapper takes at either rank, such as the right-hand side of a linear solve: one column vector or a matrix of them.
 - :cpp:any:`~einsums::compute_graph::NodeDescriptor` - A type ``OpData`` can hold: a copyable struct naming itself with a ``static constexpr std::string_view descriptor_name``.
@@ -1031,6 +1032,7 @@ Macros
    einsums.compute_graph.LaplaceQuadratureDescriptor
    einsums.compute_graph.letter_vars_for
    einsums.compute_graph.LetterVars
+   einsums.compute_graph.LibraryElementTypes
    einsums.compute_graph.LinearOptions
    einsums.compute_graph.LinearTensors
    einsums.compute_graph.link_placement

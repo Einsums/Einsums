@@ -17,9 +17,7 @@ carries its rank as a template parameter. Being runtime-rank is what makes it
 capturable: it is the type Python sees, and the type the ComputeGraph operation
 surface accepts.
 
-Unlike :cpp:class:`~einsums::BlockTensor`, which is the block-diagonal
-square-tile special case, a tile may sit anywhere on the grid and may be
-rectangular. That is what a non-totally-symmetric operator coupling different
+A tile may sit anywhere on the grid and may be rectangular. That is what a non-totally-symmetric operator coupling different
 symmetry sectors needs.
 
 Why tile inside a graph

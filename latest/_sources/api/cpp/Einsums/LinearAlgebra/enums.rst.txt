@@ -14,7 +14,7 @@ Enumerations
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in header ``Einsums/LinearAlgebra.hpp``.
+Defined in header ``Einsums/LinearAlgebra/Enums.hpp``.
 
 .. cpp:namespace:: einsums::linear_algebra
 

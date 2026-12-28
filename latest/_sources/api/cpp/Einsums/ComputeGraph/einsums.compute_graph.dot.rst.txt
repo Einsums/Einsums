@@ -18,7 +18,7 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: template <TensorConcept AType, TensorConcept BType> requires SameRank<AType, BType> && InSamePlace<AType, BType> void dot(BiggestTypeT<typename AType::ValueType, typename BType::ValueType> *result, const AType &A, const BType &B)
+.. cpp:function:: template <TensorConcept AType, TensorConcept BType> requires (SameRank<AType, BType> && InSamePlace<AType, BType> && LibraryElementTypes<AType, BType>) void dot(BiggestTypeT<typename AType::ValueType, typename BType::ValueType> *result, const AType &A, const BType &B)
 
    Graph-aware dot product writing result to a pre-allocated scalar.
    Unlike dot(A, B) which throws during capture, this overload records the

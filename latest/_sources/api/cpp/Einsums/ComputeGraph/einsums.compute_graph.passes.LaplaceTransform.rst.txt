@@ -52,6 +52,10 @@ Defined in header ``Einsums/ComputeGraph/Passes/LaplaceTransform.hpp``.
       nothing uses beside the one the setup body captures, two tensors under one name, and a
       manifest binds by name.
 
+      It has to hold the energies the denominator is made of. The pass compares them when it
+      runs and declines on a difference beyond rounding, which leaves the exact denominator in
+      the program. A copy of the program's own vector is fine.
+
       The vector becomes an interface tensor of the transformed graph, under this name,
       because the setup body captures it. That is what lets a saved graph refit its quadrature
       at a new geometry: a bind moves the energies and the next execute rebuilds the rule.

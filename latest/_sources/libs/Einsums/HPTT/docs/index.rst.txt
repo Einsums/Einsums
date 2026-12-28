@@ -53,7 +53,7 @@ How It Works
     float alpha = 1.0f, beta = 0.0f;
 
     auto plan = einsums::hptt::create_plan(perm, 3, alpha, A, size, nullptr,
-                                   beta, C, nullptr, einsums::hptt::ESTIMATE, 4);
+                                   beta, C, nullptr, 4);
     plan->execute();
 
 SIMD Refactoring

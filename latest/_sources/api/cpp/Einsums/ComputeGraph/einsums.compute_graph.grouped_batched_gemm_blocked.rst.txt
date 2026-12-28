@@ -49,3 +49,4 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    :param c_offsets: Per member, the block's first element as an offset into its base, in elements.
    :param trans_a: Transpose each A_i.
    :param trans_b: Transpose each B_i.
+   :throws std::invalid_argument: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.

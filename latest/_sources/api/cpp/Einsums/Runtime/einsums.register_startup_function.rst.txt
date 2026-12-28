@@ -24,7 +24,7 @@ Defined in header ``Einsums/Runtime/StartupFunction.hpp``.
 
    .. note::
 
-      Callable before initialization; throws once the startup functions have started.
+      Callable before initialization; throws once the startup functions have finished.
 
    .. seealso::
 

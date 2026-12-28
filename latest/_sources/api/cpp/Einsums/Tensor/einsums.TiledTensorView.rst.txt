@@ -23,8 +23,7 @@ Defined in header ``Einsums/Tensor/TiledTensor.hpp``.
    Tensors of this class hold views of the tiles of a tiled tensor.
 
    Conceptually, this is a view of a TiledTensor. Practically, it stores a view of each of the tiles, allowing
-   different slices to be taken from each. Since views of block tensors are not guaranteed to be truly block
-   diagonal, TiledTensorViews also hold views of BlockTensors when the view is not hypersquare.
+   different slices to be taken from each.
 
 
    .. cpp:function:: TiledTensorView() = default

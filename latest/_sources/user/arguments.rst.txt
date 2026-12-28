@@ -853,18 +853,6 @@ GPU
 
     .. versionadded:: 2.0.0
 
-====
-HPTT
-====
-
-.. option:: --einsums:hptt:selection-method <METHOD>
-
-    The plan selection method used by the tensor transpose backend: one of ``estimate``, ``measure``,
-    ``patient``, or ``crazy``. Defaults to ``estimate``. The later methods spend more time choosing a
-    plan in exchange for a faster transpose, which pays off when one plan is reused many times.
-
-    .. versionadded:: 2.0.0
-
 ==============
 Tensor Storage
 ==============

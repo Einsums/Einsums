@@ -24,6 +24,8 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
 
    .. versionadded:: 2.0.0
 
+   :throws std::invalid_argument: when ``C`` provably overlaps ``A``, whatever the plan: a plan does not say which permutation it is.
+
 
 .. cpp:function:: template <bool ConjA = false, typename T> void permute(std::string_view spec, T beta, detail::TensorImpl<T> *C, T alpha, const detail::TensorImpl<T> &A)
 
@@ -41,6 +43,7 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
    :tparam T: The element type of both tensors.
    :throws RankError: when a side does not have one letter per axis of its operand, or the two sides do not name the same axes.
    :throws DimensionError: when an axis of ``C`` does not have the extent of the axis of ``A`` it takes.
+   :throws std::invalid_argument: when ``C`` provably overlaps ``A``, unless they are one tensor and no element moves.
 
 
 .. cpp:function:: template <bool ConjA = false, HasTensorImpl CType, HasTensorImpl AType> requires std::is_same_v<typename CType::ValueType, typename AType::ValueType> void permute(std::string_view spec, typename AType::ValueType beta, CType *C, typename AType::ValueType alpha, const AType &A)
@@ -55,6 +58,7 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
 
    :throws RankError: when a side does not have one letter per axis of its operand, or the two sides do not name the same axes.
    :throws DimensionError: when an axis of ``C`` does not have the extent of the axis of ``A`` it takes.
+   :throws std::invalid_argument: when ``C`` provably overlaps ``A``, unless they are one tensor and no element moves.
 
 
 .. cpp:function:: template <bool ConjA = false, HasTensorImpl CType, HasTensorImpl AType> requires std::is_same_v<typename CType::ValueType, typename AType::ValueType> void permute(std::string_view spec, CType *C, const AType &A)

@@ -23,9 +23,12 @@ Defined in header ``Einsums/Tensor/TiledTensor.hpp``.
    Holds a tile-wise sparse tensor.
 
    Tensors of this class have large blocks that are rigorously zero. These blocks need to line up on a grid.
-   Tiles that are rigorously zero are not stored. This is similar to a BlockTensor, but the tiles do not have
-   to lie on the diagonal, and the grid can be arbitrary on each dimension, rather than needing to be the same
-   across all dimensions.
+   Tiles that are rigorously zero are not stored. The tiles may lie anywhere, and each dimension has
+   a grid of its own. A block diagonal tensor is one with the same grid on every dimension and only its diagonal
+   tiles stored.
+
+   Reading an element through operator() of a tensor that is not const stores the tile it is in. Use at() to read
+   one without that.
 
 
    .. cpp:function:: TiledTensor() = default

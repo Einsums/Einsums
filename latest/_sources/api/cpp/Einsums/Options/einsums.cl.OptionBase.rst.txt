@@ -42,6 +42,11 @@ Defined in header ``Einsums/Options/Declare.hpp``.
 
    .. cpp:function:: virtual bool validate(std::string &error) const
 
+   .. cpp:function:: virtual bool gathers_tokens() const noexcept
+
+      Whether, as a positional, it takes every token that is left rather than one.
+
+
    .. cpp:function:: virtual void finalize_default()
 
    .. cpp:function:: virtual void reset()

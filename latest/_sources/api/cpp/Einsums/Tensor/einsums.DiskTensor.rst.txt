@@ -169,7 +169,8 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
 
    .. cpp:function:: BufferTensor<T, rank> & get()
 
-      Gets the underlying tensor holding the data.
+      Gets the underlying tensor holding the data. What is changed through it reaches the disk with ``put`` or
+      ``unget``, or when this object is destroyed.
 
 
    .. cpp:function:: const BufferTensor<T, rank> & get() const
@@ -194,10 +195,19 @@ Defined in header ``Einsums/Tensor/DiskTensor.hpp``.
       Writes the buffered tensor's data to the disk then destroys the buffered tensor.
       There is no const version.
 
+      :throws std::runtime_error: If the data could not be written. The buffer is then kept.
+
 
    .. cpp:function:: void put()
 
-      Push any changes to the view to the disk. There is no const version.
+      Push any changes to the disk. There is no const version. Nothing is written if the data was only read, which is
+      always so when only the const accessors were used.
+
+      .. versionchanged:: 2.0.0
+
+         A failed write now throws. It was ignored before.
+
+      :throws std::runtime_error: If the data could not be written, as when it was changed and the file is read only.
 
 
    .. cpp:function:: void unlink() const

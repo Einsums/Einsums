@@ -18,6 +18,6 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
 
-.. cpp:function:: template <TensorConcept AType> void norm(RemoveComplexT<typename AType::ValueType> *result, linear_algebra::Norm norm_type, const AType &A)
+.. cpp:function:: template <CoreBasicTensorConcept AType> requires LibraryElementTypes<AType> void norm(RemoveComplexT<typename AType::ValueType> *result, linear_algebra::Norm norm_type, const AType &A)
 
    Graph-aware norm writing result to a pre-allocated scalar.

@@ -19,7 +19,6 @@ See the :ref:`narrative documentation <modules_Einsums_TensorUtilities>` of this
 Functions
 ---------
 
-- :cpp:any:`~einsums::apply_view` - Create a view of a block tensor where each member has a different view.
 - :cpp:any:`~einsums::arange` - Creates a new rank-1 tensor filled with digits from ``start`` to ``stop`` in ``step`` increments.
 - :cpp:any:`~einsums::create_identity_tensor` - Create a new tensor with ``name`` and ``index`` with ones on the diagonal. Defaults to using double for the underlying data and automatically determines the rank of the tensor from ``index`` .
 - :cpp:any:`~einsums::create_incremented_tensor` - Create a new tensor with ``name`` and ``index`` filled with incremental data.
@@ -36,7 +35,6 @@ Functions
    :maxdepth: 1
    :hidden:
 
-   einsums.apply_view
    einsums.arange
    einsums.create_identity_tensor
    einsums.create_incremented_tensor

@@ -24,7 +24,7 @@ Defined in header ``Einsums/Runtime/ShutdownFunction.hpp``.
 
    .. note::
 
-      Throws once the pre-shutdown functions have started running.
+      Throws once the pre-shutdown functions have finished.
 
    .. seealso::
 

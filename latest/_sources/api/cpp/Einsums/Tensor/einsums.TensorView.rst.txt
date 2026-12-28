@@ -116,7 +116,7 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
       :param strides: The strides for the view.
 
 
-   .. cpp:function:: explicit TensorView(const detail::TensorImpl<T> &impl, std::shared_ptr<detail::StorageBase> storage)
+   .. cpp:function:: explicit TensorView(const detail::TensorImpl<T> &impl, std::shared_ptr<detail::StorageBase> storage, T *parent)
 
       Creates a view around an implementation, holding ``storage`` alive.
 
@@ -126,6 +126,10 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
       the view self-sufficient, which is what lets a sliced-then-orphaned view
       still be read (and still be a valid graph operand) after the tensor it
       came from is gone.
+
+      :param impl: The implementation to wrap.
+      :param storage: The storage block to hold.
+      :param parent: What ``full_data`` returns. By default, the data of ``impl``.
 
 
    .. cpp:function:: explicit TensorView(const detail::TensorImpl<T> &impl)
@@ -415,9 +419,9 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
 
    .. cpp:function:: bool is_totally_vectorable(size_t *incx) const
 
-   .. cpp:function:: template <std::integral... MultiIndex> TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index)
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index)
 
-   .. cpp:function:: template <std::integral... MultiIndex> const TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index) const
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) const TensorView<T, Rank - sizeof...(MultiIndex) + 1> tie_indices(MultiIndex &&... index) const
 
    .. cpp:function:: const std::shared_ptr<detail::StorageBase> & storage() const noexcept
 

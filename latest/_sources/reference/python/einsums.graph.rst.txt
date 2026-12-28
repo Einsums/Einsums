@@ -1074,7 +1074,7 @@ Classes
         a bound nobody computed, so these are required to PROJECT and not to build the space.
 
         :param energies: ``eps[i]``, one per occupied orbital, rank 1.
-        :raises Exception: When ``energies`` is not rank 1 or does not have one entry per occupied axis of the amplitudes. Set the amplitudes first.
+        :raises Exception: When ``energies`` is not rank 1 or does not have one entry per occupied axis of amplitudes already set. Energies set before the amplitudes are checked when the pass runs, which declines if the two disagree.
 
 
     .. py:method:: set_occupation(occupation: float) -> None
@@ -2968,8 +2968,8 @@ Classes
     writes a chain whose leaves are the three-index integral twice and the doubles amplitude once,
     so the tags land on the leaves the flattening exposes. Every such leaf is offered to its own
     providers, every combination of one plan per leaf is bracketed, and the cost of the whole
-    doubly substituted cone is what decides. Neither fit pays alone there, which is the same shape
-    the joint quadrature decision has: replacing the amplitude leaves the integral's indices to be
+    doubly substituted cone is what decides. Neither fit pays alone there:
+    replacing the amplitude leaves the integral's indices to be
     carried through and replacing the integral leaves the amplitude's, and only both together
     collapse the contraction onto the grid letters.
 
@@ -3005,30 +3005,25 @@ Classes
 
     .. py:method:: set_laplace_transform(transform: LaplaceTransform) -> None
 
-        Decide profitability jointly with this transform, and emit both rewrites together.
+        Price a tagged tensor times a tagged denominator together with this transform, and report the result.
 
-        On canonical MP2 the tagged integral is read elementwise and never as a contraction
-        operand, so this pass has no candidate at all; and until the integral is factored the
-        transform's numerator is a leaf and it has nothing to ride on. Neither can go first, and
-        a veto taken on either alone refuses a rewrite that only the pair could make pay.
+        On canonical MP2 the tagged integral is read elementwise and never as a contraction operand, so this pass has
+        nothing to re-associate; and until the integral is factored the transform's numerator is a leaf and it has nothing
+        to ride on. With a transform set, this pass prices the two rewrites as one and records why the pair is declined.
 
-        With a transform set, a tagged tensor multiplied by a tagged denominator becomes a
-        candidate: the substituted product is emitted into an intermediate, the transform is
-        applied to the TRIAL expression, and the cost of the pair is what decides. Both rewrites
-        are then emitted together and both records land on the output.
+        The pair is never applied. The product is one elementwise multiply, and the pair rebuilds the same tensor as a sum
+        over the auxiliary and quadrature indices, so it cannot cost less. What would pay is never forming that tensor,
+        which ``MultiTermFactorization`` can reach.
 
-        The transform supplies its tolerance, its point override and its energy vectors, so it
-        has to be handed the energies through ``LaplaceTransform::add_energy`` exactly as it
-        would be if it were running on its own. It does NOT need to be in the same pass manager;
-        adding it there as well is harmless and reports the denominator as unclaimed, because
-        this pass has already taken it.
+        The transform supplies its tolerance, its point override and its energy vectors, so it has to be handed the
+        energies through ``LaplaceTransform::add_energy``. It does not need to be in the same pass manager.
 
         .. note::
 
            Keeps the transform alive for as long as the pass, because a Python caller has no
            other reason to keep a reference to it.
 
-        :param transform: The transform, or null to take every fit on its own merits.
+        :param transform: The transform, or null to price nothing.
 
 
     .. py:attribute:: name
@@ -3070,14 +3065,6 @@ Classes
         grid. Fitting either alone leaves the other's indices to be carried through, which is a
         decline rather than a saving, so the two are one decision and this counts the times it
         was taken.
-
-
-        (read-only)
-
-    .. py:attribute:: num_joint
-        :type: int
-
-        How many rewrites were taken as one decision with a following quadrature.
 
 
         (read-only)
@@ -4315,16 +4302,17 @@ Classes
         What the next ``execute`` would do anyway, pulled forward for a caller who wants the
         fitting cost paid at a moment of their choosing rather than inside the first replay's
         timing. Nothing else differs: the same guards apply, so a body already computed for
-        the bound problem is skipped here exactly as it would be there.
+        the bound problem is skipped here exactly as it would be there. A setup inside a loop or
+        a branch may read what that body computes first, so it still runs when its body does.
 
         .. versionadded:: 2.0.0
 
-        :param force: Run every body whatever its state, ignoring both the computed flag and the key. The escape hatch for a caller who changed the CONTENTS of a bound tensor without rebinding it, which nothing can observe.
+        :param force: Run every body whatever its state, ignoring both the computed flag and the key; one inside a loop or a branch runs again the next time it is reached. The escape hatch for a caller who changed the CONTENTS of a bound tensor without rebinding it, which nothing can observe.
 
 
     .. py:method:: invalidate_setup() -> None
 
-        Mark every setup body as needing recomputation.
+        Mark every setup body as needing recomputation, including those inside loops and branches.
 
         Called by ``bind``, which is the one event that can change what a setup body would
         produce. Public because a caller who mutates a bound tensor in place has made the same
@@ -4988,6 +4976,10 @@ Classes
         never seen them. Registering them on the graph instead would leave it holding a handle
         nothing uses beside the one the setup body captures, two tensors under one name, and a
         manifest binds by name.
+
+        It has to hold the energies the denominator is made of. The pass compares them when it
+        runs and declines on a difference beyond rounding, which leaves the exact denominator in
+        the program. A copy of the program's own vector is fine.
 
         The vector becomes an interface tensor of the transformed graph, under this name,
         because the setup body captures it. That is what lets a saved graph refit its quadrature
@@ -8892,6 +8884,7 @@ Functions
     :param c_list: Destinations, same length as ``a_list``. Must be distinct tensors: `gemm_batch` gives no ordering between members, so two members sharing a destination race.
     :param trans_a: Transpose each A_i.
     :param trans_b: Transpose each B_i.
+    :raises Exception: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.
 
 
 .. py:function:: batched_gemm_blocked(alpha: float, a_list: list[Any], b_list: list[Any], beta: float, c_base: Any, c_offsets: list[int], c_rows: int, c_cols: int, trans_a: bool = False, trans_b: bool = False) -> None
@@ -8920,6 +8913,8 @@ Functions
     base is ordered against this write. The list form declares the views, and
     the graph does not know a view write touches its parent, so that ordering
     has to be forced with a graph boundary.
+
+    :raises Exception: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.
 
 
 .. py:function:: custom(label: str, executor: Callable[[Any], None], pure: bool = False) -> None
@@ -9068,6 +9063,7 @@ Functions
     :param c_list: Destinations, same length as ``a_list``. Must be distinct tensors: the call gives no ordering between members, so two members sharing a destination race.
     :param trans_a: Transpose each A_i.
     :param trans_b: Transpose each B_i.
+    :raises Exception: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.
 
 
 .. py:function:: grouped_batched_gemm_blocked(alpha: float, a_list: list[Any], b_list: list[Any], beta: float, c_bases: list[Any], c_offsets: list[int], trans_a: bool = False, trans_b: bool = False) -> None
@@ -9101,6 +9097,7 @@ Functions
     :param c_offsets: Per member, the block's first element as an offset into its base, in elements.
     :param trans_a: Transpose each A_i.
     :param trans_b: Transpose each B_i.
+    :raises Exception: When a destination provably overlaps another destination or an input of any member, since the members run at once. A captured call is checked at each replay.
 
 
 .. py:function:: last_dispatch_route_name() -> str

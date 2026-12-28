@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1037,6 +1037,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LaplaceQuadratureDescriptor.html">einsums::compute_graph::LaplaceQuadratureDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.letter_vars_for.html">einsums::compute_graph::letter_vars_for</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LetterVars.html">einsums::compute_graph::LetterVars</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LibraryElementTypes.html">einsums::compute_graph::LibraryElementTypes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearOptions.html">einsums::compute_graph::LinearOptions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LinearTensors.html">einsums::compute_graph::LinearTensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.link_placement.html">einsums::compute_graph::link_placement</a></li>
@@ -1459,8 +1460,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicLockableConcept.html">einsums::BasicLockableConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BasicTensorConcept.html">einsums::BasicTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BiggestType.html">einsums::BiggestType</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BlockTensorConcept.html">einsums::BlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.BufferableTensorConcept.html">einsums::BufferableTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CanBeComplex.html">einsums::CanBeComplex</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CollectedTensorConcept.html">einsums::CollectedTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.Complex.html">einsums::Complex</a></li>
@@ -1468,8 +1467,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOf.html">einsums::ContainerOf</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.ContainerOrInitializer.html">einsums::ContainerOrInitializer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBasicTensorConcept.html">einsums::CoreBasicTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreBlockTensorConcept.html">einsums::CoreBlockTensorConcept</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html">einsums::CoreRankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreRankTensor.html">einsums::CoreRankTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTensorConcept.html">einsums::CoreTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.CoreTiledTensorConcept.html">einsums::CoreTiledTensorConcept</a></li>
@@ -1494,7 +1491,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NotTensorConcept.html">einsums::NotTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.NumOfType.html">einsums::NumOfType</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBasicTensor.html">einsums::RankBasicTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankBlockTensor.html">einsums::RankBlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RankTensorConcept.html">einsums::RankTensorConcept</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.RemoveView.html">einsums::RemoveView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Concepts/einsums.SameRank.html">einsums::SameRank</a></li>
@@ -1655,22 +1651,13 @@
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.ComputeNode.html">einsums::hptt::ComputeNode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.conj.html">einsums::hptt::conj</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.create_plan.html">einsums::hptt::create_plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.factorial.html">einsums::hptt::factorial</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.FileHeader.html">einsums::hptt::FileHeader</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.find_pos.html">einsums::hptt::find_pos</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.get_prime_factors.html">einsums::hptt::get_prime_factors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.get_zero_threshold.html">einsums::hptt::get_zero_threshold</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.has_item.html">einsums::hptt::has_item</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.Plan.html">einsums::hptt::Plan</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.PlanTarget.html">einsums::hptt::PlanTarget</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.print_vector.html">einsums::hptt::print_vector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.storage_bytes.html">einsums::hptt::storage_bytes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.Transpose.html">einsums::hptt::Transpose</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt.verify_file.html">einsums::hptt::verify_file</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.hptt_plan_selection.html">einsums::hptt_plan_selection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/einsums.register_Einsums_HPTT_options.html">einsums::register_Einsums_HPTT_options</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/enums.html">Enumerations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../HPTT/types.html">Types</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../HPTT/variables.html">Variables</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Iterator/index.html">Iterator C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -2003,7 +1990,6 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../Tensor/index.html">Tensor C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.ArithmeticTensor.html">einsums::ArithmeticTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.BlockTensor.html">einsums::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.check_symmetry.html">einsums::check_symmetry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor.html">einsums::create_disk_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.create_disk_tensor_like.html">einsums::create_disk_tensor_like</a></li>
@@ -2031,7 +2017,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeRankWalkable.html">einsums::RuntimeRankWalkable</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html">einsums::RuntimeTensorView</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.symmetrize.html">einsums::symmetrize</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.BlockTensor.html">einsums::tensor_base::BlockTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.FunctionTensor.html">einsums::tensor_base::FunctionTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.tensor_base.TiledTensor.html">einsums::tensor_base::TiledTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Tensor/einsums.TensorPrintOptions.html">einsums::TensorPrintOptions</a></li>
@@ -2089,7 +2074,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryDescriptor.html">einsums::SymmetryDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.SymmetryOp.html">einsums::SymmetryOp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.AlgebraOptimizedTensor.html">einsums::tensor_base::AlgebraOptimizedTensor</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.BlockTensorNoExtra.html">einsums::tensor_base::BlockTensorNoExtra</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.CoreTensor.html">einsums::tensor_base::CoreTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.DiskTensor.html">einsums::tensor_base::DiskTensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../TensorBase/einsums.tensor_base.RuntimeTensorNoType.html">einsums::tensor_base::RuntimeTensorNoType</a></li>
@@ -2140,7 +2124,6 @@
 </ul>
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">TensorUtilities C++ API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l3"><a class="reference internal" href="einsums.apply_view.html">einsums::apply_view</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.arange.html">einsums::arange</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.create_identity_tensor.html">einsums::create_identity_tensor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.create_incremented_tensor.html">einsums::create_incremented_tensor</a></li>
@@ -2315,31 +2298,6 @@ auto b = create_tensor_like(a);                  // auto -&gt; Tensor&lt;double,
 </dd></dl>
 
 <dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE">
-<span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">TensorType</span></span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DataType</span></span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Rank</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">requires</span></span><span class="w"> </span><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html#_CPPv4I0_6size_t0EN7einsums19CoreRankBlockTensorE" title="einsums::CoreRankBlockTensor"><span class="n"><span class="pre">CoreRankBlockTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">&gt;</span></span><br /><a class="reference internal" href="../Tensor/einsums.BlockTensor.html#_CPPv4I0_6size_tEN7einsums11BlockTensorE" title="einsums::BlockTensor"><span class="n"><span class="pre">BlockTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">create_tensor_like</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">tensor</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Creates a new tensor with the same rank, dimensions, and block sizes of the provided tensor.</p>
-<p>The tensor name will not be copied from the provided tensor. Be sure to call set_name on the new tensor.</p>
-<div class="versionadded">
-<p><span class="versionmodified added">Added in version 1.0.0.</span></p>
-</div>
-<dl class="field-list simple">
-<dt class="field-odd">Template Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>TensorType</strong> – The basic type of the provided tensor.</p></li>
-<li><p><strong>DataType</strong> – The underlying datatype of the provided tensor.</p></li>
-<li><p><strong>Rank</strong> – The rank of the provided tensor.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Parameters<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>tensor</strong> – The provided tensor to copy the dimensions from.</p>
-</dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A new tensor with the same rank and dimensions as the provided tensor.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType">
 <span id="_CPPv3I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeEKNSt6stringERK10TensorType"></span><span id="_CPPv2I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeEKNSt6stringERK10TensorType"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../Concepts/einsums.CoreBasicTensorConcept.html#_CPPv4I0EN7einsums22CoreBasicTensorConceptE" title="einsums::CoreBasicTensorConcept"><span class="n"><span class="pre">CoreBasicTensorConcept</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">TensorType</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><a class="reference internal" href="../Tensor/types.html#_CPPv4I0_6size_tEN7einsums6TensorE" title="einsums::Tensor"><span class="n"><span class="pre">Tensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">ValueType</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">Rank</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">create_tensor_like</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">name</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">t</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType" title="Link to this definition">#</a><br /></dt>
 <dd><p>Creates a new tensor with the same rank and dimensions of the provided tensor.</p>
@@ -2358,33 +2316,6 @@ auto b = create_tensor_like("b", a);             // auto -&gt; Tensor&lt;double,
 <dd class="field-even"><ul class="simple">
 <li><p><strong>name</strong> – The name of the new tensor.</p></li>
 <li><p><strong>t</strong> – The provided tensor to copy the dimensions from.</p></li>
-</ul>
-</dd>
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>A new tensor with the same rank and dimensions as the provided tensor.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE">
-<span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">TensorType</span></span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DataType</span></span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Rank</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">requires</span></span><span class="w"> </span><a class="reference internal" href="../Concepts/einsums.CoreRankBlockTensor.html#_CPPv4I0_6size_t0EN7einsums19CoreRankBlockTensorE" title="einsums::CoreRankBlockTensor"><span class="n"><span class="pre">CoreRankBlockTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">&gt;</span></span><br /><a class="reference internal" href="../Tensor/einsums.BlockTensor.html#_CPPv4I0_6size_tEN7einsums11BlockTensorE" title="einsums::BlockTensor"><span class="n"><span class="pre">BlockTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">create_tensor_like</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">name</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::TensorType"><span class="n"><span class="pre">TensorType</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::DataType"><span class="n"><span class="pre">DataType</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="einsums::create_tensor_like::Rank"><span class="n"><span class="pre">Rank</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">tensor</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Creates a new tensor with the same, rank, dimensions, and block parameters of the provided tensor.</p>
-<div class="versionadded">
-<p><span class="versionmodified added">Added in version 1.0.0.</span></p>
-</div>
-<dl class="field-list simple">
-<dt class="field-odd">Template Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>TensorType</strong> – The basic type of the provided tensor.</p></li>
-<li><p><strong>DataType</strong> – The underlying datatype of the provided tensor.</p></li>
-<li><p><strong>Rank</strong> – The rank of the provided tensor.</p></li>
-</ul>
-</dd>
-<dt class="field-even">Parameters<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
-<li><p><strong>name</strong> – The name of the new tensor.</p></li>
-<li><p><strong>tensor</strong> – The provided tensor to copy the dimensions from.</p></li>
 </ul>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
@@ -2443,9 +2374,7 @@ auto b = create_tensor_like("b", a);             // auto -&gt; Tensor&lt;double,
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEERK10TensorType"><code class="docutils literal notranslate"><span class="pre">create_tensor_like</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankERK10TensorTypeI8DataType4RankE"><code class="docutils literal notranslate"><span class="pre">create_tensor_like</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I_22CoreBasicTensorConceptEN7einsums18create_tensor_likeE6TensorIN10TensorType9ValueTypeEN10TensorType4RankEEKNSt6stringERK10TensorType"><code class="docutils literal notranslate"><span class="pre">create_tensor_like</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4II0_6size_tE00_6size_tEIQ19CoreRankBlockTensorI10TensorTypeI8DataType4RankE4Rank8DataTypeEEN7einsums18create_tensor_likeE11BlockTensorI8DataType4RankEKNSt6stringERK10TensorTypeI8DataType4RankE"><code class="docutils literal notranslate"><span class="pre">create_tensor_like</span></code></a></li>
 </ul>
   </nav></div>
 

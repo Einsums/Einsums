@@ -18,7 +18,7 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
 
 .. cpp:namespace:: einsums::tensor_permute
 
-.. cpp:function:: template <bool ConjA = false, typename T> std::shared_ptr<hptt::Transpose<T>> compile_permute(std::string_view spec, T beta, detail::TensorImpl<T> *C, T alpha, const detail::TensorImpl<T> &A, hptt::SelectionMethod method)
+.. cpp:function:: template <bool ConjA = false, typename T> std::shared_ptr<hptt::Transpose<T>> compile_permute(std::string_view spec, T beta, detail::TensorImpl<T> *C, T alpha, const detail::TensorImpl<T> &A)
 
    Build the HPTT plan for :math:`C = \beta C + \alpha\,\mathrm{permute}(A)` without running it.
 
@@ -36,7 +36,7 @@ Defined in header ``Einsums/TensorPermute/Permute.hpp``.
    :param C: The output tensor.
    :param alpha: The scale applied to the permuted ``A``.
    :param A: The input tensor. It must not share storage with ``C``.
-   :param method: How hard HPTT searches for a fast plan.
    :throws RankError: when a side does not have one letter per axis of its operand, or the two sides do not name the same axes.
    :throws DimensionError: when an axis of ``C`` does not have the extent of the axis of ``A`` it takes.
+   :throws std::invalid_argument: when a stride of either operand is not a multiple of its next smaller one, as in every second row of a matrix with nine. No plan can describe that; ``permute`` handles it without one.
    :returns: The plan, or null when either operand is empty: there is nothing to permute, and running the null plan through the three-argument ``permute`` does nothing.

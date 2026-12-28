@@ -44,7 +44,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    tensor type combinations are supported.
 
    - `BasicTensor * BasicTensor = BasicTensor`
-   - `BlockTensor * BlockTensor = BlockTensor`
    - `TiledTensor * TiledTensor = TiledTensor`
    - `OtherTensor * OtherTensor = OtherTensor`
 
@@ -67,6 +66,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    :param C: Output tensor
    :throws RankError: If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
    :throws TensorCompatError: If the tensors have incompatible dimensions.
+   :throws std::invalid_argument: If the output provably overlaps an input.
 
 
 .. cpp:function:: template <MatrixConcept AType, MatrixConcept BType, MatrixConcept CType, typename U> requires (std::convertible_to<U, typename AType::ValueType> && SameUnderlying<AType, BType, CType>) void gemm(char transA, char transB, const U alpha, const AType &A, const BType &B, const U beta, CType *C)
@@ -95,7 +95,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    tensor type combinations are supported.
 
    - `BasicTensor * BasicTensor = BasicTensor`
-   - `BlockTensor * BlockTensor = BlockTensor`
    - `TiledTensor * TiledTensor = TiledTensor`
    - `OtherTensor * OtherTensor = OtherTensor`
 

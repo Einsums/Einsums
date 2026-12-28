@@ -636,9 +636,9 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
 
    .. cpp:function:: const RuntimeTensorView<T> to_column_major() const
 
-   .. cpp:function:: template <std::integral... MultiIndex> RuntimeTensorView<T> tie_indices(MultiIndex &&... index)
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) RuntimeTensorView<T> tie_indices(MultiIndex &&... index)
 
-   .. cpp:function:: template <std::integral... MultiIndex> const RuntimeTensorView<T> tie_indices(MultiIndex &&... index) const
+   .. cpp:function:: template <typename... MultiIndex> requires (std::integral<std::remove_cvref_t<MultiIndex>> && ...) const RuntimeTensorView<T> tie_indices(MultiIndex &&... index) const
 
    .. cpp:function:: void set_symmetry(SymmetryDescriptor desc)
 

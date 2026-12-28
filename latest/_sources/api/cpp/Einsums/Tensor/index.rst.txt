@@ -20,7 +20,6 @@ Classes
 -------
 
 - :cpp:any:`~einsums::ArithmeticTensor` - This struct allows for lazy evaluation of simple arithmetic expressions without the need to create several intermediate tensors.
-- :cpp:any:`~einsums::BlockTensor` - Represents a block-diagonal tensor in core memory.
 - :cpp:any:`~einsums::DiskTensor` - Represents a tensor stored on disk.
 - :cpp:any:`~einsums::DiskView` - Represents a view of a DiskTensor.
 - :cpp:any:`~einsums::FuncPointerTensor` - This is a function tensor that wraps a function pointer.
@@ -30,7 +29,6 @@ Classes
 - :cpp:any:`~einsums::IndexSpace` - A per-irrep selection of indices along one axis of a tiled tensor.
 - :cpp:any:`~einsums::KroneckerDelta` - This function tensor represents the Kronecker delta, and can be used in einsum calls.
 - :cpp:any:`~einsums::RuntimeTensorView` - Represents a view of a tensor whose properties can be determined at runtime but not compile time.
-- :cpp:any:`~einsums::tensor_base::BlockTensor` - Represents a block-diagonal tensor.
 - :cpp:any:`~einsums::tensor_base::FunctionTensor` - Optional base class for function tensors. This class provides some useful functionality.
 - :cpp:any:`~einsums::tensor_base::TiledTensor` - Represents a tiled tensor. Is a lockable type.
 - :cpp:any:`~einsums::TensorPrintOptions` - Represents options and default options for printing tensors.
@@ -121,7 +119,6 @@ Macros
    :hidden:
 
    einsums.ArithmeticTensor
-   einsums.BlockTensor
    einsums.check_symmetry
    einsums.create_disk_tensor
    einsums.create_disk_tensor_like
@@ -149,7 +146,6 @@ Macros
    einsums.RuntimeRankWalkable
    einsums.RuntimeTensorView
    einsums.symmetrize
-   einsums.tensor_base.BlockTensor
    einsums.tensor_base.FunctionTensor
    einsums.tensor_base.TiledTensor
    einsums.TensorPrintOptions

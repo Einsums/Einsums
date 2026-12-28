@@ -144,7 +144,7 @@ Defined in header ``Einsums/ComputeGraph/Passes/BasisTruncation.hpp``.
       a bound nobody computed, so these are required to PROJECT and not to build the space.
 
       :param energies: ``eps[i]``, one per occupied orbital, rank 1.
-      :throws std::invalid_argument: When ``energies`` is not rank 1 or does not have one entry per occupied axis of the amplitudes. Set the amplitudes first.
+      :throws std::invalid_argument: When ``energies`` is not rank 1 or does not have one entry per occupied axis of amplitudes already set. Energies set before the amplitudes are checked when the pass runs, which declines if the two disagree.
 
 
    .. cpp:function:: void set_occupied_energies(const Tensor<double, 1> &energies)

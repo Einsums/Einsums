@@ -36,6 +36,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    :tparam CType: The type of the C tensor.
    :tparam T: The type of the scale factors.
    :param alpha: The scale factor for the quotient.
-   :param A,B: The numerator and denominator tensors.
+   :param A,B: The numerator and denominator tensors. Either may overlap C; one that is not C itself is then copied.
    :param beta: The scale factor for the output.
    :param C: The output tensor.

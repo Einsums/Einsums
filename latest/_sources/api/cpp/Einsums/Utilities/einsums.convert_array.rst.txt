@@ -18,7 +18,7 @@ Defined in header ``Einsums/Utilities/Tuple.hpp``.
 
 .. cpp:namespace:: einsums
 
-.. cpp:function:: template <typename NewT, typename OldT, size_t N> requires (std::is_convertible_v<OldT, NewT>) constexpr std::array<std::remove_cv_t<NewT>, N> convert_array(const std::array<std::remove_cv_t<OldT>, N> &arr)
+.. cpp:function:: template <typename NewT, typename OldT, size_t N> requires (std::is_convertible_v<OldT, NewT>) constexpr std::array<std::remove_cv_t<NewT>, N> convert_array(const std::array<OldT, N> &arr)
 
    Converts the elements of an array to a new type.
 

@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -736,6 +736,40 @@ The identical case is a pure elementwise update in place, which is well defined;
 </div>
 <p>The check fires only on provable overlap, meaning both regions are contiguous or the base pointers are identical.
 Two disjoint column-major slices of one parent tensor interleave in memory without sharing any element, so they are not rejected and must not be.</p>
+<p>The other operations follow the same rule, and raise the same error, <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> in Python:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 55.0%" />
+<col style="width: 45.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>Output that overlaps an input</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gemm</span></code>, <code class="docutils literal notranslate"><span class="pre">gemv</span></code>, <code class="docutils literal notranslate"><span class="pre">ger</span></code>, <code class="docutils literal notranslate"><span class="pre">gerc</span></code>, <code class="docutils literal notranslate"><span class="pre">symm_gemm</span></code>, <code class="docutils literal notranslate"><span class="pre">sum_axes</span></code>, <code class="docutils literal notranslate"><span class="pre">max_axes</span></code>, <code class="docutils literal notranslate"><span class="pre">min_axes</span></code>, <code class="docutils literal notranslate"><span class="pre">outer_sum</span></code></p></td>
+<td><p>Rejected.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">batched_gemm</span></code>, <code class="docutils literal notranslate"><span class="pre">grouped_batched_gemm</span></code> and their blocked forms, <code class="docutils literal notranslate"><span class="pre">grouped_sandwich</span></code>, <code class="docutils literal notranslate"><span class="pre">grouped_gather_rotate</span></code></p></td>
+<td><p>Rejected, and so is an output that overlaps the input or the output of another member of the batch, because the members run at once.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sqrt</span></code>, <code class="docutils literal notranslate"><span class="pre">abs</span></code>, <code class="docutils literal notranslate"><span class="pre">real</span></code>, <code class="docutils literal notranslate"><span class="pre">imag</span></code>, <code class="docutils literal notranslate"><span class="pre">maximum</span></code>, <code class="docutils literal notranslate"><span class="pre">minimum</span></code>, <code class="docutils literal notranslate"><span class="pre">compare</span></code>, <code class="docutils literal notranslate"><span class="pre">where</span></code></p></td>
+<td><p>Allowed when it is the very same tensor or view.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">permute</span></code>, <code class="docutils literal notranslate"><span class="pre">transpose</span></code>, <code class="docutils literal notranslate"><span class="pre">reshape</span></code>, <code class="docutils literal notranslate"><span class="pre">block_copy</span></code>, <code class="docutils literal notranslate"><span class="pre">gather</span></code>, <code class="docutils literal notranslate"><span class="pre">scatter</span></code>, <code class="docutils literal notranslate"><span class="pre">scatter_add</span></code></p></td>
+<td><p>Allowed when no element is read after another one was written over it, as in <code class="docutils literal notranslate"><span class="pre">permute(&quot;ij</span> <span class="pre">&lt;-</span> <span class="pre">ij&quot;,</span> <span class="pre">...)</span></code> or a <code class="docutils literal notranslate"><span class="pre">block_copy</span></code> between two separate blocks of one tensor.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">grouped_permute</span></code>, <code class="docutils literal notranslate"><span class="pre">grouped_direct_product</span></code>, <code class="docutils literal notranslate"><span class="pre">grouped_direct_division</span></code></p></td>
+<td><p>Each member follows the rule of its single operation. An output that overlaps the input or the output of another member is rejected.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">axpy</span></code>, <code class="docutils literal notranslate"><span class="pre">axpby</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_product</span></code>, <code class="docutils literal notranslate"><span class="pre">direct_division</span></code>, <code class="docutils literal notranslate"><span class="pre">diagonal</span></code></p></td>
+<td><p>Allowed. An input that is not the output itself is copied first.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A captured operation is checked each time the graph runs, because a rebind can bring two operands together.</p>
 <p>The two input operands may always share a tensor.
 <code class="docutils literal notranslate"><span class="pre">cg::einsum(&quot;ik;kj-&gt;ij&quot;,</span> <span class="pre">&amp;C,</span> <span class="pre">A,</span> <span class="pre">A)</span></code> is fine.</p>
 </section>

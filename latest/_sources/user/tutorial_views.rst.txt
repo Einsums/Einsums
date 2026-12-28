@@ -210,7 +210,8 @@ are counted in elements rather than bytes, and Einsums and BLAS both handle non-
 
 Two disjoint views of one tensor may be the two inputs of a contraction, and a view may be the
 output while another is an input. What is rejected is an output that provably overlaps an input
-under a different index list; see :ref:`howto-contractions`.
+under a different index list, and the other operations that would read what they have already
+written reject it too; see :ref:`howto-contractions`.
 
 View Lifetime
 =============

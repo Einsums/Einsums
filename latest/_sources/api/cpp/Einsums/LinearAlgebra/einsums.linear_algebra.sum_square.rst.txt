@@ -18,7 +18,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
 
 .. cpp:namespace:: einsums::linear_algebra
 
-.. cpp:function:: template <TensorConcept AType> void sum_square(const AType &a, RemoveComplexT<typename AType::ValueType> *scale, RemoveComplexT<typename AType::ValueType> *sumsq) noexcept(BasicTensorConcept<AType>)
+.. cpp:function:: template <TensorConcept AType> void sum_square(const AType &a, RemoveComplexT<typename AType::ValueType> *scale, RemoveComplexT<typename AType::ValueType> *sumsq)
 
    Computes the square sum of a tensor.
 
@@ -38,7 +38,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    .. versionchanged:: 2.0.0
 
       Can now handle tensors. Can also handle non-unit strides and both row- and colum-major layouts.
-      Includes support for block and tiled tensors.
+      Includes support for tiled tensors.
 
    :tparam AType: The type of the tensor.
    :param a: The tensor to compute the sum of squares for.

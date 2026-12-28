@@ -35,7 +35,6 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    `std::complex<double>`. The following tensor type combinations are supported.
 
    - `BasicTensor * BasicTensor = BasicTensor`
-   - `BlockTensor * BasicTensor = BasicTensor`
    - `TiledTensor * BasicTensor = BasicTensor`
    - `TiledTensor * TiledTensor = BasicTensor`
    - `TiledTensor * BasicTensor = TiledTensor`
@@ -60,6 +59,7 @@ Defined in header ``Einsums/LinearAlgebra.hpp``.
    :param y: Output vector y
    :throws RankError: If all of the tensors are not rank-2. Only happens when the inputs do not have compile-time rank.
    :throws TensorCompatError: If the tensors have incompatible dimensions.
+   :throws std::invalid_argument: If the output provably overlaps an input.
 
 
 .. cpp:function:: template <MatrixConcept AType, VectorConcept XType, VectorConcept YType, typename U> requires (SameUnderlying<AType, XType, YType> && std::convertible_to<U, typename AType::ValueType>) void gemv(char transA, const U alpha, const AType &A, const XType &z, const U beta, YType *y)

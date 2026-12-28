@@ -32,5 +32,5 @@ Defined in header ``Einsums/BufferAllocator/Options.hpp``.
 
 .. cpp:var:: inline cl::ConfigOption<std::string> WorkBufferSize
 
-   The largest piece of a disk-backed tensor a contraction reads into memory at once. Zero means an
-   eighth of --einsums:buffer-size.
+   The buffer a copy between .etn entries moves elements through when the call names no size. It is not
+   charged to --einsums:buffer-size. Zero means an eighth of that option.

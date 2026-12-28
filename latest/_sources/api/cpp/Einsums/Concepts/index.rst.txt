@@ -33,8 +33,6 @@ Concepts
 - :cpp:any:`~einsums::AtLeastOneOfType` - Checks each type against a key. If any type matches, returns true.
 - :cpp:any:`~einsums::BasicLockableConcept` - Tests whether the given type satisfies the C++ BasicLockable requirement.
 - :cpp:any:`~einsums::BasicTensorConcept` - Checks to see if the tensor is a basic tensor.
-- :cpp:any:`~einsums::BlockTensorConcept` - Checks to see if the tensor is a block tensor with the given storage type.
-- :cpp:any:`~einsums::BufferableTensorConcept` - Checks to see if a tensor's data can be buffered.
 - :cpp:any:`~einsums::CanBeComplex` - Tests whether a type is an arithmetic type including complex.
 - :cpp:any:`~einsums::CollectedTensorConcept` - Checks to see if the tensor is a tensor collection with the given storage type.
 - :cpp:any:`~einsums::Complex` - Tests whether a type is complex, or is a tensor storing a complex value.
@@ -42,8 +40,6 @@ Concepts
 - :cpp:any:`~einsums::ContainerOf` - Check to see if a type satisfies the Container requirement and stores values of a certain type.
 - :cpp:any:`~einsums::ContainerOrInitializer` - Checks that a type satisfies the Container requirement or is an initializer list.
 - :cpp:any:`~einsums::CoreBasicTensorConcept` - Requires that a tensor is a basic tensor stored in-core.
-- :cpp:any:`~einsums::CoreBlockTensorConcept` - Requires that a tensor is a block tensor stored in-core.
-- :cpp:any:`~einsums::CoreRankBlockTensor` - Requires that a tensor is a block tensor stored in-core, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::CoreRankTensor` - Requires that a tensor is in-core, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::CoreTensorConcept` - Checks to see if the tensor is available in-core.
 - :cpp:any:`~einsums::CoreTiledTensorConcept` - Requires that a tensor is a tiled tensor stored in-core.
@@ -65,7 +61,6 @@ Concepts
 - :cpp:any:`~einsums::NotTensorConcept` - Tests whether the given type is a tensor or not.
 - :cpp:any:`~einsums::NumOfType` - Checks each type against a key. If the number of matches matches the number, returns true.
 - :cpp:any:`~einsums::RankBasicTensor` - Requires that a tensor is a basic tensor, stores the required type, and has the required rank.
-- :cpp:any:`~einsums::RankBlockTensor` - Requires that a tensor is a block tensor, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::RankTensorConcept` - Tests whether the given type is a tensor with the given rank.
 - :cpp:any:`~einsums::SameRank` - Checks that several tensors have the same rank.
 - :cpp:any:`~einsums::SameUnderlying` - Checks that several tensors store the same type.
@@ -104,8 +99,6 @@ Variables
 - :cpp:any:`~einsums::IsAlgebraTensorV` - Checks to see if operations with the tensor can be optimized using libraries, indicated by deriving AlgebraOptimizedTensor.
 - :cpp:any:`~einsums::IsBasicLockableV` - Tests whether a given type satisfies C++'s BasicLockable requirement.
 - :cpp:any:`~einsums::IsBasicTensorV` - Checks to see if the tensor is a basic tensor.
-- :cpp:any:`~einsums::IsBlockTensorV` - Checks to see if the tensor is a block tensor with the given storage type.
-- :cpp:any:`~einsums::IsBufferableTensorV` - Checks to see if the tensor can be buffered.
 - :cpp:any:`~einsums::IsCollectedTensorV` - Checks to see if the tensor is a tensor collection with the given storage type.
 - :cpp:any:`~einsums::IsComplexV` - Tests whether a type is a complex type.
 - :cpp:any:`~einsums::IsDeviceTensorV` - Checks to see if the tensor is available to graphics hardware.
@@ -114,14 +107,11 @@ Variables
 - :cpp:any:`~einsums::IsFunctionTensorV` - Checks to see if the tensor is a function tensor.
 - :cpp:any:`~einsums::IsInSamePlaceV` - Requires that all tensors are in the same storage place.
 - :cpp:any:`~einsums::IsIncoreBasicTensorV` - Checks to see if the tensor is available in-core and is a basic tensor.
-- :cpp:any:`~einsums::IsIncoreBlockTensorV` - Checks to see if the tensor is available in-core and is a block tensor.
-- :cpp:any:`~einsums::IsIncoreRankBlockTensorV` - Requires that a tensor is a block tensor stored in-core, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::IsIncoreRankTensorV` - Requires that a tensor is in-core, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::IsIncoreTensorV` - Checks to see if the tensor is available in-core.
 - :cpp:any:`~einsums::IsIncoreTiledTensorV` - Checks to see if the tensor is available in-core and is a basic tensor.
 - :cpp:any:`~einsums::IsLockableV` - Tests whether the given type satisfies C++'s Lockable requirement.
 - :cpp:any:`~einsums::IsRankBasicTensorV` - Requires that a tensor is a basic tensor, stores the required type, and has the required rank.
-- :cpp:any:`~einsums::IsRankBlockTensorV` - Requires that a tensor is a block tensor, stores the required type, and has the required rank.
 - :cpp:any:`~einsums::IsRankTensorV` - Tests whether the given type is a tensor with the given rank.
 - :cpp:any:`~einsums::IsSameRankV` - Checks to see if the tensors have the same rank.
 - :cpp:any:`~einsums::IsSameUnderlyingAndRankV` - Checks to see if the tensors have the same rank.
@@ -145,8 +135,6 @@ Variables
    einsums.BasicLockableConcept
    einsums.BasicTensorConcept
    einsums.BiggestType
-   einsums.BlockTensorConcept
-   einsums.BufferableTensorConcept
    einsums.CanBeComplex
    einsums.CollectedTensorConcept
    einsums.Complex
@@ -154,8 +142,6 @@ Variables
    einsums.ContainerOf
    einsums.ContainerOrInitializer
    einsums.CoreBasicTensorConcept
-   einsums.CoreBlockTensorConcept
-   einsums.CoreRankBlockTensor
    einsums.CoreRankTensor
    einsums.CoreTensorConcept
    einsums.CoreTiledTensorConcept
@@ -180,7 +166,6 @@ Variables
    einsums.NotTensorConcept
    einsums.NumOfType
    einsums.RankBasicTensor
-   einsums.RankBlockTensor
    einsums.RankTensorConcept
    einsums.RemoveView
    einsums.SameRank

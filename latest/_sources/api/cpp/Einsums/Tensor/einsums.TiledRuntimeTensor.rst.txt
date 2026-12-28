@@ -30,10 +30,8 @@ Defined in header ``Einsums/Tensor/TiledRuntimeTensor.hpp``.
    dims/strides machinery); absent tiles are rigorously zero and are not stored.
 
    Like ``TiledTensor`` this models a *general* tiled layout: a tile may sit
-   anywhere on the grid (not only the diagonal) and may be rectangular. The
-   block-diagonal, square-tile special case is what ``BlockTensor`` captures;
-   the off-diagonal / rectangular cases (e.g. a non-totally-symmetric operator
-   coupling different symmetry sectors) require this general form.
+   anywhere on the grid (not only the diagonal) and may be rectangular, as a
+   non-totally-symmetric operator coupling different symmetry sectors needs.
 
    **ComputeGraph integration (Tier A)**
 

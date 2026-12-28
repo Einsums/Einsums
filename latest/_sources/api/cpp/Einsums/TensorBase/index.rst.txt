@@ -31,7 +31,6 @@ Classes
 - :cpp:any:`~einsums::SymmetryDescriptor` - Describes the symmetry of a tensor as a set of generators.
 - :cpp:any:`~einsums::SymmetryOp` - One generator of a tensor's symmetry group.
 - :cpp:any:`~einsums::tensor_base::AlgebraOptimizedTensor` - Specifies that the tensor type can be used by einsum to select different routines other than the generic algorithm.
-- :cpp:any:`~einsums::tensor_base::BlockTensorNoExtra` - Marks a block tensor without template parameters. Internal; use BlockTensorBase.
 - :cpp:any:`~einsums::tensor_base::CoreTensor` - Represents a tensor only available to the core.
 - :cpp:any:`~einsums::tensor_base::DiskTensor` - Represents a tensor stored on disk.
 - :cpp:any:`~einsums::tensor_base::RuntimeTensorNoType` - Tag base of every runtime-rank tensor and view, whatever its element type. Test for one with ``std::is_base_of_v<tensor_base::RuntimeTensorNoType, T>``.
@@ -91,7 +90,6 @@ Macros
    einsums.SymmetryDescriptor
    einsums.SymmetryOp
    einsums.tensor_base.AlgebraOptimizedTensor
-   einsums.tensor_base.BlockTensorNoExtra
    einsums.tensor_base.CoreTensor
    einsums.tensor_base.DiskTensor
    einsums.tensor_base.RuntimeTensorNoType

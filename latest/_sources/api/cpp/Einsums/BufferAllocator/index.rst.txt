@@ -56,7 +56,7 @@ Variables
 
 - :cpp:any:`~einsums::option::BufferSize` - Total memory the contraction buffers may hold. Catches a runaway temporary, with room for a wide machine running many contractions at once.
 - :cpp:any:`~einsums::option::MaxMemory` - Ceiling on the memory einsums plans against: chunked algorithms size to it and MemoryPool refuses reservations past it. Ordinary allocations are not checked, so nothing throws in a kernel. 0 disables.
-- :cpp:any:`~einsums::option::WorkBufferSize` - The largest piece of a disk-backed tensor a contraction reads into memory at once. Zero means an eighth of --einsums:buffer-size.
+- :cpp:any:`~einsums::option::WorkBufferSize` - The buffer a copy between .etn entries moves elements through when the call names no size. It is not charged to --einsums:buffer-size. Zero means an eighth of that option.
 
 .. toctree::
    :maxdepth: 1

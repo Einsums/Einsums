@@ -28,3 +28,5 @@ Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
    bit-identity and distinct destinations holds here unchanged.
 
    Outside capture this executes immediately, so the same call works eagerly.
+
+   :throws std::invalid_argument: When a destination provably overlaps another destination or another member's input, since the members run at once. A member's own inputs follow the rule of the single operation. A captured call is checked at each replay.

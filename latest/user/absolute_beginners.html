@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 25, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -723,10 +723,10 @@ write it, and a few routines take only that form. Everything in these tutorials 
 </section>
 <section id="different-tensor-layouts">
 <h3>Different Tensor Layouts<a class="headerlink" href="#different-tensor-layouts" title="Link to this heading">#</a></h3>
-<p>Einsums also provides several different tensor layouts. For a tensor that only has elements along
-a block diagonal, there is the <a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.BlockTensor.html#_CPPv4I0_6size_tEN7einsums11BlockTensorE" title="einsums::BlockTensor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">BlockTensor</span></code></a>. When a tensor is blockwise sparse,
-but has blocks that are not on the diagonal, or have axes of varying dimensions, there is the
-<a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensor.html#_CPPv4I0_6size_tEN7einsums11TiledTensorE" title="einsums::TiledTensor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">TiledTensor</span></code></a>, which can be viewed by a <a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensorView.html#_CPPv4I0_6size_tEN7einsums15TiledTensorViewE" title="einsums::TiledTensorView"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">TiledTensorView</span></code></a>.</p>
+<p>Einsums also provides several different tensor layouts. When a tensor is blockwise sparse,
+there is the <a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensor.html#_CPPv4I0_6size_tEN7einsums11TiledTensorE" title="einsums::TiledTensor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">TiledTensor</span></code></a>, which can be viewed by a <a class="reference internal" href="../api/cpp/Einsums/Tensor/einsums.TiledTensorView.html#_CPPv4I0_6size_tEN7einsums15TiledTensorViewE" title="einsums::TiledTensorView"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">TiledTensorView</span></code></a>.
+It stores only the blocks that are not zero, wherever they are. A block diagonal matrix is one that stores
+only the tiles on its diagonal, and those are the ones <code class="docutils literal notranslate"><span class="pre">syev</span></code>, <code class="docutils literal notranslate"><span class="pre">heev</span></code> and <code class="docutils literal notranslate"><span class="pre">pow</span></code> accept.</p>
 </section>
 <section id="different-tensor-storage">
 <h3>Different Tensor Storage<a class="headerlink" href="#different-tensor-storage" title="Link to this heading">#</a></h3>

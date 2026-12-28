@@ -23,7 +23,7 @@ Defined in header ``Einsums/HPTT/Transpose.hpp``.
    Arch-neutral interface to a compiled tensor-transposition plan.
 
    Create once (hptt::create_plan()), execute() many times; repoint buffers, scales and conjugation
-   between runs. clone() copies; write_to_file()/read_from_file() persist.
+   between runs. clone() copies.
 
    :tparam floatType: The element type this plan transposes.
 
@@ -64,13 +64,6 @@ Defined in header ``Einsums/HPTT/Transpose.hpp``.
       Change whether to conjugate the input tensor.
 
 
-   .. cpp:function:: virtual void write_to_file(std::FILE *fp) const = 0
-
-      Serialize this plan (parameters and compiled loop structure) to a file
-      previously prepared with hptt::setup_file(). Restore with
-      read_from_file().
-
-
    .. cpp:function:: virtual std::shared_ptr<Transpose<floatType>> clone() const = 0
 
       Deep-copy this plan.
@@ -81,7 +74,7 @@ Defined in header ``Einsums/HPTT/Transpose.hpp``.
       it at new buffers.
 
 
-   .. cpp:function:: static std::shared_ptr<Transpose<floatType>> create(const size_t *sizeA, const int *perm, const size_t *outerSizeA, const size_t *outerSizeB, const size_t *offsetA, const size_t *offsetB, const size_t innerStrideA, const size_t innerStrideB, const int dim, const floatType *A, const floatType alpha, floatType *B, const floatType beta, const SelectionMethod selectionMethod, const int numThreads, const int *threadIds, const bool useRowMajor)
+   .. cpp:function:: static std::shared_ptr<Transpose<floatType>> create(const size_t *sizeA, const int *perm, const size_t *outerSizeA, const size_t *outerSizeB, const size_t *offsetA, const size_t *offsetB, const size_t innerStrideA, const size_t innerStrideB, const int dim, const floatType *A, const floatType alpha, floatType *B, const floatType beta, const int numThreads, const int *threadIds, const bool useRowMajor)
 
       Create a transposition plan.
 
@@ -100,15 +93,6 @@ Defined in header ``Einsums/HPTT/Transpose.hpp``.
       :param alpha: Scaling factor for A.
       :param B: Pointer to the raw data of the output tensor B.
       :param beta: Scaling factor for B.
-      :param selectionMethod: Whether/how to auto-tune (see hptt::SelectionMethod). ATTENTION: auto-tuning (e.g. hptt::MEASURE) writes to B during tuning.
       :param numThreads: Number of threads participating in the transposition.
       :param threadIds: OpenMP thread IDs participating, for execution inside an existing parallel region.
       :param useRowMajor: Row-major memory layout when set (default: column-major).
-
-
-   .. cpp:function:: static std::shared_ptr<Transpose<floatType>> read_from_file(std::FILE *fp, floatType alpha, const floatType *A, floatType beta, floatType *B)
-
-      Reconstruct a plan previously saved with write_to_file().
-
-      The data pointers, alpha, and beta are not part of the serialized
-      form and must be supplied afresh.
