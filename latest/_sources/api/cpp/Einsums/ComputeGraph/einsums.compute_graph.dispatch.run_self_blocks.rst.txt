@@ -1,0 +1,26 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.run_self_blocks:
+
+=================================================
+einsums::compute_graph::dispatch::run_self_blocks
+=================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename T> void run_self_blocks(const SelfBlocks &s, T alpha, const T *a, T *c)
+
+   Overwrite C with alpha times the self-contraction ``s`` describes, computing each symmetric pair of blocks once.
+
+   One GEMM per pair x >= y goes straight into C and is copied, transposed, to its mirror while it is
+   still in cache, so no scratch is needed.

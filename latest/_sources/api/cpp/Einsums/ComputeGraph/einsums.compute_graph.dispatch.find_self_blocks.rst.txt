@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.find_self_blocks:
+
+==================================================
+einsums::compute_graph::dispatch::find_self_blocks
+==================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename CType, typename AType, typename BType> std::optional<SelfBlocks> find_self_blocks(const std::vector<std::string> &c_idx, const std::vector<std::string> &a_idx, const std::vector<std::string> &b_idx, const std::vector<std::string> &links, const CType &C, const AType &A, const BType &B)
+
+   Read a contraction as a tensor times itself with a symmetric result, if it is one.
+
+   Holds when both operands are the same elements (one pointer, extents and strides), the contracted
+   letters sit on the same axes of both, and each operand keeps exactly two axes of its own:
+   ``debc <- Qdb ; Qec`` with one tensor on both sides. Exchanging the operands then changes nothing, so
+   C(x, y, u, v) = C(y, x, v, u). The operand itself need not be symmetric.

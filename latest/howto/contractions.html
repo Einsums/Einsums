@@ -847,11 +847,17 @@ Code that special-cases the empty result usually gets the prefactor wrong.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code></p></td>
 <td><p>cache-blocked packed contraction</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bdq;ceq-&gt;cbed</span></code>, one tensor on both sides</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">self_blocks_runtime</span></code></p></td>
+<td><p>half of a symmetric result, each block written twice</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 <p>Statically ranked operands produce the same names without the <code class="docutils literal notranslate"><span class="pre">_runtime</span></code> suffix.
 A contraction with a repeated letter names the route its folded form took, prefixed with <code class="docutils literal notranslate"><span class="pre">diagonal:</span></code>, and one with a letter summed over a single input is prefixed with <code class="docutils literal notranslate"><span class="pre">lone_reduced:</span></code>.
+A tensor contracted with itself takes <code class="docutils literal notranslate"><span class="pre">self_blocks_runtime</span></code> only when both operands are the same storage, the output is overwritten rather than added to, and the blocks are large enough to win: 32 or more for <code class="docutils literal notranslate"><span class="pre">double</span></code>, 16 or more for complex types, never for <code class="docutils literal notranslate"><span class="pre">float</span></code>.
+Otherwise it runs as <code class="docutils literal notranslate"><span class="pre">packed_gemm</span></code>.
 Contractions with a zero extent report <code class="docutils literal notranslate"><span class="pre">empty_input_scale_only</span></code> or <code class="docutils literal notranslate"><span class="pre">empty_output_noop</span></code>.</p>
 <p>Two cautions.
 The value is thread-local and is written only by string contractions, so reading it after a call that is not one, such as <code class="docutils literal notranslate"><span class="pre">cg::dot</span></code>, returns whatever the previous contraction left behind.

@@ -1,0 +1,31 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.self_blocks_pay:
+
+=================================================
+einsums::compute_graph::dispatch::self_blocks_pay
+=================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename T> constexpr bool self_blocks_pay(const SelfBlocks &s) noexcept
+
+   Whether computing half the blocks one at a time beats PackedGemm on the whole product.
+
+   Many small GEMMs lose to one large one when the blocks are small, whatever arithmetic they save.
+   Measured on an M4 against PackedGemm on one thread, blocks win from order 32 in double and from
+   order 8 to 16 in the complex types; in float they never won by more than a few percent up to order
+   80, so float keeps PackedGemm. With under 32 contracted elements the saving disappears.
+
+   The answer depends on the shape and the type, never on the thread count, so a node's bits do not
+   move with its width.

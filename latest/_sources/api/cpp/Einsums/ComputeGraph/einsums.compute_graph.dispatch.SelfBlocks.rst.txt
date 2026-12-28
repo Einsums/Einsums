@@ -1,0 +1,76 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.SelfBlocks:
+
+============================================
+einsums::compute_graph::dispatch::SelfBlocks
+============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:class:: SelfBlocks
+
+   A contraction of a tensor with itself, read as one square matrix product per pair of outer indices.
+
+   ``C(x, y, u, v) = sum_K A(x, u, K) A(y, v, K)``, with x and y the outer indices, u and v the inner
+   ones and K the contracted ones merged into one axis. @see find_self_blocks
+
+
+   .. cpp:member:: std::size_t outer
+
+      The extent of x and y.
+
+
+   .. cpp:member:: std::size_t inner
+
+      The extent of u and v, the order of each block.
+
+
+   .. cpp:member:: std::size_t contracted
+
+      The extent of K.
+
+
+   .. cpp:member:: std::ptrdiff_t a_outer
+
+      A's stride along its outer axis.
+
+
+   .. cpp:member:: std::ptrdiff_t c_x
+
+      C's stride along x.
+
+
+   .. cpp:member:: std::ptrdiff_t c_y
+
+      C's stride along y.
+
+
+   .. cpp:member:: std::ptrdiff_t c_u
+
+      C's stride along u.
+
+
+   .. cpp:member:: std::ptrdiff_t c_v
+
+      C's stride along v.
+
+
+   .. cpp:member:: BlasOperand a
+
+      How BLAS reads one (u, K) slice of A.
+
+
+   .. cpp:member:: BlasOperand c
+
+      How BLAS reads one (u, v) block of C.

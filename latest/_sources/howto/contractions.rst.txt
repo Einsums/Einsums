@@ -319,9 +319,14 @@ These are the routes for the common shapes, as measured with :cpp:type:`einsums:
     * - ``ilj;lk->ijk``
       - ``packed_gemm``
       - cache-blocked packed contraction
+    * - ``bdq;ceq->cbed``, one tensor on both sides
+      - ``self_blocks_runtime``
+      - half of a symmetric result, each block written twice
 
 Statically ranked operands produce the same names without the ``_runtime`` suffix.
 A contraction with a repeated letter names the route its folded form took, prefixed with ``diagonal:``, and one with a letter summed over a single input is prefixed with ``lone_reduced:``.
+A tensor contracted with itself takes ``self_blocks_runtime`` only when both operands are the same storage, the output is overwritten rather than added to, and the blocks are large enough to win: 32 or more for ``double``, 16 or more for complex types, never for ``float``.
+Otherwise it runs as ``packed_gemm``.
 Contractions with a zero extent report ``empty_input_scale_only`` or ``empty_output_noop``.
 
 Two cautions.
