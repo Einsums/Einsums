@@ -102,6 +102,7 @@ void run_grouped_batched_gemm(GroupedGemmPlan<T> const &p, AOf const &a_of, BOf 
     std::vector<T const *>       b_arr(total);
     std::vector<T *>             c_arr(total);
     std::vector<ColumnMajorGemm> calls(total);
+    BatchRegions                 regions(static_cast<std::size_t>(total));
     int                          refused = total; // the first member BLAS cannot express
 
 #ifdef _OPENMP
@@ -121,10 +122,12 @@ void run_grouped_batched_gemm(GroupedGemmPlan<T> const &p, AOf const &a_of, BOf 
         a_arr[i] = call->swap_ab ? b.data : a.data;
         b_arr[i] = call->swap_ab ? a.data : b.data;
         c_arr[i] = c.data;
+        regions.set(static_cast<std::size_t>(i), *call, a.data, b.data, c.data);
     }
     if (refused < total) {
         throw_member_not_addressable(refused);
     }
+    refuse_batch_overlap("grouped batched gemm", regions);
 
     // Consecutive members of one shape group that need the same call form one BLAS group.
     std::vector<char>        transa, transb;

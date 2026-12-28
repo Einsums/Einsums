@@ -3723,6 +3723,8 @@ void require_same_address(Require const &require, MatrixAddress got, MatrixAddre
 ///                two members sharing a destination race.
 /// @param trans_a Transpose each A_i.
 /// @param trans_b Transpose each B_i.
+/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
+///         call is checked at each replay.
 template <CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -3866,6 +3868,9 @@ void batched_gemm(double alpha, std::vector<AType const *> a_list, std::vector<B
 /// base is ordered against this write. The list form declares the views, and
 /// the graph does not know a view write touches its parent, so that ordering
 /// has to be forced with a graph boundary.
+///
+/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
+///         call is checked at each replay.
 template <TensorConcept AType, TensorConcept BType, TensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -4093,6 +4098,8 @@ void require_distinct_destinations(std::vector<CType *> const &c_list, char cons
 ///                members sharing a destination race.
 /// @param trans_a Transpose each A_i.
 /// @param trans_b Transpose each B_i.
+/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
+///         call is checked at each replay.
 template <CoreBasicTensorConcept AType, CoreBasicTensorConcept BType, CoreBasicTensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)
@@ -4247,6 +4254,8 @@ void grouped_batched_gemm(double alpha, std::vector<AType const *> a_list, std::
 ///                  base, in elements.
 /// @param trans_a   Transpose each A_i.
 /// @param trans_b   Transpose each B_i.
+/// @throws std::invalid_argument When a destination provably overlaps an input of any member, since the members run at once. A captured
+///         call is checked at each replay.
 template <TensorConcept AType, TensorConcept BType, TensorConcept CType>
     requires(std::is_same_v<typename AType::ValueType, typename BType::ValueType> &&
              std::is_same_v<typename AType::ValueType, typename CType::ValueType>)

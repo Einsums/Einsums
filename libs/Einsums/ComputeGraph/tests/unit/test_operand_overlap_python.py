@@ -24,6 +24,9 @@ _CALLS = {
     "gemv": lambda A, B, x: einsums.linalg.gemv(1.0, A, x, 0.0, x),
     "ger": lambda A, B, x: einsums.linalg.ger(1.0, A[:, 0], x, A),
     "symm_gemm": lambda A, B, x: einsums.linalg.symm_gemm(A, B, A),
+    "batched_gemm": lambda A, B, x: cg.batched_gemm(1.0, [A], [B], 0.0, [A]),
+    "grouped_batched_gemm": lambda A, B, x: cg.grouped_batched_gemm(1.0, [B], [A], 0.0, [A]),
+    "batched_gemm_blocked": lambda A, B, x: cg.batched_gemm_blocked(1.0, [A], [B], 0.0, A, [0], 4, 4),
     "permute": lambda A, B, x: einsums.permute("ij <- ji", A, A),
     "sum_axes": lambda A, B, x: einsums.linalg.sum_axes(A, A, []),
 }

@@ -19,6 +19,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Einsums/Testing.hpp>
@@ -193,6 +194,113 @@ TEST_CASE("Operand overlap - matrix products", "[ComputeGraph][OperandOverlap]")
     }
 }
 
+// The members of a batch run at once, so an output must stay clear of every member's inputs and not only its own.
+TEST_CASE("Operand overlap - batched matrix products", "[ComputeGraph][OperandOverlap]") {
+    using Ins   = std::vector<View const *>;
+    using Outs  = std::vector<View *>;
+    using Batch = std::function<void(Ins, Ins, double, Outs)>;
+
+    RT         p_store = square(1.0), q_store = square(2.0), d_store = square(3.0);
+    View const p(p_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0}), q(q_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+    View       apart(d_store, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+
+    std::vector<std::pair<char const *, Batch>> const forms{
+        {"batched", [](Ins a, Ins b, double beta, Outs c) { cg::batched_gemm(1.0, a, b, beta, c); }},
+        {"grouped", [](Ins a, Ins b, double beta, Outs c) { cg::grouped_batched_gemm(1.0, a, b, beta, c); }},
+        {"grouped, flags", [](Ins a, Ins b, double beta, Outs c) { cg::grouped_batched_gemm(1.0, a, b, beta, c, true, true); }},
+    };
+    for (auto const &[name, batch] : forms) {
+        CAPTURE(name);
+        for (Shape const &c : {column_major, row_major, padded}) {
+            for (Shape const &in_shape : {column_major, row_major, padded}) {
+                Tally const own = sweep("its own A", c, in_shape, [&](View *out, View const &in) { batch({&in}, {&q}, 0.5, {out}); });
+                CHECK(own.right > 0);
+                CHECK(own.refused > 0);
+                sweep("its own B", c, in_shape, [&](View *out, View const &in) { batch({&q}, {&in}, 0.0, {out}); });
+                // A uniform batch takes one layout for all its members, and the other operands here are column-major.
+                if (c.strides != column_major.strides || in_shape.strides != column_major.strides) {
+                    continue;
+                }
+                Tally const later = sweep("a later member's A", c, in_shape,
+                                          [&](View *out, View const &in) { batch({&p, &in}, {&q, &q}, 0.0, {out, &apart}); });
+                CHECK(later.refused > 0);
+                sweep("an earlier member's B", c, in_shape,
+                      [&](View *out, View const &in) { batch({&p, &p}, {&in, &q}, 0.0, {&apart, out}); });
+            }
+        }
+    }
+    for (Shape const &c : {column_major, row_major, padded}) {
+        for (Shape const &in_shape : {column_major, row_major, padded}) {
+            Tally const other = sweep("another shape group's A", c, in_shape, [&](View *out, View const &in) {
+                cg::grouped_batched_gemm(1.0, Ins{&p, &in}, Ins{&q, &q}, 0.0, Outs{out, &apart});
+            });
+            CHECK(other.refused > 0);
+        }
+    }
+}
+
+// The blocked forms write parts of one tensor, and only the parts they write count.
+TEST_CASE("Operand overlap - batches writing blocks", "[ComputeGraph][OperandOverlap]") {
+    auto const store = [] {
+        RT t("store", Sizes{4, 8});
+        for (size_t i = 0; i < 32; i++) {
+            t.data()[i] = 1.0 + static_cast<double>((i * 37) % 101) / 8.0;
+        }
+        return t;
+    };
+    RT const   start = store();
+    RT         right = square(2.0);
+    View const b(right, Sizes{4, 2}, Sizes{1, 4}, Sizes{0, 0}), a_apart(right, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 0});
+
+    // The first member reads columns 2 to 5; the second one's block starts at each column in turn.
+    for (bool const grouped : {false, true}) {
+        for (bool const captured : {false, true}) {
+            for (size_t column = 2; column <= 6; column++) {
+                CAPTURE(grouped, captured, column);
+                RT         base = store();
+                View const a(base, Sizes{4, 4}, Sizes{1, 4}, Sizes{0, 2});
+                auto const call = [&] {
+                    std::vector<View const *> const as{&a, &a_apart}, bs{&b, &b};
+                    if (grouped) {
+                        cg::grouped_batched_gemm_blocked(1.0, as, bs, 0.0, std::vector<RT *>{&base, &base}, Sizes{0, 4 * column});
+                    } else {
+                        cg::batched_gemm_blocked(1.0, as, bs, 0.0, &base, Sizes{0, 4 * column}, 4, 2);
+                    }
+                };
+                auto const run = [&] {
+                    if (!captured) {
+                        call();
+                        return;
+                    }
+                    cg::Graph graph("blocks");
+                    {
+                        cg::CaptureGuard const guard(graph);
+                        call();
+                    }
+                    graph.execute();
+                };
+                if (column < 6) {
+                    CHECK_THROWS_AS(run(), std::invalid_argument);
+                    CHECK(std::equal(base.begin(), base.end(), start.begin()));
+                    continue;
+                }
+                run();
+                for (size_t j = 0; j < 2; j++) {
+                    for (size_t i = 0; i < 4; i++) {
+                        double own = 0.0, apart = 0.0;
+                        for (size_t k = 0; k < 4; k++) {
+                            own += start(i, 2 + k) * right(k, j);
+                            apart += right(i, k) * right(k, j);
+                        }
+                        CHECK_THAT(base(i, j), Catch::Matchers::WithinRel(own, 1e-12));
+                        CHECK_THAT(base(i, column + j), Catch::Matchers::WithinRel(apart, 1e-12));
+                    }
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("Operand overlap - rearranging elements", "[ComputeGraph][OperandOverlap]") {
     Shape const cube{{2, 3, 4}, {1, 2, 6}}, turned{{4, 2, 3}, {1, 4, 8}}, flat{{16}, {1}}, wide{{2, 8}, {1, 2}}, wide_rows{{2, 8}, {8, 1}};
     for (Shape const &c : {column_major, row_major, padded}) {
@@ -358,6 +466,20 @@ TEST_CASE("Operand overlap - checked again at each replay", "[ComputeGraph][Oper
     graph.rebind(a, c);
     CHECK_THROWS_AS(graph.execute(), std::invalid_argument);
     CHECK(std::equal(c.begin(), c.end(), before.begin()));
+}
+
+TEST_CASE("Operand overlap - a batch is checked again at each replay", "[ComputeGraph][OperandOverlap]") {
+    RT        a0 = square(1.0), a1 = square(1.5), b = square(2.0), c0 = square(3.0), c1 = square(4.0);
+    cg::Graph graph("bound");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::batched_gemm(1.0, std::vector<RT const *>{&a0, &a1}, std::vector<RT const *>{&b, &b}, 0.0, std::vector<RT *>{&c0, &c1});
+    }
+    CHECK_NOTHROW(graph.execute());
+    RT const before = c1;
+    graph.rebind(a0, c1);
+    CHECK_THROWS_AS(graph.execute(), std::invalid_argument);
+    CHECK(std::equal(c1.begin(), c1.end(), before.begin()));
 }
 
 TEST_CASE("Operand overlap - complex parts and declared symmetry", "[ComputeGraph][OperandOverlap]") {

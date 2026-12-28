@@ -7,6 +7,7 @@
 
 #include <Einsums/BLAS.hpp>
 #include <Einsums/ComputeGraph/Detail/BlasAddressable.hpp>
+#include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraphTypes/Descriptors.hpp>
@@ -74,6 +75,52 @@ using BatchedGemmOperands = std::vector<BatchedGemmOperand>;
                             member);
 }
 
+/// The bytes every operand of a batch spans, by member, as the BLAS call addresses them.
+struct BatchRegions {
+    std::vector<::einsums::detail::ByteRegion> a, b, c;
+
+    explicit BatchRegions(std::size_t count) : a(count), b(count), c(count) {}
+
+    /// Record member @p i of a batch that runs as @p call over the operands as the product names them.
+    template <typename T>
+    void set(std::size_t i, ColumnMajorGemm const &call, T const *a_data, T const *b_data, T const *c_data) {
+        // op(first) is m by k and op(second) is k by n, and a flag other than 'N' stores the transpose of that.
+        auto const left  = call.trans_a == 'N' ? region(call.swap_ab ? b_data : a_data, call.m, call.k, call.lda)
+                                               : region(call.swap_ab ? b_data : a_data, call.k, call.m, call.lda);
+        auto const right = call.trans_b == 'N' ? region(call.swap_ab ? a_data : b_data, call.k, call.n, call.ldb)
+                                               : region(call.swap_ab ? a_data : b_data, call.n, call.k, call.ldb);
+        a[i]             = call.swap_ab ? right : left;
+        b[i]             = call.swap_ab ? left : right;
+        c[i]             = region(c_data, call.m, call.n, call.ldc);
+    }
+
+  private:
+    template <typename T>
+    static ::einsums::detail::ByteRegion region(T const *data, int rows, int cols, int lead) {
+        if (rows <= 0 || cols <= 0) {
+            return ::einsums::detail::byte_region_of(data, 0);
+        }
+        auto out       = ::einsums::detail::byte_region_of(data, static_cast<std::size_t>(cols - 1) * static_cast<std::size_t>(lead) +
+                                                                     static_cast<std::size_t>(rows));
+        out.contiguous = cols == 1 || lead == rows;
+        return out;
+    }
+};
+
+/**
+ * @brief Refuse a batch in which any member's output provably overlaps any member's input.
+ *
+ * The members run at once and in no order, so an output has to stay clear of the inputs of every member, not only
+ * its own. Provable means what it means for a single product: see @ref einsums::detail::provably_overlap.
+ *
+ * Takes n log n steps for n members, because comparing every pair is too slow for batches of tens of thousands.
+ *
+ * @param[in] op      The operation's name, for the message.
+ * @param[in] regions The operands of every member.
+ * @throws std::invalid_argument When an output and an input provably share an element.
+ */
+EINSUMS_EXPORT void refuse_batch_overlap(char const *op, BatchRegions const &regions);
+
 /**
  * @brief Resolve every member of a uniform batch from its live operands and issue the call.
  *
@@ -118,6 +165,7 @@ void run_batched_gemm(BatchedGemmDescriptor const &d, AOf const &a_of, BOf const
     std::vector<T const *> a_arr(count);
     std::vector<T const *> b_arr(count);
     std::vector<T *>       c_arr(count);
+    BatchRegions           regions(static_cast<std::size_t>(count));
     int                    differs = count; // the first member that needs another call
 
 #ifdef _OPENMP
@@ -130,6 +178,7 @@ void run_batched_gemm(BatchedGemmDescriptor const &d, AOf const &a_of, BOf const
         a_arr[i]                   = a.data;
         b_arr[i]                   = b.data;
         c_arr[i]                   = c.data;
+        regions.set(static_cast<std::size_t>(i), *call, a.data, b.data, c.data);
         if (call_for(a, b, c) != call && i < differs) {
             differs = i;
         }
@@ -142,6 +191,8 @@ void run_batched_gemm(BatchedGemmDescriptor const &d, AOf const &a_of, BOf const
                                 "cg::grouped_batched_gemm, whose members may differ",
                                 differs);
     }
+
+    refuse_batch_overlap("batched gemm", regions);
 
     if (call->swap_ab) {
         std::swap(a_arr, b_arr);
