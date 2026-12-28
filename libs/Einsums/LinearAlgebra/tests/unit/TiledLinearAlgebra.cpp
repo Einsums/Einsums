@@ -293,3 +293,44 @@ TEMPLATE_TEST_CASE("the outer product of tiled vectors is added to a tiled matri
         CHECK(wrong->num_filled() == 0);
     }
 }
+
+// The walk over the grid once took the number of rows for the number of columns, so on any grid that was not
+// square it read some tiles twice and others never. Every other grid in this file is square.
+TEMPLATE_TEST_CASE("dot and true_dot on tile grids that are not square", "[linear-algebra][tiled]", float, double, std::complex<float>,
+                   std::complex<double>) {
+    using T                    = TestType;
+    using R                    = RemoveComplexT<T>;
+    auto const [rows, columns] = GENERATE(std::pair{std::vector<int>{2, 1}, std::vector<int>{1, 0, 3}},
+                                          std::pair{std::vector<int>{1, 0, 3}, std::vector<int>{2, 1}});
+    TiledTensor<T, 2> a("a", rows, columns), b("b", rows, columns);
+
+    // Small whole numbers, so both sums are exact.
+    T   plain{0}, conjugated{0};
+    int value = 0;
+    for (int i = 0; i < static_cast<int>(rows.size()); i++) {
+        for (int j = 0; j < static_cast<int>(columns.size()); j++) {
+            for (int p = 0; p < rows[i]; p++) {
+                for (int q = 0; q < columns[j]; q++) {
+                    ++value;
+                    T x = static_cast<T>(static_cast<R>(value)), y = static_cast<T>(static_cast<R>(2 * value));
+                    T x_conj = x;
+                    if constexpr (IsComplexV<T>) {
+                        x      = T{static_cast<R>(value), R{1}};
+                        x_conj = T{static_cast<R>(value), R{-1}};
+                        y      = T{R{3}, static_cast<R>(value)};
+                    }
+                    a.tile(i, j)(p, q) = x;
+                    // One tile is left out of b, and contributes nothing.
+                    if (i + j != 1) {
+                        b.tile(i, j)(p, q) = y;
+                        plain += x * y;
+                        conjugated += x_conj * y;
+                    }
+                }
+            }
+        }
+    }
+    REQUIRE(plain != T{0});
+    CHECK(la::dot(a, b) == plain);
+    CHECK(la::true_dot(a, b) == conjugated);
+}

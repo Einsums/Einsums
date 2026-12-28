@@ -54,39 +54,36 @@ template <typename T>
     return out;
 }
 
-template <TiledTensorConcept AType, TiledTensorConcept BType>
+/// The sum of ``tile_dot(a, b)`` over the grid positions at which both tensors store a tile.
+template <TiledTensorConcept AType, TiledTensorConcept BType, typename TileDot>
     requires(SameRank<AType, BType>)
-auto dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueType, typename BType::ValueType> {
+auto sum_over_shared_tiles(AType const &A, BType const &B, TileDot const &tile_dot)
+    -> BiggestTypeT<typename AType::ValueType, typename BType::ValueType> {
     constexpr size_t Rank = AType::Rank;
     using T               = BiggestTypeT<typename AType::ValueType, typename BType::ValueType>;
-    std::array<size_t, Rank> strides;
-
-    size_t prod = 1;
 
     for (int i = 0; i < Rank; i++) {
         if (A.grid_size(i) != B.grid_size(i)) {
             EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors have incompatible tiles.");
         }
-
-        strides[Rank - 1 - i] = prod;
-        prod *= A.grid_size(i);
     }
     T out = 0;
 
 #pragma omp parallel for reduction(+ : out) if (A.size() >= hardware::omp_min_parallel_elements())
     for (size_t index = 0; index < A.grid_size(); index++) {
-        std::array<size_t, Rank> index_arr;
-        size_t                   temp_index = index;
-
-        for (int i = 0; i < Rank; i++) {
-            index_arr[i] = temp_index / strides[i];
-            temp_index %= strides[i];
+        // The position along each axis, the last axis fastest. The grid need not be square, so each axis is
+        // taken off with its own extent.
+        std::array<size_t, Rank> position;
+        size_t                   rest = index;
+        for (size_t axis = Rank; axis-- > 0;) {
+            position[axis] = rest % A.grid_size(static_cast<int>(axis));
+            rest /= A.grid_size(static_cast<int>(axis));
         }
 
-        if (!A.has_tile(index_arr) || !B.has_tile(index_arr) || A.has_zero_size(index_arr) || B.has_zero_size(index_arr)) {
+        if (!A.has_tile(position) || !B.has_tile(position) || A.has_zero_size(position) || B.has_zero_size(position)) {
             continue;
         }
-        out += dot(A.tile(index_arr), B.tile(index_arr));
+        out += tile_dot(A.tile(position), B.tile(position));
     }
 
     return out;
@@ -94,40 +91,14 @@ auto dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueTy
 
 template <TiledTensorConcept AType, TiledTensorConcept BType>
     requires(SameRank<AType, BType>)
+auto dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueType, typename BType::ValueType> {
+    return sum_over_shared_tiles(A, B, [](auto const &a, auto const &b) { return dot(a, b); });
+}
+
+template <TiledTensorConcept AType, TiledTensorConcept BType>
+    requires(SameRank<AType, BType>)
 auto true_dot(AType const &A, BType const &B) -> BiggestTypeT<typename AType::ValueType, typename BType::ValueType> {
-    constexpr size_t Rank = AType::Rank;
-    using T               = BiggestTypeT<typename AType::ValueType, typename BType::ValueType>;
-    std::array<size_t, Rank> strides;
-
-    size_t prod = 1;
-
-    for (int i = 0; i < Rank; i++) {
-        if (A.grid_size(i) != B.grid_size(i)) {
-            EINSUMS_THROW_EXCEPTION(TensorCompatError, "Tiled tensors have incompatible tiles.");
-        }
-
-        strides[Rank - 1 - i] = prod;
-        prod *= A.grid_size(i);
-    }
-    T out = 0;
-
-#pragma omp parallel for reduction(+ : out) if (A.size() >= hardware::omp_min_parallel_elements())
-    for (size_t index = 0; index < A.grid_size(); index++) {
-        std::array<size_t, Rank> index_arr;
-        size_t                   temp_index = index;
-
-        for (int i = 0; i < Rank; i++) {
-            index_arr[i] = temp_index / strides[i];
-            temp_index %= A.grid_size(i);
-        }
-
-        if (!A.has_tile(index_arr) || !B.has_tile(index_arr) || A.has_zero_size(index_arr) || B.has_zero_size(index_arr)) {
-            continue;
-        }
-        out += true_dot(A.tile(index_arr), B.tile(index_arr));
-    }
-
-    return out;
+    return sum_over_shared_tiles(A, B, [](auto const &a, auto const &b) { return true_dot(a, b); });
 }
 
 template <TiledTensorConcept AType, TiledTensorConcept BType, TiledTensorConcept CType, typename U>
