@@ -390,7 +390,7 @@ struct TiledTensor : public TiledTensorNoExtra, design_pats::Lockable<std::recur
         for (int i = 0; i < rank; i++) {
             arr_index[i] = static_cast<int>(index[i]);
             if (arr_index[i] < 0) {
-                index[i] += _tile_sizes[i].size();
+                arr_index[i] += _tile_sizes[i].size();
             }
 
             if (arr_index[i] >= _tile_sizes[i].size() || arr_index[i] < 0) {

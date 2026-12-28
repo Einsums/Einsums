@@ -7,6 +7,7 @@
 #include <Einsums/Tensor/TiledTensor.hpp>
 #include <Einsums/TensorAlgebra.hpp>
 
+#include <array>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -766,4 +767,18 @@ TEST_CASE("TiledTensor operations between tensors with different tiles", "[tenso
 
     TiledTensor<double, 2> const other("other", std::vector<int>{3}, sizes);
     CHECK_THROWS_AS(a += other, TensorCompatError);
+}
+
+// The form taking a container once left a negative position as it was, and so found no tile at any of them.
+TEST_CASE("has_tile counts a negative position from the end", "[tensor][tiled]") {
+    using namespace einsums;
+
+    TiledTensor<double, 2> a("a", std::vector<int>{2, 1}, std::vector<int>{1, 2, 3});
+    a.tile(1, 0).zero();
+
+    CHECK(a.has_tile(-1, 0));
+    CHECK(a.has_tile(std::array<int, 2>{-1, 0}));
+    CHECK(a.has_tile(std::array<int, 2>{1, -3}));
+    CHECK_FALSE(a.has_tile(std::array<int, 2>{-2, 0}));
+    CHECK_FALSE(a.has_tile(std::array<int, 2>{-3, 0})); // before the first
 }
