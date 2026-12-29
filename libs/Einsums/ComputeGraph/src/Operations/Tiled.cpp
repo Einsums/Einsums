@@ -70,24 +70,6 @@ auto tiled_returning_syev(AType const &A) -> std::tuple<RemoveViewT<AType>, Basi
     return linear_algebra::syev<ComputeEigenvectors>(A);
 }
 
-#define EINSUMS_TILED_EINSUM(T, C, A, B)                                                                                                   \
-    template EINSUMS_EXPORT void tiled_runtime_einsum<T, C<T>, A<T>, B<T>>(ParsedEinsumSpec const &, T, C<T> *, T, A<T> const &,           \
-                                                                           B<T> const &, TiledLowering);
-
-#define EINSUMS_TILED_INPUT_PAIR(T, A, B)                                                                                                  \
-    EINSUMS_TILED_EINSUM(T, TiledRuntimeTensor, A, B)                                                                                      \
-    EINSUMS_TILED_EINSUM(T, TiledRuntimeTensorView, A, B)                                                                                  \
-    template EINSUMS_EXPORT void tiled_runtime_reduction<T, A<T>, B<T>>(ParsedEinsumSpec const &, T, einsums::detail::TensorImpl<T> *, T,  \
-                                                                        A<T> const &, B<T> const &);
-
-#define EINSUMS_TILED_ONE_INPUT(T, A)                                                                                                      \
-    template EINSUMS_EXPORT void tiled_runtime_unary_einsum<T, TiledRuntimeTensor<T>, A<T>>(ParsedUnaryEinsumSpec const &, T,              \
-                                                                                            TiledRuntimeTensor<T> *, T, A<T> const &);     \
-    template EINSUMS_EXPORT void tiled_runtime_unary_einsum<T, TiledRuntimeTensorView<T>, A<T>>(                                           \
-        ParsedUnaryEinsumSpec const &, T, TiledRuntimeTensorView<T> *, T, A<T> const &);                                                   \
-    template EINSUMS_EXPORT void tiled_runtime_unary_einsum<T, einsums::detail::TensorImpl<T>, A<T>>(                                      \
-        ParsedUnaryEinsumSpec const &, T, einsums::detail::TensorImpl<T> *, T, A<T> const &);
-
 #define EINSUMS_TILED_OPERATIONS(T)                                                                                                        \
     template EINSUMS_EXPORT void tiled_scale<T>(T, TiledRuntimeTensor<T> *);                                                               \
     template EINSUMS_EXPORT void tiled_conj<T>(TiledRuntimeTensor<T> *);                                                                   \
@@ -108,21 +90,10 @@ auto tiled_returning_syev(AType const &A) -> std::tuple<RemoveViewT<AType>, Basi
                                                                                      RemoveComplexT<T>);                                   \
     template EINSUMS_EXPORT TiledTensor<T, 2> tiled_returning_pow<TiledTensorView<T, 2>>(TiledTensorView<T, 2> const &, RemoveComplexT<T>, \
                                                                                          RemoveComplexT<T>);                               \
-    EINSUMS_TILED_INPUT_PAIR(T, TiledRuntimeTensor, TiledRuntimeTensor)                                                                    \
-    EINSUMS_TILED_INPUT_PAIR(T, TiledRuntimeTensor, TiledRuntimeTensorView)                                                                \
-    EINSUMS_TILED_INPUT_PAIR(T, TiledRuntimeTensorView, TiledRuntimeTensor)                                                                \
-    EINSUMS_TILED_INPUT_PAIR(T, TiledRuntimeTensorView, TiledRuntimeTensorView)                                                            \
-    EINSUMS_TILED_ONE_INPUT(T, TiledRuntimeTensor)                                                                                         \
-    EINSUMS_TILED_ONE_INPUT(T, TiledRuntimeTensorView)                                                                                     \
-    template EINSUMS_EXPORT void tiled_view_copy_in<T>(TiledRuntimeTensorView<T> const &, TiledRuntimeTensor<T> &);                        \
-    template EINSUMS_EXPORT void tiled_view_copy_out<T>(TiledRuntimeTensor<T> const &, TiledRuntimeTensorView<T> &);                       \
-    template EINSUMS_EXPORT std::vector<std::vector<std::pair<int, int>>> ranges_of<T>(TiledRuntimeTensorView<T> const &);
+    EINSUMS_TILED_EINSUM_KERNELS(template EINSUMS_EXPORT, T)
 
 EINSUMS_CG_ELEMENT_TYPES(EINSUMS_TILED_OPERATIONS)
 #undef EINSUMS_TILED_OPERATIONS
-#undef EINSUMS_TILED_ONE_INPUT
-#undef EINSUMS_TILED_INPUT_PAIR
-#undef EINSUMS_TILED_EINSUM
 
 #define EINSUMS_TILED_SYMMETRIC(T)                                                                                                         \
     template EINSUMS_EXPORT void tiled_syev<false, T>(TiledRuntimeTensor<T> *, TiledRuntimeTensor<T> *);                                   \

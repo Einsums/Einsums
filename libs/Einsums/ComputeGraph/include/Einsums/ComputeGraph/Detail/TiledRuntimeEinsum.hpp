@@ -10,10 +10,12 @@
 
 #include <Einsums/Config.hpp>
 
-#include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>     // ParsedEinsumSpec + dispatch::erased_string_einsum
-#include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp> // eager_unary_einsum
+#include <Einsums/ComputeGraph/Detail/CommonTensorTypes.hpp> // EINSUMS_CG_ELEMENT_TYPES
+#include <Einsums/ComputeGraph/Detail/ErasedEinsum.hpp>      // ParsedEinsumSpec + dispatch::erased_string_einsum
+#include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>  // eager_unary_einsum
 #include <Einsums/ComputeGraph/Detail/ErasedTiledOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/TiledPricing.hpp>
+#include <Einsums/Config/ExportDefinitions.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 #include <Einsums/TensorBase/HashFunctions.hpp>
@@ -1041,5 +1043,41 @@ void tiled_runtime_unary_einsum(ParsedUnaryEinsumSpec const &parsed, T c_pf, CTy
         });
     }
 }
+
+// The kernels above for one element type, as src/Operations/Tiled.cpp instantiates them. Declared extern
+// here because a file that sees these bodies, as the Python bindings do, otherwise compiles its own copy
+// of every kernel it calls, which the linker then throws away.
+#define EINSUMS_TILED_EINSUM(PREFIX, T, C, A, B)                                                                                           \
+    PREFIX void tiled_runtime_einsum<T, C<T>, A<T>, B<T>>(ParsedEinsumSpec const &, T, C<T> *, T, A<T> const &, B<T> const &,              \
+                                                          TiledLowering);
+
+#define EINSUMS_TILED_INPUT_PAIR(PREFIX, T, A, B)                                                                                          \
+    EINSUMS_TILED_EINSUM(PREFIX, T, TiledRuntimeTensor, A, B)                                                                              \
+    EINSUMS_TILED_EINSUM(PREFIX, T, TiledRuntimeTensorView, A, B)                                                                          \
+    PREFIX void tiled_runtime_reduction<T, A<T>, B<T>>(ParsedEinsumSpec const &, T, einsums::detail::TensorImpl<T> *, T, A<T> const &,     \
+                                                       B<T> const &);
+
+#define EINSUMS_TILED_ONE_INPUT(PREFIX, T, A)                                                                                              \
+    PREFIX void tiled_runtime_unary_einsum<T, TiledRuntimeTensor<T>, A<T>>(ParsedUnaryEinsumSpec const &, T, TiledRuntimeTensor<T> *, T,   \
+                                                                           A<T> const &);                                                  \
+    PREFIX void tiled_runtime_unary_einsum<T, TiledRuntimeTensorView<T>, A<T>>(ParsedUnaryEinsumSpec const &, T,                           \
+                                                                               TiledRuntimeTensorView<T> *, T, A<T> const &);              \
+    PREFIX void tiled_runtime_unary_einsum<T, einsums::detail::TensorImpl<T>, A<T>>(ParsedUnaryEinsumSpec const &, T,                      \
+                                                                                    einsums::detail::TensorImpl<T> *, T, A<T> const &);
+
+#define EINSUMS_TILED_EINSUM_KERNELS(PREFIX, T)                                                                                            \
+    EINSUMS_TILED_INPUT_PAIR(PREFIX, T, TiledRuntimeTensor, TiledRuntimeTensor)                                                            \
+    EINSUMS_TILED_INPUT_PAIR(PREFIX, T, TiledRuntimeTensor, TiledRuntimeTensorView)                                                        \
+    EINSUMS_TILED_INPUT_PAIR(PREFIX, T, TiledRuntimeTensorView, TiledRuntimeTensor)                                                        \
+    EINSUMS_TILED_INPUT_PAIR(PREFIX, T, TiledRuntimeTensorView, TiledRuntimeTensorView)                                                    \
+    EINSUMS_TILED_ONE_INPUT(PREFIX, T, TiledRuntimeTensor)                                                                                 \
+    EINSUMS_TILED_ONE_INPUT(PREFIX, T, TiledRuntimeTensorView)                                                                             \
+    PREFIX void tiled_view_copy_in<T>(TiledRuntimeTensorView<T> const &, TiledRuntimeTensor<T> &);                                         \
+    PREFIX void tiled_view_copy_out<T>(TiledRuntimeTensor<T> const &, TiledRuntimeTensorView<T> &);                                        \
+    PREFIX std::vector<std::vector<std::pair<int, int>>> ranges_of<T>(TiledRuntimeTensorView<T> const &);
+
+#define EINSUMS_EXTERN_TILED_EINSUM_KERNELS(T) EINSUMS_TILED_EINSUM_KERNELS(extern template EINSUMS_EXPORT, T)
+EINSUMS_CG_ELEMENT_TYPES(EINSUMS_EXTERN_TILED_EINSUM_KERNELS)
+#undef EINSUMS_EXTERN_TILED_EINSUM_KERNELS
 
 EINSUMS_NAMESPACE_END(compute_graph::detail)

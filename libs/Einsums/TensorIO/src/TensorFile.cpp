@@ -1820,4 +1820,6 @@ void FileTransaction::finish() {
 
 } // namespace detail
 
+EINSUMS_TENSOR_FILE_TILED(template EINSUMS_EXPORT)
+
 EINSUMS_NAMESPACE_END(tensor_io)

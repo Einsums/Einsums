@@ -368,6 +368,16 @@ function(einsums_finalize_pybind)
     )
     add_custom_target(PyEinsumsRc DEPENDS "${_pkg_dir}/rc.py")
 
+    # Line tables only for the generated files. Nearly all of their objects is otherwise debug
+    # information for binding templates, which is slow to write and fills the compiler cache.
+    # Backtraces still name the file and line; a debugger cannot show local variables in them.
+    # MSVC-style drivers have no such level.
+    if(NOT MSVC)
+        set_property(SOURCE ${_generated_tus} APPEND PROPERTY
+            COMPILE_OPTIONS "$<$<CONFIG:Debug,RelWithDebInfo>:-g1>"
+        )
+    endif()
+
     apiary_aggregate_extension(
         NAME PyEinsums
         # The build type's optimization level, not nanobind's default of size: the binding TUs
@@ -461,6 +471,25 @@ function(einsums_finalize_pybind)
     # targets.
     if(TARGET einsums_private_flags)
         target_link_libraries(PyEinsums PRIVATE einsums_private_flags)
+    endif()
+
+    # The bindings must call what libEinsums already compiles, not compile it again. A second copy
+    # links and runs, so only a comparison of the symbols shows it. Without hidden visibility the
+    # library exports every inline function too, and a shared one would then mean nothing.
+    get_target_property(_einsums_type Einsums TYPE)
+    if(EINSUMS_WITH_TESTS_UNIT AND UNIX AND CMAKE_NM AND EINSUMS_WITH_HIDDEN_VISIBILITY
+       AND _einsums_type STREQUAL "SHARED_LIBRARY")
+        set(_dup_check ${Python_EXECUTABLE} "${CMAKE_SOURCE_DIR}/devtools/check_binding_duplicates.py"
+            --nm "${CMAKE_NM}" --library "$<TARGET_FILE:Einsums>")
+        add_test(NAME Tests.Unit.Modules.Python.BindingDuplicates
+            COMMAND ${_dup_check} $<TARGET_OBJECTS:PyEinsums> COMMAND_EXPAND_LISTS)
+        # The library's own objects hold what it exports, so the check must reject them.
+        add_test(NAME Tests.Unit.Modules.Python.BindingDuplicatesSelfTest
+            COMMAND ${_dup_check} $<TARGET_OBJECTS:Einsums_TensorIO> COMMAND_EXPAND_LISTS)
+        set_tests_properties(Tests.Unit.Modules.Python.BindingDuplicates
+            Tests.Unit.Modules.Python.BindingDuplicatesSelfTest PROPERTIES LABELS "UNIT_ONLY")
+        set_tests_properties(Tests.Unit.Modules.Python.BindingDuplicatesSelfTest PROPERTIES
+            PASS_REGULAR_EXPRESSION "DUPLICATE_LIBRARY_CODE")
     endif()
 
     # --- Installing the package -------------------------------------------

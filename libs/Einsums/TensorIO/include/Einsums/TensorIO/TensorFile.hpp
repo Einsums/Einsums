@@ -1006,5 +1006,21 @@ void with_shared_file(std::string const &path, F &&write) {
 
 } // namespace detail
 
+// The tiled members for the four element types, compiled once in TensorFile.cpp. The Python bindings
+// call them and see their bodies, so without these declarations they would compile a second copy.
+#define EINSUMS_TENSOR_FILE_TILED_MEMBERS(PREFIX, T)                                                                                       \
+    PREFIX void TensorFile::write<T>(std::string_view, TiledRuntimeTensor<T> const &);                                                     \
+    PREFIX void TensorFile::read<T>(std::string_view, TiledRuntimeTensor<T> &);                                                            \
+    PREFIX void TensorFile::write_tile<T, std::allocator<T>>(std::string_view, std::vector<int> const &, RuntimeTensor<T> const &);        \
+    PREFIX void TensorFile::read_tile<T, std::allocator<T>>(std::string_view, std::vector<int> const &, RuntimeTensor<T> &) const;
+
+#define EINSUMS_TENSOR_FILE_TILED(PREFIX)                                                                                                  \
+    EINSUMS_TENSOR_FILE_TILED_MEMBERS(PREFIX, float)                                                                                       \
+    EINSUMS_TENSOR_FILE_TILED_MEMBERS(PREFIX, double)                                                                                      \
+    EINSUMS_TENSOR_FILE_TILED_MEMBERS(PREFIX, std::complex<float>)                                                                         \
+    EINSUMS_TENSOR_FILE_TILED_MEMBERS(PREFIX, std::complex<double>)
+
+EINSUMS_TENSOR_FILE_TILED(extern template EINSUMS_EXPORT)
+
 } // namespace tensor_io
 EINSUMS_NAMESPACE_END()
