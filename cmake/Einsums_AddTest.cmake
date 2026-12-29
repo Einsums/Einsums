@@ -42,6 +42,8 @@ endif()
 #:      ``einsums_testing``.
 #:
 #:    **Notes**
+#:    - ``PSEUDO_DEPS_NAME`` is for ``einsums_add_test_target_dependencies``, which gets the same arguments;
+#:      it is parsed here only to keep it out of the test's command line.
 #:    - ``RANKS`` and ``THREADS`` are parsed for future use; ``THREADS`` is clamped by
 #:      ``EINSUMS_WITH_TESTS_MAX_THREADS`` when > 0.
 #:    - When Valgrind is enabled globally, it is discovered via ``find_program(valgrind)``.
@@ -52,7 +54,7 @@ endif()
 #:       einsums_add_test(Tests.Unit TensorOps EXECUTABLE tensor_ops_test RUN_SERIAL TIMEOUT 120)
 function(einsums_add_test category name)
   set(options FAILURE_EXPECTED RUN_SERIAL TESTING PERFORMANCE_TESTING MPIWRAPPER)
-  set(one_value_args COST EXECUTABLE RANKS THREADS TIMEOUT WRAPPER)
+  set(one_value_args COST EXECUTABLE PSEUDO_DEPS_NAME RANKS THREADS TIMEOUT WRAPPER)
   set(multi_value_args ARGS)
   cmake_parse_arguments(${name} "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN})
 

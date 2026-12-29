@@ -350,11 +350,51 @@ set(ComputeGraphTests
     test_hyp_nary_einsum_diff_python.py
 )
 
+# Small tests compiled four to a translation unit. Reading the headers is most of what a small test
+# costs to compile, and a group reads them once. A large test stays on its own: its own code is most
+# of its cost, and in a group every edit to it would recompile the others too.
+#
+# Each source keeps its own ctest entry, which runs that file's cases and no others, in a process of
+# their own. To run one by hand: PassGroup1_test --filenames-as-tags "[#Pass_Reorder]".
+#
+# The sources of a group share a scope, so a helper two of them name alike does not compile, even in
+# unnamed namespaces. Move one of them to another group.
+set(PassGroup1 Pass_CrossSpaceValidation Pass_DeviceEligibility Pass_Reorder Pass_SymmetryPropagation)
+set(PassGroup2 Pass_ConstantFolding Pass_DeadNodeElimination Pass_ProgramOrderGuard
+               Pass_ScalingAnalysis
+)
+set(PassGroup3 Pass_CommunicationPasses Pass_FreeInsertion Pass_ScratchPrivatization
+               Pass_SpacePropagation
+)
+set(PassGroup4 Pass_DistributionPasses Pass_ElementWiseFusion Pass_InplaceOptimization
+               Pass_LinearCombinationContractionFolding
+)
+foreach(group PassGroup1 PassGroup2 PassGroup3 PassGroup4)
+  set(_group_sources ${${group}})
+  list(TRANSFORM _group_sources APPEND ".cpp")
+  einsums_add_executable(
+    ${group}_test INTERNAL_FLAGS
+    SOURCES ${_group_sources}
+    NOINSTALL
+  )
+  set_target_properties(${group}_test PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 0)
+  foreach(member ${${group}})
+    set(_group_of_${member} ${group})
+  endforeach()
+endforeach()
+
 foreach(test ${ComputeGraphTests})
   get_filename_component(TestName ${test} NAME_WE)
   get_filename_component(Extension ${test} EXT)
 
-  if (Extension STREQUAL ".cpp")
+  if (DEFINED _group_of_${TestName})
+    einsums_add_unit_test(
+      "Modules.ComputeGraph" ${TestName}
+      EXECUTABLE ${_group_of_${TestName}}
+      PSEUDO_DEPS_NAME ${_group_of_${TestName}}
+      ARGS --filenames-as-tags "[#${TestName}]"
+    )
+  elseif (Extension STREQUAL ".cpp")
     einsums_add_executable(
       ${TestName}_test INTERNAL_FLAGS
       SOURCES ${test}
