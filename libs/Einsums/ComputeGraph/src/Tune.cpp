@@ -24,6 +24,7 @@
 #include <Einsums/PackedGemm/PackedGemm.hpp>
 #include <Einsums/PackedGemm/Packing.hpp>
 #include <Einsums/Print.hpp>
+#include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorPermute/Permute.hpp>
 
@@ -52,6 +53,8 @@
 #include <string_view>
 #include <system_error>
 #include <vector>
+
+#include "StringEngine.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
@@ -252,10 +255,11 @@ double median_seconds(size_t warmup, size_t repeats, F &&run) {
 constexpr double kGridMaxMultiplyAdds = 1073741824.0; // 2^30
 
 /// Seconds for `c <- a ; b` on @p C, @p A and @p B through the packed engine, pinned to it as a
-/// planned graph pins it, or NaN when the engine declines the contraction.
-template <typename T, typename CType, typename AType, typename BType>
-double packed_seconds(Config const &cfg, std::vector<std::string> c, std::vector<std::string> a, std::vector<std::string> b, CType &C,
-                      AType const &A, BType const &B) {
+/// planned graph pins it, or NaN when the engine declines the contraction. Views, because the engine
+/// the library runs is compiled for those: a tensor of static rank would time a copy built here.
+template <typename T>
+double packed_seconds(Config const &cfg, std::vector<std::string> c, std::vector<std::string> a, std::vector<std::string> b,
+                      RuntimeTensorView<T> C, RuntimeTensorView<T> const &A, RuntimeTensorView<T> const &B) {
     packed_gemm::ContractionSpec spec;
     spec.c_indices = std::move(c);
     spec.a_indices = std::move(a);

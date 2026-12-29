@@ -17,6 +17,7 @@
 #include <Einsums/ComputeGraph/Detail/CommonTensorTypes.hpp>
 #include <Einsums/ComputeGraph/StringDispatch.hpp>
 #include <Einsums/Config/Namespace.hpp>
+#include <Einsums/PackedGemm/PackedGemm.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 
 #include <complex>
@@ -28,6 +29,12 @@
     PREFIX void string_einsum<RuntimeTensorView<T>, RuntimeTensorView<T>, RuntimeTensorView<T>>(                                           \
         ParsedEinsumSpec const &, T, RuntimeTensorView<T> *, T, RuntimeTensorView<T> const &, RuntimeTensorView<T> const &, bool, bool,    \
         std::vector<std::string> const *, packed_gemm::ContractionSite *);
+
+/// The packed engine @ref string_einsum hands a contraction to, for a caller that times it alone.
+#define EINSUMS_PACKED_ENGINE(PREFIX, T)                                                                                                   \
+    PREFIX bool try_packed_gemm<RuntimeTensorView<T>, RuntimeTensorView<T>, RuntimeTensorView<T>>(                                         \
+        ContractionSpec const &, T, RuntimeTensorView<T> *, T, RuntimeTensorView<T> const &, RuntimeTensorView<T> const &, bool,           \
+        ContractionSite *);
 
 /// @ref mixed_string_einsum for one triple of element types.
 #define EINSUMS_MIXED_ENGINE(PREFIX, TC, TA, TB)                                                                                           \
@@ -61,6 +68,14 @@
     EINSUMS_MIXED_ENGINE_REAL(PREFIX, double, float)                                                                                       \
     EINSUMS_MIXED_ENGINE_COMPLEX(PREFIX, std::complex<float>, std::complex<double>)                                                        \
     EINSUMS_MIXED_ENGINE_COMPLEX(PREFIX, std::complex<double>, std::complex<float>)
+
+EINSUMS_NAMESPACE_BEGIN(packed_gemm)
+
+#define EINSUMS_EXTERN_PACKED_ENGINE(T) EINSUMS_PACKED_ENGINE(extern template, T)
+EINSUMS_CG_ELEMENT_TYPES(EINSUMS_EXTERN_PACKED_ENGINE)
+#undef EINSUMS_EXTERN_PACKED_ENGINE
+
+EINSUMS_NAMESPACE_END(packed_gemm)
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph::dispatch)
 
