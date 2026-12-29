@@ -201,6 +201,7 @@ AxisTiling::Footprint AxisTiling::footprint(Graph &graph) const {
 
     Footprint                                    out;
     std::set<void const *>                       objects;
+    std::unordered_set<void const *>             accelerators;
     std::set<std::pair<Graph const *, TensorId>> unbacked;
     // NOLINTNEXTLINE(misc-no-recursion): sub-graphs nest.
     std::function<void(Graph const &)> count = [&](Graph const &g) {
@@ -210,9 +211,9 @@ AxisTiling::Footprint AxisTiling::footprint(Graph &graph) const {
         // body set apart above is not brought back by the lists its node restates.
         std::set<TensorId> named;
         for (auto const &node : g.nodes()) {
-            std::size_t const basis = compute_graph::detail::solve_workspace_bytes(g, node);
-            out.total += basis;
-            out.fixed += basis;
+            std::size_t const workspace = compute_graph::detail::node_workspace_bytes(g, node, &accelerators);
+            out.total += workspace;
+            out.fixed += workspace;
             if (lists_restate_body(node.kind)) {
                 continue;
             }

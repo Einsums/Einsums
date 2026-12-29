@@ -170,3 +170,18 @@ def test_the_factory():
         cg.accelerate([(t, s)], method="broyden")
     with pytest.raises(ValueError, match="history of at least 2"):
         cg.accelerate([(t, s)], method="crop", k=1)
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("method, k", [("diis", 8), ("crop", 3)])
+def test_history_bytes_ramp_to_k_copies(dtype, method, k):
+    t, s, c, d = (einsums.zeros(shape, dtype=dtype) for shape in [(2, 3), (2, 3), (4,), (4,)])
+    acc = cg.accelerate([(t, s)], method=method, carry=[(c, d)])
+    assert acc.history_bytes == 0
+    rng = np.random.default_rng(3)
+    for it in range(k + 2):
+        np.asarray(s)[...] = _random(rng, (2, 3), dtype)
+        acc.step()
+        assert acc.history_bytes == min(it + 1, k) * (6 + 6 + 4) * np.dtype(dtype).itemsize
+    acc.reset()
+    assert acc.history_bytes == 0

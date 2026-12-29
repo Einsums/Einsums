@@ -210,6 +210,10 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace or a restart.
     APIARY_EXPOSE APIARY_GETTER("history_size") [[nodiscard]] size_t history_size() const { return _history.size(); }
 
+    /// The bytes the snapshots hold now. A full history of dense tensors holds @ref max_history copies of every amplitude and of every
+    /// step that is read; see @ref reads_step.
+    APIARY_EXPOSE APIARY_GETTER("history_bytes") [[nodiscard]] size_t history_bytes() const;
+
     /// The history depth the accelerator was constructed with.
     APIARY_EXPOSE APIARY_GETTER("max_history") [[nodiscard]] size_t max_history() const { return static_cast<size_t>(_options.k); }
 

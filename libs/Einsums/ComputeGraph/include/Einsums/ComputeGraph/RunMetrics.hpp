@@ -95,8 +95,8 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") RunMetrics {
     /// The arena MemoryPlanning placed intermediates in, held for the whole replay; 0 without one.
     APIARY_EXPOSE APIARY_READONLY std::uint64_t arena_bytes{0};
     /// What the replay held from its start to its end outside @ref peak_bytes: the caller's
-    /// tensors and any intermediate given storage outside a lifecycle node (@ref
-    /// Graph::resident_bytes). The program held @ref peak_bytes plus this at its peak.
+    /// tensors, any intermediate given storage outside a lifecycle node, and what a solver or an
+    /// accelerator step keeps between replays (@ref Graph::resident_bytes). The program held @ref peak_bytes plus this at its peak.
     APIARY_EXPOSE APIARY_READONLY std::uint64_t resident_bytes{0};
     /// The memory budget the replay is held to, in bytes, 0 for none: the one the graph's pass
     /// pipeline planned against (@ref Graph::planned_memory_budget), or --einsums:max-memory when

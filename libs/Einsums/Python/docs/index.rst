@@ -169,6 +169,9 @@ exist on the Python side.
     ``weights`` says how much each pair counts in the error that is minimized.
     ``carry`` lists pairs that are extrapolated with the others' coefficients and
     have no say in them; their steps are not kept, which halves their history.
+    ``acc.history_bytes`` is the memory the snapshots hold. A graph counts a full
+    history against its memory budget when one of its nodes takes the step, and
+    cannot see one that steps through ``acc.wrap`` or ``acc.step``.
 
 ``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
     A node that finds the lowest eigenpairs of an operator, whose product with a

@@ -140,11 +140,12 @@ MemStats analyze_one(Graph &graph, std::unordered_set<TensorId> const &held_else
         stats.device_peak = std::max(stats.device_peak, static_cast<size_t>(device_live));
     }
 
-    // A solver's basis is no tensor of the graph, and it is held from the first replay on.
+    // A solver's basis and an accelerator's history are no tensors of the graph, and they are held between replays.
+    std::unordered_set<void const *> accelerators;
     for (auto const &node : nodes) {
-        std::size_t const basis = compute_graph::detail::solve_workspace_bytes(graph, node);
-        stats.total += basis;
-        stats.peak += basis;
+        std::size_t const workspace = compute_graph::detail::node_workspace_bytes(graph, node, &accelerators);
+        stats.total += workspace;
+        stats.peak += workspace;
     }
 
     return stats;

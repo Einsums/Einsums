@@ -194,12 +194,13 @@ std::uint64_t ReplayState::resident_bytes(Graph const &graph, std::uint64_t tree
     // tensor is counted once by that object; a handle with no object is its graph's own.
     std::unordered_set<void const *>             counted;
     std::set<std::pair<Graph const *, TensorId>> unowned;
+    std::unordered_set<void const *>             accelerators;
     std::uint64_t                                total = 0;
     // NOLINTNEXTLINE(misc-no-recursion): sub-graphs nest.
     std::function<void(Graph const &)> count = [&](Graph const &g) {
         std::unordered_set<TensorId> named;
         for (auto const &node : g.nodes()) {
-            total += detail::solve_workspace_bytes(g, node);
+            total += detail::node_workspace_bytes(g, node, &accelerators);
             if (lists_restate_body(node.kind) || node.kind == OpKind::Materialize || node.kind == OpKind::Free) {
                 continue;
             }

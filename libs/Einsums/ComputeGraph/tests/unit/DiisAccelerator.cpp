@@ -8,6 +8,7 @@
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <limits>
@@ -987,6 +988,76 @@ TEST_CASE("DiisAccelerator - a captured tiled step survives the optimizer", "[Co
     for (int i = 0; i < 4; i++) {
         CHECK(got[0][i] == got[1][i]);
     }
+}
+
+TEMPLATE_TEST_CASE("Accelerator - the history's bytes are reported and planned for", "[ComputeGraph][DIIS]", float, double,
+                   std::complex<float>, std::complex<double>) {
+    using T           = TestType;
+    double const beta = GENERATE(0.0, 0.5);
+    auto const   kind = GENERATE(cg::AcceleratorMethod::Diis, cg::AcceleratorMethod::Crop);
+    CAPTURE(beta, cg::accelerator_method_name(kind));
+    RuntimeTensor<T> t("t", std::vector<size_t>{3, 4}), s("s", std::vector<size_t>{3, 4});
+    RuntimeTensor<T> u("u", std::vector<size_t>{5}), v("v", std::vector<size_t>{5});
+    auto             acc = cg::make_accelerator<T>(kind, cg::AcceleratorOptions{.k = 3, .beta = beta});
+    cg::accelerator_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &u, &v, 0.0);
+    // Two copies of the first pair's 12 elements and one of the carried 5, whose step is kept only to be mixed in.
+    size_t const snapshot = (12 + 12 + 5 + (beta != 0.0 ? 5 : 0)) * sizeof(T);
+
+    cg::Graph graph("history");
+    {
+        // Two nodes over one history, and a third in a body.
+        cg::CaptureGuard const guard(graph);
+        cg::accelerator_step(acc);
+        cg::accelerator_step(acc);
+    }
+    auto &body = graph.add_loop("loop", 1, [](size_t) { return true; });
+    {
+        cg::CaptureGuard const guard(body);
+        cg::accelerator_step(acc);
+    }
+    CHECK(acc->history_bytes() == 0);
+    CHECK(cg::detail::node_workspace_bytes(graph, graph.nodes()[0]) == 3 * snapshot);
+    // The full history before the first step, once, beside the tensors the nodes name.
+    size_t const operands = snapshot;
+    CHECK(graph.resident_bytes() == 3 * snapshot + operands);
+    cg::passes::MemoryPlanning planning;
+    planning.run(graph);
+    CHECK(planning.resident_memory() == 3 * snapshot + operands);
+
+    for (size_t it = 0; it < 5; it++) {
+        for (auto *x : {&t, &s, &u, &v}) {
+            for (size_t i = 0; i < x->size(); i++) {
+                x->data()[i] = static_cast<RemoveComplexT<T>>(std::cos(1.7 * static_cast<double>((i + 1) * (it + 1))));
+            }
+        }
+        acc->step();
+        CHECK(acc->history_bytes() == std::min<size_t>(it + 1, 3) * snapshot);
+    }
+    acc->reset();
+    CHECK(acc->history_bytes() == 0);
+}
+
+TEST_CASE("Accelerator - a tiled history reports the tiles it holds", "[ComputeGraph][DIIS][TiledRuntime]") {
+    std::vector<std::vector<int>> const grid{{2, 1}, {2, 3}};
+    TiledRuntimeTensor<double>          t("t", grid), s("s", grid);
+    for (auto *tensor : {&t, &s}) {
+        tensor->add_tile({0, 0});
+        tensor->materialize();
+        tensor->zero();
+    }
+    s.tile({0, 0}).data()[0] = 1.0;
+    cg::DiisAccelerator<double> acc(3);
+    cg::accelerator_add_pair(&acc, &t, &s);
+    acc.step();
+    CHECK(acc.history_bytes() == 2 * 4 * sizeof(double));
+    // A tile that appears later is in the newer snapshots alone.
+    t.add_tile({1, 1});
+    t.materialize();
+    t.tile({1, 1}).zero();
+    s.tile({0, 0}).data()[1] = 1.0;
+    acc.step();
+    CHECK(acc.history_bytes() == (4 * 4 + 3) * sizeof(double));
 }
 
 TEST_CASE("DiisAccelerator - a graph gives back the accelerators its nodes step", "[ComputeGraph][DIIS]") {

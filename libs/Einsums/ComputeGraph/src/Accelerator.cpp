@@ -336,6 +336,19 @@ void Accelerator<T>::step_over(AcceleratorOperands<T> &operands) {
 }
 
 template <typename T>
+size_t Accelerator<T>::history_bytes() const {
+    size_t elements = 0;
+    for (Snapshot const &snapshot : _history) {
+        for (auto const *part : {&snapshot.t, &snapshot.e}) {
+            for (Stored const &entry : *part) {
+                elements += entry.data->size();
+            }
+        }
+    }
+    return elements * sizeof(T);
+}
+
+template <typename T>
 size_t Accelerator<T>::eviction_index() {
     if (_options.evict == AcceleratorEviction::Oldest) {
         return 0;

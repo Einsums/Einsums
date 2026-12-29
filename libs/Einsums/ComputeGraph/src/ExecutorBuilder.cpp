@@ -2978,9 +2978,33 @@ void collect_blockers(Graph const &graph, std::string const &path, std::vector<S
     }
 }
 
+/// The history an accelerator step's node fills: a copy of each amplitude, and of each step it reads, per snapshot.
+std::size_t accelerator_history_bytes(Graph const &graph, Node const &node, AcceleratorDescriptor const &desc,
+                                      std::unordered_set<void const *> *counted) {
+    void const *accelerator = std::visit([](auto const &held) -> void const * { return held.get(); }, desc.accelerator);
+    if (counted != nullptr && accelerator != nullptr && !counted->insert(accelerator).second) {
+        return 0;
+    }
+    // The inputs are the amplitudes and then the steps that are read.
+    std::size_t const pairs = desc.weights.size();
+    std::size_t       kept  = pairs;
+    for (double const weight : desc.weights) {
+        kept += weight > 0.0 || desc.options.beta != 0.0 ? 1 : 0;
+    }
+    std::size_t bytes = 0;
+    for (std::size_t i = 0; i < std::min(kept, node.inputs.size()); ++i) {
+        TensorHandle const *handle = graph.find_tensor(node.inputs[i]);
+        bytes += handle != nullptr ? handle->total_bytes() : 0;
+    }
+    return static_cast<std::size_t>(desc.options.k) * bytes;
+}
+
 } // namespace
 
-std::size_t detail::solve_workspace_bytes(Graph const &graph, Node const &node) {
+std::size_t detail::node_workspace_bytes(Graph const &graph, Node const &node, std::unordered_set<void const *> *counted) {
+    if (auto const *step = node.op_data.get_if<AcceleratorDescriptor>(); step != nullptr) {
+        return accelerator_history_bytes(graph, node, *step, counted);
+    }
     auto const *desc = node.op_data.get_if<SolveDescriptor>();
     if (desc == nullptr || node.outputs.size() < desc->parts) {
         return 0;

@@ -822,6 +822,18 @@ class Accelerator:
         return self._acc.history_size
 
     @property
+    def history_bytes(self):
+        """The bytes the snapshots hold now.
+
+        A full history holds ``k`` copies of every amplitude and step, without
+        the steps of carried pairs unless ``beta`` mixes them in. A graph counts
+        the full history in ``resident_bytes``, and so against its memory budget,
+        when one of its nodes takes the step (:func:`accelerator_step`). It cannot
+        see one that steps through :meth:`wrap` or :meth:`step`.
+        """
+        return self._acc.history_bytes
+
+    @property
     def diagnostics(self):
         """What the last step did, as an :class:`AcceleratorDiagnostics`.
 

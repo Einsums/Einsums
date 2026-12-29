@@ -632,7 +632,7 @@ TEST_CASE("Solve - a Lanczos node counts its storage, and only two vectors witho
     cg::add_lanczos(graph, "full", {.trials = {r}, .images = {s}, .start = {c}}, al, be, {.orthogonalize = true, .several = true});
     std::vector<size_t> held;
     for (auto const &node : graph.nodes()) {
-        held.push_back(cg::detail::solve_workspace_bytes(graph, node) / (n * 2 * sizeof(double)));
+        held.push_back(cg::detail::node_workspace_bytes(graph, node) / (n * 2 * sizeof(double)));
     }
     CHECK(held == std::vector<size_t>{13, 5, 23});
 }
@@ -1070,8 +1070,8 @@ TEST_CASE("Solve - a general Davidson refuses what does not fit, and counts its 
         cg::add_davidson(graph, "a", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}}, {.max_space = 10, .hermitian = false});
     auto both = cg::add_davidson(graph, "b", {.trials = {r}, .images = {s}, .values = w, .vectors = {x}, .left_vectors = {y}},
                                  {.max_space = 10, .hermitian = false});
-    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[0]) == (20 + 4 + 2) * n * sizeof(double));
-    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[1]) == (20 + 4 + 4) * n * sizeof(double));
+    CHECK(cg::detail::node_workspace_bytes(graph, graph.nodes()[0]) == (20 + 4 + 2) * n * sizeof(double));
+    CHECK(cg::detail::node_workspace_bytes(graph, graph.nodes()[1]) == (20 + 4 + 4) * n * sizeof(double));
     CHECK_THROWS_AS(right.adjoint(), std::logic_error);
 
     cg::Graph empty("empty");
@@ -1346,8 +1346,8 @@ TEST_CASE("Solve - a linear solve refuses what does not fit, and counts its stor
     CHECK(graph.num_nodes() == 0);
     cg::add_cg(graph, "cg", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}});
     cg::add_gmres(graph, "gmres", {.trials = {r}, .images = {s}, .rhs = {b}, .solution = {x}}, {.max_space = 10});
-    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[0]) == 6 * n * sizeof(double));
-    CHECK(cg::detail::solve_workspace_bytes(graph, graph.nodes()[1]) == 16 * n * sizeof(double));
+    CHECK(cg::detail::node_workspace_bytes(graph, graph.nodes()[0]) == 6 * n * sizeof(double));
+    CHECK(cg::detail::node_workspace_bytes(graph, graph.nodes()[1]) == 16 * n * sizeof(double));
 }
 
 // ── In a graph ───────────────────────────────────────────────────────────────
@@ -1469,7 +1469,7 @@ TEST_CASE("Solve - trial and image tensors the graph owns", "[ComputeGraph][Solv
 TEST_CASE("Solve - memory planning counts the basis", "[ComputeGraph][Solve]") {
     Dense<double> p(hermitian<double>(500, 0.01, 1), 2, 0, {.max_space = 10});
     size_t const  basis = 500 * (2 * 10 + 2) * sizeof(double);
-    CHECK(cg::detail::solve_workspace_bytes(p.graph, p.graph.nodes().front()) == basis);
+    CHECK(cg::detail::node_workspace_bytes(p.graph, p.graph.nodes().front()) == basis);
     // The matrix, and the vectors, beside it.
     CHECK(p.graph.resident_bytes() >= basis + 500 * 500 * sizeof(double) + 5 * 500 * sizeof(double));
     CHECK(p.graph.resident_bytes() < basis + 500 * 500 * sizeof(double) + 6 * 500 * sizeof(double));

@@ -115,6 +115,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -591,10 +592,15 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") SerializabilityBlocker {
 [[nodiscard]] EINSUMS_EXPORT bool may_build(OpKind kind) noexcept;
 
 namespace detail {
-/// The storage an @ref OpKind::IterativeSolve node keeps between replays, which no tensor of the graph
-/// stands for; 0 for any other node.
+/// The storage @p node keeps between replays, which no tensor of the graph stands for: the vectors of an
+/// @ref OpKind::IterativeSolve, or the history of an @ref OpKind::AcceleratorStep once it is full; 0 for any
+/// other node. A tiled tensor counts with its full extents, as its handle does.
+///
+/// Several nodes can step one accelerator, which has one history. Given @p counted, the first of them adds the
+/// accelerator to it and the others are 0.
 /// @versionadded{2.0.0}
-[[nodiscard]] EINSUMS_EXPORT std::size_t solve_workspace_bytes(Graph const &graph, Node const &node);
+[[nodiscard]] EINSUMS_EXPORT std::size_t node_workspace_bytes(Graph const &graph, Node const &node,
+                                                              std::unordered_set<void const *> *counted = nullptr);
 } // namespace detail
 
 EINSUMS_NAMESPACE_END(compute_graph)

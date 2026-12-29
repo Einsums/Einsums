@@ -2305,7 +2305,9 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
      *         for the whole replay: the caller's tensors, and any intermediate given storage
      *         outside a Materialize node. Each tensor once; views and tensors a Materialize or Free
      *         node manages are left out. A backed tensor is read and written through buffers
-     *         those nodes manage, so its stored bytes are not counted.
+     *         those nodes manage, so its stored bytes are not counted. What a node keeps between
+     *         replays is counted too: a solver's vectors, and the history of an accelerator that a
+     *         node steps, at its full depth.
      *
      * The other half of the program's memory beside @ref RunMetrics::peak_bytes, which counts
      * what the lifecycle nodes hold. Their sum is what the budget check compares with
