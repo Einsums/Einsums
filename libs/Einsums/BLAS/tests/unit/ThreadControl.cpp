@@ -73,6 +73,26 @@ TEST_CASE("blas thread control takes effect where the vendor supports it", "[bla
     }
 }
 
+TEST_CASE("a serial scope restores the thread's own count, not the global one", "[blas][threads]") {
+    // The defect this pins: the scope used to write back what MKL_Get_Max_Threads had answered. For a thread without a count of
+    // its own that is the global count, which then stayed with the thread. In a parallel region MKL no longer fell back to one
+    // thread there, and a direct LAPACK call could wait for a team that it never got.
+    if (!einsums::blas::has_per_thread_control()) {
+        SUCCEED("linked BLAS exposes no per-thread control; nothing to verify");
+        return;
+    }
+    int const original = einsums::blas::exchange_num_threads_this_thread(0); // no count of its own
+    {
+        einsums::blas::SerialVendorScope const serial;
+        CHECK(einsums::blas::get_num_threads_this_thread() == 1);
+    }
+    CHECK(einsums::blas::exchange_num_threads_this_thread(3) == 0);
+    {
+        einsums::blas::SerialVendorScope const serial;
+    }
+    CHECK(einsums::blas::exchange_num_threads_this_thread(original) == 3);
+}
+
 TEST_CASE("blas still computes correctly after limiting threads", "[blas][threads]") {
     // The failure this guards against is a vendor setter that leaves the
     // library in a state where later calls return garbage, which would

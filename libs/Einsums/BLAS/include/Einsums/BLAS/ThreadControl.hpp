@@ -25,6 +25,16 @@ EINSUMS_NAMESPACE_BEGIN(blas)
 EINSUMS_EXPORT void set_num_threads_this_thread(int nthreads);
 
 /**
+ * @brief Set the calling thread's own BLAS thread count and return the one before; 0 is none, so that the global count is in force.
+ *
+ * To restore a thread: the count of @ref get_num_threads_this_thread may be the global one, which written back would stay with the
+ * thread as its own, also in a later parallel region, where the vendor then waits for threads that it does not get.
+ *
+ * @versionadded{2.0.0}
+ */
+EINSUMS_EXPORT int exchange_num_threads_this_thread(int nthreads);
+
+/**
  * @brief Whether the linked BLAS exposes the per-thread control above.
  *
  * False means @ref set_num_threads_this_thread is a no-op, either because the

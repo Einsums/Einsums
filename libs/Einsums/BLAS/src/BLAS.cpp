@@ -31,7 +31,7 @@ namespace {
 struct [[maybe_unused]] VendorWidthFence {
 #ifdef _OPENMP
     int prior{0};
-    int prior_vendor{0};
+    int prior_vendor{-1};
 
     VendorWidthFence() {
         if (moldable_width_scope() && threads_with_openmp() && omp_get_max_threads() > 1) {
@@ -41,17 +41,13 @@ struct [[maybe_unused]] VendorWidthFence {
         // A vendor on its own runtime (MKL) cannot see our region and forks a full team from each of
         // our threads: oversubscribed and nondeterministic. Clamp through its per-thread count.
         if (has_per_thread_control() && omp_in_parallel()) {
-            int const vendor_width = get_num_threads_this_thread();
-            if (vendor_width > 1) {
-                prior_vendor = vendor_width;
-                set_num_threads_this_thread(1);
-            }
+            prior_vendor = exchange_num_threads_this_thread(1);
         }
     }
 
     ~VendorWidthFence() {
-        if (prior_vendor > 1) {
-            set_num_threads_this_thread(prior_vendor);
+        if (prior_vendor >= 0) {
+            exchange_num_threads_this_thread(prior_vendor);
         }
         if (prior > 1) {
             omp_set_num_threads(prior);
