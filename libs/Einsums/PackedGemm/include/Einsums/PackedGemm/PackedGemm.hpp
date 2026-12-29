@@ -396,20 +396,34 @@ bool blas_addressable(TensorType const &t) {
     }
 }
 
-/// @brief Whether a GEMM with @p n columns over a large operand of @p large_elems elements should
-/// run @ref skinny_gemm, given the route @p site is pinned to.
+/// @brief Whether a skinny GEMM's large operand of @p bytes bytes fits in cache: smaller than L2, or
+/// than @c einsums:packed-gemm:skinny-cache-bytes when that is set.
+inline bool skinny_operand_cached(int64_t bytes) {
+    int64_t const limit = config::get(option::PackedGemmSkinnyCacheBytes);
+    return bytes < (limit > 0 ? limit : cpu_config().l2_cache_size);
+}
+
+/// @brief Whether a GEMM with @p n columns over a large operand of @p large_elems elements of
+/// @p elem_bytes bytes each, complex or not, should run @ref skinny_gemm, given the route @p site is
+/// pinned to.
+///
+/// The kernel reads the large operand once, which pays when that operand comes from memory. One that
+/// fits in L2 is held to @c einsums:packed-gemm:skinny-cached-max-n columns, except for complex
+/// elements against the packed kernel, whose complex tile is slow enough that the skinny one keeps
+/// winning at more.
 ///
 /// The kernel's alternative depends on the route. Pinned to the packed engine, or under a
-/// node-scoped width (where a vendor call is clamped to one thread), it is the packed kernel, which
-/// packs the large operand before reading it again and loses to the skinny kernel at any width, so
-/// only the column cap applies; that also keeps the choice independent of the width, which a
-/// ``KernelRoute::Packed`` pin promises. Pinned to the vendor, never. Otherwise it is the vendor's
+/// node-scoped width (where a vendor call is clamped to one thread), it is the packed kernel, and
+/// only the column caps apply; they depend on the shape alone, which keeps the choice independent of
+/// the width, as a ``KernelRoute::Packed`` pin promises. Pinned to the vendor, never. Otherwise it is the vendor's
 /// GEMM, and the kernel takes over where the vendor cannot be given threads, as for a GEMV
-/// (@ref stream_gemv_preferred). A large operand contiguous along the summed index turns
+/// (@ref stream_gemv_preferred), except that in L2 it never does for an operand contiguous along its
+/// free index. A large operand contiguous along the summed index turns
 /// compute-bound sooner, and a vendor GEMM with a matrix unit then wins until enough threads share
 /// the arithmetic, so that layout is also held to @c einsums:packed-gemm:skinny-k-cols-per-thread
 /// columns per thread.
-inline bool skinny_gemm_preferred(int64_t n, int64_t large_elems, bool k_contiguous, ContractionSite const *site) {
+inline bool skinny_gemm_preferred(int64_t n, int64_t large_elems, int64_t elem_bytes, bool is_complex, bool k_contiguous,
+                                  ContractionSite const *site) {
     if (n < 2 || n > config::get(option::PackedGemmSkinnyMaxN)) {
         return false;
     }
@@ -417,8 +431,13 @@ inline bool skinny_gemm_preferred(int64_t n, int64_t large_elems, bool k_contigu
     if (pin == KernelRoute::Vendor) {
         return false;
     }
+    bool const cached     = skinny_operand_cached(large_elems * elem_bytes);
+    bool const within_cap = !cached || n <= config::get(option::PackedGemmSkinnyCachedMaxN);
     if (pin == KernelRoute::Packed || einsums::blas::vendor_call_is_fenced()) {
-        return true;
+        return within_cap || is_complex;
+    }
+    if (!within_cap || (cached && !k_contiguous)) {
+        return false;
     }
 #ifdef _OPENMP
     return stream_gemv_preferred(large_elems) &&
@@ -465,14 +484,15 @@ inline bool skinny_size_admits(int64_t large, ContractionSite const *site) {
 }
 
 /// @brief The @ref skinny_gemm plan for C = A B on operands laid out as @p C, @p A and @p B, when the
-/// skinny kernel is the route for it under @p site.
+/// skinny kernel is the route for it under @p site. @p elem_bytes is the size of one element
+/// and @p is_complex whether it is complex.
 ///
 /// The one statement of the route: @ref describe_packed_contraction asks it with no site, as an
 /// unpinned call runs, and the tensor overload asks it for a call, so a cost model prices the kernel
 /// the engine runs. Says nothing about conjugation or the element type, which the
 /// tensor overload checks first.
-inline std::optional<SkinnyPlan> skinny_route(OperandLayout const &C, OperandLayout const &A, OperandLayout const &B,
-                                              ContractionSite const *site) {
+inline std::optional<SkinnyPlan> skinny_route(OperandLayout const &C, OperandLayout const &A, OperandLayout const &B, int64_t elem_bytes,
+                                              bool is_complex, ContractionSite const *site) {
     if (C.indices.empty()) {
         return std::nullopt;
     }
@@ -487,7 +507,7 @@ inline std::optional<SkinnyPlan> skinny_route(OperandLayout const &C, OperandLay
         return std::nullopt;
     }
     auto plan = plan_skinny_gemm(C, A, B);
-    if (!plan || !skinny_gemm_preferred(plan->layout.n, plan->large_elems, plan->k_contiguous, site)) {
+    if (!plan || !skinny_gemm_preferred(plan->layout.n, plan->large_elems, elem_bytes, is_complex, plan->k_contiguous, site)) {
         return std::nullopt;
     }
     return plan;
@@ -521,7 +541,8 @@ std::optional<SkinnyPlan> skinny_route(std::vector<std::string> const &c_idx, CT
         if (!skinny_size_admits(std::max(elems(a_idx, A), elems(b_idx, B)), site)) {
             return std::nullopt;
         }
-        return skinny_route(skinny_operand_layout(c_idx, C), skinny_operand_layout(a_idx, A), skinny_operand_layout(b_idx, B), site);
+        return skinny_route(skinny_operand_layout(c_idx, C), skinny_operand_layout(a_idx, A), skinny_operand_layout(b_idx, B),
+                            static_cast<int64_t>(sizeof(T)), !std::is_floating_point_v<T>, site);
     }
 }
 

@@ -88,20 +88,28 @@ class ForkAlways {
 
 // The skinny gate's options and the stream thresholds it reads, at their declared defaults for the
 // life of a test: a tuned hardware profile may set any of them, and a route pin sized against the
-// defaults would then fail on that machine alone.
+// defaults would then fail on that machine alone. The cache size is the exception: a small one puts
+// these tests' operands out of cache, and does not depend on the machine.
+constexpr std::int64_t kCacheBytes = 32768;
+
 class DefaultSkinnyGate {
   public:
     DefaultSkinnyGate()
         : max_n_(config::get(option::PackedGemmSkinnyMaxN)), cols_(config::get(option::PackedGemmSkinnyKColsPerThread)),
+          cached_(config::get(option::PackedGemmSkinnyCachedMaxN)), cache_bytes_(config::get(option::PackedGemmSkinnyCacheBytes)),
           min_elems_(config::get(option::PackedGemmStreamMinElems)), per_thread_(config::get(option::PackedGemmStreamElemsPerThread)) {
         config::set(option::PackedGemmSkinnyMaxN, std::int64_t{32});
         config::set(option::PackedGemmSkinnyKColsPerThread, std::int64_t{3});
+        config::set(option::PackedGemmSkinnyCachedMaxN, std::int64_t{8});
+        config::set(option::PackedGemmSkinnyCacheBytes, kCacheBytes);
         config::set(option::PackedGemmStreamMinElems, std::int64_t{4096});
         config::set(option::PackedGemmStreamElemsPerThread, std::int64_t{65536});
     }
     ~DefaultSkinnyGate() {
         config::set(option::PackedGemmSkinnyMaxN, max_n_);
         config::set(option::PackedGemmSkinnyKColsPerThread, cols_);
+        config::set(option::PackedGemmSkinnyCachedMaxN, cached_);
+        config::set(option::PackedGemmSkinnyCacheBytes, cache_bytes_);
         config::set(option::PackedGemmStreamMinElems, min_elems_);
         config::set(option::PackedGemmStreamElemsPerThread, per_thread_);
     }
@@ -109,7 +117,7 @@ class DefaultSkinnyGate {
     DefaultSkinnyGate &operator=(DefaultSkinnyGate const &) = delete;
 
   private:
-    std::int64_t max_n_, cols_, min_elems_, per_thread_;
+    std::int64_t max_n_, cols_, cached_, cache_bytes_, min_elems_, per_thread_;
 };
 
 // Whether the vendor's GEMM is one nothing can give threads while the process has them, which is
@@ -236,31 +244,60 @@ TEST_CASE("skinny_gemm_preferred - the gate", "[PackedGemm][Skinny]") {
     packed.route = pg::KernelRoute::Packed;
     vendor.route = pg::KernelRoute::Vendor;
 
-    SECTION("pinned to the packed engine, only the column cap applies, at any size and width") {
-        CHECK_FALSE(pg::skinny_gemm_preferred(1, 1 << 20, false, &packed));
-        CHECK(pg::skinny_gemm_preferred(2, 1, false, &packed));
-        CHECK(pg::skinny_gemm_preferred(32, 1, true, &packed));
-        CHECK_FALSE(pg::skinny_gemm_preferred(33, 1 << 20, false, &packed));
+    SECTION("pinned to the packed engine, out of cache: up to the column cap") {
+        CHECK_FALSE(pg::skinny_gemm_preferred(1, 1 << 20, 8, false, false, &packed));
+        CHECK(pg::skinny_gemm_preferred(2, 1 << 20, 8, false, false, &packed));
+        CHECK(pg::skinny_gemm_preferred(32, 1 << 20, 8, false, true, &packed));
+        CHECK_FALSE(pg::skinny_gemm_preferred(33, 1 << 20, 8, false, false, &packed));
         config::set(option::PackedGemmSkinnyMaxN, std::int64_t{0});
-        CHECK_FALSE(pg::skinny_gemm_preferred(2, 1 << 20, false, &packed));
+        CHECK_FALSE(pg::skinny_gemm_preferred(2, 1 << 20, 8, false, false, &packed));
+    }
+    // A cached operand once ran the skinny kernel at every width, at a quarter of the packed engine's
+    // rate for 28 columns on an M4.
+    SECTION("pinned to the packed engine, in cache: up to the cached cap, counted in bytes") {
+        for (bool const k_contiguous : {false, true}) {
+            CAPTURE(k_contiguous);
+            CHECK(pg::skinny_gemm_preferred(8, 4095, 8, false, k_contiguous, &packed));
+            CHECK_FALSE(pg::skinny_gemm_preferred(9, 4095, 8, false, k_contiguous, &packed));
+            CHECK(pg::skinny_gemm_preferred(9, 4096, 8, false, k_contiguous, &packed));
+            CHECK_FALSE(pg::skinny_gemm_preferred(9, 4096, 4, false, k_contiguous, &packed));
+            // Complex elements: no cached cap here, only the column cap.
+            CHECK(pg::skinny_gemm_preferred(32, 1024, 16, true, k_contiguous, &packed));
+            CHECK_FALSE(pg::skinny_gemm_preferred(33, 1024, 16, true, k_contiguous, &packed));
+        }
+        config::set(option::PackedGemmSkinnyCachedMaxN, std::int64_t{0});
+        CHECK_FALSE(pg::skinny_gemm_preferred(2, 4095, 8, false, true, &packed));
+    }
+    SECTION("the cache size is the machine's L2 unless it is set") {
+        config::set(option::PackedGemmSkinnyCacheBytes, std::int64_t{0});
+        auto const l2 = pg::cpu_config().l2_cache_size;
+        CHECK(pg::skinny_operand_cached(l2 - 1));
+        CHECK_FALSE(pg::skinny_operand_cached(l2));
     }
     SECTION("pinned to the vendor, never") {
-        CHECK_FALSE(pg::skinny_gemm_preferred(4, 1 << 20, false, &vendor));
+        CHECK_FALSE(pg::skinny_gemm_preferred(4, 1 << 20, 8, false, false, &vendor));
     }
 #ifdef _OPENMP
     SECTION("unpinned, only where the vendor cannot be given threads, and K-contiguous A by columns per thread") {
         if (!vendor_ungoverned()) {
-            CHECK_FALSE(pg::skinny_gemm_preferred(4, 1 << 20, false, nullptr));
+            CHECK_FALSE(pg::skinny_gemm_preferred(4, 1 << 20, 8, false, false, nullptr));
         } else {
             auto const t = static_cast<int64_t>(omp_get_max_threads());
-            CHECK(pg::skinny_gemm_preferred(32, 1 << 20, false, nullptr));
-            CHECK_FALSE(pg::skinny_gemm_preferred(4, 1000, false, nullptr)); // under two threads' worth
+            CHECK(pg::skinny_gemm_preferred(32, 1 << 20, 8, false, false, nullptr));
+            CHECK_FALSE(pg::skinny_gemm_preferred(4, 1000, 8, false, false, nullptr)); // under two threads' worth
             config::set(option::PackedGemmSkinnyKColsPerThread, std::int64_t{1});
-            CHECK(pg::skinny_gemm_preferred(std::min<int64_t>(t, 32), 1 << 20, true, nullptr));
+            CHECK(pg::skinny_gemm_preferred(std::min<int64_t>(t, 32), 1 << 20, 8, false, true, nullptr));
             if (t < 32) {
-                CHECK_FALSE(pg::skinny_gemm_preferred(t + 1, 1 << 20, true, nullptr));
-                CHECK(pg::skinny_gemm_preferred(t + 1, 1 << 20, false, nullptr));
+                CHECK_FALSE(pg::skinny_gemm_preferred(t + 1, 1 << 20, 8, false, true, nullptr));
+                CHECK(pg::skinny_gemm_preferred(t + 1, 1 << 20, 8, false, false, nullptr));
             }
+            // In cache the vendor keeps an operand contiguous along its free index, at any width.
+            config::set(option::PackedGemmSkinnyKColsPerThread, std::int64_t{3});
+            config::set(option::PackedGemmSkinnyCacheBytes, std::int64_t{1} << 30);
+            CHECK_FALSE(pg::skinny_gemm_preferred(2, 1 << 20, 8, false, false, nullptr));
+            CHECK(pg::skinny_gemm_preferred(std::min<int64_t>(3 * t, 8), 1 << 20, 8, false, true, nullptr));
+            CHECK_FALSE(pg::skinny_gemm_preferred(9, 1 << 20, 8, false, true, nullptr));
+            CHECK_FALSE(pg::skinny_gemm_preferred(9, 1 << 20, 16, true, true, nullptr));
         }
     }
 #endif
@@ -297,7 +334,8 @@ TEMPLATE_TEST_CASE("Skinny route - the templated einsum takes a few-column GEMM 
 }
 
 // Under a KernelRoute::Packed pin the alternative is the packed kernel, which packs the large operand
-// before reading it again, so the skinny kernel runs at any width; under a vendor pin it never does.
+// before reading it again, so out of cache the skinny kernel runs up to its column cap; under a vendor
+// pin it never does.
 TEST_CASE("Skinny route - try_packed_gemm follows the site's pin", "[PackedGemm][Skinny]") {
     DefaultSkinnyGate const gate;
     auto                    A   = create_random_tensor<double>("A", 30, 20, 9); // n, m, A as in n,A,p <- n,m,A ; m,p

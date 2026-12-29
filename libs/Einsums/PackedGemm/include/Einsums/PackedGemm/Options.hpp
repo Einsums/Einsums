@@ -87,9 +87,10 @@ inline constinit cl::ConfigOption<std::int64_t> PackedGemmStreamElemsPerThread =
 /// or packed GEMM.
 ///
 /// The skinny kernel reads the large operand once with every column of C held in registers, so its
-/// time is one read of that operand until the arithmetic catches up. With the large operand stored
-/// with its free index contiguous it beat Accelerate at every width from 2 to 32 columns on an
-/// Apple M4, at 4 threads and at 10.
+/// time is one read of that operand until the arithmetic catches up. With the large operand out of L2
+/// and stored with its free index contiguous it beat Accelerate at every width from 2 to 32 columns
+/// on an Apple M4, at 4 threads and at 10. An operand that fits in L2 is held to
+/// @ref PackedGemmSkinnyCachedMaxN as well.
 inline constinit cl::ConfigOption<std::int64_t> PackedGemmSkinnyMaxN = cl::config_opt<std::int64_t>(
     "einsums:packed-gemm:skinny-max-n", "Columns up to which a GEMM with one small free extent runs the skinny kernel", "PackedGemm", 32,
     "COLUMNS", cl::RangeBetween<std::int64_t>(0, 4096));
@@ -104,6 +105,26 @@ inline constinit cl::ConfigOption<std::int64_t> PackedGemmSkinnyKColsPerThread =
     cl::config_opt<std::int64_t>("einsums:packed-gemm:skinny-k-cols-per-thread",
                                  "Columns per thread up to which a skinny GEMM contiguous along its summed index runs the skinny kernel",
                                  "PackedGemm", 3, "COLUMNS", cl::RangeBetween<std::int64_t>(0, 4096));
+
+/// Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2.
+///
+/// Reading an operand once saves little when it is already in cache, and the kernels built around a
+/// full register tile win at far fewer columns. On an Apple M4 the skinny kernel beat the packed
+/// engine up to about 8 columns there and ran at a quarter of its rate at 28. Complex elements are
+/// exempt against the packed engine, where the skinny kernel kept winning at more columns. Against a vendor GEMM
+/// only an operand contiguous along the summed index is admitted: with the free index contiguous,
+/// Accelerate ran two to three times faster at every width.
+inline constinit cl::ConfigOption<std::int64_t> PackedGemmSkinnyCachedMaxN = cl::config_opt<std::int64_t>(
+    "einsums:packed-gemm:skinny-cached-max-n", "Columns up to which a skinny GEMM whose large operand fits in L2 runs the skinny kernel",
+    "PackedGemm", 8, "COLUMNS", cl::RangeBetween<std::int64_t>(0, 4096));
+
+/// Bytes from which a skinny GEMM's large operand counts as out of cache, in place of the L2 size.
+///
+/// Zero uses the detected size. Tests pin it, to reach both sides with small tensors.
+inline constinit cl::ConfigOption<std::int64_t> PackedGemmSkinnyCacheBytes =
+    cl::config_opt<std::int64_t>("einsums:packed-gemm:skinny-cache-bytes",
+                                 "Bytes from which a skinny GEMM's large operand counts as out of cache (0 = the detected L2 size)",
+                                 "PackedGemm", 0, "BYTES", cl::RangeBetween<std::int64_t>(0, std::int64_t{1} << 40));
 
 /// Print each packed contraction's resolved plan and blocking to stderr.
 ///

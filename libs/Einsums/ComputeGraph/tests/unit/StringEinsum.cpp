@@ -53,7 +53,8 @@ bool close_to(T got, T want) {
 
 /// The skinny gate's options and the stream thresholds it reads, at their declared defaults for one
 /// scope: a tuned hardware profile may move any of them, and a route pin sized against the defaults
-/// would then fail on that machine alone.
+/// would then fail on that machine alone. The cache size is a small one instead, which puts the
+/// operands here out of cache.
 class SkinnyGateDefaults {
   public:
     SkinnyGateDefaults() {
@@ -71,12 +72,14 @@ class SkinnyGateDefaults {
     SkinnyGateDefaults &operator=(SkinnyGateDefaults const &) = delete;
 
   private:
-    static constexpr std::array<std::pair<cl::ConfigOption<std::int64_t> const *, std::int64_t>, 4> kDefaults{
+    static constexpr std::array<std::pair<cl::ConfigOption<std::int64_t> const *, std::int64_t>, 6> kDefaults{
         {{&option::PackedGemmSkinnyMaxN, 32},
          {&option::PackedGemmSkinnyKColsPerThread, 3},
+         {&option::PackedGemmSkinnyCachedMaxN, 8},
+         {&option::PackedGemmSkinnyCacheBytes, 32768},
          {&option::PackedGemmStreamMinElems, 4096},
          {&option::PackedGemmStreamElemsPerThread, 65536}}};
-    std::array<std::int64_t, 4> saved_{};
+    std::array<std::int64_t, 6> saved_{};
 };
 
 } // namespace

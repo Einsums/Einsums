@@ -152,7 +152,8 @@ PackedContractionShape describe_packed_contraction(ContractionKey const &key_in)
         // node can run skinny where it was priced as packed; the price never claims a kernel the
         // call skips.
         if (auto const skinny = skinny_route(key_layout(key, spec.c_indices, key.c_desc), key_layout(key, spec.a_indices, key.a_desc),
-                                             key_layout(key, spec.b_indices, key.b_desc), nullptr)) {
+                                             key_layout(key, spec.b_indices, key.b_desc), static_cast<int64_t>(sizeof(T)),
+                                             !std::is_floating_point_v<T>, nullptr)) {
             out.skinny              = true;
             out.skinny_k_contiguous = skinny->k_contiguous;
         }

@@ -311,6 +311,20 @@ double measure_gemm_grid(Config const &cfg, std::vector<size_t> const &sizes, cg
     return peak;
 }
 
+/// An option held at a value for one scope, restored on the way out.
+template <typename T>
+class OptionPin {
+  public:
+    OptionPin(cl::ConfigOption<T> const &option, T value) : _option(option), _previous(config::get(option)) { config::set(option, value); }
+    OptionPin(OptionPin const &)            = delete;
+    OptionPin &operator=(OptionPin const &) = delete;
+    ~OptionPin() { config::set(_option, _previous); }
+
+  private:
+    cl::ConfigOption<T> const &_option;
+    T                          _previous;
+};
+
 /// The skinny kernel's rate on one thread for element type @p T, in GFLOP/s counting a multiply-add
 /// as two flops, or zero when the kernel did not take the shape. Timed through the packed engine
 /// under the pin a planned node carries, at 32 columns over a column-major operand: as many columns
@@ -329,6 +343,8 @@ double measure_skinny_gflops(Config const &cfg) {
     for (size_t i = 0; i < B.size(); ++i) {
         B.data()[i] = T(static_cast<double>(i % 13) * 0.125 - 0.75);
     }
+    // The operand fits in L2, where the kernel is held to fewer columns than this.
+    OptionPin<std::int64_t> const cached_cap(option::PackedGemmSkinnyCachedMaxN, static_cast<std::int64_t>(kCols));
     packed_gemm::last_packed_decision() = "";
     double const seconds                = packed_seconds<T>(cfg, {"m", "n"}, {"m", "k"}, {"k", "n"}, C, A, B);
     if (!std::isfinite(seconds) || seconds <= 0.0 || std::string_view{packed_gemm::last_packed_decision()} != "skinny_gemm") {
@@ -654,20 +670,6 @@ int import_file(std::string const &path) {
 // through the public einsum with the threshold forced to each extreme, so what is timed is what a
 // program runs, and the route each side took is checked to differ: a side that silently takes a
 // third route would otherwise time noise and write it into the profile.
-
-/// An option held at a value for one scope, restored on the way out.
-template <typename T>
-class OptionPin {
-  public:
-    OptionPin(cl::ConfigOption<T> const &option, T value) : _option(option), _previous(config::get(option)) { config::set(option, value); }
-    OptionPin(OptionPin const &)            = delete;
-    OptionPin &operator=(OptionPin const &) = delete;
-    ~OptionPin() { config::set(_option, _previous); }
-
-  private:
-    cl::ConfigOption<T> const &_option;
-    T                          _previous;
-};
 
 /// How a probe's two sides are forced, and the call it times at one size.
 struct ProbeSides {

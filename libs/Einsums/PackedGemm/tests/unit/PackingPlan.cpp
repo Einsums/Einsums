@@ -716,12 +716,19 @@ TEST_CASE("describe_packed_contraction reports the plan the engine runs", "[pack
         // The cost model prices the route from this flag, so it must agree with the engine call by
         // call, on the route an unpinned call takes. There the skinny kernel needs the operand to
         // stream on two threads' worth of elements, and a K-contiguous one to hold its columns to
-        // a few per thread. The Packed pin's lower floor once leaked into the price: the AxisTiling
+        // a few per thread. One that fits in L2 is held to fewer columns, and only a K-contiguous one
+        // is taken from the vendor. The Packed pin's lower floor once leaked into the price: the AxisTiling
         // water tile of 4788 elements was priced as skinny and ran single_mn.
         auto const k_contiguous = GENERATE(false, true);
         auto const rows         = GENERATE(as<size_t>{}, 20, 600, 4000);
+        auto const cache_bytes  = GENERATE(as<std::int64_t>{}, 0, 65536);
         auto const cols         = GENERATE(as<size_t>{}, 2, 8, 32, 33);
-        CAPTURE(k_contiguous, rows, cols);
+        CAPTURE(k_contiguous, rows, cols, cache_bytes);
+        struct CacheBytes {
+            std::int64_t saved{config::get(option::PackedGemmSkinnyCacheBytes)};
+            ~CacheBytes() { config::set(option::PackedGemmSkinnyCacheBytes, saved); }
+        } const restore;
+        config::set(option::PackedGemmSkinnyCacheBytes, cache_bytes);
         constexpr size_t  sum = 40;
         Tensor<double, 2> A   = k_contiguous ? Tensor<double, 2>{"A", sum, rows} : Tensor<double, 2>{"A", rows, sum};
         Tensor<double, 2> B{"B", sum, cols};
@@ -735,6 +742,7 @@ TEST_CASE("describe_packed_contraction reports the plan the engine runs", "[pack
         auto const large  = static_cast<int64_t>(rows * sum);
         auto const n      = static_cast<int64_t>(cols);
         bool const fenced = einsums::blas::vendor_call_is_fenced();
+        bool const cached = large * static_cast<int64_t>(sizeof(double)) < (cache_bytes > 0 ? cache_bytes : cpu_config().l2_cache_size);
 #ifdef _OPENMP
         int64_t const threads = omp_get_max_threads();
         bool const    streams = threads > 1 && !einsums::blas::threads_with_openmp() && !einsums::blas::has_per_thread_control() &&
@@ -743,8 +751,9 @@ TEST_CASE("describe_packed_contraction reports the plan the engine runs", "[pack
 #else
         bool const streams = false;
 #endif
-        bool const expected =
-            n <= config::get(option::PackedGemmSkinnyMaxN) && large >= config::get(option::PackedGemmStreamMinElems) && (fenced || streams);
+        bool const expected = n <= config::get(option::PackedGemmSkinnyMaxN) && large >= config::get(option::PackedGemmStreamMinElems) &&
+                              (!cached || n <= config::get(option::PackedGemmSkinnyCachedMaxN)) &&
+                              (fenced || (streams && (!cached || k_contiguous)));
         CHECK(shape.skinny == expected);
         CHECK(shape.skinny_k_contiguous == (expected && k_contiguous));
         CHECK(shape.type == ScalarType::Float64);
