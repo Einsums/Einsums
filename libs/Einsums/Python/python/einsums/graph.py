@@ -512,9 +512,7 @@ class _PyDiis:
 
     This was the shipping implementation; :class:`DIISAccelerator` replaced it
     with one C++ entry call per step. It stays because it is the oracle the
-    differential tests compare against, and because it is what runs for operand
-    types the C++ accelerator does not cover - tiled amplitudes, and pairs whose
-    components disagree on dtype.
+    differential tests compare against, and nothing else uses it.
 
     Accelerates the ``t <- t + step`` update a loop body performs by keeping a
     short history of (amplitude, step) snapshots and replacing the amplitudes
@@ -720,10 +718,7 @@ class _PyDiis:
             return
 
 
-# Which C++ accelerator class backs which element type, and which operand
-# classes the C++ path accepts. Anything else - tiled amplitudes, a pair whose
-# amplitude and step disagree on dtype - routes to ``_PyDiis``, which is
-# type-agnostic because it only ever calls einsums operations on the operands.
+# Which C++ accelerator class backs which element type.
 _DIIS_CLASS_FOR_DTYPE = {
     "float32": "DiisAcceleratorF",
     "float64": "DiisAcceleratorD",
@@ -731,28 +726,28 @@ _DIIS_CLASS_FOR_DTYPE = {
     "complex128": "DiisAcceleratorZ",
 }
 
-_DIIS_DTYPE_FOR_OPERAND = {
-    "RuntimeTensorF": "float32", "RuntimeTensorViewF": "float32",
-    "RuntimeTensorD": "float64", "RuntimeTensorViewD": "float64",
-    "RuntimeTensorC": "complex64", "RuntimeTensorViewC": "complex64",
-    "RuntimeTensorZ": "complex128", "RuntimeTensorViewZ": "complex128",
-}
+# The operand classes it accepts, by the letter that ends their names.
+_DIIS_DENSE_OPERANDS = ("RuntimeTensor", "RuntimeTensorView")
+_DIIS_DTYPE_FOR_LETTER = {"F": "float32", "D": "float64", "C": "complex64", "Z": "complex128"}
 
 
-def _diis_cpp_dtype(pairs):
-    """The single element type the C++ accelerator would carry, or ``None``.
-
-    ``None`` means the pair list is outside what the C++ instantiations cover
-    and the caller should fall back to :class:`_PyDiis`.
-    """
+def _diis_dtype(pairs):
+    """The one element type of every tensor in ``pairs``, after checking that a DIIS accelerator can take them."""
     dtypes = set()
-    for entry in pairs:
-        for operand in entry:
-            dtype = _DIIS_DTYPE_FOR_OPERAND.get(type(operand).__name__)
-            if dtype is None:
-                return None
+    for amplitude, step in pairs:
+        dense = []
+        for operand in (amplitude, step):
+            name = type(operand).__name__
+            stem, dtype = name[:-1], _DIIS_DTYPE_FOR_LETTER.get(name[-1:])
+            if dtype is None or stem not in (*_DIIS_DENSE_OPERANDS, "TiledRuntimeTensor"):
+                raise TypeError(f"DIIS takes dense runtime tensors, their views and tiled runtime tensors, got {name}")
             dtypes.add(dtype)
-    return dtypes.pop() if len(dtypes) == 1 else None
+            dense.append(stem in _DIIS_DENSE_OPERANDS)
+        if dense[0] != dense[1]:
+            raise TypeError("the amplitude and the step of a DIIS pair must both be dense or both be tiled")
+    if len(dtypes) > 1:
+        raise TypeError(f"every tensor of a DIIS accelerator must have the same dtype, got {', '.join(sorted(dtypes))}")
+    return dtypes.pop()
 
 
 class DIISAccelerator:
@@ -781,9 +776,11 @@ class DIISAccelerator:
     Every ``(amplitude, step)`` tensor must be readable between replays: the
     user-visible amplitudes qualify, and the step tensors must be EAGER
     (process-owned), not graph-owned intermediates, which are invisible outside
-    the graph. The accelerator binds to the storage the operands hold when it is
-    constructed, so an operand must not be rebound or resized afterwards; this
-    object keeps a reference to every one of them, so they stay alive.
+    the graph. :meth:`step` uses the storage a dense operand held when the
+    accelerator was constructed, so it must not be rebound or resized afterwards;
+    this object keeps a reference to every operand, so they stay alive. A step
+    captured with :func:`diis_step` finds its operands through the graph instead
+    and follows ``graph.rebind``. Both kinds of step share one history.
 
     The options are the ones :func:`diis` describes, and :attr:`diagnostics`
     says what the last step did.
@@ -792,14 +789,23 @@ class DIISAccelerator:
     def __init__(self, pairs, k=8, rcond=None, *, weights=None, carry=None, **options):
         o = _diis_options(k, rcond, **options)
         self._pairs, self._weights = _diis_pairs(pairs, weights, carry)
-        dtype = _diis_cpp_dtype(self._pairs)
-        if dtype is None:
-            raise TypeError("the C++ DIIS accelerator needs dense runtime tensors of one dtype")
+        dtype = _diis_dtype(self._pairs)
         core = _core()
         self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(
             o.k, o.rcond, o.start, getattr(core.DiisEviction, _DIIS_EVICTIONS[o.evict]), o.restart, o.beta)
         for (amplitude, step), weight in zip(self._pairs, self._weights):
             core.diis_add_pair(self._acc, amplitude, step, weight)
+
+    @classmethod
+    def _of(cls, accelerator):
+        """The shell over an accelerator a graph already holds."""
+        shell = cls.__new__(cls)
+        shell._acc, shell._pairs, shell._weights = accelerator, None, None
+        return shell
+
+    def reset(self):
+        """Forget every snapshot, so that the next step is the first again."""
+        self._acc.reset()
 
     @property
     def history_size(self):
@@ -836,8 +842,32 @@ class DIISAccelerator:
         return predicate
 
     def step(self):
-        """Push the current (amplitudes, steps) and extrapolate in place."""
+        """Push the current (amplitudes, steps) and extrapolate in place.
+
+        An accelerator that came with a loaded graph has no tensors of its own and
+        raises; executing the graph steps it.
+        """
         self._acc.step()
+
+
+def diis_step(accelerator):
+    """Take a DIIS step, or record one as a graph node when a graph is being captured.
+
+    ``accelerator`` is what :func:`diis` returned. The node is saved with the graph,
+    without its history; :func:`accelerators` finds the accelerator of a loaded one.
+    """
+    _core().diis_step(getattr(accelerator, "_acc", accelerator))
+
+
+def accelerators(graph):
+    """The accelerators that nodes of ``graph``, or of its bodies, step.
+
+    This is how to read the diagnostics of a loaded graph's accelerators, or to
+    reset them. A loaded one starts with an empty history. They come in the order of
+    their nodes, those of one dtype after those of another.
+    """
+    core = _core()
+    return [DIISAccelerator._of(found) for letter in "fdcz" for found in getattr(core, f"_diis_accelerators_{letter}")(graph)]
 
 
 def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, *, hermitian=True,
@@ -1055,13 +1085,11 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
     them. Their steps are not kept, so a large tensor takes half the history
     it would in ``pairs``; with a nonzero ``beta`` they are kept after all.
 
-    Pairs of dense runtime tensors of one dtype get the C++ accelerator.
-    Anything else - tiled amplitudes, mixed dtypes - gets :class:`_PyDiis`,
-    which computes the same thing through per-operand Python calls.
+    A pair is two dense runtime tensors or two tiled ones, and one accelerator may
+    hold both kinds. Every tensor must have the same dtype, or ``TypeError`` is
+    raised.
     """
-    pairs, carry = list(pairs), list(carry or [])
-    accelerator = _PyDiis if _diis_cpp_dtype(pairs + carry) is None else DIISAccelerator
-    return accelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
+    return DIISAccelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
 
 
 @_contextlib.contextmanager

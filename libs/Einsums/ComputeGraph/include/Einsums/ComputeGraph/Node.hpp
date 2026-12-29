@@ -6,6 +6,7 @@
 #pragma once
 
 #include <Einsums/ComputeGraph/BoundExpr.hpp>
+#include <Einsums/ComputeGraph/DiisOptions.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ElementExpr.hpp>
 #include <Einsums/ComputeGraph/PredExpr.hpp>
@@ -1302,6 +1303,28 @@ struct SetupDescriptor {
     /// @brief Whether the body has run since the last bind.
     /// @return True when the outputs on hand are current; false on a node carrying no state.
     [[nodiscard]] bool computed() const noexcept { return state != nullptr && state->computed; }
+};
+
+/**
+ * @brief Metadata for @ref OpKind::AcceleratorStep: one step of a convergence accelerator.
+ *
+ * With one pair per weight, the inputs are every pair's amplitude and then, in the same order, the step of each pair whose step is read:
+ * one of positive weight, or any when @ref DiisOptions::beta is nonzero. The outputs are the amplitudes. A pass may append inputs, which
+ * order the node and are not read.
+ *
+ * The history is not part of the graph's data. It lives in @ref accelerator, which the executor and the caller share, so a saved graph
+ * carries the options and the weights and a loaded one starts with an empty history.
+ *
+ * @see diis_step, diis_accelerators
+ * @versionadded{2.0.0}
+ */
+struct AcceleratorDescriptor {
+    /// The descriptor's name: its identity inside an @ref OpData and in a saved graph.
+    static constexpr std::string_view descriptor_name = "AcceleratorDescriptor";
+    DiisOptions                       options;
+    std::vector<double>               weights;      ///< One per pair; 0 for a carried one.
+    bool                              tiled{false}; ///< Whether any pair is tiled. A saved graph cannot hold those.
+    AnyDiisAccelerator                accelerator;  ///< The live accelerator, of the node's element type.
 };
 
 /// The method an @ref OpKind::IterativeSolve node runs.

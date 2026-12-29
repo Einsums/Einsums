@@ -185,7 +185,7 @@ def test_wrap_matches_the_oracle_including_the_skip_on_convergence():
     assert np.array_equal(cpp[3], py[3])
 
 
-def test_factory_picks_cpp_for_dense_pairs_and_python_otherwise():
+def test_factory_takes_dense_and_tiled_pairs_of_one_dtype():
     t = einsums.zeros((4,), dtype="float64")
     s = einsums.zeros((4,), dtype="float64")
     assert isinstance(cg.diis([(t, s)]), cg.DIISAccelerator)
@@ -194,18 +194,23 @@ def test_factory_picks_cpp_for_dense_pairs_and_python_otherwise():
     parent = einsums.zeros((4, 3), dtype="float64")
     assert isinstance(cg.diis([(parent[:, 0], s)]), cg.DIISAccelerator)
 
-    # Mixed dtypes have no single C++ instantiation, so the Python one runs.
-    s32 = einsums.zeros((4,), dtype="float32")
-    assert isinstance(cg.diis([(t, s32)]), cg._PyDiis)
+    # One accelerator has one dtype, within a pair and between pairs.
+    s32, t32 = einsums.zeros((4,), dtype="float32"), einsums.zeros((4,), dtype="float32")
+    for pairs, carry in (([(t, s32)], None), ([(t, s), (t32, s32)], None), ([(t, s)], [(t32, s32)])):
+        with pytest.raises(TypeError, match="float32, float64"):
+            cg.diis(pairs, carry=carry)
+    with pytest.raises(TypeError, match="ndarray"):
+        cg.diis([(t, np.zeros(4))])
 
-    # A tiled amplitude is not a dense runtime tensor either.
     tiled = einsums.TiledRuntimeTensorD("X", [[2, 2], [2, 2]])
     tiled.add_tile([0, 0])
     tiled.materialize()
     tiled_step = einsums.TiledRuntimeTensorD("R", [[2, 2], [2, 2]])
     tiled_step.add_tile([0, 0])
     tiled_step.materialize()
-    assert isinstance(cg.diis([(tiled, tiled_step)]), cg._PyDiis)
+    assert isinstance(cg.diis([(tiled, tiled_step), (t, s)]), cg.DIISAccelerator)
+    with pytest.raises(TypeError, match="both be dense or both be tiled"):
+        cg.diis([(tiled, t)])
 
 
 def test_validation_matches_between_the_two():
@@ -244,7 +249,7 @@ def test_captured_diis_step_is_one_node_and_replays():
             la.axpby(-1.0, t, 1.0, s)                                     # s -= t
             la.axpby(1.0, s, 1.0, t)                                      # t += s
             if captured:
-                cg.diis_step(acc._acc)
+                cg.diis_step(acc)
         expected = 5 if captured else 4
         assert g.num_nodes() == expected
 
@@ -363,35 +368,33 @@ def test_options_match_the_oracle_bitwise(dtype, strided, options):
     assert any(r.restarted for r in cpp_reports) == ("restart" in options)
 
 
-def test_options_reach_the_python_fallback_and_are_validated():
+def test_options_are_validated():
     t = einsums.zeros((4,), dtype="float64")
     s = einsums.zeros((4,), dtype="float64")
-    s32 = einsums.zeros((4,), dtype="float32")
-    for step in (s, s32):
-        acc = cg.diis([(t, step)], k=1, beta=-0.75)
+    for accelerator in (cg.diis, cg._PyDiis):
+        acc = accelerator([(t, s)], k=1, beta=-0.75)
         np.asarray(t)[...] = 10.0
-        np.asarray(step)[...] = 4.0
+        np.asarray(s)[...] = 4.0
         acc.step()
         assert np.array_equal(np.asarray(t), np.full(4, 7.0))
         for bad in ({"k": 0, "beta": 0.5}, {"start": 0}, {"evict": "newest"}, {"restart": 1.0}, {"restart": float("inf")},
                     {"weights": [1.0, 1.0]}, {"weights": [0.0]}, {"weights": [-1.0]}, {"weights": [float("nan")]},
                     {"restart": 0.0}, {"beta": float("nan")}, {"beta": float("inf")}):
             with pytest.raises(ValueError):
-                cg.diis([(t, step)], **bad)
+                accelerator([(t, s)], **bad)
 
 
-def test_guard_reaches_the_python_fallback_and_is_validated():
+def test_guard_is_validated():
     t = einsums.zeros((4,), dtype="float64")
     s = einsums.zeros((4,), dtype="float64")
-    s32 = einsums.zeros((4,), dtype="float32")
-    for step in (s, s32):
-        acc = cg.diis([(t, step)], rcond=1e-3)
+    for accelerator in (cg.diis, cg._PyDiis):
+        acc = accelerator([(t, s)], rcond=1e-3)
         # Equal errors: the guard sees them first, so the solve is never tried.
-        np.asarray(step)[...] = 1.0
+        np.asarray(s)[...] = 1.0
         acc.step()
         acc.step()
         assert acc.diagnostics.dropped_ill_conditioned == 1
         assert acc.diagnostics.dropped_singular == 0
         for bad in (-0.1, 1.0, float("nan")):
             with pytest.raises(ValueError):
-                cg.diis([(t, step)], rcond=bad)
+                accelerator([(t, s)], rcond=bad)

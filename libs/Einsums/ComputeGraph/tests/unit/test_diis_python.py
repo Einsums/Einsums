@@ -139,29 +139,35 @@ def _gather_tiled(t, R, C):
 
 @pytest.mark.parametrize("options", [{"beta": -0.3}, {"start": 3, "evict": "largest_error", "restart": 2.0, "beta": 0.2}], ids=str)
 def test_options_on_tiled_amplitudes_match_dense(options):
-    """The same steps taken by tiled and by dense amplitudes, which reach different accelerators."""
+    """The same steps taken by tiled amplitudes, by dense ones, and by the Python oracle on tiled ones."""
     n, grid = 6, [[3, 3], [3, 3]]
     rng = np.random.default_rng(17)
     X, R = _make_tiled("X", grid, np.zeros((n, n))), _make_tiled("R", grid, np.zeros((n, n)))
     x, r = einsums.zeros((n, n), dtype="float64"), einsums.zeros((n, n), dtype="float64")
     # A dense pair alongside, carried by the first accelerator and by the second.
-    c1, c2, d = (einsums.zeros((5,), dtype="float64") for _ in range(3))
+    c1, c2, c3, d = (einsums.zeros((5,), dtype="float64") for _ in range(4))
+    Y = _make_tiled("Y", grid, np.zeros((n, n)))
     tiled = cg.diis([(X, R)], k=3, weights=[2.0], carry=[(c1, d)], **options)
     dense = cg.diis([(x, r)], k=3, weights=[2.0], carry=[(c2, d)], **options)
-    assert type(tiled) is not type(dense)
+    oracle = cg._PyDiis([(Y, R)], k=3, weights=[2.0], carry=[(c3, d)], **options)
     for length in (1.0, 0.4, 0.9, 0.3, 0.5, 0.2, 0.1):
         step = length * rng.standard_normal((n, n))
         la.axpby(1.0, _make_tiled("S", grid, step), 0.0, R)
         np.asarray(r)[...] = step
         la.axpby(1.0, R, 1.0, X)
+        la.axpby(1.0, R, 1.0, Y)
         la.axpby(1.0, r, 1.0, x)
         np.asarray(d)[...] = length * rng.standard_normal(5)
         la.axpby(1.0, d, 1.0, c1)
         la.axpby(1.0, d, 1.0, c2)
+        la.axpby(1.0, d, 1.0, c3)
         tiled.step()
         dense.step()
+        oracle.step()
         np.testing.assert_allclose(_gather_tiled(X, n, n), np.asarray(x), rtol=1e-10, atol=1e-12)
         np.testing.assert_allclose(np.asarray(c1), np.asarray(c2), rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(_gather_tiled(X, n, n), _gather_tiled(Y, n, n), rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(np.asarray(c1), np.asarray(c3), rtol=1e-10, atol=1e-12)
 
 
 def test_diis_on_tiled_amplitudes():
@@ -232,3 +238,41 @@ def test_wrap_without_condition_runs_to_max_iterations():
     g.execute()
 
     assert_close(einsums.asarray(np.asarray(x).copy()), np.linalg.solve(A_np, b_np))
+
+
+def test_a_loaded_graph_steps_an_accelerator_of_its_own(tmp_path):
+    """Save a captured iteration, load it, and get the same amplitudes and diagnostics as the original."""
+    a, b = np.array([0.9, 0.5, -0.4]), np.array([1.0, 2.0, 3.0])
+
+    def tensors():
+        made = {name: einsums.zeros((3,), dtype="float64", name=name) for name in "abts"}
+        np.asarray(made["a"])[...], np.asarray(made["b"])[...] = a, b
+        return made
+
+    one = tensors()
+    acc = cg.diis([(one["t"], one["s"])], k=3, beta=-0.1)
+    graph = cg.Graph("accelerated")
+    with cg.capture(graph):
+        la.direct_product(1.0, one["a"], one["t"], 0.0, one["s"])
+        la.axpy(1.0, one["b"], one["s"])
+        la.axpy(-1.0, one["t"], one["s"])
+        la.axpy(1.0, one["s"], one["t"])
+        cg.diis_step(acc)
+    assert [found.diagnostics.history_size for found in cg.accelerators(graph)] == [0]
+    path = str(tmp_path / "accelerated.eig.json")
+    cg.save_graph(graph, path)
+
+    two = tensors()
+    loaded = cg.load_graph(path)
+    cg.bind(loaded, two)
+    (found,) = cg.accelerators(loaded)
+    for _ in range(5):
+        graph.execute()
+        loaded.execute()
+        assert np.array_equal(np.asarray(one["t"]), np.asarray(two["t"]))
+        assert found.diagnostics.coefficients == acc.diagnostics.coefficients
+    # It finds its tensors through the graph, so it cannot be stepped without it.
+    with pytest.raises(RuntimeError):
+        found.step()
+    found.reset()
+    assert found.history_size == 0

@@ -12,6 +12,7 @@
 #include <Einsums/ComputeGraph/Detail/ImplLayout.hpp>
 #include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
+#include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
@@ -1101,6 +1102,83 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
                     "{:.3e}. The best vectors are in the outputs",
                     state->iterations, fmt::join(state->residuals, ", "), desc.tolerance);
             }
+        };
+    });
+}
+
+/// An operand of an accelerator step, which may be dense or tiled.
+struct AcceleratorOperand {
+    OperandAccessor     dense;
+    TensorSlot const   *slot{nullptr};   ///< Tiled: what a rebind repoints, when the tensor has one.
+    TensorHandle const *handle{nullptr}; ///< Tiled: its handle. Null for a dense operand.
+
+    [[nodiscard]] void *tiled() const { return slot != nullptr ? slot->ptr : handle->live_ptr(); }
+};
+
+/// One step of the accelerator of @p desc, over the operands as they are when it runs. A descriptor without an accelerator, as a file
+/// leaves it, gets one of its own.
+std::function<void()> build_accelerator(packed_gemm::ScalarType dtype, AcceleratorDescriptor const &desc, Graph &graph,
+                                        std::span<TensorId const> inputs, std::span<TensorId const> outputs) {
+    std::size_t const pairs = desc.weights.size();
+    auto const        reads = [&](std::size_t pair) { return desc.weights[pair] > 0.0 || desc.options.beta != 0.0; };
+    std::size_t       steps = 0;
+    for (std::size_t pair = 0; pair < pairs; ++pair) {
+        steps += reads(pair) ? 1 : 0;
+    }
+    if (pairs == 0 || outputs.size() != pairs || inputs.size() < pairs + steps) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "build_executor(AcceleratorStep): {} weight(s) need as many outputs and {} inputs, got {} and {}", pairs,
+                                pairs + steps, outputs.size(), inputs.size());
+    }
+    auto const resolve = [&](TensorId id, char const *role) {
+        TensorHandle const *handle = graph.find_tensor(id);
+        if (handle != nullptr && handle->dtype != dtype) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(AcceleratorStep): {} '{}' does not have the node's element type",
+                                    role, handle->name);
+        }
+        AcceleratorOperand operand;
+        if (handle != nullptr && handle->is_tiled) {
+            operand.handle = handle;
+            operand.slot   = graph.find_slot(id);
+        } else {
+            operand.dense = resolve_operand(graph, id, OpKind::AcceleratorStep, role);
+        }
+        return operand;
+    };
+    std::vector<std::pair<AcceleratorOperand, std::optional<AcceleratorOperand>>> operands;
+    std::size_t                                                                   next = pairs;
+    for (std::size_t pair = 0; pair < pairs; ++pair) {
+        auto amplitude = resolve(outputs[pair], "amplitude");
+        auto step      = reads(pair) ? std::optional{resolve(inputs[next++], "step")} : std::nullopt;
+        if (step.has_value() && (step->handle != nullptr) != (amplitude.handle != nullptr)) {
+            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(AcceleratorStep): pair {} has one dense and one tiled tensor",
+                                    pair);
+        }
+        operands.emplace_back(std::move(amplitude), std::move(step));
+    }
+
+    return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
+        std::shared_ptr<DiisAccelerator<T>> accelerator;
+        if (auto const *held = std::get_if<std::shared_ptr<DiisAccelerator<T>>>(&desc.accelerator); held != nullptr) {
+            accelerator = *held;
+        }
+        if (accelerator == nullptr) {
+            accelerator = std::make_shared<DiisAccelerator<T>>(desc.options, desc.weights);
+        }
+        return [accelerator = std::move(accelerator), operands]() {
+            WAGGLE_ZONE("accelerator step execute");
+            DiisOperands<T> live;
+            for (auto const &[amplitude, step] : operands) {
+                if (amplitude.handle != nullptr) {
+                    live.add_pair(*static_cast<TiledRuntimeTensor<T> *>(amplitude.tiled()),
+                                  step.has_value() ? static_cast<TiledRuntimeTensor<T> *>(step->tiled()) : nullptr);
+                } else {
+                    live.add_pair(RuntimeTensorView<T>(*amplitude.dense.impl<T>()),
+                                  step.has_value() ? std::optional<RuntimeTensorView<T>>{std::in_place, *step->dense.impl<T>()}
+                                                   : std::nullopt);
+                }
+            }
+            accelerator->step_over(live);
         };
     });
 }
@@ -2809,6 +2887,13 @@ std::string reconstruction_blocker(Node const &node) {
         // process that reads the file.
         return {};
     }
+    case OpKind::AcceleratorStep: {
+        auto const *desc = node.op_data.get_if<AcceleratorDescriptor>();
+        if (desc == nullptr) {
+            return fmt::format("AcceleratorStep: expected an AcceleratorDescriptor, found {}", descriptor_name(node.op_data));
+        }
+        return desc->tiled ? "AcceleratorStep: tiled variant, whose operands a saved graph cannot hold" : std::string{};
+    }
     case OpKind::IterativeSolve:
         return node.op_data.holds<SolveDescriptor>()
                    ? std::string{}
@@ -3306,6 +3391,8 @@ std::function<void()> build_executor(OpKind kind, packed_gemm::ScalarType dtype,
         return build_loop(expect<LoopDescriptor>(kind, desc, "LoopDescriptor"), graph.params_ptr());
     case OpKind::Setup:
         return build_setup(expect<SetupDescriptor>(kind, desc, "SetupDescriptor"));
+    case OpKind::AcceleratorStep:
+        return build_accelerator(dtype, expect<AcceleratorDescriptor>(kind, desc, "AcceleratorDescriptor"), graph, inputs, outputs);
     case OpKind::IterativeSolve:
         return build_solve(dtype, expect<SolveDescriptor>(kind, desc, "SolveDescriptor"), graph, inputs, outputs);
     case OpKind::LaplaceQuadrature:

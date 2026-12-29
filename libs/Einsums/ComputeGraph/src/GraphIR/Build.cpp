@@ -19,6 +19,7 @@
 /// unbound loaded graph from dereferencing nothing.
 
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
+#include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
@@ -482,6 +483,14 @@ std::vector<LoadedTensor> build_frame(Graph &root, Graph &graph, std::vector<IrT
             }
             loop->body  = build_fragment(root, *spec.body, loaded, gates, registry);
             loop->state = std::make_shared<LoopState>();
+        }
+        if (auto *accelerator = node.op_data.get_if<AcceleratorDescriptor>()) {
+            // Made here rather than by the builder, so that the node holds it and the caller can ask for it.
+            try {
+                accelerator->accelerator = make_diis_accelerator(spec.dtype, accelerator->options, accelerator->weights);
+            } catch (std::exception const &error) {
+                throw BuildFailure(fmt::format("accelerator node '{}': {}", spec.label, error.what()));
+            }
         }
         if (auto *solve = node.op_data.get_if<SolveDescriptor>()) {
             if (spec.body == nullptr) {

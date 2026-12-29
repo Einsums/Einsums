@@ -3205,6 +3205,77 @@ TEST_CASE("register_backing_kind takes only qualified, new names with an opener"
                       Catch::Matchers::ContainsSubstring("is already registered"));
 }
 
+// Accelerator steps joined at 1.33.0: the options and the weights, and not the history.
+TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty history", "[ComputeGraph][SaveLoad][DIIS]") {
+    std::vector<size_t> const shape{4};
+    auto const                run = [&](cg::Graph &graph, RuntimeTensor<double> &t, RuntimeTensor<double> &c, size_t steps) {
+        for (size_t it = 0; it < steps; ++it) {
+            graph.execute();
+        }
+        std::vector<double> out(t.data(), t.data() + 4);
+        out.insert(out.end(), c.data(), c.data() + 4);
+        return out;
+    };
+    RuntimeTensor<double> a("a", shape), b("b", shape), t("t", shape), s("s", shape), c("c", shape), d("d", shape);
+    for (size_t i = 0; i < 4; ++i) {
+        a.data()[i] = 0.9 - 0.2 * static_cast<double>(i);
+        b.data()[i] = 1.0 + static_cast<double>(i);
+    }
+    auto const zero = [&] {
+        for (auto *x : {&t, &s, &c, &d}) {
+            x->zero();
+        }
+    };
+    zero();
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(
+        cg::DiisOptions{.k = 3, .rcond = 1e-14, .start = 2, .evict = cg::DiisEviction::LargestError, .restart = 50.0, .beta = -0.25});
+    cg::diis_add_pair(acc.get(), &t, &s, 2.0);
+    cg::diis_add_pair(acc.get(), &c, &d, 0.0);
+    cg::Graph graph("accelerated");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::direct_product(1.0, a, t, 0.0, &s);
+        cg::axpy(1.0, b, &s);
+        cg::axpy(-1.0, t, &s); // s = a t + b - t
+        cg::axpy(1.0, s, &t);
+        cg::axpby(0.5, s, 0.0, &d);
+        cg::axpy(1.0, d, &c);
+        cg::diis_step(acc);
+    }
+    std::string const saved = must_save(graph);
+    if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_33_0_accelerator_step.eig.json", std::ios::binary);
+        file << saved;
+    }
+    auto const want   = run(graph, t, c, 8);
+    auto const report = acc->diagnostics();
+    // What a run left behind is not part of the graph.
+    CHECK(must_save(graph) == saved);
+
+    cg::Graph loaded = must_load(saved);
+    CHECK(must_save(loaded) == saved);
+    auto const found = cg::diis_accelerators<double>(loaded);
+    REQUIRE(found.size() == 1);
+    CHECK(found[0] != acc);
+    CHECK(found[0]->history_size() == 0);
+    CHECK(found[0]->weights() == std::vector{2.0, 0.0});
+    CHECK(found[0]->options().evict == cg::DiisEviction::LargestError);
+    zero();
+    for (auto [name, tensor] :
+         {std::pair{"a", &a}, std::pair{"b", &b}, std::pair{"t", &t}, std::pair{"s", &s}, std::pair{"c", &c}, std::pair{"d", &d}}) {
+        loaded.bind(name, *tensor);
+    }
+    CHECK(run(loaded, t, c, 8) == want);
+    CHECK(found[0]->diagnostics().coefficients == report.coefficients);
+    CHECK(found[0]->diagnostics().error_norm == report.error_norm);
+
+    CHECK_THAT(load_refusal(patched(saved, R"("evict":"largest_error")", R"("evict":"smallest")")),
+               Catch::Matchers::ContainsSubstring("smallest"));
+    CHECK_THAT(load_refusal(patched(saved, R"("method":"diis")", R"("method":"crop")")), Catch::Matchers::ContainsSubstring("crop"));
+    CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("k":0)")), Catch::Matchers::ContainsSubstring("history of at least 2"));
+    CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("depth":3)")), Catch::Matchers::ContainsSubstring("k"));
+}
+
 // ── Tier 4: goldens ────────────────────────────────────────────────────────
 
 TEST_CASE("SaveLoad - every checked-in golden still loads", "[ComputeGraph][SaveLoad]") {

@@ -142,13 +142,14 @@ exist on the Python side.
     amplitudes with the least-squares extrapolant between replays, taking the
     update step itself as the error vector.
     ``DIISAccelerator`` is a shell over the C++ ``DiisAccelerator<T>``: a step is
-    one call across the boundary whatever the pair count, where the earlier
-    implementation made hundreds. ``cg.diis`` returns it for pairs of dense
-    runtime tensors sharing one dtype, and falls back to the Python
-    ``cg._PyDiis`` - the same algorithm, driven operand by operand - for tiled
-    amplitudes or mixed dtypes. ``cg.diis_step(accelerator)`` is the captured
+    one call across the boundary whatever the pair count. A pair is two dense
+    runtime tensors or two tiled ones, and all of them must have one dtype.
+    ``cg.diis_step(accelerator)`` is the captured
     form: one graph node, reading every amplitude and step tensor and writing
-    every amplitude, so the hazard scan orders it inside a loop body.
+    every amplitude, so the hazard scan orders it inside a loop body. The node is
+    saved with its graph, except over tiled tensors, and the history is not: a
+    loaded graph starts with an empty one. ``cg.accelerators(graph)`` returns the
+    accelerators a graph steps, which is how to read a loaded one's diagnostics.
     ``acc.diagnostics`` says what the last step did: its ``coefficients``,
     ``error_norm``, ``rcond``, ``history_size``, whether a snapshot was
     ``evicted`` or dropped (``dropped_singular``, ``dropped_ill_conditioned``), and

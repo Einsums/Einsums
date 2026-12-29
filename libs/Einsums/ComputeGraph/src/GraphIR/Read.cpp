@@ -1195,6 +1195,36 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         node.descriptor = std::move(desc);
         return;
     }
+    case OpKind::AcceleratorStep: {
+        // Every key is required: no file before 1.33.0 could hold an accelerator.
+        AcceleratorDescriptor desc;
+        if (std::string const method = fields.str("method"); method != "diis") {
+            fields.note("method", fields.position(), fmt::format("'{}' is not a method this version knows; it knows 'diis'", method));
+        }
+        auto const small = [&](std::string_view key) {
+            std::int64_t const value = fields.integer(key);
+            if (value < 0 || value > std::numeric_limits<int>::max()) {
+                fields.note(key, fields.position(), fmt::format("{} is out of range", value));
+                return 0;
+            }
+            return static_cast<int>(value);
+        };
+        desc.options.k       = small("k");
+        desc.options.rcond   = fields.number("rcond").value_or(0.0);
+        desc.options.start   = small("start");
+        desc.options.evict   = fields.named<DiisEviction>("evict", diis_eviction_from_name, "eviction rule", DiisEviction::Oldest);
+        desc.options.restart = fields.number("restart").value_or(0.0);
+        desc.options.beta    = fields.number("beta").value_or(0.0);
+        fields.each("weights", [&](Value const &item, std::string const &path) {
+            auto const weight = tagged_number(item);
+            if (!weight.has_value()) {
+                graph_ir::note(problems, path, item.position, "expected a number");
+            }
+            desc.weights.push_back(weight.value_or(0.0));
+        });
+        node.descriptor = std::move(desc);
+        return;
+    }
     case OpKind::IterativeSolve: {
         // Every key is required: no file before 1.29.0 could hold a solve.
         SolveDescriptor   desc;

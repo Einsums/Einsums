@@ -6132,11 +6132,10 @@ auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpos
 // ─────────────────────────────────────────────────────────────────────────────
 // diis_add_pair / diis_step: Pulay extrapolation as ONE node
 //
-// The accelerator's history is not tensor dataflow - it is a private list of
-// snapshots the object owns - so like the LU pivots it rides outside the graph,
-// in a DiisAccelerator whose shared_ptr the executor bakes in at capture time.
-// The object therefore survives however long the graph does, and every replay
-// steps the same history.
+// The accelerator's history is not tensor dataflow, it is a private list of
+// snapshots the object owns, so the node's descriptor holds the accelerator by
+// shared_ptr. The object therefore survives however long the graph does, every
+// replay steps the same history, and so does a step() the caller takes.
 //
 // What orders the node is the PAIR TENSORS. diis_step records every amplitude
 // and every step tensor as an input and every amplitude as an output, which is
@@ -6150,8 +6149,8 @@ auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpos
 /// Register one ``(amplitude, step)`` pair with a DIIS accelerator.
 ///
 /// ``amplitude`` is the tensor the iteration updates and ``step`` is the update
-/// the body computed, which DIIS also uses as the error vector. Both are bound
-/// by storage, so they must outlive the accelerator, and every pair has to be
+/// the body computed, which DIIS also uses as the error vector. Both must
+/// outlive the accelerator, and every pair has to be
 /// added before the first step - the snapshots are shaped for the pair list.
 ///
 /// ``weight`` is how much the pair counts in the error DIIS minimizes. A pair of
@@ -6203,11 +6202,37 @@ void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, Am
         [step]() { return CaptureContext::current().get_slot(*step).first; }, weight);
 }
 
+/// Register a pair of tiled tensors, which must have the same tile grid. As the
+/// dense form otherwise; a tile that only one of the two holds is zero in the
+/// other.
+template <TiledTensorConcept TiledType>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("graph")
+APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<float>)
+APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<double>)
+APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<std::complex<float>>)
+APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<std::complex<double>>)
+// clang-format on
+void diis_add_pair(DiisAccelerator<typename TiledType::ValueType> *accelerator, TiledType *amplitude, TiledType *step,
+                   double weight = 1.0) {
+    if (accelerator == nullptr || amplitude == nullptr || step == nullptr) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: null accelerator or operand");
+    }
+    if (amplitude->tile_sizes() != step->tile_sizes()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: '{}' and '{}' have different tile grids", amplitude->name(),
+                                step->name());
+    }
+    accelerator->add_pair(
+        amplitude, step, [amplitude]() { return CaptureContext::current().get_slot(*amplitude).first; },
+        [step]() { return CaptureContext::current().get_slot(*step).first; }, weight);
+}
+
 /// Take one DIIS step over an accelerator's registered pairs.
 ///
 /// Outside capture this extrapolates immediately, which is how a host-side
-/// convergence loop uses it. Inside capture it records one node whose executor
-/// holds the accelerator, so a replay of the graph steps the same history; the
+/// convergence loop uses it. Inside capture it records one node that holds the
+/// accelerator, so a replay of the graph steps the same history; the
 /// node reads every amplitude and step tensor and writes every amplitude, which
 /// is what orders it against the body around it. A carried pair's step is left
 /// out of the inputs when the accelerator does not read it.
@@ -6236,6 +6261,11 @@ void diis_step(std::shared_ptr<DiisAccelerator<T>> const &accelerator) {
     }
 
     WAGGLE_ZONE("diis_step capture");
+    if (accelerator->amplitude_ids().size() != accelerator->num_pairs()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "cg::diis_step: the accelerator belongs to another graph's node and has no tensors to "
+                                "record; make a new one from the tensors");
+    }
     std::vector<TensorId> inputs, outputs;
     inputs.reserve(2 * accelerator->num_pairs());
     outputs.reserve(accelerator->num_pairs());
@@ -6250,12 +6280,14 @@ void diis_step(std::shared_ptr<DiisAccelerator<T>> const &accelerator) {
         }
     }
 
-    auto executor = [accelerator]() {
-        WAGGLE_ZONE("diis_step execute");
-        accelerator->step();
-    };
-    ctx.record(OpKind::DiisStep, fmt::format("diis x{}", accelerator->num_pairs()), std::move(inputs), std::move(outputs),
-               std::move(executor));
+    AcceleratorDescriptor       desc{.options     = accelerator->options(),
+                                     .weights     = accelerator->weights(),
+                                     .tiled       = accelerator->has_tiled(),
+                                     .accelerator = accelerator};
+    std::size_t const           rank = ctx.graph()->tensor(outputs.front()).rank;
+    std::vector<TensorId> const build_inputs{inputs}, build_outputs{outputs};
+    ctx.record_built(OpKind::AcceleratorStep, fmt::format("diis x{}", accelerator->num_pairs()), packed_gemm::get_scalar_type<T>(), rank,
+                     OpData{std::move(desc)}, build_inputs, build_outputs, std::move(inputs), std::move(outputs));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

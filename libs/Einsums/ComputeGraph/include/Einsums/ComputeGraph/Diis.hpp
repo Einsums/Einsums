@@ -5,14 +5,16 @@
 
 #pragma once
 
-#include <Einsums/BLAS.hpp>
+#include <Einsums/ComputeGraph/DiisOptions.hpp>
 #include <Einsums/ComputeGraphTypes/Ids.hpp>
 #include <Einsums/Concepts/Complex.hpp>
 #include <Einsums/Config/ExportDefinitions.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
+#include <Einsums/PackedGemm/ContractionKey.hpp>
 #include <Einsums/Python/Annotations.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +24,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -29,33 +32,7 @@
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
-/// @brief Which snapshot a full history lets go to make room for the newest.
-/// @versionadded{2.0.0}
-enum class APIARY_EXPOSE APIARY_MODULE("graph") DiisEviction : std::uint8_t{
-    /// The one that has been held longest.
-    Oldest,
-    /// The one with the largest error norm, and the oldest of those that tie.
-    LargestError,
-};
-
-/// How a @ref DiisAccelerator runs. The defaults are plain Pulay DIIS.
-/// @versionadded{2.0.0}
-struct DiisOptions {
-    /// The most snapshots to hold. A history of 1 has nothing to extrapolate between, so it needs a nonzero @ref beta to do anything.
-    int k{8};
-    /// The conditioning guard's threshold, at least 0 and below 1; 0 turns the guard off.
-    double rcond{0.0};
-    /// The first step that extrapolates, counting from 0 and at least 1. The steps before it only collect snapshots.
-    int start{1};
-    /// Which snapshot a full history lets go.
-    DiisEviction evict{DiisEviction::Oldest};
-    /// Start the history over when the newest error norm is more than this many times the smallest since it was last started. Above 1; 0
-    /// never does.
-    double restart{0.0};
-    /// How much of the extrapolated error to add to the extrapolated amplitudes. The amplitudes already hold their step, so 0 takes the
-    /// whole step, -1 takes none of it, and alpha - 1 damps it by alpha.
-    double beta{0.0};
-};
+class Graph;
 
 /**
  * @brief What a convergence accelerator did in its last step.
@@ -86,6 +63,45 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
 };
 
 /**
+ * @brief The tensors one accelerator step reads and writes, pair by pair.
+ *
+ * A dense tensor is one component and a tiled one is a component per tile, in the order of the tiles' coordinates. Tiles are matched by
+ * coordinate, so a tile one tensor lacks counts as zero there.
+ * @versionadded{2.0.0}
+ */
+template <typename T>
+class DiisOperands {
+  public:
+    /// Which part of which pair a component is; the coordinate is empty for a dense tensor.
+    struct Key {
+        size_t           pair{0};
+        std::vector<int> tile;
+
+        auto operator<=>(Key const &) const = default;
+    };
+
+    struct Component {
+        Key                  key;
+        RuntimeTensorView<T> view;
+    };
+
+    /// Add a pair of dense tensors. The step may be left out when the accelerator does not read it.
+    void add_pair(RuntimeTensorView<T> amplitude, std::optional<RuntimeTensorView<T>> step);
+
+    /// Add a pair of tiled tensors, allocating the tiles they declare and do not hold yet. The step may be null, as above.
+    void add_pair(TiledRuntimeTensor<T> &amplitude, TiledRuntimeTensor<T> *step);
+
+    [[nodiscard]] size_t                  num_pairs() const { return _num_pairs; }
+    [[nodiscard]] std::vector<Component> &amplitudes() { return _amplitudes; }
+    [[nodiscard]] std::vector<Component> &steps() { return _steps; }
+
+  private:
+    size_t                 _num_pairs{0};
+    std::vector<Component> _amplitudes; ///< In the order of their keys, as the steps are.
+    std::vector<Component> _steps;
+};
+
+/**
  * @brief Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
  *
  * Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
@@ -99,7 +115,8 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
  * @par Why the interior is BLAS and memcpy rather than tensor operations
  * A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
  * (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
- * layer would reach (@c scal + @c axpy, @c dot / @c dotc), keeping results bitwise identical; a strided view keeps the eager path.
+ * layer would reach (@c scal + @c axpy, @c dot / @c dotc), keeping results bitwise identical. An operand whose elements are not laid out
+ * as its snapshot's are, a strided or a transposed view, keeps the eager path.
  *
  * The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
  * its components in registration order, one @c dot per component, which is what the cross-implementation bit-identity gate rests on: one
@@ -124,10 +141,14 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
  * started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
  * therefore gives plain damping.
  *
- * @par Operand binding
- * @ref add_pair binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
- * tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
- * Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.
+ * @par Where the operands come from
+ * @ref step steps over the tensors @ref add_pair was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+ * does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+ * since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+ * snapshots are shaped for the old pair list.
+ *
+ * A graph node does not use those. It finds its operands through the graph and hands them to @ref step_over, so it follows a rebind. Both
+ * ways of stepping share one history.
  *
  * @tparam T Element type of the amplitudes. The coefficients are real regardless.
  */
@@ -153,6 +174,9 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
                                            double restart = 0.0, double beta = 0.0)
         : DiisAccelerator(DiisOptions{.k = k, .rcond = rcond, .start = start, .evict = evict, .restart = restart, .beta = beta}) {}
 
+    /// An accelerator with no tensors of its own, for a node that finds them through its graph: one pair per weight.
+    DiisAccelerator(DiisOptions const &options, std::vector<double> weights);
+
     DiisAccelerator(DiisAccelerator const &)            = delete;
     DiisAccelerator &operator=(DiisAccelerator const &) = delete;
 
@@ -168,8 +192,17 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     void add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
                   std::function<TensorId()> step_id, double weight = 1.0);
 
+    /// Register a pair of tiled tensors, which must outlive the accelerator.
+    void add_pair(TiledRuntimeTensor<T> *amplitude, TiledRuntimeTensor<T> *step, std::function<TensorId()> amp_id,
+                  std::function<TensorId()> step_id, double weight = 1.0);
+
     /// Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
     APIARY_EXPOSE void step();
+
+    /// Take the step over @p operands instead, which hold a pair for every registered one, in the same order. A pair's step may be left out
+    /// when @ref reads_step says it is not read.
+    /// @throws std::logic_error When a tensor's shape is not the one the history was taken with; see @ref reset.
+    void step_over(DiisOperands<T> &operands);
 
     /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace or a restart.
     APIARY_EXPOSE APIARY_GETTER("history_size") [[nodiscard]] size_t history_size() const { return _history.size(); }
@@ -187,7 +220,13 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     APIARY_EXPOSE APIARY_GETTER("diagnostics") [[nodiscard]] AcceleratorDiagnostics diagnostics() const { return _diagnostics; }
 
     /// The number of registered ``(amplitude, step)`` pairs.
-    APIARY_EXPOSE APIARY_GETTER("num_pairs") [[nodiscard]] size_t num_pairs() const { return _amplitudes.size(); }
+    APIARY_EXPOSE APIARY_GETTER("num_pairs") [[nodiscard]] size_t num_pairs() const { return _weights.size(); }
+
+    /// Every pair's weight, in registration order; 0 for a carried pair.
+    [[nodiscard]] std::vector<double> const &weights() const { return _weights; }
+
+    /// Whether any registered pair is tiled.
+    [[nodiscard]] bool has_tiled() const { return _has_tiled; }
 
     /// Whether a step reads the step tensor of the pair registered as number @p pair. It does not for a carried pair, unless it mixes.
     [[nodiscard]] bool reads_step(size_t pair) const { return _weights[pair] > 0.0 || _options.beta != 0.0; }
@@ -208,39 +247,42 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     [[nodiscard]] std::vector<std::function<TensorId()>> const &step_ids() const { return _step_ids; }
 
   private:
-    /// What the hot path needs to reach a registered operand without asking the tensor layer again.
-    ///
-    /// @c flat means the whole tensor is one unit-stride run, which is what lets a BLAS call or a @c memcpy stand in for a tensor
-    /// operation; a strided view is not flat and keeps the eager path, for which the parallel view vectors hold the tensor object. This
-    /// is deliberately trivial: it is copied whenever its vector grows, and a tensor view inside it would make that copy a throwing one.
-    /// @c data points into the operand's STORAGE, so it survives the view vectors reallocating.
-    struct Operand {
-        T     *data{nullptr};
-        size_t size{0};
-        bool   flat{false};
+    using Key       = typename DiisOperands<T>::Key;
+    using Component = typename DiisOperands<T>::Component;
+
+    /// A copy of one component.
+    struct Stored {
+        Key                               key;
+        std::unique_ptr<RuntimeTensor<T>> data;
     };
 
-    /// One history entry: a copy of every pair's amplitude and step, plus the identity the B cache keys on. The step is null for a pair
-    /// whose step is not read; see @ref reads_step.
+    /// One history entry: a copy of every pair's amplitude and step, plus the identity the B cache keys on. A step that is not read has no
+    /// copy; see @ref reads_step.
     struct Snapshot {
-        std::vector<std::unique_ptr<RuntimeTensor<T>>> t;
-        std::vector<std::unique_ptr<RuntimeTensor<T>>> e;
-        uint64_t                                       id{0};
+        std::vector<Stored> t;
+        std::vector<Stored> e;
+        uint64_t            id{0};
     };
 
-    /// Whether the raw-pointer paths may be used at all for this element type.
-    static constexpr bool kRawPathAvailable = blas::IsBlasableV<T>;
+    /// A registered pair, as @ref step has to find it again: two views, or two tiled tensors.
+    struct Registered {
+        std::optional<RuntimeTensorView<T>> amplitude;
+        std::optional<RuntimeTensorView<T>> step;
+        TiledRuntimeTensor<T>              *tiled_amplitude{nullptr};
+        TiledRuntimeTensor<T>              *tiled_step{nullptr};
+    };
 
-    static Operand bind_operand(RuntimeTensorView<T> &view);
+    /// Record a pair's weight and registrars, after checking that it may still be added.
+    void register_pair(std::function<TensorId()> amp_id, std::function<TensorId()> step_id, double weight);
 
-    /// ``dst := src``. The eager form was ``axpby(1, src, 0, dst)``, which lowers to a zero fill and an ``axpy`` by one.
-    static void copy_operand(Operand const &src, RuntimeTensorView<T> const &src_view, RuntimeTensor<T> &dst);
+    /// Throw if the operands do not fit the registered pairs, the history or, when the step mixes, one another.
+    void check_operands(DiisOperands<T> &operands) const;
 
     /// ``conj(a) . b`` over two snapshot buffers, which are always contiguous because this object allocated them.
     static T snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const &b);
 
     /// Copy the live (amplitudes, steps) into a new history entry, evicting and RECYCLING one when the history is full.
-    void snapshot();
+    void snapshot(DiisOperands<T> &operands);
 
     /// The history index a full history lets go.
     [[nodiscard]] size_t eviction_index();
@@ -254,10 +296,10 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     double inner_product(size_t p, size_t q);
 
     /// Solve the bordered least-squares system and write the extrapolant over the amplitudes.
-    void extrapolate();
+    void extrapolate(DiisOperands<T> &operands);
 
     /// Add ``beta`` times the extrapolated error to the amplitudes, with the coefficients the step just used.
-    void mix();
+    void mix(DiisOperands<T> &operands);
 
     DiisOptions            _options;
     AcceleratorDiagnostics _diagnostics;
@@ -267,10 +309,9 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// The smallest error norm since the history was last started, which need not belong to a snapshot still held.
     double _smallest_error{std::numeric_limits<double>::infinity()};
 
-    std::vector<RuntimeTensorView<T>>      _amplitude_views;
-    std::vector<RuntimeTensorView<T>>      _step_views;
-    std::vector<Operand>                   _amplitudes;
-    std::vector<Operand>                   _steps;
+    std::vector<Registered>                _registered;
+    std::optional<DiisOperands<T>>         _operands; ///< Of the registered pairs. Kept between steps when none is tiled.
+    bool                                   _has_tiled{false};
     std::vector<double>                    _weights;
     std::vector<std::function<TensorId()>> _amplitude_ids;
     std::vector<std::function<TensorId()>> _step_ids;
@@ -283,7 +324,33 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     std::map<std::pair<uint64_t, uint64_t>, double> _dot_cache;
 };
 
+/**
+ * @brief The accelerators the nodes of @p graph and of its bodies step, of element type @p T, in node order.
+ *
+ * What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+ * @versionadded{2.0.0}
+ */
+template <typename T>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("graph")
+APIARY_INSTANTIATE_AS("_diis_accelerators_f", float)
+APIARY_INSTANTIATE_AS("_diis_accelerators_d", double)
+APIARY_INSTANTIATE_AS("_diis_accelerators_c", std::complex<float>)
+APIARY_INSTANTIATE_AS("_diis_accelerators_z", std::complex<double>)
+// clang-format on
+std::vector<std::shared_ptr<DiisAccelerator<T>>> diis_accelerators(Graph const &graph);
+
+/// An accelerator of element type @p dtype with one pair per weight and no tensors of its own, for a node to step.
+/// @versionadded{2.0.0}
+[[nodiscard]] EINSUMS_EXPORT AnyDiisAccelerator make_diis_accelerator(packed_gemm::ScalarType dtype, DiisOptions const &options,
+                                                                      std::vector<double> const &weights);
+
 // Compiled once, in the library, for the element types a graph takes.
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<float>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<double>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<std::complex<float>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<std::complex<double>>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<float>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<double>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<std::complex<float>>;

@@ -440,6 +440,7 @@ EINSUMS_EXPORT void refresh_gemm_hint(Graph &graph, Node &node);
     case OpKind::Loop:
     case OpKind::Setup:
     case OpKind::IterativeSolve:
+    case OpKind::AcceleratorStep:
     case OpKind::Syev:
     case OpKind::LaplaceQuadrature:
     case OpKind::Alloc:

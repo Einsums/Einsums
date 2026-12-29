@@ -6,10 +6,13 @@
 #include <Einsums/ComputeGraph.hpp>
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/Tensor/TiledRuntimeTensor.hpp>
 
 #include <cmath>
+#include <complex>
 #include <limits>
 #include <memory>
+#include <string>
 #include <vector>
 
 #ifdef _OPENMP
@@ -188,7 +191,7 @@ TEST_CASE("DiisAccelerator - capture records one node ordered on the amplitudes"
     }
 
     REQUIRE(graph.num_nodes() == 6);
-    REQUIRE(graph.nodes()[4].kind == cg::OpKind::DiisStep);
+    REQUIRE(graph.nodes()[4].kind == cg::OpKind::AcceleratorStep);
     // Every node reads what the one before it wrote, and the DIIS node is no
     // exception: it takes the amplitudes and the step as inputs and writes the
     // amplitudes, so the consumer cannot be scheduled beside it.
@@ -329,7 +332,7 @@ TEST_CASE("DiisAccelerator - the optimizer keeps the node and its place", "[Comp
 
     size_t diis_nodes = 0, diis_index = 0;
     for (size_t i = 0; i < optimized.nodes().size(); i++) {
-        if (optimized.nodes()[i].kind == cg::OpKind::DiisStep) {
+        if (optimized.nodes()[i].kind == cg::OpKind::AcceleratorStep) {
             diis_nodes++;
             diis_index = i;
         }
@@ -733,6 +736,280 @@ TEST_CASE("DiisAccelerator - the node reads a carried step only when it mixes", 
         CHECK(graph.nodes()[0].inputs.size() == (beta == 0.0 ? 3 : 4));
         CHECK(graph.nodes()[0].outputs.size() == 2);
     }
+}
+
+TEMPLATE_TEST_CASE("DiisAccelerator - operands are matched by element whatever their layout", "[ComputeGraph][DIIS]", float, double,
+                   std::complex<float>, std::complex<double>) {
+    // A transposed view is one unit-stride run, as its snapshot is, but in another order. Taking it for a flat array mixed each error
+    // element into the wrong amplitude.
+    using T = TestType;
+    using R = RemoveComplexT<T>;
+    std::vector<size_t> const dims{3, 2}, across{2, 1};
+    std::vector<T>            t_data(6), s_data(6);
+    RuntimeTensorView<T>      t_view(detail::TensorImpl<T>(t_data.data(), dims, across)),
+        s_view(detail::TensorImpl<T>(s_data.data(), dims, across));
+    RuntimeTensor<T> t("t", dims), s("s", dims);
+
+    // The transposed operand on either side, and on both.
+    for (int which = 1; which < 4; which++) {
+        cg::DiisOptions const options{.k = 3, .beta = -0.5};
+        auto                  plain = std::make_shared<cg::DiisAccelerator<T>>(options);
+        auto                  mixed = std::make_shared<cg::DiisAccelerator<T>>(options);
+        RuntimeTensor<T>      t_dense("t", dims), s_dense("s", dims);
+        cg::diis_add_pair(plain.get(), &t, &s);
+        if (which == 1) {
+            cg::diis_add_pair(mixed.get(), &t_view, &s_dense);
+        } else if (which == 2) {
+            cg::diis_add_pair(mixed.get(), &t_dense, &s_view);
+        } else {
+            cg::diis_add_pair(mixed.get(), &t_view, &s_view);
+        }
+        for (size_t it = 0; it < 5; it++) {
+            for (size_t i = 0; i < 3; i++) {
+                for (size_t j = 0; j < 2; j++) {
+                    T const amplitude = static_cast<R>(1 + i + 10 * j + it), error = static_cast<R>(1.0 / (1.0 + i + 3.0 * j + it * it));
+                    t(i, j) = t_view(i, j) = t_dense(i, j) = amplitude;
+                    s(i, j) = s_view(i, j) = s_dense(i, j) = error;
+                }
+            }
+            plain->step();
+            mixed->step();
+            for (size_t i = 0; i < 3; i++) {
+                for (size_t j = 0; j < 2; j++) {
+                    T const got = which == 2 ? t_dense(i, j) : t_view(i, j);
+                    CHECK(std::abs(got - t(i, j)) <= 1e-4 * std::abs(t(i, j)));
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("DiisAccelerator - a captured step follows a rebind and shares its history", "[ComputeGraph][DIIS]") {
+    std::vector<size_t> const dims{4};
+    RuntimeTensor<double>     t("t", dims), s("s", dims), t2("t2", dims), s2("s2", dims), want("want", dims), error("error", dims);
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(3), reference = std::make_shared<cg::DiisAccelerator<double>>(3);
+    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::diis_add_pair(reference.get(), &want, &error);
+    cg::Graph graph("rebound");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::diis_step(acc);
+    }
+    auto const fill = [&](size_t it, RuntimeTensor<double> &amplitude, RuntimeTensor<double> &step) {
+        for (size_t i = 0; i < 4; i++) {
+            amplitude.data()[i] = want.data()[i] = static_cast<double>(10 * it + i);
+            step.data()[i] = error.data()[i] = 1.0 / static_cast<double>(1 + i + it * it);
+        }
+        reference->step();
+    };
+    auto const same = [&](RuntimeTensor<double> const &amplitude) {
+        for (size_t i = 0; i < 4; i++) {
+            CHECK(amplitude.data()[i] == want.data()[i]);
+        }
+    };
+    fill(0, t, s);
+    graph.execute();
+    same(t);
+    // The caller's own step goes into the history the node uses.
+    fill(1, t, s);
+    acc->step();
+    same(t);
+    fill(2, t, s);
+    graph.execute();
+    same(t);
+    CHECK(acc->history_size() == 3);
+
+    graph.rebind(t, t2);
+    graph.rebind(s, s2);
+    RuntimeTensor<double> const before(t);
+    fill(3, t2, s2);
+    graph.execute();
+    same(t2);
+    for (size_t i = 0; i < 4; i++) {
+        CHECK(t.data()[i] == before.data()[i]);
+    }
+}
+
+TEST_CASE("DiisAccelerator - a tensor that changes shape needs a reset", "[ComputeGraph][DIIS]") {
+    std::vector<double>         data(12, 1.0);
+    cg::DiisAccelerator<double> acc(cg::DiisOptions{.k = 3}, {1.0});
+    auto const                  step = [&](size_t n) {
+        std::vector<size_t> const dims{n};
+        cg::DiisOperands<double>  operands;
+        operands.add_pair(RuntimeTensorView<double>(detail::TensorImpl<double>(data.data(), dims)),
+                          RuntimeTensorView<double>(detail::TensorImpl<double>(data.data() + 6, dims)));
+        acc.step_over(operands);
+    };
+    step(4);
+    CHECK_THROWS_AS(step(5), std::logic_error);
+    CHECK(acc.history_size() == 1);
+    acc.reset();
+    step(5);
+    CHECK(acc.history_size() == 1);
+    // It has no tensors of its own, so only a graph can step it, and it takes no more pairs.
+    CHECK_THROWS_AS(acc.step(), std::logic_error);
+    acc.reset();
+    RuntimeTensor<double> t("t", std::vector<size_t>{2}), s("s", std::vector<size_t>{2});
+    CHECK_THROWS_AS(cg::diis_add_pair(&acc, &t, &s), std::logic_error);
+}
+
+TEMPLATE_TEST_CASE("DiisAccelerator - tiled pairs step as the dense tensors they stand for", "[ComputeGraph][DIIS][TiledRuntime]", float,
+                   double, std::complex<float>, std::complex<double>) {
+    using T = TestType;
+    using R = RemoveComplexT<T>;
+    std::vector<std::vector<int>> const grid{{2, 1}, {2, 3}};
+    std::vector<int> const              starts[2] = {{0, 2}, {0, 2}};
+    double const                        tol       = std::is_same_v<R, float> ? 1e-4 : 1e-11;
+
+    for (double const beta : {0.0, -0.4}) {
+        TiledRuntimeTensor<T> tt("tt", grid), ts("ts", grid);
+        RuntimeTensor<T> dt("dt", std::vector<size_t>{3, 5}), ds("ds", std::vector<size_t>{3, 5}), carried("c", std::vector<size_t>{2}),
+            carried_too("c2", std::vector<size_t>{2}), carried_step("cs", std::vector<size_t>{2});
+        dt.zero();
+        // The step lacks a tile the amplitude has, and both gain one part of the way through.
+        for (auto const &tile : {std::vector<int>{0, 0}, std::vector<int>{1, 1}}) {
+            tt.add_tile(tile);
+        }
+        ts.add_tile({0, 0});
+        tt.materialize();
+        ts.materialize();
+        tt.zero();
+        ts.zero();
+        cg::DiisOptions const options{.k = 3, .beta = beta};
+        auto tiled = std::make_shared<cg::DiisAccelerator<T>>(options), dense = std::make_shared<cg::DiisAccelerator<T>>(options);
+        // A dense pair beside the tiled one.
+        cg::diis_add_pair(tiled.get(), &tt, &ts, 2.0);
+        cg::diis_add_pair(tiled.get(), &carried, &carried_step, 0.0);
+        cg::diis_add_pair(dense.get(), &dt, &ds, 2.0);
+        cg::diis_add_pair(dense.get(), &carried_too, &carried_step, 0.0);
+        CHECK(tiled->has_tiled());
+        CHECK_FALSE(dense->has_tiled());
+
+        for (int it = 0; it < 7; it++) {
+            if (it == 4) {
+                for (auto *tensor : {&tt, &ts}) {
+                    tensor->add_tile({0, 1});
+                    tensor->materialize();
+                    tensor->tile({0, 1}).zero();
+                }
+            }
+            // Errors that point in different directions, so that the coefficients do not magnify round-off.
+            for (auto *tensor : {&tt, &ts}) {
+                RuntimeTensor<T> &whole = tensor == &tt ? dt : ds;
+                whole.zero();
+                for (auto &[at, tile] : tensor->tiles()) {
+                    for (int i = 0; i < grid[0][at[0]]; i++) {
+                        for (int j = 0; j < grid[1][at[1]]; j++) {
+                            int const row = starts[0][at[0]] + i, column = starts[1][at[1]] + j;
+                            T const   value =
+                                static_cast<R>(tensor == &tt ? row + 3 * column + it : std::cos(1.7 * (1 + row + 3 * column) * (it + 1)));
+                            tile(i, j) = whole(row, column) = value;
+                        }
+                    }
+                }
+            }
+            for (size_t i = 0; i < 2; i++) {
+                carried.data()[i] = carried_too.data()[i] = static_cast<R>(it + 5 * static_cast<int>(i));
+                carried_step.data()[i]                    = static_cast<R>(1 + it);
+            }
+            tiled->step();
+            dense->step();
+            CHECK_THAT(tiled->diagnostics().error_norm, Catch::Matchers::WithinRel(dense->diagnostics().error_norm, tol));
+            for (auto &[at, tile] : tt.tiles()) {
+                for (int i = 0; i < grid[0][at[0]]; i++) {
+                    for (int j = 0; j < grid[1][at[1]]; j++) {
+                        T const want = dt(starts[0][at[0]] + i, starts[1][at[1]] + j);
+                        CHECK(std::abs(tile(i, j) - want) <= tol * (1.0 + std::abs(want)));
+                    }
+                }
+            }
+            for (size_t i = 0; i < 2; i++) {
+                CHECK(std::abs(carried.data()[i] - carried_too.data()[i]) <= tol * (1.0 + std::abs(carried_too.data()[i])));
+            }
+        }
+        CHECK(tt.num_filled_tiles() == 3);
+    }
+
+    // A tile only the step holds has no amplitude to be mixed into, and no matching grid is no pair at all.
+    TiledRuntimeTensor<T> t("t", grid), s("s", grid), other("other", {{3}, {5}});
+    t.add_tile({0, 0});
+    s.add_tile({1, 1});
+    t.materialize();
+    s.materialize();
+    cg::DiisAccelerator<T> mixing(cg::DiisOptions{.k = 3, .beta = 0.5});
+    CHECK_THROWS_AS(cg::diis_add_pair(&mixing, &t, &other), std::invalid_argument);
+    cg::diis_add_pair(&mixing, &t, &s);
+    CHECK_THROWS_AS(mixing.step(), std::invalid_argument);
+}
+
+TEST_CASE("DiisAccelerator - a captured tiled step survives the optimizer", "[ComputeGraph][DIIS][TiledRuntime]") {
+    // The step names the tiled tensors whole, so what feeds it must stay whole too. Were the update expanded into its tiles, nothing would
+    // order the step after it.
+    std::vector<std::vector<int>> const grid{{2, 2}};
+    double                              got[2][4];
+    for (int const optimize : {0, 1}) {
+        TiledRuntimeTensor<double> t("t", grid), s("s", grid), b("b", grid);
+        for (auto *tensor : {&t, &s, &b}) {
+            tensor->add_tile({0});
+            tensor->add_tile({1});
+            tensor->materialize();
+            tensor->zero();
+        }
+        for (int i = 0; i < 4; i++) {
+            b.tile({i / 2})(i % 2) = 1.0 + i;
+        }
+        auto acc = std::make_shared<cg::DiisAccelerator<double>>(3);
+        cg::diis_add_pair(acc.get(), &t, &s);
+        cg::Graph graph("tiled step");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::scale(0.0, &s);
+            cg::axpy(1.0, b, &s);
+            cg::axpy(-0.1, t, &s); // s = b - t / 10
+            cg::axpy(1.0, s, &t);
+            cg::diis_step(acc);
+        }
+        CHECK(cg::reconstruction_blocker(graph.nodes().back()).find("tiled") != std::string::npos);
+        if (optimize != 0) {
+            graph.optimize();
+        }
+        for (int it = 0; it < 4; it++) {
+            graph.execute();
+        }
+        CHECK(acc->history_size() >= 1);
+        for (int i = 0; i < 4; i++) {
+            got[optimize][i] = t.tile({i / 2})(i % 2);
+            CHECK_THAT(got[optimize][i], Catch::Matchers::WithinRel(10.0 * (1.0 + i), 1e-8));
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        CHECK(got[0][i] == got[1][i]);
+    }
+}
+
+TEST_CASE("DiisAccelerator - a graph gives back the accelerators its nodes step", "[ComputeGraph][DIIS]") {
+    RuntimeTensor<double> t("t", std::vector<size_t>{2}), s("s", std::vector<size_t>{2});
+    RuntimeTensor<float>  u("u", std::vector<size_t>{2}), v("v", std::vector<size_t>{2});
+    auto outer = std::make_shared<cg::DiisAccelerator<double>>(3), inner = std::make_shared<cg::DiisAccelerator<double>>(4);
+    auto single = std::make_shared<cg::DiisAccelerator<float>>(5);
+    cg::diis_add_pair(outer.get(), &t, &s);
+    cg::diis_add_pair(inner.get(), &t, &s);
+    cg::diis_add_pair(single.get(), &u, &v);
+    cg::Graph graph("held");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::diis_step(outer);
+        cg::diis_step(outer);
+    }
+    auto &body = graph.add_loop("loop", 2, [](size_t) { return true; });
+    {
+        cg::CaptureGuard const guard(body);
+        cg::diis_step(inner);
+        cg::diis_step(single);
+    }
+    CHECK(cg::diis_accelerators<double>(graph) == std::vector{outer, inner});
+    CHECK(cg::diis_accelerators<float>(graph) == std::vector{single});
+    CHECK(cg::diis_accelerators<std::complex<double>>(graph).empty());
 }
 
 TEST_CASE("DiisAccelerator - options are validated", "[ComputeGraph][DIIS]") {

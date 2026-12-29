@@ -180,7 +180,7 @@ TEST_CASE("ExecutorBuilder - the reconstructible set holds every kind converted 
         cg::OpKind::Pow,           cg::OpKind::Qr,
         cg::OpKind::Svd,           cg::OpKind::Det,
         cg::OpKind::Sygv,          cg::OpKind::Gels,
-        cg::OpKind::Elementwise,
+        cg::OpKind::Elementwise,   cg::OpKind::AcceleratorStep,
     };
 
     for (auto kind : converted) {
@@ -234,10 +234,9 @@ TEST_CASE("ExecutorBuilder - the predicate and the builder's dispatch agree", "[
 TEST_CASE("ExecutorBuilder - an unconvertible kind names itself when refused", "[ComputeGraph][ExecutorBuilder]") {
     cg::Graph        graph("refusal");
     cg::OpData const empty{};
-    // A DIIS step still bakes its executor at capture: the history it extrapolates over is a
-    // private object the closure holds, which no descriptor names.
-    REQUIRE_THROWS_WITH(cg::build_executor(cg::OpKind::DiisStep, packed_gemm::ScalarType::Float64, 2, empty, graph, {}, {}),
-                        Catch::Matchers::ContainsSubstring("DiisStep"));
+    // A disk read runs a closure of its caller's, which no descriptor describes.
+    REQUIRE_THROWS_WITH(cg::build_executor(cg::OpKind::DiskRead, packed_gemm::ScalarType::Float64, 2, empty, graph, {}, {}),
+                        Catch::Matchers::ContainsSubstring("DiskRead"));
 }
 
 // ── Identity: rebuilt executors reproduce captured ones bit for bit ─────────

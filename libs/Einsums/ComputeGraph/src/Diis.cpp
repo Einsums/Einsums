@@ -5,7 +5,10 @@
 
 #include <Einsums/BLAS.hpp>
 #include <Einsums/BLAS/ThreadControl.hpp>
+#include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
 #include <Einsums/ComputeGraph/Diis.hpp>
+#include <Einsums/ComputeGraph/Graph.hpp>
+#include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/LinearAlgebra.hpp>
@@ -22,6 +25,7 @@
 #include <stdexcept>
 #include <tuple>
 #include <utility>
+#include <variant>
 #include <vector>
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
@@ -36,13 +40,42 @@ double real_part(T const &v) {
     }
 }
 
-template <typename T>
-std::vector<size_t> dims_of(RuntimeTensorView<T> const &t) {
+template <typename Tensor>
+std::vector<size_t> dims_of(Tensor const &t) {
     std::vector<size_t> dims(t.rank());
     for (size_t d = 0; d < dims.size(); d++) {
         dims[d] = t.dim(static_cast<int>(d));
     }
     return dims;
+}
+
+/// Whether @p view lays its elements out as the snapshot tensor @p stored does, so that the two walk in step as flat arrays. A unit
+/// increment is not enough: a transposed view has one too.
+template <typename T>
+bool same_layout(RuntimeTensorView<T> const &view, RuntimeTensor<T> const &stored) {
+    for (size_t d = 0; d < stored.rank(); d++) {
+        auto const axis = static_cast<int>(d);
+        if (stored.dim(axis) > 1 && view.stride(axis) != stored.stride(axis)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// The entry of @p list with @p key, or null. The list is in key order, and @p hint is where the entry is when no tile is missing.
+template <typename List, typename Key>
+auto *find_key(List &list, Key const &key, size_t hint) {
+    if (hint < list.size() && list[hint].key == key) {
+        return &list[hint];
+    }
+    auto const at = std::ranges::lower_bound(list, key, {}, [](auto const &entry) -> Key const & { return entry.key; });
+    return at != list.end() && at->key == key ? &*at : nullptr;
+}
+
+void check_weight(double weight) {
+    if (!(weight >= 0.0 && std::isfinite(weight))) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "a DIIS pair's weight must be finite and at least 0, got {}", weight);
+    }
 }
 
 /// ``y := alpha * x``, one rounding per element, which is what ``axpby(alpha, x, 0, y)`` produced.
@@ -130,54 +163,165 @@ DiisAccelerator<T>::DiisAccelerator(DiisOptions const &options) : _options{optio
 }
 
 template <typename T>
-void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
-                                  std::function<TensorId()> step_id, double weight) {
-    if (!(weight >= 0.0 && std::isfinite(weight))) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "a DIIS pair's weight must be finite and at least 0, got {}", weight);
+DiisAccelerator<T>::DiisAccelerator(DiisOptions const &options, std::vector<double> weights) : DiisAccelerator(options) {
+    std::ranges::for_each(weights, check_weight);
+    _weights = std::move(weights);
+}
+
+template <typename T>
+void DiisOperands<T>::add_pair(RuntimeTensorView<T> amplitude, std::optional<RuntimeTensorView<T>> step) {
+    _amplitudes.push_back(Component{.key = {.pair = _num_pairs, .tile = {}}, .view = std::move(amplitude)});
+    if (step.has_value()) {
+        _steps.push_back(Component{.key = {.pair = _num_pairs, .tile = {}}, .view = std::move(*step)});
     }
+    _num_pairs++;
+}
+
+template <typename T>
+void DiisOperands<T>::add_pair(TiledRuntimeTensor<T> &amplitude, TiledRuntimeTensor<T> *step) {
+    auto const add = [pair = _num_pairs](TiledRuntimeTensor<T> &tensor, std::vector<Component> &out) {
+        tensor.materialize();
+        // The tiles are hashed, and the order the B entries are summed in must not depend on that.
+        std::vector<std::vector<int>> coordinates;
+        for (auto const &[coordinate, tile] : tensor.tiles()) {
+            coordinates.push_back(coordinate);
+        }
+        std::ranges::sort(coordinates);
+        for (auto &coordinate : coordinates) {
+            RuntimeTensorView<T> view(tensor.tile(coordinate));
+            out.push_back(Component{.key = {.pair = pair, .tile = std::move(coordinate)}, .view = std::move(view)});
+        }
+    };
+    add(amplitude, _amplitudes);
+    if (step != nullptr) {
+        add(*step, _steps);
+    }
+    _num_pairs++;
+}
+
+template <typename T>
+void DiisAccelerator<T>::register_pair(std::function<TensorId()> amp_id, std::function<TensorId()> step_id, double weight) {
+    check_weight(weight);
     if (!_history.empty()) {
         EINSUMS_THROW_EXCEPTION(std::logic_error,
                                 "DiisAccelerator::add_pair: the history already holds {} snapshots shaped for the "
                                 "current pair list; add every pair before the first step",
                                 _history.size());
     }
-    // The views are the general-path objects and the operands the flat-path handles; both are bound now so the hot path never asks
-    // the tensor layer for either again.
-    _amplitude_views.push_back(std::move(amplitude));
-    _step_views.push_back(std::move(step));
-    _amplitudes.push_back(bind_operand(_amplitude_views.back()));
-    _steps.push_back(bind_operand(_step_views.back()));
+    if (_registered.size() != _weights.size()) {
+        EINSUMS_THROW_EXCEPTION(std::logic_error, "DiisAccelerator::add_pair: this accelerator finds its pairs through a graph's node");
+    }
     _amplitude_ids.push_back(std::move(amp_id));
     _step_ids.push_back(std::move(step_id));
     _weights.push_back(weight);
+    _operands.reset();
+}
+
+template <typename T>
+void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
+                                  std::function<TensorId()> step_id, double weight) {
+    register_pair(std::move(amp_id), std::move(step_id), weight);
+    Registered pair;
+    pair.amplitude.emplace(std::move(amplitude));
+    pair.step.emplace(std::move(step));
+    _registered.push_back(std::move(pair));
+}
+
+template <typename T>
+void DiisAccelerator<T>::add_pair(TiledRuntimeTensor<T> *amplitude, TiledRuntimeTensor<T> *step, std::function<TensorId()> amp_id,
+                                  std::function<TensorId()> step_id, double weight) {
+    register_pair(std::move(amp_id), std::move(step_id), weight);
+    Registered pair;
+    pair.tiled_amplitude = amplitude;
+    pair.tiled_step      = step;
+    _registered.push_back(std::move(pair));
+    _has_tiled = true;
 }
 
 template <typename T>
 void DiisAccelerator<T>::step() {
-    WAGGLE_ZONE("DiisAccelerator::step");
-    if (_amplitudes.empty()) {
+    if (_weights.empty()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: no (amplitude, step) pairs were registered");
+    }
+    if (_registered.size() != _weights.size()) {
+        EINSUMS_THROW_EXCEPTION(std::logic_error,
+                                "DiisAccelerator::step: this accelerator belongs to a graph's node, which finds its tensors through the "
+                                "graph; execute the graph to step it");
+    }
+    if (!_operands.has_value() || _has_tiled) {
+        _operands.emplace();
+        for (size_t c = 0; c < _registered.size(); c++) {
+            Registered &pair = _registered[c];
+            if (pair.tiled_amplitude != nullptr) {
+                _operands->add_pair(*pair.tiled_amplitude, reads_step(c) ? pair.tiled_step : nullptr);
+            } else {
+                _operands->add_pair(*pair.amplitude, reads_step(c) ? pair.step : std::nullopt);
+            }
+        }
+    }
+    step_over(*_operands);
+}
+
+template <typename T>
+void DiisAccelerator<T>::check_operands(DiisOperands<T> &operands) const {
+    if (operands.num_pairs() != _weights.size()) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: got {} pairs and has {} registered", operands.num_pairs(),
+                                _weights.size());
     }
     if (std::ranges::none_of(_weights, [](double weight) { return weight > 0.0; })) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: every pair is carried, so there is no error to minimize");
     }
+    if (!_history.empty()) {
+        auto const same_shapes = [](std::vector<Component> const &live, std::vector<Stored> const &stored) {
+            for (size_t i = 0; i < live.size(); i++) {
+                auto const *old = find_key(stored, live[i].key, i);
+                if (old != nullptr && dims_of(live[i].view) != dims_of(*old->data)) {
+                    EINSUMS_THROW_EXCEPTION(std::logic_error,
+                                            "DiisAccelerator::step: a tensor of pair {} has changed shape since the history was started; "
+                                            "reset the accelerator first",
+                                            live[i].key.pair);
+                }
+            }
+        };
+        same_shapes(operands.amplitudes(), _history.back().t);
+        same_shapes(operands.steps(), _history.back().e);
+    }
+    if (_options.beta != 0.0) {
+        auto const &steps = operands.steps();
+        for (size_t i = 0; i < steps.size(); i++) {
+            auto const *amplitude = find_key(operands.amplitudes(), steps[i].key, i);
+            if (amplitude == nullptr || dims_of(amplitude->view) != dims_of(steps[i].view)) {
+                EINSUMS_THROW_EXCEPTION(
+                    std::invalid_argument,
+                    "DiisAccelerator::step: beta adds the step of pair {} to its amplitude, and the two differ in shape "
+                    "or the step has a tile the amplitude lacks",
+                    steps[i].key.pair);
+            }
+        }
+    }
+}
+
+template <typename T>
+void DiisAccelerator<T>::step_over(DiisOperands<T> &operands) {
+    WAGGLE_ZONE("DiisAccelerator::step");
+    check_operands(operands);
 
     // Small BLAS-1 calls lose to a per-call thread team (measured 8x at (T) scale), and serial also fixes the reduction order of the
     // B entries, so the coefficients do not depend on the thread count.
     blas::SerialVendorScope const serial;
     _diagnostics         = {};
     _diagnostics.evicted = _history.size() >= max_history();
-    snapshot();
+    snapshot(operands);
     // The entry is cached, so the B assembly reads it back instead of computing it twice.
     _diagnostics.error_norm = std::sqrt(inner_product(_history.size() - 1, _history.size() - 1));
     // What holds if nothing below extrapolates: the newest snapshot stands as it is.
     _diagnostics.coefficients = {1.0};
     restart_if_growing();
     if (_steps_taken >= static_cast<size_t>(_options.start)) {
-        extrapolate();
+        extrapolate(operands);
     }
     if (_options.beta != 0.0) {
-        mix();
+        mix(operands);
     }
     _steps_taken++;
     _diagnostics.history_size = _history.size();
@@ -212,72 +356,46 @@ void DiisAccelerator<T>::restart_if_growing() {
 }
 
 template <typename T>
-auto DiisAccelerator<T>::bind_operand(RuntimeTensorView<T> &view) -> Operand {
-    Operand operand;
-    operand.size = view.size();
-    size_t inc   = 1;
-    // A unit increment is what both the copy and the BLAS calls below assume; a vectorable-but-strided operand is rare enough that
-    // sending it down the eager path costs nothing worth the second code path.
-    operand.flat = kRawPathAvailable && view.impl().is_totally_vectorable(&inc) && inc == 1;
-    if (operand.flat) {
-        operand.data = view.data();
-    }
-    return operand;
-}
-
-template <typename T>
-void DiisAccelerator<T>::copy_operand(Operand const &src, RuntimeTensorView<T> const &src_view, RuntimeTensor<T> &dst) {
-    if (src.flat) {
-        std::copy_n(src.data, src.size, dst.data());
-    } else {
-        linear_algebra::axpby(static_cast<T>(1.0), src_view, static_cast<T>(0.0), &dst);
-    }
-}
-
-template <typename T>
 T DiisAccelerator<T>::snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const &b) {
-    if constexpr (kRawPathAvailable) {
-        auto const n = static_cast<blas::int_t>(a.size());
-        if constexpr (IsComplexV<T>) {
-            return blas::dotc(n, a.data(), 1, b.data(), 1);
-        } else {
-            return blas::dot(n, a.data(), 1, b.data(), 1);
-        }
+    auto const n = static_cast<blas::int_t>(a.size());
+    if constexpr (IsComplexV<T>) {
+        return blas::dotc(n, a.data(), 1, b.data(), 1);
     } else {
-        return linear_algebra::true_dot(a, b);
+        return blas::dot(n, a.data(), 1, b.data(), 1);
     }
 }
 
 template <typename T>
-void DiisAccelerator<T>::snapshot() {
-    size_t const n = _amplitudes.size();
-
+void DiisAccelerator<T>::snapshot(DiisOperands<T> &operands) {
     // A full history hands its evicted tensors to the new snapshot instead of allocating: the copy below overwrites every element,
     // so a fresh allocation would pay for a zero fill nothing reads.
-    std::vector<std::unique_ptr<RuntimeTensor<T>>> recycled_t, recycled_e;
+    Snapshot recycled;
     if (_history.size() >= max_history()) {
         auto const victim = _history.begin() + static_cast<std::ptrdiff_t>(eviction_index());
-        recycled_t        = std::move(victim->t);
-        recycled_e        = std::move(victim->e);
+        recycled          = std::move(*victim);
         _history.erase(victim);
     }
 
-    Snapshot snap;
-    snap.t.reserve(n);
-    snap.e.reserve(n);
-    for (size_t c = 0; c < n; c++) {
-        auto st = recycled_t.empty() ? std::make_unique<RuntimeTensor<T>>("diis amplitude", dims_of(_amplitude_views[c]))
-                                     : std::move(recycled_t[c]);
-        copy_operand(_amplitudes[c], _amplitude_views[c], *st);
-        snap.t.push_back(std::move(st));
-        if (!reads_step(c)) {
-            snap.e.push_back(nullptr);
-            continue;
+    auto const copy = [](std::vector<Component> const &live, std::vector<Stored> &spare, char const *name) {
+        std::vector<Stored> out;
+        out.reserve(live.size());
+        for (size_t i = 0; i < live.size(); i++) {
+            auto const &[key, view] = live[i];
+            auto  *old              = find_key(spare, key, i);
+            Stored entry{.key  = key,
+                         .data = old != nullptr ? std::move(old->data) : std::make_unique<RuntimeTensor<T>>(name, dims_of(view))};
+            if (same_layout(view, *entry.data)) {
+                std::copy_n(view.data(), view.size(), entry.data->data());
+            } else {
+                linear_algebra::axpby(static_cast<T>(1.0), view, static_cast<T>(0.0), entry.data.get());
+            }
+            out.push_back(std::move(entry));
         }
-        auto se = recycled_e.empty() ? std::make_unique<RuntimeTensor<T>>("diis step", dims_of(_step_views[c])) : std::move(recycled_e[c]);
-        copy_operand(_steps[c], _step_views[c], *se);
-        snap.e.push_back(std::move(se));
-    }
+        return out;
+    };
+    Snapshot snap;
+    snap.t  = copy(operands.amplitudes(), recycled.t, "diis amplitude");
+    snap.e  = copy(operands.steps(), recycled.e, "diis step");
     snap.id = _next_id++;
     _history.push_back(std::move(snap));
 
@@ -307,9 +425,13 @@ double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
         return it->second;
     }
     double v = 0.0;
-    for (size_t c = 0; c < _weights.size(); c++) {
-        if (_weights[c] > 0.0) {
-            v += _weights[c] * real_part(snapshot_dot(*_history[p].e[c], *_history[q].e[c]));
+    for (size_t i = 0; i < _history[p].e.size(); i++) {
+        Stored const &left   = _history[p].e[i];
+        double const  weight = _weights[left.key.pair];
+        if (weight > 0.0) {
+            if (auto const *right = find_key(_history[q].e, left.key, i); right != nullptr) {
+                v += weight * real_part(snapshot_dot(*left.data, *right->data));
+            }
         }
     }
     _dot_cache.emplace(key, v);
@@ -317,7 +439,7 @@ double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
 }
 
 template <typename T>
-void DiisAccelerator<T>::extrapolate() {
+void DiisAccelerator<T>::extrapolate(DiisOperands<T> &operands) {
     while (_history.size() >= 2) {
         size_t const m = _history.size();
 
@@ -371,19 +493,25 @@ void DiisAccelerator<T>::extrapolate() {
         double const *coeff       = rhs.data();
         _diagnostics.rcond        = rcond;
         _diagnostics.coefficients = std::vector<double>(coeff, coeff + m);
-        for (size_t c = 0; c < _amplitudes.size(); c++) {
-            Operand const &amplitude = _amplitudes[c];
-            if (amplitude.flat) {
-                auto const n = static_cast<blas::int_t>(amplitude.size);
-                assign_scaled(static_cast<T>(coeff[0]), _history[0].t[c]->data(), amplitude.data, amplitude.size);
-                for (size_t s = 1; s < m; s++) {
-                    blas::axpy(n, static_cast<T>(coeff[s]), _history[s].t[c]->data(), 1, amplitude.data, 1);
+        for (size_t c = 0; c < operands.amplitudes().size(); c++) {
+            auto &[key, view] = operands.amplitudes()[c];
+            // The first snapshot that holds the component overwrites it, and the rest add to it.
+            bool started = false;
+            for (size_t s = 0; s < m; s++) {
+                auto const *stored = find_key(_history[s].t, key, c);
+                if (stored == nullptr) {
+                    continue;
                 }
-            } else {
-                linear_algebra::axpby(static_cast<T>(coeff[0]), *_history[0].t[c], static_cast<T>(0.0), &_amplitude_views[c]);
-                for (size_t s = 1; s < m; s++) {
-                    linear_algebra::axpby(static_cast<T>(coeff[s]), *_history[s].t[c], static_cast<T>(1.0), &_amplitude_views[c]);
+                RuntimeTensor<T> const &t     = *stored->data;
+                auto const              scale = static_cast<T>(coeff[s]);
+                if (!same_layout(view, t)) {
+                    linear_algebra::axpby(scale, t, static_cast<T>(started ? 1.0 : 0.0), &view);
+                } else if (started) {
+                    blas::axpy(static_cast<blas::int_t>(view.size()), scale, t.data(), 1, view.data(), 1);
+                } else {
+                    assign_scaled(scale, t.data(), view.data(), view.size());
                 }
+                started = true;
             }
         }
         return;
@@ -391,24 +519,63 @@ void DiisAccelerator<T>::extrapolate() {
 }
 
 template <typename T>
-void DiisAccelerator<T>::mix() {
+void DiisAccelerator<T>::mix(DiisOperands<T> &operands) {
     // A step that did not extrapolate has one coefficient, for the newest snapshot, however many the history holds.
     std::vector<double> const &coeff = _diagnostics.coefficients;
     size_t const               first = _history.size() - coeff.size();
-    for (size_t c = 0; c < _amplitudes.size(); c++) {
-        Operand const &amplitude = _amplitudes[c];
+    for (size_t c = 0; c < operands.amplitudes().size(); c++) {
+        auto &[key, view] = operands.amplitudes()[c];
         for (size_t s = 0; s < coeff.size(); s++) {
-            auto const              scale = static_cast<T>(_options.beta * coeff[s]);
-            RuntimeTensor<T> const &error = *_history[first + s].e[c];
-            if (amplitude.flat) {
-                blas::axpy(static_cast<blas::int_t>(amplitude.size), scale, error.data(), 1, amplitude.data, 1);
+            auto const *stored = find_key(_history[first + s].e, key, c);
+            if (stored == nullptr) {
+                continue;
+            }
+            auto const scale = static_cast<T>(_options.beta * coeff[s]);
+            if (same_layout(view, *stored->data)) {
+                blas::axpy(static_cast<blas::int_t>(view.size()), scale, stored->data->data(), 1, view.data(), 1);
             } else {
-                linear_algebra::axpby(scale, error, static_cast<T>(1.0), &_amplitude_views[c]);
+                linear_algebra::axpby(scale, *stored->data, static_cast<T>(1.0), &view);
             }
         }
     }
 }
 
+template <typename T>
+std::vector<std::shared_ptr<DiisAccelerator<T>>> diis_accelerators(Graph const &graph) {
+    std::vector<std::shared_ptr<DiisAccelerator<T>>> found;
+    // NOLINTNEXTLINE(misc-no-recursion): bodies nest.
+    auto const visit = [&found](auto const &self, Graph const &current) -> void {
+        for (Node const &node : current.nodes()) {
+            if (auto const *desc = node.op_data.get_if<AcceleratorDescriptor>(); desc != nullptr) {
+                auto const *held = std::get_if<std::shared_ptr<DiisAccelerator<T>>>(&desc->accelerator);
+                if (held != nullptr && *held != nullptr && std::ranges::find(found, *held) == found.end()) {
+                    found.push_back(*held);
+                }
+            }
+            for_each_child_graph(node, [&](Graph const &child) { self(self, child); });
+        }
+    };
+    visit(visit, graph);
+    return found;
+}
+
+AnyDiisAccelerator make_diis_accelerator(packed_gemm::ScalarType dtype, DiisOptions const &options, std::vector<double> const &weights) {
+    return detail::dispatch_scalar_type(
+        dtype, [&]<typename T>(T /*tag*/) -> AnyDiisAccelerator { return std::make_shared<DiisAccelerator<T>>(options, weights); });
+}
+
+#define EINSUMS_DIIS_ACCELERATORS(T)                                                                                                       \
+    template EINSUMS_EXPORT std::vector<std::shared_ptr<DiisAccelerator<T>>> diis_accelerators<T>(Graph const &)
+EINSUMS_DIIS_ACCELERATORS(float);
+EINSUMS_DIIS_ACCELERATORS(double);
+EINSUMS_DIIS_ACCELERATORS(std::complex<float>);
+EINSUMS_DIIS_ACCELERATORS(std::complex<double>);
+#undef EINSUMS_DIIS_ACCELERATORS
+
+template class EINSUMS_EXPORT DiisOperands<float>;
+template class EINSUMS_EXPORT DiisOperands<double>;
+template class EINSUMS_EXPORT DiisOperands<std::complex<float>>;
+template class EINSUMS_EXPORT DiisOperands<std::complex<double>>;
 template class EINSUMS_EXPORT DiisAccelerator<float>;
 template class EINSUMS_EXPORT DiisAccelerator<double>;
 template class EINSUMS_EXPORT DiisAccelerator<std::complex<float>>;

@@ -26,6 +26,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/Options.hpp
     Einsums/ComputeGraph/DeviceShadowMap.hpp
     Einsums/ComputeGraph/Diis.hpp
+    Einsums/ComputeGraph/DiisOptions.hpp
     Einsums/ComputeGraph/ElementExpr.hpp
     Einsums/ComputeGraph/ElementOps.hpp
     Einsums/ComputeGraph/Error.hpp

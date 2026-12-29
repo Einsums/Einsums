@@ -561,6 +561,19 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         out.set("signs", to_array(desc.signs, [](std::int8_t sign) { return Value{static_cast<std::int64_t>(sign)}; }));
         return Value{std::move(out)};
     }
+    case OpKind::AcceleratorStep: {
+        // What the accelerator was asked to do and not what it has seen: the history belongs to a run.
+        auto const &desc = node.op_data.get<AcceleratorDescriptor>();
+        out.set("method", Value{"diis"});
+        out.set("k", Value{static_cast<std::int64_t>(desc.options.k)});
+        out.set("rcond", number_or_tag(desc.options.rcond));
+        out.set("start", Value{static_cast<std::int64_t>(desc.options.start)});
+        out.set("evict", Value{std::string{diis_eviction_name(desc.options.evict)}});
+        out.set("restart", number_or_tag(desc.options.restart));
+        out.set("beta", number_or_tag(desc.options.beta));
+        out.set("weights", to_array(desc.weights, [](double weight) { return number_or_tag(weight); }));
+        return Value{std::move(out)};
+    }
     case OpKind::IterativeSolve: {
         auto const &desc = node.op_data.get<SolveDescriptor>();
         if (desc.body == nullptr) {

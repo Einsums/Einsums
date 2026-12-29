@@ -130,7 +130,7 @@ enum class APIARY_EXPOSE OpKind : std::uint8_t {
     TileElementwise, ///< Apply one elementwise operation to a whole list of tiles
 
     // Iterative-solver acceleration
-    DiisStep, ///< Pulay DIIS extrapolation over an accelerator's (amplitude, step) pairs
+    AcceleratorStep, ///< One step of a convergence accelerator over its (amplitude, step) pairs
 
     // User-defined
     Custom, ///< User-registered custom operation
@@ -323,8 +323,8 @@ inline std::string_view op_kind_name(OpKind kind) {
         return "Trace";
     case OpKind::Allreduce:
         return "Allreduce";
-    case OpKind::DiisStep:
-        return "DiisStep";
+    case OpKind::AcceleratorStep:
+        return "AcceleratorStep";
     case OpKind::Custom:
         return "Custom";
     case OpKind::TileGather:
