@@ -151,6 +151,7 @@ set(ComputeGraphSources
     ThcFactorization.cpp
     NaturalAuxiliaryFactorization.cpp
     Options.cpp
+    EinsumChecks.cpp
     EinsumSpec.cpp
     NaryEinsum.cpp
     ElementExpr.cpp

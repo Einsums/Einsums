@@ -6952,83 +6952,6 @@ auto det(AType const &A) -> typename AType::ValueType {
 
 namespace detail {
 
-/// Every index name must denote ONE size wherever it appears. Checking at
-/// capture (and on the eager path) puts the failure in the user's own stack
-/// frame with names attached, instead of a garbage-dimension BLAS error, or
-/// silent corruption, at execute time.
-template <typename AType, typename BType, typename CType>
-void validate_einsum_dims(ParsedEinsumSpec const &parsed, AType const &A, BType const &B, CType const &C) {
-    // A handful of letters, so a flat table searched linearly: a hash map here allocated a node per
-    // letter on every eager call, which for a small contraction cost more than its arithmetic.
-    struct Extent {
-        std::string_view letter;
-        size_t           dim;
-        char             who;
-    };
-    constexpr size_t            kInline = 24;
-    std::array<Extent, kInline> inline_sizes{};
-    std::vector<Extent>         spill;
-    size_t                      count = 0;
-    auto const                  find  = [&](std::string_view letter) -> Extent const                   *{
-        for (size_t i = 0; i < std::min(count, kInline); ++i) {
-            if (inline_sizes[i].letter == letter) {
-                return &inline_sizes[i];
-            }
-        }
-        for (auto const &e : spill) {
-            if (e.letter == letter) {
-                return &e;
-            }
-        }
-        return nullptr;
-    };
-
-    auto scan = [&](std::vector<std::string> const &idx, auto const &t, char who) {
-        size_t const rank = detail::tensor_rank(t);
-        for (size_t d = 0; d < idx.size() && d < rank; d++) {
-            size_t const dim = t.dim(static_cast<int>(d));
-            if (Extent const *seen = find(idx[d])) {
-                if (seen->dim != dim) {
-                    EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                            "cg::einsum: index '{}' spans {} elements in operand {} but {} in operand {} - the operand "
-                                            "shapes disagree for spec '{}'",
-                                            idx[d], seen->dim, seen->who, dim, who, parsed.raw);
-                }
-                continue;
-            }
-            Extent const entry{std::string_view{idx[d]}, dim, who};
-            if (count < kInline) {
-                inline_sizes[count] = entry;
-            } else {
-                spill.push_back(entry);
-            }
-            ++count;
-        }
-    };
-    scan(parsed.a_indices, A, 'A');
-    scan(parsed.b_indices, B, 'B');
-    scan(parsed.c_indices, C, 'C');
-
-    // A permutation operator swaps output axes, so every axis it names has to be
-    // the same length. Checked here, where the letter-to-extent map already
-    // exists, rather than at parse time, which sees no tensors. The parser has
-    // already established that each letter is an output index appearing once.
-    for (auto const &op : parsed.operators) {
-        auto const letters = op.letters();
-        for (std::size_t i = 1; i < letters.size(); ++i) {
-            Extent const *first = find(std::string_view{letters[0]});
-            Extent const *other = find(std::string_view{letters[i]});
-            if (first == nullptr || other == nullptr || first->dim == other->dim) {
-                continue;
-            }
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                    "cg::einsum: operator '{}' permutes index '{}' ({} elements) with '{}' ({} elements) - a "
-                                    "permutation operator requires equal extents, for spec '{}'",
-                                    op.render(), letters[0], first->dim, letters[i], other->dim, parsed.raw);
-        }
-    }
-}
-
 /// @p spec parsed, or std::invalid_argument carrying the parser's message.
 inline ParsedEinsumSpec parse_einsum_or_throw(std::string_view spec) {
     auto parse_result = parse_einsum_spec(spec);
@@ -7070,40 +6993,28 @@ inline std::shared_ptr<ParsedEinsumSpec const> parse_einsum_cached(std::string_v
     return parsed;
 }
 
+/// An operand as the shape checks read it: its rank, whether it is complex, and its axis lengths
+/// through its own dim(). Refers to the tensor and allocates nothing; use it within one call.
+struct EinsumOperandShape {
+    template <typename TensorType>
+    explicit EinsumOperandShape(TensorType const &t)
+        : tensor(&t), rank(tensor_rank(t)), is_complex(IsComplexV<typename TensorType::ValueType>),
+          dim_of([](void const *p, int axis) -> std::size_t { return static_cast<TensorType const *>(p)->dim(axis); }) {}
+
+    [[nodiscard]] std::size_t dim(std::size_t axis) const { return dim_of(tensor, static_cast<int>(axis)); }
+
+    void const *tensor;
+    std::size_t rank;
+    bool        is_complex;
+    std::size_t (*dim_of)(void const *, int);
+};
+
 /// @brief The checks of @ref check_einsum, without writing the conjugation flags into @p parsed.
 ///
 /// For a spec shared with a cache, which must not be modified. ORs the spec's conj(...) wrappers into
 /// @p conj_a and @p conj_b, and clears the flag of a real operand in both.
-template <typename AType, typename BType, typename CType>
-void check_einsum_shapes(ParsedEinsumSpec const &parsed, AType const &A, BType const &B, CType const &C, bool &conj_a, bool &conj_b) {
-    // Each operand's rank has to match its index count. Checked for every spec, however it was built: a spec
-    // that arrives as data (Python, a pass) is the common case, and a rank-3 A under "ij <- ik ; kj" otherwise
-    // runs to completion reading the wrong elements.
-    std::size_t const a_rank = tensor_rank(A);
-    std::size_t const b_rank = tensor_rank(B);
-    std::size_t const c_rank = tensor_rank(C);
-    if (a_rank != parsed.a_indices.size()) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::einsum: operand A has rank {} but spec '{}' gives A {} indices", a_rank,
-                                parsed.raw, parsed.a_indices.size());
-    }
-    if (b_rank != parsed.b_indices.size()) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::einsum: operand B has rank {} but spec '{}' gives B {} indices", b_rank,
-                                parsed.raw, parsed.b_indices.size());
-    }
-    // Scalar-output convention: an empty C (``" <- i ; i"``) accepts a rank-0 or a rank-1 single-element tensor.
-    if (parsed.c_indices.empty() ? c_rank > 1 : c_rank != parsed.c_indices.size()) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::einsum: operand C has rank {} but spec '{}' gives C {} indices", c_rank,
-                                parsed.raw, parsed.c_indices.size());
-    }
-
-    // A ``conj(...)`` wrapper in the spec ORs with the conj_a / conj_b kwargs. Conjugating a real operand
-    // is the identity, so its flag is dropped here: the recorded node and every pass that declines a
-    // conjugated contraction then see the plain contraction it is.
-    conj_a = IsComplexV<typename AType::ValueType> && (conj_a || parsed.conj_a);
-    conj_b = IsComplexV<typename BType::ValueType> && (conj_b || parsed.conj_b);
-
-    validate_einsum_dims(parsed, A, B, C);
-}
+EINSUMS_EXPORT void check_einsum_shapes(ParsedEinsumSpec const &parsed, EinsumOperandShape const &A, EinsumOperandShape const &B,
+                                        EinsumOperandShape const &C, bool &conj_a, bool &conj_b);
 
 /// The checks every cg::einsum runs on its index lists before it records or computes anything:
 /// operand ranks against the spec, conjugation spelled in the spec, and one size per index name.
@@ -7112,7 +7023,7 @@ void check_einsum_shapes(ParsedEinsumSpec const &parsed, AType const &A, BType c
 /// into @p conj_a and @p conj_b, and clears the flag of a real operand in both.
 template <typename AType, typename BType, typename CType>
 void check_einsum(ParsedEinsumSpec &parsed, AType const &A, BType const &B, CType const &C, bool &conj_a, bool &conj_b) {
-    check_einsum_shapes(parsed, A, B, C, conj_a, conj_b);
+    check_einsum_shapes(parsed, EinsumOperandShape(A), EinsumOperandShape(B), EinsumOperandShape(C), conj_a, conj_b);
     parsed.conj_a = conj_a;
     parsed.conj_b = conj_b;
 }
@@ -7135,7 +7046,7 @@ void einsum_parsed(ParsedEinsumSpec const &spec, typename AType::ValueType c_pf,
 
     // The spec may be shared with the parse cache, so it is copied only when the effective
     // conjugation differs from what it spells, which a real operand or a plain spec never does.
-    check_einsum_shapes(spec, A, B, *C, conj_a, conj_b);
+    check_einsum_shapes(spec, EinsumOperandShape(A), EinsumOperandShape(B), EinsumOperandShape(*C), conj_a, conj_b);
     std::optional<ParsedEinsumSpec> adjusted;
     if (spec.conj_a != conj_a || spec.conj_b != conj_b) {
         adjusted.emplace(spec);
