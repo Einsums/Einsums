@@ -350,7 +350,7 @@ set(ComputeGraphTests
     test_hyp_nary_einsum_diff_python.py
 )
 
-# Small tests compiled four to a translation unit. Reading the headers is most of what a small test
+# Small tests compiled about four to a translation unit. Reading the headers is most of what a small test
 # costs to compile, and a group reads them once. A large test stays on its own: its own code is most
 # of its cost, and in a group every edit to it would recompile the others too.
 #
@@ -359,6 +359,9 @@ set(ComputeGraphTests
 #
 # The sources of a group share a scope, so a helper two of them name alike does not compile, even in
 # unnamed namespaces. Move one of them to another group.
+#
+# A test belongs here when it compiles in about five seconds or less alone. Leave out one that needs
+# its own compile definitions, and one that checks what a header includes.
 set(PassGroup1 Pass_CrossSpaceValidation Pass_DeviceEligibility Pass_Reorder Pass_SymmetryPropagation)
 set(PassGroup2 Pass_ConstantFolding Pass_DeadNodeElimination Pass_ProgramOrderGuard
                Pass_ScalingAnalysis
@@ -369,7 +372,57 @@ set(PassGroup3 Pass_CommunicationPasses Pass_FreeInsertion Pass_ScratchPrivatiza
 set(PassGroup4 Pass_DistributionPasses Pass_ElementWiseFusion Pass_InplaceOptimization
                Pass_LinearCombinationContractionFolding
 )
-foreach(group PassGroup1 PassGroup2 PassGroup3 PassGroup4)
+set(AntisymmetryGroup AntisymmetrizerExpansion AntisymmetrizerFolding AntisymmetrizerLinearity
+                      AntisymmetryDetection
+)
+set(SymmetryGroup AntisymmetryInference EinsumLiveState SymmetrizedAccumulationMatch
+                  SymmetrizedAccumulationRewrite
+)
+set(MemoryGroup AliasBoxDerivation AliasOrderBatchedViews MemoryNodes PooledOperands)
+set(AnalysisGroup AliasStructural EscapeAnalysis MetadataBoundary ThreadPlanning)
+set(ConcurrencyGroup AliasOrderSharedScratch LoopOptimizationCorrectness ParallelForGraph
+                     WidthBudget
+)
+set(WidthGroup MixedWidthVendorSafety Tune UsageAnalysis VerifyLevelIndependence)
+set(FitGroup Approximation BasisTruncation DenominatorFusion MetricFit)
+set(FactorizationGroup AxpbyDescriptor DirectSumSpaces MultiTermFactorization ThcFit)
+set(PassInfraGroup DefaultPassRegistry PassManager PassSwitches PassUtil)
+set(DiagnosticsGroup BisectDriver Decisions GateFlags RunMetrics)
+set(GraphGroup EnumFormatting ExecutionObserver GraphCapture GraphRegistry)
+set(NodeGroup HandleEdits NodeEdit NodeFeatures SetupSubgraph)
+set(LoopGroup ControlFlow ParametricLoop PipelineLoop RecursionPlumbing)
+set(ElementwiseGroup CompareWhere Gather SpaceAnnotation TensorOps)
+set(OperationsGroup ElementExpr OperationsCoverage ReturningForms SpaceShapedDeclare)
+set(TensorLifetimeGroup RuntimeTensorOwnership RuntimeTensorView TensorLifetime
+                        TiledRuntimeTensorLifetime
+)
+set(PlacementGroup DistributedIntegration GraphStateContracts PlacementCheapest TiledRuntimeEig)
+set(ExecutionGroup MixedWidthDifferential PlacementPolicy Rebind)
+set(ComputeGraphTestGroups
+    PassGroup1
+    PassGroup2
+    PassGroup3
+    PassGroup4
+    AntisymmetryGroup
+    SymmetryGroup
+    MemoryGroup
+    AnalysisGroup
+    ConcurrencyGroup
+    WidthGroup
+    FitGroup
+    FactorizationGroup
+    PassInfraGroup
+    DiagnosticsGroup
+    GraphGroup
+    NodeGroup
+    LoopGroup
+    ElementwiseGroup
+    OperationsGroup
+    TensorLifetimeGroup
+    PlacementGroup
+    ExecutionGroup
+)
+foreach(group ${ComputeGraphTestGroups})
   set(_group_sources ${${group}})
   list(TRANSFORM _group_sources APPEND ".cpp")
   einsums_add_executable(
