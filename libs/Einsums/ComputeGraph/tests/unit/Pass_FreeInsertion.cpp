@@ -171,6 +171,60 @@ TEST_CASE("FreeInsertion - the floor bounds what small intermediates hold togeth
     REQUIRE_NOTHROW(g.execute());
 }
 
+TEST_CASE("FreeInsertion - scratch a bind can resize is freed whatever its placeholder size", "[ComputeGraph][FreeInsertion][Symbolic]") {
+    // A graph captured once and bound to many problems is captured on placeholders of extent 1. The
+    // floor read those extents, so all the scratch looked like a few bytes, none of it was freed, and
+    // after a bind to real tensors every byte stayed allocated for as long as the graph lived.
+    auto a = create_zero_tensor<double>("A", 1, 1);
+    auto c = create_zero_tensor<double>("C", 1, 1);
+    auto f = create_random_tensor<double>("F", 4, 4);
+    auto h = create_zero_tensor<double>("H", 4, 4);
+
+    cg::Graph g("symbolic");
+    {
+        cg::CaptureGuard const guard(g);
+        auto                  &first  = g.scratch<double, 2>("first", 1, 1);
+        auto                  &second = g.scratch<double, 2>("second", 1, 1);
+        cg::einsum("ij <- ik ; kj", 0.0, &first, 1.0, a, a);
+        cg::einsum("ij <- ik ; kj", 0.0, &second, 1.0, first, a);
+        cg::einsum("ij <- ik ; kj", 0.0, &c, 1.0, second, a);
+        // Allocated when created, so no bind can resize it: its size is real, and under the floor.
+        auto &fixed = g.create_zero_tensor<double, 2>("fixed", 4, 4);
+        cg::einsum("ij <- ik ; kj", 0.0, &fixed, 1.0, f, f);
+        cg::einsum("ij <- ik ; kj", 0.0, &h, 1.0, fixed, f);
+    }
+    g.annotate_dims(a, {"n", "n"});
+    g.annotate_dims(c, {"n", "n"});
+    g.apply<cg::passes::Materialization>();
+
+    cg::passes::FreeInsertion fi;
+    CHECK(fi.run(g));
+    CHECK(fi.num_freed() == 2);
+    CHECK(std::ranges::none_of(g.nodes(), [](cg::Node const &node) { return node.label == "free(fixed)"; }));
+
+    // Up, then down, then up: a freed tensor has to come back at each problem's own size.
+    for (size_t const n : {size_t{40}, size_t{7}, size_t{25}}) {
+        auto A = create_random_tensor<double>("A", n, n);
+        auto C = create_zero_tensor<double>("C", n, n);
+        g.clear_bindings();
+        g.bind("A", A, "C", C);
+        auto const once     = reference_einsum("ij <- ik ; kj", A, A);
+        auto const twice    = reference_einsum("ij <- ik ; kj", once, A);
+        auto const expected = reference_einsum("ij <- ik ; kj", twice, A);
+        for (int replay = 0; replay < 2; ++replay) {
+            C.zero();
+            g.execute();
+            einsums::testing::require_tensors_close(C, expected);
+            for (auto const &[id, handle] : g.tensors_map()) {
+                if (handle.name == "first" || handle.name == "second") {
+                    INFO(handle.name << " at n = " << n);
+                    CHECK_FALSE(handle.materialized_now().value_or(true));
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("FreeInsertion - is idempotent across runs", "[ComputeGraph][FreeInsertion]") {
     auto A = create_random_tensor<double>("A", 6, 6);
     auto C = create_zero_tensor<double>("C", 6, 6);

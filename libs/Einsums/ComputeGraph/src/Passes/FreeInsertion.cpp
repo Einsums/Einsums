@@ -11,6 +11,7 @@
 #include <Einsums/Logging.hpp>
 
 #include <algorithm>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -110,6 +111,13 @@ bool holds_earlier_value(Graph &graph, TensorHandle const &handle) {
         return false;
     }
     return uses_earlier_value(graph, handle.tensor_ptr);
+}
+
+// Whether a bind gives the graph's tensors new extents: some axis of it carries a symbol.
+bool has_symbolic_axis(Graph const &graph) {
+    return std::ranges::any_of(graph.tensors_map(), [](auto const &entry) {
+        return std::ranges::any_of(entry.second.dim_symbols, [](std::string const &symbol) { return !symbol.empty(); });
+    });
 }
 
 // One freeable intermediate, paired with the graph whose registry owns it.
@@ -296,10 +304,19 @@ bool FreeInsertion::transform(Graph &graph) {
     // block, and the out-of-core CCSD example kept 28 of them, each just under 64 KiB, 1.78 MB in
     // all against a 3 MB budget. So the smallest are left held only while everything left held
     // stays within the floor together; every other candidate is freed.
+    //
+    // Only a size that will still be true when the graph runs can be judged. In a graph with symbolic
+    // extents a bind resizes the deferred tensors whose shape the graph declared, and what they
+    // measure now is the placeholder they were captured on, often one element. Those are freed.
     {
+        bool const symbolic     = has_symbolic_axis(graph);
+        auto const size_is_real = [&](TensorHandle const &handle) {
+            return !(symbolic && handle.resizable && handle.alloc_state == AllocState::Deferred);
+        };
         std::vector<std::size_t> small;
         for (std::size_t k = 0; k < plans.size(); ++k) {
-            if (plans[k].owner->tensor(plans[k].tid).total_bytes() < _min_bytes) {
+            TensorHandle const &handle = plans[k].owner->tensor(plans[k].tid);
+            if (size_is_real(handle) && handle.total_bytes() < _min_bytes) {
                 small.push_back(k);
             }
         }

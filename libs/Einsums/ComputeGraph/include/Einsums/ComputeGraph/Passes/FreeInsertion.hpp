@@ -66,6 +66,9 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::passes)
  *   its Free costs every replay, but a graph may have any number of them, so the floor bounds their
  *   total, not each one. Allocation itself is not the reason: storage comes from mimalloc, which
  *   hands a freed block of the same size straight back.
+ * - The floor judges only sizes that are final. In a graph with symbolic extents, scratch a bind can
+ *   resize is freed whatever it measures when the pass runs, since that is a placeholder's size.
+ *   Annotate the extents (Graph::annotate_dims) before applying the pass, or it cannot tell.
  * - Frees graph-owned is_intermediate tensors, and graph-scoped tensors with a read backing: those
  *   are filled from their storage by an Initialize node on every replay, so holding them past their
  *   last use keeps a copy the next replay reads again anyway. After execute() such a tensor holds no
