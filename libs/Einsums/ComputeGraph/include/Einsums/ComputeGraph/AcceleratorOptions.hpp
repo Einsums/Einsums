@@ -12,6 +12,7 @@
 #include <Einsums/Python/Annotations.hpp>
 
 #include <complex>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -72,6 +73,32 @@ enum class APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorEviction : std::uint8
     return std::nullopt;
 }
 
+/// @brief Where a convergence accelerator keeps its snapshots.
+/// @versionadded{2.0.0}
+enum class APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorHistory : std::uint8_t{
+    /// In memory, as copies of the tensors.
+    Memory,
+    /// In a scratch file, read and written through a buffer of @ref AcceleratorOptions::buffer_bytes.
+    Disk,
+};
+
+/// The name of a place, as Python and saved graphs spell it.
+/// @versionadded{2.0.0}
+[[nodiscard]] constexpr std::string_view accelerator_history_name(AcceleratorHistory history) {
+    return history == AcceleratorHistory::Memory ? "memory" : "disk";
+}
+
+/// The place @p name spells, or nothing.
+/// @versionadded{2.0.0}
+[[nodiscard]] constexpr std::optional<AcceleratorHistory> accelerator_history_from_name(std::string_view name) {
+    for (AcceleratorHistory const history : {AcceleratorHistory::Memory, AcceleratorHistory::Disk}) {
+        if (name == accelerator_history_name(history)) {
+            return history;
+        }
+    }
+    return std::nullopt;
+}
+
 /// How an @ref Accelerator runs, whatever its method. The defaults are plain Pulay DIIS.
 /// @versionadded{2.0.0}
 struct AcceleratorOptions {
@@ -90,6 +117,12 @@ struct AcceleratorOptions {
     /// How much of the extrapolated error to add to the extrapolated amplitudes. The amplitudes already hold their step, so 0 takes the
     /// whole step, -1 takes none of it, and alpha - 1 damps it by alpha.
     double beta{0.0};
+    /// Where the snapshots are kept. On disk they are in one file of the scratch directory, which goes when the accelerator does or is
+    /// reset, and every pair has to be dense.
+    AcceleratorHistory history{AcceleratorHistory::Memory};
+    /// The most memory a history on disk is read and written through; one in memory ignores it. More makes for fewer and longer reads,
+    /// and does not change the result.
+    std::size_t buffer_bytes{std::size_t{256} << 20U};
 };
 
 template <typename T>

@@ -3205,7 +3205,7 @@ TEST_CASE("register_backing_kind takes only qualified, new names with an opener"
                       Catch::Matchers::ContainsSubstring("is already registered"));
 }
 
-// Accelerator steps joined at 1.33.0: the options and the weights, and not the history.
+// Accelerator steps joined at 1.33.0, with the options and the weights and not the history. Where that is kept joined at 1.34.0.
 TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty history", "[ComputeGraph][SaveLoad][DIIS]") {
     std::vector<size_t> const shape{4};
     auto const                run = [&](cg::Graph &graph, RuntimeTensor<double> &t, RuntimeTensor<double> &c, size_t steps) {
@@ -3244,7 +3244,7 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
     }
     std::string const saved = must_save(graph);
     if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
-        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_33_0_accelerator_step.eig.json", std::ios::binary);
+        std::ofstream file(std::filesystem::path{EINSUMS_GRAPH_IR_GOLDEN_DIR} / "v1_34_0_accelerator_step.eig.json", std::ios::binary);
         file << saved;
     }
     auto const want   = run(graph, t, c, 8);
@@ -3269,15 +3269,30 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
     CHECK(found[0]->diagnostics().coefficients == report.coefficients);
     CHECK(found[0]->diagnostics().error_norm == report.error_norm);
 
-    CHECK_THAT(load_refusal(patched(saved, R"("evict":"largest_error")", R"("evict":"smallest")")),
+    CHECK_THAT(load_refusal(patched(saved, R"("evict": "largest_error")", R"("evict": "smallest")")),
                Catch::Matchers::ContainsSubstring("smallest"));
-    CHECK_THAT(load_refusal(patched(saved, R"("method":"diis")", R"("method":"broyden")")), Catch::Matchers::ContainsSubstring("broyden"));
-    cg::Graph const cropped = must_load(patched(saved, R"("method":"diis")", R"("method":"crop")"));
+    CHECK_THAT(load_refusal(patched(saved, R"("method": "diis")", R"("method": "broyden")")),
+               Catch::Matchers::ContainsSubstring("broyden"));
+    cg::Graph const cropped = must_load(patched(saved, R"("method": "diis")", R"("method": "crop")"));
     REQUIRE(cg::accelerators<double>(cropped).size() == 1);
     CHECK(cg::accelerators<double>(cropped)[0]->method() == cg::AcceleratorMethod::Crop);
-    CHECK_THAT(must_save(cropped), Catch::Matchers::ContainsSubstring(R"("method":"crop")"));
-    CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("k":0)")), Catch::Matchers::ContainsSubstring("history of at least 2"));
-    CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("depth":3)")), Catch::Matchers::ContainsSubstring("k"));
+    CHECK_THAT(must_save(cropped), Catch::Matchers::ContainsSubstring(R"("method": "crop")"));
+    cg::Graph const spilled = must_load(patched(patched(saved, R"("history": "memory")", R"("history": "disk")"),
+                                                R"("buffer_bytes": 268435456)", R"("buffer_bytes": 2000000)"));
+    CHECK(cg::accelerators<double>(spilled)[0]->options().history == cg::AcceleratorHistory::Disk);
+    CHECK(cg::accelerators<double>(spilled)[0]->options().buffer_bytes == 2000000);
+    CHECK(must_save(must_load(must_save(spilled))) == must_save(spilled));
+    CHECK_THAT(load_refusal(patched(saved, R"("history": "memory")", R"("history": "tape")")), Catch::Matchers::ContainsSubstring("tape"));
+    CHECK_THAT(load_refusal(patched(saved, R"("buffer_bytes": 268435456)", R"("buffer_bytes": -1)")),
+               Catch::Matchers::ContainsSubstring("must not be negative"));
+    CHECK_THAT(load_refusal(patched(patched(saved, R"("history": "memory")", R"("history": "disk")"), R"("buffer_bytes": 268435456)",
+                                    R"("buffer_bytes": 1)")),
+               Catch::Matchers::ContainsSubstring("a buffer of at least"));
+    // A file from before the two keys.
+    cg::Graph const older = must_load(patched(patched(saved, R"("history": "memory",)", ""), R"("buffer_bytes": 268435456,)", ""));
+    CHECK(must_save(older) == saved);
+    CHECK_THAT(load_refusal(patched(saved, R"("k": 3)", R"("k": 0)")), Catch::Matchers::ContainsSubstring("history of at least 2"));
+    CHECK_THAT(load_refusal(patched(saved, R"("k": 3)", R"("depth": 3)")), Catch::Matchers::ContainsSubstring("k"));
 }
 
 // ── Tier 4: goldens ────────────────────────────────────────────────────────

@@ -35,6 +35,7 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/GateFlags.hpp
     Einsums/ComputeGraph/Graph.hpp
     Einsums/ComputeGraph/GraphIR.hpp
+    Einsums/ComputeGraph/HistoryStore.hpp
     Einsums/ComputeGraph/InterfaceManifest.hpp
     Einsums/ComputeGraph/LuPivots.hpp
     Einsums/ComputeGraph/DescriptorConformance.hpp
@@ -211,6 +212,7 @@ set(ComputeGraphSources
     GraphIR/Write.cpp
     GraphIR/Read.cpp
     GraphIR/Build.cpp
+    HistoryStore.cpp
     InterfaceManifest.cpp
     MaintainedViews.cpp
     PendingWrites.cpp

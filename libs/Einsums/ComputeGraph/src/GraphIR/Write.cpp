@@ -571,6 +571,8 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
         out.set("evict", Value{std::string{accelerator_eviction_name(desc.options.evict)}});
         out.set("restart", number_or_tag(desc.options.restart));
         out.set("beta", number_or_tag(desc.options.beta));
+        out.set("history", Value{std::string{accelerator_history_name(desc.options.history)}});
+        out.set("buffer_bytes", Value{desc.options.buffer_bytes});
         out.set("weights", to_array(desc.weights, [](double weight) { return number_or_tag(weight); }));
         return Value{std::move(out)};
     }

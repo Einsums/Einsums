@@ -593,8 +593,8 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") SerializabilityBlocker {
 
 namespace detail {
 /// The storage @p node keeps between replays, which no tensor of the graph stands for: the vectors of an
-/// @ref OpKind::IterativeSolve, or the history of an @ref OpKind::AcceleratorStep once it is full; 0 for any
-/// other node. A tiled tensor counts with its full extents, as its handle does.
+/// @ref OpKind::IterativeSolve, or the history of an @ref OpKind::AcceleratorStep once it is full, or the
+/// buffer of one on disk; 0 for any other node. A tiled tensor counts with its full extents, as its handle does.
 ///
 /// Several nodes can step one accelerator, which has one history. Given @p counted, the first of them adds the
 /// accelerator to it and the others are 0.

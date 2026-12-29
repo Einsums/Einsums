@@ -20,13 +20,13 @@
  * be, which is why it refuses a graph it cannot write instead of writing a
  * partial one.
  *
- * @par The schema: ``einsums_graph_ir``, semver, currently 1.33.0
+ * @par The schema: ``einsums_graph_ir``, semver, currently 1.34.0
  * One JSON object with a FIXED top-level key order, so a tool can validate the
  * interface before it parses a single node:
  *
  * @code{.json}
  * {
- *   "einsums_graph_ir": "1.33.0",
+ *   "einsums_graph_ir": "1.34.0",
  *   "provenance":       { ... },
  *   "name":             "ccsd_doubles",
  *   "manifest":         [ ... ],
@@ -228,6 +228,9 @@
  * ``k``, ``rcond``, ``start``, ``evict`` ("oldest" or "largest_error"), ``restart``, ``beta`` and ``weights``,
  * one number per pair. All are required. The history is not saved: a loaded accelerator starts without one.
  *
+ * Since 1.34.0 that descriptor also carries ``history``, "memory" or "disk", and ``buffer_bytes``. A file without them keeps its
+ * history in memory.
+ *
  * @par The hash domain
  * @ref Graph::content_hash digests the canonical bytes of that object with
  * ``provenance`` REMOVED and nothing else changed. Provenance is therefore
@@ -364,7 +367,7 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
  * repurposed; a semantic change is a new field name and a minor bump.
  * @versionadded{2.0.0}
  */
-inline constexpr std::string_view graph_ir_schema_version = "1.33.0";
+inline constexpr std::string_view graph_ir_schema_version = "1.34.0";
 
 /// @brief Knobs for @ref save_graph.
 /// @versionadded{2.0.0}

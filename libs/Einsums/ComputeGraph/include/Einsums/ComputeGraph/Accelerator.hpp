@@ -26,6 +26,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -33,6 +34,20 @@
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
 class Graph;
+
+namespace detail {
+template <typename T>
+struct DiskHistory;
+
+/// The elements a history on disk is read, written and summed by. It is fixed, because the way a sum is split decides its last bits, and
+/// those must not depend on the size of the buffer.
+inline constexpr std::size_t history_chunk = 32768;
+
+/// The elements of each of the ``k + 1`` equal parts of a disk history's buffer, for tensors of at most @p largest elements.
+/// @versionadded{2.0.0}
+[[nodiscard]] EINSUMS_EXPORT std::size_t history_buffer_elements(AcceleratorOptions const &options, std::size_t element_size,
+                                                                 std::size_t largest);
+} // namespace detail
 
 /**
  * @brief What a convergence accelerator did in its last step.
@@ -143,6 +158,13 @@ class AcceleratorOperands {
  * started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
  * therefore gives plain damping.
  *
+ * @par History on disk
+ * With @ref AcceleratorHistory::Disk the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+ * older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+ * keeps its extrapolant, and a nonzero @c beta, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+ * result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+ * tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+ *
  * @par Where the operands come from
  * @ref step steps over the tensors @ref add_pair was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
  * does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
@@ -178,7 +200,7 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
 
     Accelerator(Accelerator const &)            = delete;
     Accelerator &operator=(Accelerator const &) = delete;
-    virtual ~Accelerator()                      = default;
+    virtual ~Accelerator();
 
     /// What it does with its history.
     APIARY_EXPOSE APIARY_GETTER("method") [[nodiscard]] virtual AcceleratorMethod method() const = 0;
@@ -210,9 +232,12 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace or a restart.
     APIARY_EXPOSE APIARY_GETTER("history_size") [[nodiscard]] size_t history_size() const { return _history.size(); }
 
-    /// The bytes the snapshots hold now. A full history of dense tensors holds @ref max_history copies of every amplitude and of every
-    /// step that is read; see @ref reads_step.
+    /// The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+    /// history of dense tensors holds @ref max_history copies of every amplitude and of every step that is read; see @ref reads_step.
     APIARY_EXPOSE APIARY_GETTER("history_bytes") [[nodiscard]] size_t history_bytes() const;
+
+    /// The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+    APIARY_EXPOSE APIARY_GETTER("history_disk_bytes") [[nodiscard]] size_t history_disk_bytes() const;
 
     /// The history depth the accelerator was constructed with.
     APIARY_EXPOSE APIARY_GETTER("max_history") [[nodiscard]] size_t max_history() const { return static_cast<size_t>(_options.k); }
@@ -238,14 +263,9 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     /// Whether a step reads the step tensor of the pair registered as number @p pair. It does not for a carried pair, unless it mixes.
     [[nodiscard]] bool reads_step(size_t pair) const { return _weights[pair] > 0.0 || _options.beta != 0.0; }
 
-    /// Forget every snapshot, keeping the registered pairs. The next step is the first again, for @ref AcceleratorOptions::start too.
-    APIARY_EXPOSE void reset() {
-        _history.clear();
-        _dot_cache.clear();
-        _diagnostics    = {};
-        _steps_taken    = 0;
-        _smallest_error = std::numeric_limits<double>::infinity();
-    }
+    /// Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+    /// again, for @ref AcceleratorOptions::start too.
+    APIARY_EXPOSE void reset();
 
     /// Capture-time registrars for the amplitudes, in registration order.
     [[nodiscard]] std::vector<std::function<TensorId()>> const &amplitude_ids() const { return _amplitude_ids; }
@@ -254,7 +274,12 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     [[nodiscard]] std::vector<std::function<TensorId()>> const &step_ids() const { return _step_ids; }
 
   protected:
-    using Key = typename AcceleratorOperands<T>::Key;
+    /// Whether a step that extrapolated ends by replacing the newest snapshot with the combination it chose, amplitude and error alike.
+    [[nodiscard]] virtual bool keeps_extrapolant() const { return false; }
+
+  private:
+    using Key       = typename AcceleratorOperands<T>::Key;
+    using Component = typename AcceleratorOperands<T>::Component;
 
     /// A copy of one component.
     struct Stored {
@@ -268,17 +293,8 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
         std::vector<Stored> t;
         std::vector<Stored> e;
         uint64_t            id{0};
+        size_t              slot{0}; ///< Where a history on disk has it; one in memory has the copies above instead.
     };
-
-    /// Called at the end of a step that extrapolated, with the snapshots its @p coefficients belong to, oldest first. A method that keeps
-    /// something else than what the iteration handed it overwrites the newest one here, and gives it a @ref fresh_id.
-    virtual void after_extrapolation(std::vector<Snapshot> & /*history*/, std::vector<double> const & /*coefficients*/) {}
-
-    /// An identity no snapshot has had, so that no cached inner product is taken for the ones of a snapshot that was overwritten.
-    [[nodiscard]] uint64_t fresh_id() { return _next_id++; }
-
-  private:
-    using Component = typename AcceleratorOperands<T>::Component;
 
     /// A registered pair, as @ref step has to find it again: two views, or two tiled tensors.
     struct Registered {
@@ -300,6 +316,12 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     /// Copy the live (amplitudes, steps) into a new history entry, evicting and RECYCLING one when the history is full.
     void snapshot(AcceleratorOperands<T> &operands);
 
+    /// Take the snapshot a full history lets go out of it; one without tensors when it is not full.
+    Snapshot make_room();
+
+    /// Forget the inner products of snapshots that are gone.
+    void prune_dot_cache();
+
     /// The history index a full history lets go.
     [[nodiscard]] size_t eviction_index();
 
@@ -311,11 +333,26 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     /// ``B[p,q] = sum over components of weight * Re<e_p, e_q>``, from the cache where it can be.
     double inner_product(size_t p, size_t q);
 
-    /// Solve the bordered least-squares system and write the extrapolant over the amplitudes. False when the history was too short.
-    bool extrapolate(AcceleratorOperands<T> &operands);
+    /// Solve the bordered least-squares system for the coefficients. False when the history is too short.
+    bool solve();
+
+    /// Write the extrapolant over the amplitudes, with the coefficients @ref solve found.
+    void extrapolate(AcceleratorOperands<T> &operands);
+
+    /// Replace the newest snapshot with the combination of all of them; see @ref keeps_extrapolant.
+    void keep_extrapolant();
 
     /// Add ``beta`` times the extrapolated error to the amplitudes, with the coefficients the step just used.
     void mix(AcceleratorOperands<T> &operands);
+
+    /// The whole of a step but its checks.
+    void take_step(AcceleratorOperands<T> &operands);
+
+    /// On disk, what @ref snapshot does but for writing it, and the new row of B, read through the buffer.
+    void snapshot_on_disk(AcceleratorOperands<T> &operands);
+
+    /// On disk, what @ref extrapolate, @ref mix and @ref keep_extrapolant do, and the write @ref snapshot_on_disk left.
+    void finish_on_disk(AcceleratorOperands<T> &operands, bool extrapolated);
 
     AcceleratorOptions     _options;
     AcceleratorDiagnostics _diagnostics;
@@ -332,8 +369,9 @@ APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
     std::vector<std::function<TensorId()>> _amplitude_ids;
     std::vector<std::function<TensorId()>> _step_ids;
 
-    std::vector<Snapshot> _history;
-    uint64_t              _next_id{0};
+    std::vector<Snapshot>                   _history;
+    uint64_t                                _next_id{0};
+    std::unique_ptr<detail::DiskHistory<T>> _disk; ///< From the first step of a history on disk until a reset.
 
     /// Inner products of live snapshots, keyed by the pair of snapshot identities. Rebuilding these from scratch every step was measured
     /// as most of the accelerator's cost; a step adds one snapshot, so only its row is new.
@@ -380,10 +418,7 @@ class CropAccelerator final : public Accelerator<T> {
     [[nodiscard]] AcceleratorMethod method() const override { return AcceleratorMethod::Crop; }
 
   protected:
-    using typename Accelerator<T>::Snapshot;
-    using typename Accelerator<T>::Stored;
-
-    void after_extrapolation(std::vector<Snapshot> &history, std::vector<double> const &coefficients) override;
+    [[nodiscard]] bool keeps_extrapolant() const override { return true; }
 };
 
 /// An accelerator that runs @p method, to add pairs to.
@@ -404,10 +439,21 @@ APIARY_INSTANTIATE_AS("_make_accelerator_c", std::complex<float>)
 APIARY_INSTANTIATE_AS("_make_accelerator_z", std::complex<double>)
 // clang-format on
 std::shared_ptr<Accelerator<T>> make_accelerator(AcceleratorMethod method, int k, double rcond, int start, AcceleratorEviction evict,
-                                                 double restart, double beta) {
-    return make_accelerator<T>(
-        method, AcceleratorOptions{.k = k, .rcond = rcond, .start = start, .evict = evict, .restart = restart, .beta = beta});
+                                                 double restart, double beta, AcceleratorHistory history, std::size_t buffer_bytes) {
+    return make_accelerator<T>(method, AcceleratorOptions{.k            = k,
+                                                          .rcond        = rcond,
+                                                          .start        = start,
+                                                          .evict        = evict,
+                                                          .restart      = restart,
+                                                          .beta         = beta,
+                                                          .history      = history,
+                                                          .buffer_bytes = buffer_bytes});
 }
+
+/// The bytes a size such as "256MB" names, for the buffer of a history on disk.
+/// @versionadded{2.0.0}
+APIARY_EXPOSE APIARY_MODULE("graph") APIARY_RENAME("_accelerator_buffer_bytes") [[nodiscard]] EINSUMS_EXPORT std::size_t
+accelerator_buffer_bytes(std::string const &size);
 
 /**
  * @brief The accelerators the nodes of @p graph and of its bodies step, of element type @p T, in node order.

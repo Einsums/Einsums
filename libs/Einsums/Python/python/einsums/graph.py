@@ -457,6 +457,29 @@ _ACCELERATOR_EVICTIONS = {"oldest": "Oldest", "largest_error": "LargestError"}
 # The methods ``method=`` names, with the C++ enumerator and the default history of each.
 _ACCELERATOR_METHODS = {"diis": ("Diis", 8), "crop": ("Crop", 3)}
 
+# The places ``history=`` names, and the C++ enumerator behind each.
+_ACCELERATOR_HISTORIES = {"memory": "Memory", "disk": "Disk"}
+
+
+def _accelerator_history(history, buffer):
+    """The C++ enumerator of ``history`` and the bytes of ``buffer``, as :func:`accelerate` describes the two."""
+    if history not in _ACCELERATOR_HISTORIES:
+        raise ValueError(f"history must be one of {sorted(_ACCELERATOR_HISTORIES)}, got {history!r}")
+    if buffer is None:
+        buffer = "256MB"
+    elif history != "disk":
+        raise ValueError('buffer is what a history on disk is read through; it needs history="disk"')
+    elif isinstance(buffer, bool) or not isinstance(buffer, (int, str)):
+        raise TypeError(f"buffer must be bytes as an int or a size string, not {type(buffer).__name__}")
+    if isinstance(buffer, str):
+        try:
+            buffer = _core()._accelerator_buffer_bytes(buffer)
+        except RuntimeError as error:
+            raise ValueError(f"buffer is not a size: {error}") from None
+    if buffer < 0:
+        raise ValueError(f"buffer must not be negative, got {buffer}")
+    return getattr(_core().AcceleratorHistory, _ACCELERATOR_HISTORIES[history]), buffer
+
 
 def _accelerator_options(k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
     """Check the options :func:`accelerate` describes; ``None``, for off, becomes the 0 the accelerators use."""
@@ -784,17 +807,20 @@ class Accelerator:
     says what the last step did.
     """
 
-    def __init__(self, pairs, k=None, rcond=None, *, method="diis", weights=None, carry=None, **options):
+    def __init__(self, pairs, k=None, rcond=None, *, method="diis", weights=None, carry=None, history="memory", buffer=None,
+                 **options):
         if method not in _ACCELERATOR_METHODS:
             raise ValueError(f"method must be one of {sorted(_ACCELERATOR_METHODS)}, got {method!r}")
         kind, usual = _ACCELERATOR_METHODS[method]
         o = _accelerator_options(usual if k is None else k, rcond, **options)
+        place, buffer_bytes = _accelerator_history(history, buffer)
         self._pairs, self._weights = _accelerator_pairs(pairs, weights, carry)
         dtype = _accelerator_dtype(self._pairs)
         core = _core()
         self._acc = getattr(core, f"_make_accelerator_{_ACCELERATOR_LETTER_FOR_DTYPE[dtype]}")(
             getattr(core.AcceleratorMethod, kind), o.k, o.rcond, o.start,
-            getattr(core.AcceleratorEviction, _ACCELERATOR_EVICTIONS[o.evict]), o.restart, o.beta)
+            getattr(core.AcceleratorEviction, _ACCELERATOR_EVICTIONS[o.evict]), o.restart, o.beta, place,
+            buffer_bytes)
         for (amplitude, step), weight in zip(self._pairs, self._weights):
             core.accelerator_add_pair(self._acc, amplitude, step, weight)
 
@@ -823,15 +849,20 @@ class Accelerator:
 
     @property
     def history_bytes(self):
-        """The bytes the snapshots hold now.
+        """The bytes of memory the history takes now.
 
-        A full history holds ``k`` copies of every amplitude and step, without
+        For one on disk that is its buffer. In memory, a full history holds ``k`` copies of every amplitude and step, without
         the steps of carried pairs unless ``beta`` mixes them in. A graph counts
-        the full history in ``resident_bytes``, and so against its memory budget,
+        a full history, or the buffer, in ``resident_bytes``, and so against its memory budget,
         when one of its nodes takes the step (:func:`accelerator_step`). It cannot
         see one that steps through :meth:`wrap` or :meth:`step`.
         """
         return self._acc.history_bytes
+
+    @property
+    def history_disk_bytes(self):
+        """The bytes of disk a history on disk takes, from its first step on; 0 for one in memory."""
+        return self._acc.history_disk_bytes
 
     @property
     def diagnostics(self):
@@ -1066,7 +1097,8 @@ def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, to
                        several, correction, allow_unconverged)
 
 
-def accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
+def accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None,
+               history="memory", buffer=None):
     """Accelerate a graph loop's fixed-point iteration.
 
     ``pairs`` is a list of ``(amplitude, step)`` tensor pairs the loop body
@@ -1124,14 +1156,24 @@ def accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="olde
     them. Their steps are not kept, so a large tensor takes half the history
     it would in ``pairs``; with a nonzero ``beta`` they are kept after all.
 
+    ``history="disk"`` keeps the snapshots in a scratch file instead of in memory
+    and reads them through a buffer of at most ``buffer``, in bytes or as a size
+    such as ``"512MB"``; it is 256 MB unless given. The buffer's size does not change
+    the result, which is not bitwise the one a history in memory gives. The file is
+    in the ``--einsums:scratch-dir`` directory and holds ``k`` copies of every
+    amplitude and step. It is deleted with the accelerator, or by
+    :meth:`~Accelerator.reset`, and is no checkpoint. Every pair must be dense.
+
     A pair is two dense runtime tensors or two tiled ones, and one accelerator may
     hold both kinds. Every tensor must have the same dtype, or ``TypeError`` is
     raised.
     """
-    return Accelerator(pairs, k, rcond, method=method, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
+    return Accelerator(pairs, k, rcond, method=method, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry,
+                       history=history, buffer=buffer)
 
 
-def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
+def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None,
+         history="memory", buffer=None):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 
     Short for :func:`accelerate` with ``method="diis"``, whose options these are::
@@ -1141,7 +1183,8 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
         with cg.capture(body):
             ...  # residuals; rd = r/D; t += rd
     """
-    return accelerate(pairs, "diis", k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
+    return accelerate(pairs, "diis", k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry,
+                      history=history, buffer=buffer)
 
 
 @_contextlib.contextmanager

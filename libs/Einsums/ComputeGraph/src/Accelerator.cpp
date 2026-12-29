@@ -8,11 +8,13 @@
 #include <Einsums/ComputeGraph/Accelerator.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
+#include <Einsums/ComputeGraph/HistoryStore.hpp>
 #include <Einsums/ComputeGraph/Node.hpp>
 #include <Einsums/Config/Namespace.hpp>
 #include <Einsums/Errors/ThrowException.hpp>
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/Profile.hpp>
+#include <Einsums/StringUtil/MemoryString.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 
 #include <algorithm>
@@ -23,6 +25,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -140,6 +143,195 @@ double difference_rcond(Gram const &gram, size_t m) {
 }
 } // namespace
 
+std::size_t detail::history_buffer_elements(AcceleratorOptions const &options, std::size_t element_size, std::size_t largest) {
+    std::size_t const parts = static_cast<std::size_t>(options.k) + 1;
+    return std::min(options.buffer_bytes / (parts * element_size) / history_chunk * history_chunk, largest);
+}
+
+namespace detail {
+
+/// Call ``f(pointer, stride, at, length)`` for each run along the first axis of the elements ``[first, first + count)`` of @p view, taken
+/// in column-major order, with @c at the run's place among them.
+template <typename T, typename F>
+void for_runs(RuntimeTensorView<T> const &view, size_t first, size_t count, F const &f) {
+    size_t const        rank = view.rank();
+    std::vector<size_t> at(rank);
+    size_t              rest = first;
+    for (size_t d = 0; d < rank; d++) {
+        at[d] = rest % view.dim(static_cast<int>(d));
+        rest /= view.dim(static_cast<int>(d));
+    }
+    size_t done = 0;
+    while (done < count) {
+        size_t offset = 0;
+        for (size_t d = 0; d < rank; d++) {
+            offset += at[d] * view.stride(static_cast<int>(d));
+        }
+        size_t const length = rank == 0 ? 1 : std::min(view.dim(0) - at[0], count - done);
+        f(const_cast<T *>(view.data()) + offset, rank == 0 ? size_t{1} : static_cast<size_t>(view.stride(0)), done, length);
+        done += length;
+        if (rank != 0) {
+            at[0] += length;
+        }
+        for (size_t d = 0; d + 1 < rank && at[d] == view.dim(static_cast<int>(d)); d++) {
+            at[d] = 0;
+            at[d + 1]++;
+        }
+    }
+}
+
+/// Whether @p view is one run of memory in column-major order.
+template <typename T>
+bool is_packed(RuntimeTensorView<T> const &view) {
+    size_t stride = 1;
+    for (size_t d = 0; d < view.rank(); d++) {
+        auto const axis = static_cast<int>(d);
+        if (view.dim(axis) > 1 && static_cast<size_t>(view.stride(axis)) != stride) {
+            return false;
+        }
+        stride *= view.dim(axis);
+    }
+    return true;
+}
+
+/// Call ``f(at, length)`` for each fixed-length piece of @p count elements. Every sum and every BLAS call is over one of these.
+template <typename F>
+void for_chunks(size_t count, F const &f) {
+    for (size_t at = 0; at < count; at += history_chunk) {
+        f(at, std::min(history_chunk, count - at));
+    }
+}
+
+/// ``sums[s] += conj(x[s]) . y``.
+template <typename T>
+void add_dots(std::vector<T *> const &x, T const *y, size_t count, std::vector<T> &sums) {
+    for_chunks(count, [&](size_t at, size_t length) {
+        auto const n = static_cast<blas::int_t>(length);
+        for (size_t s = 0; s < x.size(); s++) {
+            if constexpr (IsComplexV<T>) {
+                sums[s] += blas::dotc(n, x[s] + at, 1, y + at, 1);
+            } else {
+                sums[s] += blas::dot(n, x[s] + at, 1, y + at, 1);
+            }
+        }
+    });
+}
+
+/// ``out = sum over s of coeff[s] * x[s]``.
+template <typename T>
+void combine(std::vector<double> const &coeff, std::vector<T *> const &x, size_t count, T *out) {
+    for_chunks(count, [&](size_t at, size_t length) {
+        assign_scaled(static_cast<T>(coeff[0]), x[0] + at, out + at, length);
+        for (size_t s = 1; s < x.size(); s++) {
+            blas::axpy(static_cast<blas::int_t>(length), static_cast<T>(coeff[s]), x[s] + at, 1, out + at, 1);
+        }
+    });
+}
+
+/// Add ``alpha * x`` to the elements ``[first, first + count)`` of @p view.
+template <typename T>
+void add_scaled(T alpha, T const *x, RuntimeTensorView<T> &view, size_t first, size_t count) {
+    if (is_packed(view)) {
+        for_chunks(count, [&](size_t at, size_t length) {
+            blas::axpy(static_cast<blas::int_t>(length), alpha, x + at, 1, view.data() + first + at, 1);
+        });
+        return;
+    }
+    for_runs(view, first, count, [&](T *live, size_t stride, size_t at, size_t length) {
+        for (size_t i = 0; i < length; i++) {
+            live[i * stride] += alpha * x[at + i];
+        }
+    });
+}
+
+/// The file of a history on disk and the buffer it goes through. The store's vectors are the amplitudes and then the steps that are read,
+/// each as its elements in column-major order.
+template <typename T>
+struct DiskHistory {
+    using Component = typename AcceleratorOperands<T>::Component;
+
+    std::vector<std::vector<size_t>> dims; ///< Of every vector.
+    size_t                           stored_elements{0};
+    size_t                           width{0}; ///< The elements of one part of the buffer.
+    RuntimeTensor<T>                 buffer;   ///< Parts for the snapshots, the newest gathered into the last of these, and for a result.
+    std::unique_ptr<HistoryStore>    store;
+
+    DiskHistory(AcceleratorOptions const &options, AcceleratorOperands<T> &operands) {
+        std::vector<size_t> lengths;
+        for (auto const *part : {&operands.amplitudes(), &operands.steps()}) {
+            for (Component const &component : *part) {
+                if (!component.key.tile.empty()) {
+                    EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                            "Accelerator::step: a history on disk takes dense tensors, not tiled ones");
+                }
+                dims.push_back(dims_of(component.view));
+                lengths.push_back(component.view.size());
+            }
+        }
+        auto const slots = static_cast<size_t>(options.k);
+        for (size_t const length : lengths) {
+            stored_elements += slots * length;
+        }
+        width  = history_buffer_elements(options, sizeof(T), std::ranges::max(lengths));
+        buffer = RuntimeTensor<T>("accelerator buffer", std::vector<size_t>{width, slots + 1});
+        store  = open_history_store(packed_gemm::get_scalar_type<T>(), slots, lengths);
+    }
+
+    [[nodiscard]] T *part(size_t index) { return buffer.data() + index * width; }
+
+    /// Throw if a tensor is not of the shape the file was made for.
+    void check_shapes(AcceleratorOperands<T> &operands) const {
+        size_t v = 0;
+        for (auto const *part : {&operands.amplitudes(), &operands.steps()}) {
+            for (Component const &component : *part) {
+                if (v >= dims.size() || !component.key.tile.empty() || dims[v++] != dims_of(component.view)) {
+                    EINSUMS_THROW_EXCEPTION(std::logic_error,
+                                            "Accelerator::step: a tensor of pair {} has changed shape since the history was started; "
+                                            "reset the accelerator first",
+                                            component.key.pair);
+                }
+            }
+        }
+    }
+
+    /// The elements ``[first, first + count)`` of @p view as one run of memory: its own if it is packed, or a copy in @p into.
+    static T *gather(RuntimeTensorView<T> const &view, size_t first, size_t count, T *into) {
+        if (is_packed(view)) {
+            return const_cast<T *>(view.data()) + first;
+        }
+        for_runs(view, first, count, [&](T const *live, size_t stride, size_t at, size_t length) {
+            for (size_t i = 0; i < length; i++) {
+                into[at + i] = live[i * stride];
+            }
+        });
+        return into;
+    }
+
+    /// Call ``f(first, count, parts)`` for one bufferful after another of vector @p vector, with a part from each slot of @p older and
+    /// then the live one, @p newest.
+    template <typename F>
+    void sweep(size_t vector, RuntimeTensorView<T> const &newest, std::vector<size_t> const &older, F const &f) {
+        std::vector<T *> parts(older.size() + 1);
+        for (size_t first = 0; first < newest.size(); first += width) {
+            size_t const count = std::min(width, newest.size() - first);
+            for (size_t s = 0; s < older.size(); s++) {
+                parts[s] = part(s);
+                store->read(older[s], vector, first, count, parts[s]);
+            }
+            parts.back() = gather(newest, first, count, part(older.size()));
+            f(first, count, parts);
+        }
+    }
+
+    /// Write a live tensor to vector @p vector of @p slot.
+    void store_live(size_t slot, size_t vector, RuntimeTensorView<T> const &live) {
+        sweep(vector, live, {},
+              [&](size_t first, size_t count, std::vector<T *> const &parts) { store->write(slot, vector, first, count, parts.front()); });
+    }
+};
+
+} // namespace detail
+
 template <typename T>
 Accelerator<T>::Accelerator(AcceleratorOptions const &options) : _options{options} {
     // Written so that a NaN fails each of them.
@@ -164,6 +356,25 @@ Accelerator<T>::Accelerator(AcceleratorOptions const &options) : _options{option
     if (!std::isfinite(options.beta)) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "the accelerator's mixing parameter must be finite, got beta={}", options.beta);
     }
+    if (std::size_t const least = (max_history() + 1) * detail::history_chunk * sizeof(T);
+        options.history == AcceleratorHistory::Disk && options.buffer_bytes < least) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "a history on disk with k={} is read through a buffer of at least {} bytes for this element type, got {}",
+                                options.k, least, options.buffer_bytes);
+    }
+}
+
+template <typename T>
+Accelerator<T>::~Accelerator() = default;
+
+template <typename T>
+void Accelerator<T>::reset() {
+    _history.clear();
+    _dot_cache.clear();
+    _disk.reset();
+    _diagnostics    = {};
+    _steps_taken    = 0;
+    _smallest_error = std::numeric_limits<double>::infinity();
 }
 
 template <typename T>
@@ -234,6 +445,9 @@ void Accelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<
 template <typename T>
 void Accelerator<T>::add_pair(TiledRuntimeTensor<T> *amplitude, TiledRuntimeTensor<T> *step, std::function<TensorId()> amp_id,
                               std::function<TensorId()> step_id, double weight) {
+    if (_options.history == AcceleratorHistory::Disk) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "Accelerator::add_pair: a history on disk takes dense tensors, not tiled ones");
+    }
     register_pair(std::move(amp_id), std::move(step_id), weight);
     Registered pair;
     pair.tiled_amplitude = amplitude;
@@ -275,7 +489,9 @@ void Accelerator<T>::check_operands(AcceleratorOperands<T> &operands) const {
     if (std::ranges::none_of(_weights, [](double weight) { return weight > 0.0; })) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "Accelerator::step: every pair is carried, so there is no error to minimize");
     }
-    if (!_history.empty()) {
+    if (_disk != nullptr) {
+        _disk->check_shapes(operands);
+    } else if (!_history.empty()) {
         auto const same_shapes = [](std::vector<Component> const &live, std::vector<Stored> const &stored) {
             for (size_t i = 0; i < live.size(); i++) {
                 auto const *old = find_key(stored, live[i].key, i);
@@ -308,28 +524,53 @@ template <typename T>
 void Accelerator<T>::step_over(AcceleratorOperands<T> &operands) {
     WAGGLE_ZONE("Accelerator::step");
     check_operands(operands);
+    if (_options.history == AcceleratorHistory::Memory) {
+        take_step(operands);
+        return;
+    }
+    if (_disk == nullptr) {
+        _disk = std::make_unique<detail::DiskHistory<T>>(_options, operands);
+    }
+    try {
+        take_step(operands);
+    } catch (...) {
+        // The snapshot the step was writing may be half of one.
+        reset();
+        throw;
+    }
+}
 
+template <typename T>
+void Accelerator<T>::take_step(AcceleratorOperands<T> &operands) {
     // Small BLAS-1 calls lose to a per-call thread team (measured 8x at (T) scale), and serial also fixes the reduction order of the
     // B entries, so the coefficients do not depend on the thread count.
     blas::SerialVendorScope const serial;
     _diagnostics         = {};
     _diagnostics.evicted = _history.size() >= max_history();
-    snapshot(operands);
+    if (_disk != nullptr) {
+        snapshot_on_disk(operands);
+    } else {
+        snapshot(operands);
+    }
     // The entry is cached, so the B assembly reads it back instead of computing it twice.
     _diagnostics.error_norm = std::sqrt(inner_product(_history.size() - 1, _history.size() - 1));
     // What holds if nothing below extrapolates: the newest snapshot stands as it is.
     _diagnostics.coefficients = {1.0};
     restart_if_growing();
-    bool extrapolated = false;
-    if (_steps_taken >= static_cast<size_t>(_options.start)) {
-        extrapolated = extrapolate(operands);
-    }
-    // Mixing reads the snapshots the coefficients belong to, so it comes before a method may overwrite one.
-    if (_options.beta != 0.0) {
-        mix(operands);
-    }
-    if (extrapolated) {
-        after_extrapolation(_history, _diagnostics.coefficients);
+    bool const extrapolated = _steps_taken >= static_cast<size_t>(_options.start) && solve();
+    if (_disk != nullptr) {
+        finish_on_disk(operands, extrapolated);
+    } else {
+        if (extrapolated) {
+            extrapolate(operands);
+        }
+        // Mixing reads the snapshots the coefficients belong to, so it comes before the newest may be overwritten.
+        if (_options.beta != 0.0) {
+            mix(operands);
+        }
+        if (extrapolated && keeps_extrapolant()) {
+            keep_extrapolant();
+        }
     }
     _steps_taken++;
     _diagnostics.history_size = _history.size();
@@ -337,6 +578,9 @@ void Accelerator<T>::step_over(AcceleratorOperands<T> &operands) {
 
 template <typename T>
 size_t Accelerator<T>::history_bytes() const {
+    if (_disk != nullptr) {
+        return _disk->buffer.size() * sizeof(T);
+    }
     size_t elements = 0;
     for (Snapshot const &snapshot : _history) {
         for (auto const *part : {&snapshot.t, &snapshot.e}) {
@@ -346,6 +590,11 @@ size_t Accelerator<T>::history_bytes() const {
         }
     }
     return elements * sizeof(T);
+}
+
+template <typename T>
+size_t Accelerator<T>::history_disk_bytes() const {
+    return _disk != nullptr ? _disk->stored_elements * sizeof(T) : 0;
 }
 
 template <typename T>
@@ -387,15 +636,21 @@ T Accelerator<T>::snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const
 }
 
 template <typename T>
+typename Accelerator<T>::Snapshot Accelerator<T>::make_room() {
+    Snapshot gone;
+    if (_history.size() >= max_history()) {
+        auto const victim = _history.begin() + static_cast<std::ptrdiff_t>(eviction_index());
+        gone              = std::move(*victim);
+        _history.erase(victim);
+    }
+    return gone;
+}
+
+template <typename T>
 void Accelerator<T>::snapshot(AcceleratorOperands<T> &operands) {
     // A full history hands its evicted tensors to the new snapshot instead of allocating: the copy below overwrites every element,
     // so a fresh allocation would pay for a zero fill nothing reads.
-    Snapshot recycled;
-    if (_history.size() >= max_history()) {
-        auto const victim = _history.begin() + static_cast<std::ptrdiff_t>(eviction_index());
-        recycled          = std::move(*victim);
-        _history.erase(victim);
-    }
+    Snapshot recycled = make_room();
 
     auto const copy = [](std::vector<Component> const &live, std::vector<Stored> &spare, char const *name) {
         std::vector<Stored> out;
@@ -419,7 +674,11 @@ void Accelerator<T>::snapshot(AcceleratorOperands<T> &operands) {
     snap.e  = copy(operands.steps(), recycled.e, "accelerator step");
     snap.id = _next_id++;
     _history.push_back(std::move(snap));
+    prune_dot_cache();
+}
 
+template <typename T>
+void Accelerator<T>::prune_dot_cache() {
     for (auto it = _dot_cache.begin(); it != _dot_cache.end();) {
         if (!is_live(it->first.first) || !is_live(it->first.second)) {
             it = _dot_cache.erase(it);
@@ -460,7 +719,7 @@ double Accelerator<T>::inner_product(size_t p, size_t q) {
 }
 
 template <typename T>
-bool Accelerator<T>::extrapolate(AcceleratorOperands<T> &operands) {
+bool Accelerator<T>::solve() {
     while (_history.size() >= 2) {
         size_t const m = _history.size();
 
@@ -514,42 +773,48 @@ bool Accelerator<T>::extrapolate(AcceleratorOperands<T> &operands) {
         double const *coeff       = rhs.data();
         _diagnostics.rcond        = rcond;
         _diagnostics.coefficients = std::vector<double>(coeff, coeff + m);
-        for (size_t c = 0; c < operands.amplitudes().size(); c++) {
-            auto &[key, view] = operands.amplitudes()[c];
-            // The first snapshot that holds the component overwrites it, and the rest add to it.
-            bool started = false;
-            for (size_t s = 0; s < m; s++) {
-                auto const *stored = find_key(_history[s].t, key, c);
-                if (stored == nullptr) {
-                    continue;
-                }
-                RuntimeTensor<T> const &t     = *stored->data;
-                auto const              scale = static_cast<T>(coeff[s]);
-                if (!same_layout(view, t)) {
-                    linear_algebra::axpby(scale, t, static_cast<T>(started ? 1.0 : 0.0), &view);
-                } else if (started) {
-                    blas::axpy(static_cast<blas::int_t>(view.size()), scale, t.data(), 1, view.data(), 1);
-                } else {
-                    assign_scaled(scale, t.data(), view.data(), view.size());
-                }
-                started = true;
-            }
-        }
         return true;
     }
     return false;
 }
 
 template <typename T>
-void CropAccelerator<T>::after_extrapolation(std::vector<Snapshot> &history, std::vector<double> const &coefficients) {
-    Snapshot &newest = history.back();
+void Accelerator<T>::extrapolate(AcceleratorOperands<T> &operands) {
+    std::vector<double> const &coeff = _diagnostics.coefficients;
+    for (size_t c = 0; c < operands.amplitudes().size(); c++) {
+        auto &[key, view] = operands.amplitudes()[c];
+        // The first snapshot that holds the component overwrites it, and the rest add to it.
+        bool started = false;
+        for (size_t s = 0; s < coeff.size(); s++) {
+            auto const *stored = find_key(_history[s].t, key, c);
+            if (stored == nullptr) {
+                continue;
+            }
+            RuntimeTensor<T> const &t     = *stored->data;
+            auto const              scale = static_cast<T>(coeff[s]);
+            if (!same_layout(view, t)) {
+                linear_algebra::axpby(scale, t, static_cast<T>(started ? 1.0 : 0.0), &view);
+            } else if (started) {
+                blas::axpy(static_cast<blas::int_t>(view.size()), scale, t.data(), 1, view.data(), 1);
+            } else {
+                assign_scaled(scale, t.data(), view.data(), view.size());
+            }
+            started = true;
+        }
+    }
+}
+
+template <typename T>
+void Accelerator<T>::keep_extrapolant() {
+    std::vector<double> const &coefficients = _diagnostics.coefficients;
+    Snapshot                  &newest       = _history.back();
     for (auto const part : {&Snapshot::t, &Snapshot::e}) {
         std::vector<Stored> &kept = newest.*part;
         for (Stored &entry : kept) {
             blas::scal(static_cast<blas::int_t>(entry.data->size()), static_cast<T>(coefficients.back()), entry.data->data(), 1);
         }
-        for (size_t s = 0; s + 1 < history.size(); s++) {
-            std::vector<Stored> const &older = history[s].*part;
+        for (size_t s = 0; s + 1 < _history.size(); s++) {
+            std::vector<Stored> const &older = _history[s].*part;
             for (size_t i = 0; i < older.size(); i++) {
                 auto const &[key, data] = older[i];
                 Stored *into            = find_key(kept, key, i);
@@ -564,7 +829,8 @@ void CropAccelerator<T>::after_extrapolation(std::vector<Snapshot> &history, std
             }
         }
     }
-    newest.id = this->fresh_id();
+    // An identity no snapshot has had, so that no cached inner product is taken for one of what this was.
+    newest.id = _next_id++;
 }
 
 template <typename T>
@@ -587,6 +853,123 @@ void Accelerator<T>::mix(AcceleratorOperands<T> &operands) {
             }
         }
     }
+}
+
+template <typename T>
+void Accelerator<T>::snapshot_on_disk(AcceleratorOperands<T> &operands) {
+    make_room();
+    Snapshot snap;
+    snap.id = _next_id++;
+    while (std::ranges::any_of(_history, [&](Snapshot const &held) { return held.slot == snap.slot; })) {
+        snap.slot++;
+    }
+    std::vector<size_t> older;
+    for (Snapshot const &held : _history) {
+        older.push_back(held.slot);
+    }
+    _history.push_back(std::move(snap));
+    prune_dot_cache();
+
+    // The live steps are the newest error vector, so only the older ones are read.
+    size_t const        m = _history.size();
+    std::vector<double> row(m, 0.0);
+    for (size_t c = 0; c < operands.steps().size(); c++) {
+        auto const &[key, view] = operands.steps()[c];
+        double const weight     = _weights[key.pair];
+        if (weight == 0.0) {
+            continue;
+        }
+        std::vector<T> sums(m, T{0});
+        _disk->sweep(operands.amplitudes().size() + c, view, older,
+                     [&](size_t, size_t count, std::vector<T *> const &e) { detail::add_dots(e, e.back(), count, sums); });
+        for (size_t s = 0; s < m; s++) {
+            row[s] += weight * real_part(sums[s]);
+        }
+    }
+    for (size_t s = 0; s < m; s++) {
+        _dot_cache.emplace(std::make_pair(_history[s].id, _history.back().id), row[s]);
+    }
+}
+
+template <typename T>
+void Accelerator<T>::finish_on_disk(AcceleratorOperands<T> &operands, bool extrapolated) {
+    std::vector<double> const &coeff      = _diagnostics.coefficients;
+    Snapshot                  &newest     = _history.back();
+    bool const                 keep       = extrapolated && keeps_extrapolant();
+    size_t const               amplitudes = operands.amplitudes().size();
+    T *const                   out        = _disk->part(max_history());
+
+    // The slots the coefficients belong to, but for the newest's, which the live tensors still hold.
+    std::vector<size_t> older;
+    for (size_t s = _history.size() - coeff.size(); s + 1 < _history.size(); s++) {
+        older.push_back(_history[s].slot);
+    }
+
+    // Before the amplitudes are overwritten.
+    if (!keep) {
+        for (size_t c = 0; c < amplitudes; c++) {
+            _disk->store_live(newest.slot, c, operands.amplitudes()[c].view);
+        }
+        for (size_t c = 0; c < operands.steps().size(); c++) {
+            _disk->store_live(newest.slot, amplitudes + c, operands.steps()[c].view);
+        }
+    }
+
+    if (extrapolated) {
+        for (size_t c = 0; c < amplitudes; c++) {
+            RuntimeTensorView<T> &view = operands.amplitudes()[c].view;
+            _disk->sweep(c, view, older, [&](size_t first, size_t count, std::vector<T *> const &t) {
+                detail::combine(coeff, t, count, out);
+                if (keep) {
+                    _disk->store->write(newest.slot, c, first, count, out);
+                }
+                detail::for_runs(view, first, count, [&](T *live, size_t stride, size_t at, size_t length) {
+                    for (size_t i = 0; i < length; i++) {
+                        live[i * stride] = out[at + i];
+                    }
+                });
+            });
+        }
+    }
+
+    if (_options.beta == 0.0 && !keep) {
+        return;
+    }
+    std::vector<double> row(_history.size(), 0.0);
+    for (size_t c = 0; c < operands.steps().size(); c++) {
+        auto const &[key, view]         = operands.steps()[c];
+        RuntimeTensorView<T> &amplitude = operands.amplitudes()[key.pair].view;
+        double const          weight    = _weights[key.pair];
+        std::vector<T>        sums(row.size(), T{0});
+        _disk->sweep(amplitudes + c, view, older, [&](size_t first, size_t count, std::vector<T *> const &e) {
+            for (size_t s = 0; _options.beta != 0.0 && s < e.size(); s++) {
+                detail::add_scaled(static_cast<T>(_options.beta * coeff[s]), e[s], amplitude, first, count);
+            }
+            if (keep) {
+                detail::combine(coeff, e, count, out);
+                _disk->store->write(newest.slot, amplitudes + c, first, count, out);
+                if (weight != 0.0) {
+                    // While the older error vectors are here: the next step would have to read them again for these.
+                    std::vector<T *> kept = e;
+                    kept.back()           = out;
+                    detail::add_dots(kept, out, count, sums);
+                }
+            }
+        });
+        for (size_t s = 0; s < row.size(); s++) {
+            row[s] += weight * real_part(sums[s]);
+        }
+    }
+    if (keep) {
+        newest.id = _next_id++;
+        for (size_t s = 0; s < row.size(); s++) {
+            _dot_cache.emplace(std::make_pair(_history[s].id, newest.id), row[s]);
+        }
+    }
+}
+
+std::size_t accelerator_buffer_bytes(std::string const &size) {
+    return string_util::memory_string(size);
 }
 
 template <typename T>

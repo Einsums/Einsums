@@ -2991,12 +2991,19 @@ std::size_t accelerator_history_bytes(Graph const &graph, Node const &node, Acce
     for (double const weight : desc.weights) {
         kept += weight > 0.0 || desc.options.beta != 0.0 ? 1 : 0;
     }
-    std::size_t bytes = 0;
+    std::size_t bytes = 0, largest = 0, element_size = 0;
     for (std::size_t i = 0; i < std::min(kept, node.inputs.size()); ++i) {
-        TensorHandle const *handle = graph.find_tensor(node.inputs[i]);
-        bytes += handle != nullptr ? handle->total_bytes() : 0;
+        if (TensorHandle const *handle = graph.find_tensor(node.inputs[i]); handle != nullptr) {
+            bytes += handle->total_bytes();
+            largest      = std::max(largest, handle->total_elems());
+            element_size = handle->element_size;
+        }
     }
-    return static_cast<std::size_t>(desc.options.k) * bytes;
+    auto const k = static_cast<std::size_t>(desc.options.k);
+    if (desc.options.history == AcceleratorHistory::Disk) {
+        return element_size == 0 ? 0 : (k + 1) * element_size * detail::history_buffer_elements(desc.options, element_size, largest);
+    }
+    return k * bytes;
 }
 
 } // namespace

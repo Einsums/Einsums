@@ -21,6 +21,7 @@ set(TensorIOSources
     Checkpoint.cpp
     Entries.cpp
     FileLock.cpp
+    HistoryStore.cpp
     InitModule.cpp
     Options.cpp
 )

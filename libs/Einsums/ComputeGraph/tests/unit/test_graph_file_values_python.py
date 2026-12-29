@@ -36,7 +36,8 @@ _NEEDS_SETUP = {"v1_11_0_backing", "v1_12_0_write_backing", "v1_6_0_partial_spac
 _REPLACEMENTS = {"null": None, "bool": True, "int": 7, "float": 1.5, "str": "zz", "list": [], "dict": {}}
 
 # Keys a file may leave out: added to the schema after 1.0.0 with a documented default, or optional by nature.
-_OPTIONAL = {"alloc", "approximations", "gemm_hint", "im", "init", "measurement", "operators", "origin", "outer", "param"}
+_OPTIONAL = {"alloc", "approximations", "buffer_bytes", "gemm_hint", "history", "im", "init", "measurement", "operators", "origin", "outer",
+             "param"}
 
 
 def _name(path):

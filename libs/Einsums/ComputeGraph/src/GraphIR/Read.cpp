@@ -1196,7 +1196,7 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
         return;
     }
     case OpKind::AcceleratorStep: {
-        // Every key is required: no file before 1.33.0 could hold an accelerator.
+        // No file before 1.33.0 could hold an accelerator. Where its history is kept came with 1.34.0, so those two keys may be missing.
         AcceleratorDescriptor desc;
         desc.method =
             fields.named<AcceleratorMethod>("method", accelerator_method_from_name, "accelerator method", AcceleratorMethod::Diis);
@@ -1215,6 +1215,11 @@ void read_descriptor(IrNode &node, Fields const &fields, GateFlagTable const &ga
             fields.named<AcceleratorEviction>("evict", accelerator_eviction_from_name, "eviction rule", AcceleratorEviction::Oldest);
         desc.options.restart = fields.number("restart").value_or(0.0);
         desc.options.beta    = fields.number("beta").value_or(0.0);
+        desc.options.history = fields.named<AcceleratorHistory>("history", accelerator_history_from_name, "place for a history",
+                                                                AcceleratorHistory::Memory, true);
+        if (fields.object().peek("buffer_bytes") != nullptr) {
+            desc.options.buffer_bytes = fields.count("buffer_bytes").value_or(0);
+        }
         fields.each("weights", [&](Value const &item, std::string const &path) {
             auto const weight = tagged_number(item);
             if (!weight.has_value()) {
