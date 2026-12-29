@@ -157,6 +157,8 @@ set(ComputeGraphSources
     ElementOps.cpp
     Executor.cpp
     StringDispatch.cpp
+    StringEngine.cpp
+    StringEngineMixed.cpp
     DescriptorConformance.cpp
     DescriptorRegistry.cpp
     Diis.cpp
@@ -348,7 +350,7 @@ einsums_add_module(
 # CMAKE_CXX_FLAGS_<CONFIG>, so its -O3 is the one that takes effect. clang-cl spells it /O2
 # already and MinSizeRel asked for size, so both are left alone.
 set_source_files_properties(
-  src/ErasedEinsum.cpp src/ExecutorBuilder.cpp src/StringDispatch.cpp
+  src/ErasedEinsum.cpp src/ExecutorBuilder.cpp src/StringDispatch.cpp src/StringEngine.cpp src/StringEngineMixed.cpp
   TARGET_DIRECTORY Einsums_ComputeGraph
   PROPERTIES COMPILE_OPTIONS "$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<NOT:$<STREQUAL:${CMAKE_CXX_COMPILER_FRONTEND_VARIANT},MSVC>>>:-O3>"
 )

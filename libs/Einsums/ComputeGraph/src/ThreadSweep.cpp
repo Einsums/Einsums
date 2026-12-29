@@ -20,7 +20,6 @@
 #include <Einsums/ComputeGraph/Detail/WidthGuard.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/Operations.hpp>
-#include <Einsums/ComputeGraph/StringDispatch.hpp>
 #include <Einsums/Hardware/CpuInfo.hpp>
 #include <Einsums/LinearAlgebra.hpp>
 #include <Einsums/PackedGemm/ContractionKey.hpp>
@@ -36,6 +35,8 @@
 #include <functional>
 #include <optional>
 #include <vector>
+
+#include "StringEngine.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 

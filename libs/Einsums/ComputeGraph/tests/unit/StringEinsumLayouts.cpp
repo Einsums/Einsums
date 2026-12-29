@@ -8,6 +8,7 @@
 // lay it out the same way.
 
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/ComputeGraph/StringDispatch.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 #include <Einsums/Testing/Layouts.hpp>
 #include <Einsums/Testing/ReferenceEinsum.hpp>
@@ -127,5 +128,43 @@ TEMPLATE_TEST_CASE("string permutes and transposes of every layout", "[ComputeGr
             CHECK_THAT(C, testing::close_to(want));
             CHECK(c_operand.gaps_untouched());
         }
+    }
+}
+
+// The setup every element type of the generic loop shares. Values alone would not show an axis left
+// unmerged, or summed axes put in another order, which changes the last bits.
+TEST_CASE("generic loop plan", "[ComputeGraph][einsum][layout]") {
+    namespace cgd   = cg::dispatch;
+    auto const plan = [](std::string_view spec, cgd::LoopOperand const &a, cgd::LoopOperand const &b, cgd::LoopOperand const &c) {
+        auto const parsed = cg::parse_einsum_spec(spec);
+        REQUIRE(parsed);
+        return cgd::plan_generic_loop(*parsed, parsed->link_indices(), a, b, c);
+    };
+    auto const same = [](cgd::LoopAxis const &axis, cgd::LoopAxis const &want) {
+        return axis.extent == want.extent && axis.a_step == want.a_step && axis.b_step == want.b_step && axis.c_step == want.c_step;
+    };
+
+    SECTION("axes that compose in every operand merge into one") {
+        cgd::LoopOperand const x{{3, 4}, {1, 3}};
+        auto const             p = plan("ij <- ij ; ij", x, x, x);
+        REQUIRE(p.targets.size() == 1);
+        CHECK(same(p.targets[0], {.extent = 12, .a_step = 1, .b_step = 1, .c_step = 1}));
+        CHECK(p.links.empty());
+        CHECK(p.target_total == 12);
+        CHECK(p.link_total == 1);
+    }
+    SECTION("output axes run fastest along the narrowest stride of C") {
+        auto const p = plan("ij <- i ; j", {{3}, {1}}, {{4}, {1}}, {{3, 4}, {1, 3}});
+        REQUIRE(p.targets.size() == 2);
+        CHECK(same(p.targets[0], {.extent = 4, .a_step = 0, .b_step = 1, .c_step = 3}));
+        CHECK(same(p.targets[1], {.extent = 3, .a_step = 1, .b_step = 0, .c_step = 1}));
+    }
+    SECTION("a repeated letter steps by the sum of its strides, and follows the links") {
+        auto const p = plan("j <- iik ; kj", {{3, 3, 2}, {1, 3, 9}}, {{2, 4}, {1, 2}}, {{4}, {1}});
+        REQUIRE(p.links.size() == 2);
+        CHECK(same(p.links[0], {.extent = 2, .a_step = 9, .b_step = 1, .c_step = 0}));
+        CHECK(same(p.links[1], {.extent = 3, .a_step = 4, .b_step = 0, .c_step = 0}));
+        CHECK(p.target_total == 4);
+        CHECK(p.link_total == 6);
     }
 }

@@ -40,7 +40,6 @@
 #include <cstddef>
 #include <limits>
 #include <optional>
-#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -53,6 +52,46 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph::dispatch)
 // ── Generic nested-loop contraction ─────────────────────────────────────
 
 // last_dispatch_route() and the string_permute_impl declaration live in Detail/ErasedEinsum.hpp.
+
+/// One operand as the generic loop's plan needs it: the extent and stride of each axis its index list
+/// names, read through the tensor's own dim() and stride().
+struct LoopOperand {
+    std::vector<size_t> dims;
+    std::vector<size_t> strides;
+};
+
+/// @p t's extents and strides over the axes @p indices names. Throws std::out_of_range when @p t has
+/// fewer axes.
+template <typename TensorType>
+LoopOperand loop_operand(std::vector<std::string> const &indices, TensorType const &t) {
+    LoopOperand out;
+    out.dims.reserve(indices.size());
+    out.strides.reserve(indices.size());
+    for (size_t d = 0; d < indices.size(); d++) {
+        out.dims.push_back(t.dim(static_cast<int>(d)));
+        out.strides.push_back(t.stride(static_cast<int>(d)));
+    }
+    return out;
+}
+
+/// One axis of the generic loop: an index's extent and its step through each operand, 0 where absent.
+struct LoopAxis {
+    size_t extent{0};
+    size_t a_step{0}, b_step{0}, c_step{0};
+};
+
+/// The two loop nests of the generic contraction, outermost axis first.
+struct LoopPlan {
+    std::vector<LoopAxis> targets; ///< Over C's elements, ordered and merged for C's layout.
+    std::vector<LoopAxis> links;   ///< Over the summed indices, in the caller's order.
+    size_t                target_total{1};
+    size_t                link_total{1};
+};
+
+/// The loops @ref generic_string_einsum runs for @p parsed. Nothing here depends on an element type,
+/// so it is compiled once and not for each of the engine's type combinations.
+[[nodiscard]] EINSUMS_EXPORT LoopPlan plan_generic_loop(ParsedEinsumSpec const &parsed, std::vector<std::string> const &links,
+                                                        LoopOperand const &a, LoopOperand const &b, LoopOperand const &c);
 
 /**
  * @brief Generic runtime nested-loop contraction for arbitrary rank/pattern.
@@ -95,92 +134,12 @@ void generic_string_einsum(ParsedEinsumSpec const &parsed, std::vector<std::stri
     using TC = typename CType::ValueType;
     using TR = detail::PromoteT<TA, TB>;
 
-    auto const &c_idx = parsed.c_indices;
-    auto const &a_idx = parsed.a_indices;
-    auto const &b_idx = parsed.b_indices;
-
-    // Build a master index table: for each unique index name, store its dimension size
-    // and its position in A, B, C (or -1 if not present).
-    struct IndexInfo {
-        std::string name;
-        size_t      dim_size{0};
-        // EVERY position the index occupies in each tensor's index list.
-        // Repeated letters within one operand ('ii <- ...') mean a diagonal
-        // access: all occurrences advance together, so offsets accumulate
-        // the strides of every occurrence (empty when absent).
-        std::vector<int> pos_in_a;
-        std::vector<int> pos_in_b;
-        std::vector<int> pos_in_c;
-        bool             is_link{false}; // True if this is a contraction (link) index
-    };
-
-    // Collect all unique indices preserving target-first, link-second order
-    auto                   targets = parsed.target_indices();
-    std::vector<IndexInfo> all_indices;
-    std::set<std::string>  seen;
-
-    auto add_index = [&](std::string const &name, bool link) {
-        if (seen.count(name))
-            return;
-        seen.insert(name);
-        IndexInfo info;
-        info.name    = name;
-        info.is_link = link;
-        // Record every occurrence in each tensor's index list
-        for (size_t p = 0; p < a_idx.size(); p++) {
-            if (a_idx[p] == name) {
-                info.pos_in_a.push_back(static_cast<int>(p));
-            }
-        }
-        for (size_t p = 0; p < b_idx.size(); p++) {
-            if (b_idx[p] == name) {
-                info.pos_in_b.push_back(static_cast<int>(p));
-            }
-        }
-        for (size_t p = 0; p < c_idx.size(); p++) {
-            if (c_idx[p] == name) {
-                info.pos_in_c.push_back(static_cast<int>(p));
-            }
-        }
-        // Get dimension size from whichever tensor has this index
-        if (!info.pos_in_a.empty())
-            info.dim_size = A.dim(info.pos_in_a.front());
-        else if (!info.pos_in_b.empty())
-            info.dim_size = B.dim(info.pos_in_b.front());
-        else if (!info.pos_in_c.empty())
-            info.dim_size = C->dim(info.pos_in_c.front());
-        all_indices.push_back(info);
-    };
-
-    for (auto const &t : targets)
-        add_index(t, false);
-    for (auto const &l : links)
-        add_index(l, true);
-    // Letters appearing in only ONE input and not in C (trace letters,
-    // e.g. the doubled i of "j <- iik ; kj") are in neither `targets` nor
-    // `links` (which holds A-and-B letters only). Einsum semantics sum
-    // them; add them as link (summed) indices so their axes iterate.
-    for (auto const &name : a_idx)
-        add_index(name, true);
-    for (auto const &name : b_idx)
-        add_index(name, true);
-
-    // Separate into target and link index groups
-    std::vector<IndexInfo const *> target_infos, link_infos;
-    for (auto const &info : all_indices) {
-        if (info.is_link)
-            link_infos.push_back(&info);
-        else
-            target_infos.push_back(&info);
-    }
-
-    // Compute total iterations
-    size_t target_total = 1;
-    for (auto *ti : target_infos)
-        target_total *= ti->dim_size;
-    size_t link_total = 1;
-    for (auto *li : link_infos)
-        link_total *= li->dim_size;
+    LoopPlan const plan         = plan_generic_loop(parsed, links, loop_operand(parsed.a_indices, A), loop_operand(parsed.b_indices, B),
+                                                    loop_operand(parsed.c_indices, *C));
+    auto const    &target_axes  = plan.targets;
+    auto const    &link_axes    = plan.links;
+    size_t const   target_total = plan.target_total;
+    size_t const   link_total   = plan.link_total;
 
     // The dispatcher permits exactly one in-place shape: C aliasing an operand
     // whose index list is IDENTICAL to C's, on the grounds that every element is
@@ -237,75 +196,10 @@ void generic_string_einsum(ParsedEinsumSpec const &parsed, std::vector<std::stri
         linear_algebra::scale(c_pf, C);
     }
 
-    // Per-index step in each operand: the sum over every position the index
-    // occupies there, so advancing it once walks all of them together. This is
-    // the whole of the per-element index arithmetic, computed once.
-    size_t const        n_index = all_indices.size();
-    std::vector<size_t> a_step(n_index, 0), b_step(n_index, 0), c_step(n_index, 0);
-    for (size_t i = 0; i < n_index; i++) {
-        for (int pos : all_indices[i].pos_in_a) {
-            a_step[i] += A.stride(pos);
-        }
-        for (int pos : all_indices[i].pos_in_b) {
-            b_step[i] += B.stride(pos);
-        }
-        for (int pos : all_indices[i].pos_in_c) {
-            c_step[i] += C->stride(pos);
-        }
-    }
-
-    // Odometer axes, outermost first. target_infos / link_infos point into
-    // all_indices, so their slot is a subtraction rather than a search.
-    struct Axis {
-        size_t extent{0};
-        size_t a_step{0}, b_step{0}, c_step{0};
-    };
-    auto axes_of = [&](std::vector<IndexInfo const *> const &infos) {
-        std::vector<Axis> axes;
-        axes.reserve(infos.size());
-        for (auto const *info : infos) {
-            auto const slot = static_cast<size_t>(info - all_indices.data());
-            axes.push_back({.extent = info->dim_size, .a_step = a_step[slot], .b_step = b_step[slot], .c_step = c_step[slot]});
-        }
-        return axes;
-    };
-    // Order the TARGET axes for the layout, then merge the ones that compose.
-    //
-    // The odometer below runs its LAST axis fastest. In C's spelled order that
-    // is the widest stride of a column-major tensor, a step the prefetcher
-    // cannot follow. Sorting by C's step is layout agnostic; C decides because
-    // a scattered store also pays read-for-ownership.
-    //
-    // Merging then folds any adjacent pair whose steps compose in A, B and C
-    // alike. An elementwise contraction collapses to a single axis, which also
-    // takes `advance` and its carry chain out of the per-element path.
-    //
-    // Only the TARGET axes move. The link axes keep the caller's order, so the
-    // sum's accumulation order, and so the result bits, do not depend on it.
-    auto order_for_layout = [](std::vector<Axis> axes) {
-        std::stable_sort(axes.begin(), axes.end(), [](Axis const &l, Axis const &r) { return l.c_step > r.c_step; });
-
-        while (axes.size() >= 2) {
-            Axis const inner = axes.back();
-            Axis const outer = axes[axes.size() - 2];
-            if (outer.a_step != inner.a_step * inner.extent || outer.b_step != inner.b_step * inner.extent ||
-                outer.c_step != inner.c_step * inner.extent) {
-                break;
-            }
-            axes.pop_back();
-            axes.back() =
-                Axis{.extent = inner.extent * outer.extent, .a_step = inner.a_step, .b_step = inner.b_step, .c_step = inner.c_step};
-        }
-        return axes;
-    };
-
-    std::vector<Axis> const target_axes = order_for_layout(axes_of(target_infos));
-    std::vector<Axis> const link_axes   = axes_of(link_infos);
-
     // Step an odometer whose LAST axis runs fastest, keeping the running offsets
     // in step with it. Order matters beyond taste: it fixes the order the link
     // sum accumulates in, and therefore the floating-point result.
-    auto advance = [](std::vector<Axis> const &axes, std::vector<size_t> &value, size_t &a_off, size_t &b_off, size_t &c_off) {
+    auto advance = [](std::vector<LoopAxis> const &axes, std::vector<size_t> &value, size_t &a_off, size_t &b_off, size_t &c_off) {
         for (size_t k = axes.size(); k-- > 0;) {
             a_off += axes[k].a_step;
             b_off += axes[k].b_step;

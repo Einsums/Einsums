@@ -65,6 +65,7 @@
 #include "Operations/ScanKernels.hpp"
 #include "Operations/UnaryEinsumKernels.hpp"
 #include "StridedBatchedEinsum.hpp"
+#include "StringEngine.hpp"
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 

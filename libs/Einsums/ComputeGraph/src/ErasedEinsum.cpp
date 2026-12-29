@@ -15,6 +15,8 @@
 #include <stdexcept>
 #include <type_traits>
 
+#include "StringEngine.hpp"
+
 EINSUMS_NAMESPACE_BEGIN(compute_graph::dispatch)
 
 namespace {
