@@ -31,13 +31,13 @@ import os
 import tempfile
 
 import numpy as np
-from hypothesis import HealthCheck, event, given, settings
+from hypothesis import HealthCheck, event, example, given, settings
 from hypothesis import strategies as st
 
 import einsums
 import einsums._core.graph as _G
 import einsums.graph as cg
-from einsums.testing import ALL_DTYPES, assert_close, tolerance_for
+from einsums.testing import ALL_DTYPES, tolerance_for
 
 from _sanitizer_scaling import sanitizer_examples
 
@@ -130,8 +130,19 @@ def _tensor(name, data, dtype):
     return x
 
 
+# The second statement takes away what the first one put there. The exact answer is zero, and round-off of the terms is what is left.
+_CANCELS = {
+    "dtype": "float32", "a_idx": ["d", "c", "b", "a"], "b_idx": ["c", "d"], "c_idx": ["a", "b"],
+    "extent": {"a": 3, "b": 4, "c": 4, "d": 3}, "pad_a": None, "box_a": None, "pad_b": [0, 2], "box_b": [0, 1],
+    "pad_c": [0, 0], "box_c": [0, 0], "second": "same", "box_c2": [0, 0], "backing": "memory", "c_pf": 0.0, "c_pf2": 1.0,
+    "ab_pf": 1.0, "ab_pf2": -1.0, "read_after": True, "read_before": False, "divide": 2, "seed": 1,
+}
+
+
 @settings(max_examples=sanitizer_examples(300), deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(_case())
+@example(_CANCELS)
+@example({**_CANCELS, "read_after": False})
 def test_tiling_through_constant_views_matches_numpy(case):
     dtype = case["dtype"]
     a_idx, b_idx, c_idx, extent = case["a_idx"], case["b_idx"], case["c_idx"], case["extent"]
@@ -232,11 +243,20 @@ def test_tiling_through_constant_views_matches_numpy(case):
         got = np.asarray(c_t)
     np_spec = f"{''.join(a_idx)},{''.join(b_idx)}->{''.join(c_idx)}"
     product = np.einsum(np_spec, a_np, b_np)
+    # The size of the terms behind each element, before they cancel: a second statement can take away what the first one added, and
+    # what is left then is their round-off and not the result's own.
+    terms = np.einsum(np_spec, np.abs(a_np).astype(np.float64), np.abs(b_np).astype(np.float64))
+    size = np.abs(c0).astype(np.float64)
+    size[window(c_ranges)] = abs(case["c_pf"]) * size[window(c_ranges)] + abs(case["ab_pf"]) * terms
+    if c2_ranges is not None:
+        size[window(c2_ranges)] = abs(case["c_pf2"]) * size[window(c2_ranges)] + abs(case["ab_pf2"]) * terms
     want = c0.copy()
     want[window(c_ranges)] = case["c_pf"] * want[window(c_ranges)] + case["ab_pf"] * product
     if c2_ranges is not None:
         want[window(c2_ranges)] = case["c_pf2"] * want[window(c2_ranges)] + case["ab_pf2"] * product
-    assert_close(got, want, dtype=dtype)
+    rtol, atol = tolerance_for(dtype)
+    gap = np.abs(got.astype(np.complex128) - want.astype(np.complex128))
+    assert np.all(gap <= atol + rtol * size), (gap, size)
     if case["backing"] == "update":
         streamed = "writes 'F' a box at a time" in pm.explain()
         event(f"update-backed {'streamed' if streamed else 'held whole'}")
@@ -246,7 +266,6 @@ def test_tiling_through_constant_views_matches_numpy(case):
         assert list(einsums.io.TensorFile(path).tensor_names()) == ["F"]
     if case["read_before"]:
         letters = "".join(c_idx)
-        rtol, atol = tolerance_for(dtype)
         scale = np.einsum(f"{letters}->{c_idx[0]}", np.abs(c0).astype(np.float64))
         gap = np.abs(np.asarray(r0_t).astype(np.complex128) - np.einsum(f"{letters}->{c_idx[0]}", c0.astype(np.complex128)))
         assert np.all(gap <= atol + rtol * scale), (gap, scale)
@@ -256,7 +275,6 @@ def test_tiling_through_constant_views_matches_numpy(case):
         letters = "".join(c_idx)
         read = f"{letters},{letters}->{c_idx[0]}"
         ones_np = np.ones(c_dims, dtype=dtype)
-        rtol, atol = tolerance_for(dtype)
-        scale = np.einsum(read, np.abs(want).astype(np.float64), ones_np.real.astype(np.float64))
+        scale = np.einsum(read, size, ones_np.real.astype(np.float64))
         gap = np.abs(np.asarray(r_t).astype(np.complex128) - np.einsum(read, want.astype(np.complex128), ones_np))
         assert np.all(gap <= atol + rtol * scale), (gap, scale)
