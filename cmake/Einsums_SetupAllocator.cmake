@@ -31,6 +31,22 @@ if(NOT TARGET einsums_dependencies_mimalloc)
 
   fetchcontent_makeavailable(mimalloc)
 
+  # Einsums exports its own targets into the build tree, and those name mimalloc. mimalloc installs an
+  # export but writes none for its build tree, so generation stopped with "requires target mimalloc that is
+  # not in any export set". Write it, beside the config files EinsumsConfig's find_package looks for.
+  if(mimalloc_SOURCE_DIR)
+    set(_einsums_mi_targets mimalloc mimalloc-static)
+    foreach(_target ${_einsums_mi_targets})
+      if(NOT TARGET ${_target})
+        list(REMOVE_ITEM _einsums_mi_targets ${_target})
+      endif()
+    endforeach()
+    export(TARGETS ${_einsums_mi_targets} FILE "${mimalloc_BINARY_DIR}/mimalloc.cmake")
+    file(COPY "${mimalloc_SOURCE_DIR}/cmake/mimalloc-config.cmake"
+              "${mimalloc_SOURCE_DIR}/cmake/mimalloc-config-version.cmake" DESTINATION "${mimalloc_BINARY_DIR}"
+    )
+  endif()
+
   # An installed mimalloc exports ``mimalloc``; a source build exports
   # ``mimalloc`` (shared) and ``mimalloc-static``.
   if(TARGET mimalloc)

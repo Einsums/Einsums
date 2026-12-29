@@ -28,21 +28,28 @@ fetchcontent_makeavailable(Catch2)
 # built with. Catch2 then stringifies a string_view through its primary
 # StringMaker, which streams it with operator<< - the same text, minus the
 # quotes the specialization would add.
-include(CheckCXXSourceCompiles)
-include(CMakePushCheckState)
+#
+# A Catch2 fetched and built here has no library to ask yet, and its target cannot be linked by a
+# compile check, which stops the configure. It is built with this project's C++ standard, so it has the symbol.
+if(Catch2_SOURCE_DIR)
+  set(EINSUMS_CATCH2_HAS_STRING_VIEW_STRINGMAKER TRUE)
+else()
+  include(CheckCXXSourceCompiles)
+  include(CMakePushCheckState)
 
-cmake_push_check_state()
-set(CMAKE_REQUIRED_LIBRARIES Catch2::Catch2)
-set(CMAKE_REQUIRED_QUIET TRUE)
-check_cxx_source_compiles(
-  "#include <catch2/catch_tostring.hpp>
-   #include <string_view>
-   int main() {
-     return static_cast<int>(Catch::Detail::stringify(std::string_view{\"x\"}).size());
-   }"
-  EINSUMS_CATCH2_HAS_STRING_VIEW_STRINGMAKER
-)
-cmake_pop_check_state()
+  cmake_push_check_state()
+  set(CMAKE_REQUIRED_LIBRARIES Catch2::Catch2)
+  set(CMAKE_REQUIRED_QUIET TRUE)
+  check_cxx_source_compiles(
+    "#include <catch2/catch_tostring.hpp>
+     #include <string_view>
+     int main() {
+       return static_cast<int>(Catch::Detail::stringify(std::string_view{\"x\"}).size());
+     }"
+    EINSUMS_CATCH2_HAS_STRING_VIEW_STRINGMAKER
+  )
+  cmake_pop_check_state()
+endif()
 
 if(NOT EINSUMS_CATCH2_HAS_STRING_VIEW_STRINGMAKER)
   einsums_info(
