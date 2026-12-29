@@ -158,5 +158,10 @@ TEST_CASE("Byte count under concurrent requests", "[memory]") {
     CHECK_FALSE(vars.request_bytes(static_cast<size_t>(-1)));
     vars.release_bytes(block);
 
+    // Releasing more than is in use leaves the count at zero, not wrapped around.
+    vars.release_bytes(in_use + block);
+    CHECK(vars.get_available() == vars.get_max_size());
+    REQUIRE(vars.request_bytes(in_use));
+
     vars.set_max_size(hold_max);
 }

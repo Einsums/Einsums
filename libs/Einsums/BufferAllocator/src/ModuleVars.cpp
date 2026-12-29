@@ -43,24 +43,32 @@ void Einsums_BufferAllocator_vars::set_max_size(size_t val) {
 }
 
 bool Einsums_BufferAllocator_vars::request_bytes(size_t bytes) {
-    // The count guards no other memory, so relaxed order is enough. Checked and added in one step, or
-    // two threads could each fit under the limit and together pass it.
-    size_t const limit   = _max_size.load(std::memory_order_relaxed);
-    size_t       current = _curr_size.load(std::memory_order_relaxed);
-    do {
-        if (current > limit || bytes > limit - current) {
-            EINSUMS_LOG_WARN("An allocator attempted to request too much memory! Einsums currently has {} bytes allocated to it, of which "
-                             "{} are in use. The requested allocation would require {} more bytes for a total of {} bytes.",
-                             limit, current, bytes, bytes + current);
-            return false;
-        }
-    } while (!_curr_size.compare_exchange_weak(current, current + bytes, std::memory_order_relaxed));
-    return true;
+    // Added first and taken back when it does not fit, so that every request is one atomic addition.
+    // Checking first needs a compare-and-swap loop, whose retries made ten threads that only allocate
+    // four times slower than the mutex had. The price: while a request that does not fit is being taken
+    // back, another thread's request within that many bytes of the limit can be refused. The count
+    // guards no other memory, so relaxed order is enough.
+    size_t const limit = _max_size.load(std::memory_order_relaxed);
+    // On its own, because adding it could wrap the count around.
+    bool const   possible = bytes <= limit;
+    size_t const current  = possible ? _curr_size.fetch_add(bytes, std::memory_order_relaxed) : _curr_size.load(std::memory_order_relaxed);
+    if (possible && current <= limit - bytes) {
+        return true;
+    }
+    if (possible) {
+        _curr_size.fetch_sub(bytes, std::memory_order_relaxed);
+    }
+    EINSUMS_LOG_WARN("An allocator attempted to request too much memory! Einsums currently has {} bytes allocated to it, of which {} "
+                     "are in use. The requested allocation would require {} more bytes for a total of {} bytes.",
+                     limit, current, bytes, bytes + current);
+    return false;
 }
 
 void Einsums_BufferAllocator_vars::release_bytes(size_t bytes) {
-    size_t current = _curr_size.load(std::memory_order_relaxed);
-    while (!_curr_size.compare_exchange_weak(current, bytes > current ? 0 : current - bytes, std::memory_order_relaxed)) {
+    size_t const current = _curr_size.fetch_sub(bytes, std::memory_order_relaxed);
+    // More than was requested: the count wrapped, so add back what it lacked, which leaves it at zero.
+    if (bytes > current) {
+        _curr_size.fetch_add(bytes - current, std::memory_order_relaxed);
     }
 }
 
