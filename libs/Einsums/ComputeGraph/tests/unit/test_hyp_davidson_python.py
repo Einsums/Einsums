@@ -118,6 +118,14 @@ def test_hyp_lanczos_exponential_diff(seed, n, dt, coupling, length, angle, vect
     shape = [n] if vectors == 0 else [n, vectors]
     c0 = rng.uniform(-1, 1, size=shape) + (1j * rng.uniform(-1, 1, size=shape) if is_complex(dt) else 0)
     c0 = np.asfortranarray(c0.astype(dt))
+    wide = np.complex128 if is_complex(dt) else np.float64
+    w, u = np.linalg.eigh(a.astype(wide))
+    inner = u.conj().T @ c0.astype(wide)
+    expected = (u * np.exp(factor * w)) @ inner
+    # Round-off is relative to the largest amplification, which the result may not contain.
+    size = np.exp((np.real(factor) * w).max()) * np.linalg.norm(c0, axis=0).max()
+    # A length of 10 can amplify past what a single-precision result holds, and no answer is right then.
+    assume(size < 0.1 * np.finfo(dt).max)
     c = einsums.asarray(c0)
     r, s, out = (einsums.create_zero_tensor(name, shape, dtype=dt) for name in ("r", "s", "out"))
     y = c if in_place else out
@@ -131,12 +139,6 @@ def test_hyp_lanczos_exponential_diff(seed, n, dt, coupling, length, angle, vect
     if optimize:
         g.apply(cg.default_pass_manager())
     g.execute()
-    wide = np.complex128 if is_complex(dt) else np.float64
-    w, u = np.linalg.eigh(a.astype(wide))
-    inner = u.conj().T @ c0.astype(wide)
-    expected = (u * np.exp(factor * w)) @ inner
-    # Round-off is relative to the largest amplification, which the result may not contain.
-    size = np.exp((np.real(factor) * w).max()) * np.linalg.norm(c0, axis=0).max()
     slack = 200 * np.finfo(dt).eps * (1 + length * np.abs(w).max()) * np.sqrt(n) * max(step.iterations, 1)
     assert np.linalg.norm(np.asarray(y) - expected, axis=0).max() <= (slack + 10 * tolerance) * size
 
