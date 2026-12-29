@@ -42,6 +42,12 @@ struct GraphBackdoor {
         return graph.build_manifest();
     }
 
+    /// The profiler labels a recorded replay writes, one entry per node.
+    static std::vector<ReplayState::NodeProfileStrings> &profile_strings(Graph &graph) { return graph._replay.profile_strings(); }
+
+    /// Build the profiler labels without a replay, for a node no replay could run.
+    static void rebuild_profile_strings(Graph &graph) { graph.rebuild_profile_strings(); }
+
     /// Place a graph in a pipeline without building one, for a test of what a graph carries.
     static void set_stage(Graph &graph, std::string const &pipeline, std::string const &workspace, std::string const &stage,
                           std::string const &type, int index) {

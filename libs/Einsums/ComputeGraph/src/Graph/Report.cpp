@@ -159,57 +159,131 @@ void Graph::rebuild_profile_strings() {
             number("comm_tensor", static_cast<int64_t>(cdesc->tensor_id));
         }
 
-        // A per-operand annotation is worth having for the handful of operands an
-        // ordinary node carries, and is worth having for none of the operands of
-        // a batched one. The strings are built once, but they are RE-EMITTED on
-        // every replay: a 2048-member batched GEMM is 6144 annotation events per
-        // execution, which measured 2.55x on the node and wrote a 191 KB report
-        // line that nobody can read. Past the threshold the batch is described
-        // rather than enumerated - which is the information anyway, since a
-        // batch's members agree on their shape by construction.
-        constexpr size_t kMaxOperandAnnotations = 16;
-
-        auto annotate_tensors = [&](std::vector<TensorId> const &ids, char const *prefix) {
-            if (ids.size() > kMaxOperandAnnotations) {
-                number(fmt::format("{}.count", prefix), static_cast<int64_t>(ids.size()));
-                std::vector<size_t> const *shared  = nullptr;
-                bool                       uniform = true;
-                for (TensorId const tid : ids) {
-                    auto const *handle = find_tensor(tid);
-                    if (handle == nullptr || handle->dims.empty()) {
-                        continue;
-                    }
-                    if (shared == nullptr) {
-                        shared = &handle->dims;
-                    } else if (handle->dims != *shared) {
-                        uniform = false;
-                        break;
-                    }
-                }
-                if (shared != nullptr) {
-                    text(fmt::format("{}.shape", prefix), uniform ? fmt::format("{}", fmt::join(*shared, "x")) : "mixed");
-                }
-                return;
-            }
-            for (TensorId const tid : ids) {
-                auto const *handle = find_tensor(tid);
-                if (handle != nullptr && !handle->dims.empty()) {
-                    text(fmt::format("{}.{}", prefix, handle->name), fmt::format("{}", fmt::join(handle->dims, "x")));
-                    if (handle->is_distributed) {
-                        text(fmt::format("{}.{}.distributed", prefix, handle->name), "true");
-                    }
-                }
-            }
-        };
-        annotate_tensors(node.inputs, "input");
-        annotate_tensors(node.outputs, "output");
-
         if (node.estimated_flops > 0) {
             number("estimated_flops", static_cast<int64_t>(node.estimated_flops));
         }
+
+        entry.own_texts   = entry.texts.size();
+        entry.own_numbers = entry.numbers.size();
+        for (auto const *ids : {&node.inputs, &node.outputs}) {
+            for (TensorId const tid : *ids) {
+                refresh_tensor_profile_strings(tid);
+            }
+        }
+        write_profile_operands(node, entry);
     }
 
     _replay.profile_strings_built();
+    _replay.profile_operands_checked();
+}
+
+bool Graph::refresh_tensor_profile_strings(TensorId id) {
+    static std::vector<std::size_t> const no_dims;
+
+    auto const [it, added]     = _replay.tensor_profile_strings().try_emplace(id);
+    auto               &known  = it->second;
+    TensorHandle const *handle = find_tensor(id);
+    auto const         &dims   = handle != nullptr ? handle->dims : no_dims;
+    // A tensor without extents is not annotated, so its name does not matter.
+    bool const renamed     = !dims.empty() && (known.input_key == 0 || known.name != handle->name);
+    bool const reshaped    = known.dims != dims;
+    bool const distributed = handle != nullptr && handle->is_distributed;
+    if (!added && !renamed && !reshaped && known.distributed == distributed) {
+        return false;
+    }
+
+    if (renamed) {
+        known.name       = handle->name;
+        known.input_key  = waggle::intern_string(fmt::format("input.{}", known.name));
+        known.output_key = waggle::intern_string(fmt::format("output.{}", known.name));
+    }
+    if (reshaped) {
+        known.dims  = dims;
+        known.shape = waggle::intern_string(fmt::format("{}", fmt::join(dims, "x")));
+    }
+    known.distributed = distributed;
+    return true;
+}
+
+void Graph::write_profile_operands(Node const &node, NodeProfileStrings &entry) {
+    entry.texts.resize(entry.own_texts);
+    entry.numbers.resize(entry.own_numbers);
+
+    // A per-operand annotation is worth having for the handful of operands an
+    // ordinary node carries, and is worth having for none of the operands of
+    // a batched one. The strings are built once, but they are RE-EMITTED on
+    // every replay: a 2048-member batched GEMM is 6144 annotation events per
+    // execution, which measured 2.55x on the node and wrote a 191 KB report
+    // line that nobody can read. Past the threshold the batch is described
+    // rather than enumerated - which is the information anyway, since a
+    // batch's members agree on their shape by construction.
+    constexpr size_t kMaxOperandAnnotations = 16;
+
+    auto const &known    = _replay.tensor_profile_strings();
+    auto const  annotate = [&](std::vector<TensorId> const &ids, bool input) {
+        char const *const prefix = input ? "input" : "output";
+        if (ids.size() > kMaxOperandAnnotations) {
+            entry.numbers.emplace_back(waggle::intern_string(fmt::format("{}.count", prefix)), static_cast<int64_t>(ids.size()));
+            // The members' common shape, by its interned id: equal extents have equal ids.
+            std::optional<uint32_t> shared;
+            bool                    uniform = true;
+            for (TensorId const tid : ids) {
+                auto const tensor = known.find(tid);
+                if (tensor == known.end() || tensor->second.dims.empty()) {
+                    continue;
+                }
+                if (!shared) {
+                    shared = tensor->second.shape;
+                } else if (*shared != tensor->second.shape) {
+                    uniform = false;
+                    break;
+                }
+            }
+            if (shared) {
+                entry.texts.emplace_back(waggle::intern_string(fmt::format("{}.shape", prefix)),
+                                         uniform ? *shared : waggle::intern_string("mixed"));
+            }
+            return;
+        }
+        for (TensorId const tid : ids) {
+            auto const it = known.find(tid);
+            if (it == known.end() || it->second.dims.empty()) {
+                continue;
+            }
+            auto const &tensor = it->second;
+            entry.texts.emplace_back(input ? tensor.input_key : tensor.output_key, tensor.shape);
+            if (tensor.distributed) {
+                entry.texts.emplace_back(waggle::intern_string(fmt::format("{}.{}.distributed", prefix, tensor.name)),
+                                         waggle::intern_string("true"));
+            }
+        }
+    };
+    annotate(node.inputs, true);
+    annotate(node.outputs, false);
+}
+
+void Graph::refresh_profile_operands() {
+    std::unordered_set<TensorId> changed;
+    for (auto const &item : _replay.tensor_profile_strings()) {
+        if (refresh_tensor_profile_strings(item.first)) {
+            changed.insert(item.first);
+        }
+    }
+    if (!changed.empty()) {
+        auto const names_a_changed_one = [&](std::vector<TensorId> const &ids) {
+            return std::ranges::any_of(ids, [&](TensorId id) { return changed.contains(id); });
+        };
+        auto const &nodes   = _node_list.nodes();
+        auto       &entries = _replay.profile_strings();
+        for (std::size_t idx = 0; idx < nodes.size(); ++idx) {
+            // An entry of another node is not used (see NodeRunner), so there is nothing to correct.
+            if (entries[idx].node_id == nodes[idx].id &&
+                (names_a_changed_one(nodes[idx].inputs) || names_a_changed_one(nodes[idx].outputs))) {
+                write_profile_operands(nodes[idx], entries[idx]);
+            }
+        }
+    }
+    _replay.profile_operands_checked();
 }
 
 void Graph::print_dot(std::ostream &os) const {

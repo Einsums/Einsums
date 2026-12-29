@@ -438,11 +438,24 @@ class EINSUMS_EXPORT ReplayState {
     /// of an unprofiled one. Ids are stable for the life of the process (the
     /// table only grows), so caching them here is safe across enable/disable.
     struct NodeProfileStrings {
-        NodeId                                     node_id{0}; ///< owner, checked against the node at replay
-        uint32_t                                   zone_id{0}; ///< interned "graph:<name>/<label>"
-        std::vector<std::pair<uint32_t, uint32_t>> texts;      ///< invariant string annotations (key id, value id)
-        std::vector<std::pair<uint32_t, int64_t>>  numbers;    ///< invariant integer annotations
-        std::vector<std::pair<uint32_t, double>>   reals;      ///< invariant floating-point annotations
+        NodeId                                     node_id{0};     ///< owner, checked against the node at replay
+        uint32_t                                   zone_id{0};     ///< interned "graph:<name>/<label>"
+        std::vector<std::pair<uint32_t, uint32_t>> texts;          ///< invariant string annotations (key id, value id)
+        std::vector<std::pair<uint32_t, int64_t>>  numbers;        ///< invariant integer annotations
+        std::vector<std::pair<uint32_t, double>>   reals;          ///< invariant floating-point annotations
+        std::size_t                                own_texts{0};   ///< how many of texts describe the node; the rest, its operands
+        std::size_t                                own_numbers{0}; ///< how many of numbers describe the node; the rest, its operands
+    };
+
+    /// What the payloads say about one tensor, and the interned strings that say it. Made once per
+    /// tensor, however many nodes read it.
+    struct TensorProfileStrings {
+        std::string              name;               ///< the name the keys were made from
+        std::vector<std::size_t> dims;               ///< the extents the shape was made from
+        bool                     distributed{false}; ///< whether the tensor was distributed
+        uint32_t                 input_key{0};       ///< interned "input.<name>"
+        uint32_t                 output_key{0};      ///< interned "output.<name>"
+        uint32_t                 shape{0};           ///< interned "<extent>x<extent>..."
     };
 
     // ── Profiler payloads ─────────────────────────────────────────────────
@@ -460,6 +473,22 @@ class EINSUMS_EXPORT ReplayState {
 
     /// The node list or its annotated metadata changed.
     void invalidate_profile_strings() noexcept { _profile_strings_valid = false; }
+
+    /// Some tensor may have another name or other extents: a bind. The payloads stay, and the next
+    /// recorded replay compares each tensor with what they say of it.
+    void invalidate_profile_operands() noexcept { _profile_operands_valid = false; }
+
+    /// Whether the payloads' operand parts have been compared with the tensors since the last bind.
+    [[nodiscard]] bool profile_operands_current() const noexcept { return _profile_operands_valid; }
+
+    /// The operand parts describe the tensors as they are.
+    void profile_operands_checked() noexcept { _profile_operands_valid = true; }
+
+    /// The payloads as they stand, to bring their operand parts up to date.
+    [[nodiscard]] std::vector<NodeProfileStrings> &profile_strings() noexcept { return _profile_strings; }
+
+    /// What the payloads say about each tensor.
+    [[nodiscard]] std::unordered_map<TensorId, TensorProfileStrings> &tensor_profile_strings() noexcept { return _tensor_profile_strings; }
 
     /// The interned zone of the graph's whole replay.
     [[nodiscard]] std::uint32_t exec_zone_id() const noexcept { return _exec_zone_id; }
@@ -560,7 +589,10 @@ class EINSUMS_EXPORT ReplayState {
     /// never formats or interns any of it.
     std::vector<NodeProfileStrings> _profile_strings;
     bool                            _profile_strings_valid{false};
-    uint32_t                        _exec_zone_id{0};
+    bool                            _profile_operands_valid{false};
+    /// Keyed by tensor, for the tensors the node payloads name.
+    std::unordered_map<TensorId, TensorProfileStrings> _tensor_profile_strings;
+    uint32_t                                           _exec_zone_id{0};
 
     bool _executed{false}; ///< True after a successful execute since the graph last changed.
 
@@ -5728,6 +5760,16 @@ class APIARY_EXPOSE APIARY_MODULE("graph") APIARY_NOCOPY APIARY_NOMOVE EINSUMS_E
 
     /// Rebuild _profile_strings for the current node list.
     void rebuild_profile_strings();
+
+    /// Bring what _profile_strings says about the operands up to date after a bind. Formats and
+    /// interns nothing for a tensor that kept its name and extents.
+    void refresh_profile_operands();
+
+    /// Bring the strings of tensor @p id up to date. Returns whether they changed.
+    bool refresh_tensor_profile_strings(TensorId id);
+
+    /// Write the operand part of the payload @p entry of @p node, replacing the one it has.
+    void write_profile_operands(Node const &node, detail::ReplayState::NodeProfileStrings &entry);
 
     /// Rebuild the position-keyed dependency lists for the current node order.
     void rebuild_deps(EffectiveIoCache &cache);

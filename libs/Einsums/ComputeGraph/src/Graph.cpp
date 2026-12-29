@@ -283,7 +283,9 @@ void Graph::note(Change change) noexcept {
         break;
     case Change::BufferIdentityChanged:
         // The hazard edges and every per-buffer analysis (usage() is keyed on the version) are
-        // derived from which buffer each tensor resolves to.
+        // derived from which buffer each tensor resolves to. An intermediate resized by a bind
+        // arrives here too, with new extents to report.
+        _replay.invalidate_profile_operands();
         _node_list.invalidate_deps();
         _node_list.bump_analysis_version();
         break;
@@ -297,7 +299,7 @@ void Graph::note(Change change) noexcept {
         _registry.set_slots_validated(false);
         break;
     case Change::TensorRebound:
-        _replay.invalidate_profile_strings();
+        _replay.invalidate_profile_operands();
         _registry.set_slots_validated(false);
         _node_list.bump_analysis_version();
         // The graph now reads a tensor the first replay never checked: one that may already be

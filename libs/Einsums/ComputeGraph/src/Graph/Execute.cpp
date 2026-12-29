@@ -238,8 +238,12 @@ void Graph::replay(Executor &executor) {
     // All fmt::format work for zones/annotations is precomputed, and so is the
     // string interning behind them; replays of an unchanged graph only pay the
     // profiler's event write. A run that records nothing builds none of it.
-    if (recording && !_replay.profile_strings_current(_node_list.nodes().size())) {
-        rebuild_profile_strings();
+    if (recording) {
+        if (!_replay.profile_strings_current(_node_list.nodes().size())) {
+            rebuild_profile_strings();
+        } else if (!_replay.profile_operands_current()) {
+            refresh_profile_operands();
+        }
     }
 
     {

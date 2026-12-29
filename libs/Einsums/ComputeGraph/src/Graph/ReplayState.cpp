@@ -35,6 +35,7 @@ auto ReplayState::rebuild_profile_strings(std::uint32_t exec_zone, std::size_t n
     _exec_zone_id = exec_zone;
     _profile_strings.clear();
     _profile_strings.resize(nodes);
+    _tensor_profile_strings.clear();
     return _profile_strings;
 }
 

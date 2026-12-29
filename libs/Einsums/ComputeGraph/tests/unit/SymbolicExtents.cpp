@@ -19,14 +19,19 @@
 /// garbage - plus the staleness fixes that only became reachable once extents could move.
 
 #include <Einsums/ComputeGraph.hpp>
+#include <Einsums/Profile/Profile.hpp>
 #include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/TensorUtilities/CreateZeroTensor.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "GraphBackdoor.hpp"
 
 #include <Einsums/Testing.hpp>
 
@@ -637,3 +642,122 @@ TEST_CASE("Symbolic extents - bind_begin/add/commit is one transaction", "[Compu
     RuntimeTensor<double> amp4("amp4", std::vector<std::size_t>{3, 5});
     CHECK_THROWS(other.bind("amp", amp4));
 }
+
+#if defined(EINSUMS_HAVE_PROFILER)
+// ── Profiler labels ────────────────────────────────────────────────────────
+
+namespace {
+
+/// Whether @p entry carries the annotation @p key with the value @p value.
+bool annotated(cg::detail::ReplayState::NodeProfileStrings const &entry, std::string const &key, std::string const &value) {
+    return std::ranges::find(entry.texts, std::pair{waggle::intern_string(key), waggle::intern_string(value)}) != entry.texts.end();
+}
+
+/// Turns the profiler on for its lifetime and restores what it was, however the scope ends.
+struct Recording {
+    bool was{waggle::enabled()};
+    Recording() { waggle::set_enabled(true); }
+    Recording(Recording const &)            = delete;
+    Recording &operator=(Recording const &) = delete;
+    ~Recording() { waggle::set_enabled(was); }
+};
+
+} // namespace
+
+// Every bind used to drop the labels of every node, so a graph bound once per replay formatted and
+// interned all of them each time. Only what a bind can change, the operands' names and extents, is
+// written again: a mark left in the part that describes the node itself has to survive.
+TEST_CASE("Profiler labels - a bind rewrites the operands that changed and nothing else", "[ComputeGraph][Symbolic][Profile]") {
+    using cg::detail::GraphBackdoor;
+    Recording const recording;
+
+    auto amp  = create_random_tensor<double>("amp", 4, 6);
+    auto fock = create_random_tensor<double>("fock", 6, 6);
+    auto out  = create_zero_tensor<double>("out", 4, 4);
+
+    Chain chain("bind_labels", amp, fock, out, 4, 6);
+    annotate_chain(chain.graph, amp, fock, out);
+    chain.graph.execute();
+
+    std::vector<std::size_t> einsums;
+    for (std::size_t i = 0; i < chain.graph.nodes().size(); ++i) {
+        if (chain.graph.nodes()[i].kind == cg::OpKind::Einsum) {
+            einsums.push_back(i);
+        }
+    }
+    REQUIRE(einsums.size() == 2);
+    auto      &labels = GraphBackdoor::profile_strings(chain.graph);
+    auto const mark   = std::pair{waggle::intern_string("test mark"), waggle::intern_string("kept")};
+    for (std::size_t const i : einsums) {
+        REQUIRE(labels[i].own_texts > 0);
+        labels[i].texts.front() = mark;
+    }
+    auto const marks_kept = [&] { return std::ranges::all_of(einsums, [&](std::size_t i) { return labels[i].texts.front() == mark; }); };
+    CHECK(annotated(labels[einsums[0]], "input.amp", "4x6"));
+    CHECK(annotated(labels[einsums[0]], "output.tmp", "4x6"));
+
+    SECTION("the same names and extents") {
+        auto amp2 = create_random_tensor<double>("amp", 4, 6);
+        chain.graph.bind("amp", amp2);
+        chain.graph.execute();
+        CHECK(marks_kept());
+        CHECK(annotated(labels[einsums[0]], "input.amp", "4x6"));
+    }
+
+    SECTION("other extents, which also resize the intermediate") {
+        auto amp2  = create_random_tensor<double>("amp", 3, 5);
+        auto fock2 = create_random_tensor<double>("fock", 5, 5);
+        auto out2  = create_zero_tensor<double>("out", 3, 3);
+        chain.graph.bind("amp", amp2, "fock", fock2, "out", out2);
+        chain.graph.execute();
+        CHECK(marks_kept());
+        CHECK(annotated(labels[einsums[0]], "input.amp", "3x5"));
+        CHECK(annotated(labels[einsums[0]], "input.fock", "5x5"));
+        CHECK(annotated(labels[einsums[0]], "output.tmp", "3x5"));
+        CHECK(annotated(labels[einsums[1]], "input.tmp", "3x5"));
+        CHECK(annotated(labels[einsums[1]], "output.out", "3x3"));
+        CHECK_FALSE(annotated(labels[einsums[0]], "input.amp", "4x6"));
+        CHECK_FALSE(annotated(labels[einsums[0]], "output.tmp", "4x6"));
+    }
+
+    SECTION("another name") {
+        auto renamed = create_random_tensor<double>("amplitudes", 4, 6);
+        chain.graph.bind("amp", renamed);
+        chain.graph.execute();
+        CHECK(marks_kept());
+        CHECK(annotated(labels[einsums[0]], "input.amplitudes", "4x6"));
+        CHECK_FALSE(annotated(labels[einsums[0]], "input.amp", "4x6"));
+    }
+}
+
+TEST_CASE("Profiler labels - a node with many operands is described by their count and shape", "[ComputeGraph][Profile]") {
+    using cg::detail::GraphBackdoor;
+    Recording const recording;
+
+    auto A = create_random_tensor<double>("A", 4, 6);
+    auto B = create_random_tensor<double>("B", 6, 6);
+    auto C = create_zero_tensor<double>("C", 4, 6);
+
+    cg::Graph graph("many_operands");
+    {
+        cg::CaptureGuard const guard(graph);
+        cg::einsum("ij <- ik ; kj", &C, A, B);
+    }
+    // Never replayed, so the operand list may say what no einsum could read.
+    auto              &node  = GraphBackdoor::nodes(graph).front();
+    cg::TensorId const a     = node.inputs[0];
+    cg::TensorId const b     = node.inputs[1];
+    auto const         count = std::pair{waggle::intern_string("input.count"), std::int64_t{17}};
+
+    node.inputs.assign(17, a);
+    GraphBackdoor::rebuild_profile_strings(graph);
+    auto const &label = GraphBackdoor::profile_strings(graph).front();
+    CHECK(annotated(label, "input.shape", "4x6"));
+    CHECK(std::ranges::find(label.numbers, count) != label.numbers.end());
+    CHECK_FALSE(annotated(label, "input.A", "4x6"));
+
+    node.inputs.back() = b;
+    GraphBackdoor::rebuild_profile_strings(graph);
+    CHECK(annotated(GraphBackdoor::profile_strings(graph).front(), "input.shape", "mixed"));
+}
+#endif
