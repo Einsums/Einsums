@@ -131,7 +131,10 @@ DiisAccelerator<T>::DiisAccelerator(DiisOptions const &options) : _options{optio
 
 template <typename T>
 void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
-                                  std::function<TensorId()> step_id) {
+                                  std::function<TensorId()> step_id, double weight) {
+    if (!(weight >= 0.0 && std::isfinite(weight))) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "a DIIS pair's weight must be finite and at least 0, got {}", weight);
+    }
     if (!_history.empty()) {
         EINSUMS_THROW_EXCEPTION(std::logic_error,
                                 "DiisAccelerator::add_pair: the history already holds {} snapshots shaped for the "
@@ -146,6 +149,7 @@ void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorV
     _steps.push_back(bind_operand(_step_views.back()));
     _amplitude_ids.push_back(std::move(amp_id));
     _step_ids.push_back(std::move(step_id));
+    _weights.push_back(weight);
 }
 
 template <typename T>
@@ -153,6 +157,9 @@ void DiisAccelerator<T>::step() {
     WAGGLE_ZONE("DiisAccelerator::step");
     if (_amplitudes.empty()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: no (amplitude, step) pairs were registered");
+    }
+    if (std::ranges::none_of(_weights, [](double weight) { return weight > 0.0; })) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DiisAccelerator::step: every pair is carried, so there is no error to minimize");
     }
 
     // Small BLAS-1 calls lose to a per-call thread team (measured 8x at (T) scale), and serial also fixes the reduction order of the
@@ -262,9 +269,13 @@ void DiisAccelerator<T>::snapshot() {
         auto st = recycled_t.empty() ? std::make_unique<RuntimeTensor<T>>("diis amplitude", dims_of(_amplitude_views[c]))
                                      : std::move(recycled_t[c]);
         copy_operand(_amplitudes[c], _amplitude_views[c], *st);
+        snap.t.push_back(std::move(st));
+        if (!reads_step(c)) {
+            snap.e.push_back(nullptr);
+            continue;
+        }
         auto se = recycled_e.empty() ? std::make_unique<RuntimeTensor<T>>("diis step", dims_of(_step_views[c])) : std::move(recycled_e[c]);
         copy_operand(_steps[c], _step_views[c], *se);
-        snap.t.push_back(std::move(st));
         snap.e.push_back(std::move(se));
     }
     snap.id = _next_id++;
@@ -296,8 +307,10 @@ double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
         return it->second;
     }
     double v = 0.0;
-    for (size_t c = 0; c < _history[p].e.size(); c++) {
-        v += real_part(snapshot_dot(*_history[p].e[c], *_history[q].e[c]));
+    for (size_t c = 0; c < _weights.size(); c++) {
+        if (_weights[c] > 0.0) {
+            v += _weights[c] * real_part(snapshot_dot(*_history[p].e[c], *_history[q].e[c]));
+        }
     }
     _dot_cache.emplace(key, v);
     return v;

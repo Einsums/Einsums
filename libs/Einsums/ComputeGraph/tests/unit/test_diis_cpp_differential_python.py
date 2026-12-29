@@ -326,10 +326,13 @@ def test_guard_and_diagnostics_match_the_oracle(dtype, rcond):
     {"beta": -0.3},
     {"k": 1, "beta": -0.5},
     {"start": 3, "evict": "largest_error", "restart": 1.5, "beta": 0.25, "rcond": 1e-3},
+    {"weights": [3.0], "carried": True},
+    {"weights": [0.7], "carried": True, "beta": -0.3},
 ], ids=str)
 def test_options_match_the_oracle_bitwise(dtype, strided, options):
     """Two pairs whose errors rise and fall, stepped by both accelerators, over flat and strided operands."""
     options = {"k": 3, **options}
+    carried = options.pop("carried", False)
     n = 10
 
     def run(factory):
@@ -339,7 +342,9 @@ def test_options_match_the_oracle_bitwise(dtype, strided, options):
             t1, s1, t2, s2 = (p[1, :] for p in parents)
         else:
             t1, s1, t2, s2 = (einsums.zeros((n,), dtype=dtype) for _ in range(4))
-        acc, trace, reports = factory([(t1, s1), (t2, s2)], **options), [], []
+        pairs = [(t1, s1), (t2, s2)]
+        acc = factory(pairs[:1], carry=pairs[1:], **options) if carried else factory(pairs, **options)
+        trace, reports = [], []
         for length in (1.0, 0.6, 0.9, 0.3, 0.5, 0.2, 0.9, 0.8, 0.4, 0.7, 0.1, 0.15):
             for t, s in ((t1, s1), (t2, s2)):
                 v = rng.standard_normal(n) + (1j * rng.standard_normal(n) if dtype.startswith("complex") else 0.0)
@@ -369,6 +374,7 @@ def test_options_reach_the_python_fallback_and_are_validated():
         acc.step()
         assert np.array_equal(np.asarray(t), np.full(4, 7.0))
         for bad in ({"k": 0, "beta": 0.5}, {"start": 0}, {"evict": "newest"}, {"restart": 1.0}, {"restart": float("inf")},
+                    {"weights": [1.0, 1.0]}, {"weights": [0.0]}, {"weights": [-1.0]}, {"weights": [float("nan")]},
                     {"restart": 0.0}, {"beta": float("nan")}, {"beta": float("inf")}):
             with pytest.raises(ValueError):
                 cg.diis([(t, step)], **bad)

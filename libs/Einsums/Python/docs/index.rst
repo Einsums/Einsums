@@ -136,7 +136,7 @@ exist on the Python side.
     C++'s ``PassManager::create_default()``. The static factory cannot be bound
     directly (``PassManager`` holds non-copyable members), so this constructs an
     empty one and calls ``populate_default()`` in place.
-``cg.diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0)`` / ``cg.DIISAccelerator``
+``cg.diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None)`` / ``cg.DIISAccelerator``
     Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
     It keeps a short history of (amplitude, step) snapshots and replaces the
     amplitudes with the least-squares extrapolant between replays, taking the
@@ -160,6 +160,9 @@ exist on the Python side.
     snapshot a full history lets go, ``restart`` starts the history over when the
     error grows by that factor, and ``beta`` is Anderson's mixing parameter:
     negative damps, and ``k=1, beta=alpha - 1`` is plain damping by ``alpha``.
+    ``weights`` says how much each pair counts in the error that is minimized.
+    ``carry`` lists pairs that are extrapolated with the others' coefficients and
+    have no say in them; their steps are not kept, which halves their history.
 
 ``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
     A node that finds the lowest eigenpairs of an operator, whose product with a

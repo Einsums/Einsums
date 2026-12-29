@@ -38,7 +38,8 @@ class NumpyDIIS:
     concatenated-vector inner product.
     """
 
-    def __init__(self, k, start=1, evict="oldest", restart=None, beta=0.0):
+    def __init__(self, k, start=1, evict="oldest", restart=None, beta=0.0, weights=(1.0,)):
+        self.weights = weights
         self.k, self.start, self.evict, self.restart, self.beta = k, start, evict, restart, beta
         self.T = []
         self.E = []
@@ -48,7 +49,7 @@ class NumpyDIIS:
     def step(self, ts, es):
         """Push copies of the current (amplitudes, steps), extrapolate in place."""
         def norm(e):
-            return np.linalg.norm(np.concatenate([np.ravel(c) for c in e]))
+            return np.linalg.norm(np.concatenate([np.sqrt(w) * np.ravel(c) for w, c in zip(self.weights, e, strict=True)]))
 
         self.T.append([t.copy() for t in ts])
         self.E.append([e.copy() for e in es])
@@ -68,7 +69,7 @@ class NumpyDIIS:
             scale = 0.0
             for p in range(m):
                 for q in range(p, m):
-                    v = sum(np.vdot(ep, eq).real for ep, eq in zip(self.E[p], self.E[q]))
+                    v = sum(w * np.vdot(ep, eq).real for w, ep, eq in zip(self.weights, self.E[p], self.E[q], strict=True))
                     B[p, q] = B[q, p] = v
                     scale = max(scale, abs(v))
             if scale > 0.0:
@@ -184,6 +185,38 @@ def test_options_match_numpy_oracle(dtype, options, python):
     assert any(r.restarted for r in reports) == ("restart" in options)
 
 
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("options", [{}, {"beta": -0.3}, {"evict": "largest_error", "restart": 1.5}], ids=str)
+@pytest.mark.parametrize("python", [False, True], ids=["cpp", "python"])
+def test_weights_and_carried_pairs_match_numpy_oracle(dtype, options, python):
+    """Two weighted pairs and a carried one, which to the oracle is just a component of weight 0."""
+    rng = np.random.default_rng(31)
+    shapes, weights = [(4, 3), (7,), (2, 5)], [2.0, 0.5]
+    ts = [einsums.zeros(shape, dtype=dtype) for shape in shapes]
+    ss = [einsums.zeros(shape, dtype=dtype) for shape in shapes]
+    pairs = list(zip(ts, ss))
+    acc = (cg._PyDiis if python else cg.DIISAccelerator)(pairs[:2], k=3, weights=weights, carry=pairs[2:], **options)
+    oracle = NumpyDIIS(k=3, weights=[*weights, 0.0], **options)
+    unweighted = NumpyDIIS(k=3, weights=[1.0, 1.0, 1.0], **options)
+    want, other = ([np.zeros(shape, dtype=dtype) for shape in shapes] for _ in range(2))
+    rtol, atol = tolerance_for(dtype)
+    for length in SCRIPTED_LENGTHS:
+        steps = [(length * (rng.standard_normal(shape) + (1j * rng.standard_normal(shape) if dtype.startswith("complex") else 0.0)))
+                 .astype(dtype) for shape in shapes]
+        for t, s, step in zip(ts, ss, steps):
+            np.asarray(s)[...] = step
+            la.axpby(1.0, s, 1.0, t)
+        acc.step()
+        for engine, x in ((oracle, want), (unweighted, other)):
+            for c, step in enumerate(steps):
+                x[c] = (x[c] + step).astype(dtype)
+            engine.step(x, steps)
+        for t, w in zip(ts, want):
+            assert_close(t, w, rtol=100 * rtol, atol=100 * atol)
+    # The weights mattered.
+    assert not np.allclose(want[0], other[0], rtol=1e-3)
+
+
 def test_diis_multiple_pairs_match_concatenated_oracle():
     """Several (amplitude, step) pairs behave as one concatenated vector.
 
@@ -202,7 +235,7 @@ def test_diis_multiple_pairs_match_concatenated_oracle():
     acc = cg.diis(list(zip(ts, ss)), k=3)
 
     t_flat = np.zeros(n)
-    oracle = NumpyDIIS(k=3)
+    oracle = NumpyDIIS(k=3)  # one component, the concatenation
     offsets = np.cumsum([0] + sizes)
 
     for _ in range(8):

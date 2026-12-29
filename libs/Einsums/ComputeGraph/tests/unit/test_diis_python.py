@@ -144,7 +144,10 @@ def test_options_on_tiled_amplitudes_match_dense(options):
     rng = np.random.default_rng(17)
     X, R = _make_tiled("X", grid, np.zeros((n, n))), _make_tiled("R", grid, np.zeros((n, n)))
     x, r = einsums.zeros((n, n), dtype="float64"), einsums.zeros((n, n), dtype="float64")
-    tiled, dense = cg.diis([(X, R)], k=3, **options), cg.diis([(x, r)], k=3, **options)
+    # A dense pair alongside, carried by the first accelerator and by the second.
+    c1, c2, d = (einsums.zeros((5,), dtype="float64") for _ in range(3))
+    tiled = cg.diis([(X, R)], k=3, weights=[2.0], carry=[(c1, d)], **options)
+    dense = cg.diis([(x, r)], k=3, weights=[2.0], carry=[(c2, d)], **options)
     assert type(tiled) is not type(dense)
     for length in (1.0, 0.4, 0.9, 0.3, 0.5, 0.2, 0.1):
         step = length * rng.standard_normal((n, n))
@@ -152,9 +155,13 @@ def test_options_on_tiled_amplitudes_match_dense(options):
         np.asarray(r)[...] = step
         la.axpby(1.0, R, 1.0, X)
         la.axpby(1.0, r, 1.0, x)
+        np.asarray(d)[...] = length * rng.standard_normal(5)
+        la.axpby(1.0, d, 1.0, c1)
+        la.axpby(1.0, d, 1.0, c2)
         tiled.step()
         dense.step()
         np.testing.assert_allclose(_gather_tiled(X, n, n), np.asarray(x), rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(np.asarray(c1), np.asarray(c2), rtol=1e-10, atol=1e-12)
 
 
 def test_diis_on_tiled_amplitudes():

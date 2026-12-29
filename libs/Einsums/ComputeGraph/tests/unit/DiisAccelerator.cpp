@@ -647,6 +647,94 @@ TEMPLATE_TEST_CASE("DiisAccelerator - beta mixes in the extrapolated error", "[C
     CHECK(is(at(waiting.t, 1), 2.0));
 }
 
+TEMPLATE_TEST_CASE("DiisAccelerator - weights and carried pairs", "[ComputeGraph][DIIS]", float, double, std::complex<float>,
+                   std::complex<double>) {
+    using T          = TestType;
+    using R          = RemoveComplexT<T>;
+    double const tol = std::is_same_v<R, float> ? 1e-5 : 1e-13;
+    auto         is  = [&](T got, double want) { return std::abs(std::complex<double>(got) - want) < tol; };
+
+    auto run = [&](double beta) {
+        std::vector<RuntimeTensor<T>> ts, ss;
+        for (size_t p = 0; p < 3; p++) {
+            ts.emplace_back("t", std::vector<size_t>{2});
+            ss.emplace_back("s", std::vector<size_t>{2});
+        }
+        auto acc = std::make_shared<cg::DiisAccelerator<T>>(cg::DiisOptions{.k = 2, .beta = beta});
+        cg::diis_add_pair(acc.get(), &ts[0], &ss[0], 4.0);
+        cg::diis_add_pair(acc.get(), &ts[1], &ss[1]);
+        cg::diis_add_pair(acc.get(), &ts[2], &ss[2], 0.0);
+
+        // The first step's error is all in the first pair and the second's all in the second, so the two are orthogonal, of squared
+        // lengths 4 * 1 and 9. The carried pair's is far larger, and would decide the coefficients if it were counted.
+        auto step = [&](double first, double second, double carried, double amplitude) {
+            double const errors[3] = {first, second, carried};
+            for (size_t p = 0; p < 3; p++) {
+                for (size_t i = 0; i < 2; i++) {
+                    ss[p].data()[i] = T{static_cast<R>(i == 0 ? errors[p] : 0.0)};
+                    ts[p].data()[i] = T{static_cast<R>(amplitude)};
+                }
+            }
+            acc->step();
+            return acc->diagnostics();
+        };
+        // Twice, so that the second round recycles what the first evicts.
+        for (size_t round = 0; round < 2; round++) {
+            CHECK_THAT(step(1.0, 0.0, 50.0, 13.0).error_norm, Catch::Matchers::WithinAbs(2.0, tol));
+            auto const d = step(0.0, 3.0, 20.0, 26.0);
+            CHECK_THAT(d.error_norm, Catch::Matchers::WithinAbs(3.0, tol));
+            REQUIRE(d.coefficients.size() == 2);
+            CHECK_THAT(d.coefficients[0], Catch::Matchers::WithinAbs(9.0 / 13.0, tol));
+            CHECK_THAT(d.coefficients[1], Catch::Matchers::WithinAbs(4.0 / 13.0, tol));
+
+            double const mean = 9.0 + 8.0;
+            CHECK(is(ts[0].data()[0], mean + beta * 1.0 * 9.0 / 13.0));
+            CHECK(is(ts[1].data()[0], mean + beta * 3.0 * 4.0 / 13.0));
+            CHECK(is(ts[2].data()[0], mean + beta * (50.0 * 9.0 + 20.0 * 4.0) / 13.0));
+            CHECK(is(ts[2].data()[1], mean));
+        }
+    };
+    run(0.0);
+    run(-0.5);
+}
+
+TEST_CASE("DiisAccelerator - a pair's weight is validated", "[ComputeGraph][DIIS]") {
+    RuntimeTensor<double> t("t", std::vector<size_t>{2});
+    RuntimeTensor<double> s("s", std::vector<size_t>{2});
+    t.zero();
+    s.zero();
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(4);
+    for (double const weight : {-1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
+        CHECK_THROWS_AS(cg::diis_add_pair(acc.get(), &t, &s, weight), std::invalid_argument);
+    }
+    CHECK(acc->num_pairs() == 0);
+    // Carried pairs alone leave nothing to minimize.
+    cg::diis_add_pair(acc.get(), &t, &s, 0.0);
+    CHECK_THROWS_AS(acc->step(), std::invalid_argument);
+}
+
+TEST_CASE("DiisAccelerator - the node reads a carried step only when it mixes", "[ComputeGraph][DIIS]") {
+    RuntimeTensor<double> t("t", std::vector<size_t>{2}), s("s", std::vector<size_t>{2});
+    RuntimeTensor<double> u("u", std::vector<size_t>{2}), v("v", std::vector<size_t>{2});
+    for (auto *x : {&t, &s, &u, &v}) {
+        x->zero();
+    }
+    for (double const beta : {0.0, 0.5}) {
+        auto acc = std::make_shared<cg::DiisAccelerator<double>>(cg::DiisOptions{.k = 4, .beta = beta});
+        cg::diis_add_pair(acc.get(), &t, &s);
+        cg::diis_add_pair(acc.get(), &u, &v, 0.0);
+        cg::Graph graph("carried");
+        {
+            cg::CaptureGuard const guard(graph);
+            cg::diis_step(acc);
+        }
+        REQUIRE(graph.num_nodes() == 1);
+        // Both amplitudes and the first step, and the carried step when it is mixed.
+        CHECK(graph.nodes()[0].inputs.size() == (beta == 0.0 ? 3 : 4));
+        CHECK(graph.nodes()[0].outputs.size() == 2);
+    }
+}
+
 TEST_CASE("DiisAccelerator - options are validated", "[ComputeGraph][DIIS]") {
     using Diis       = cg::DiisAccelerator<double>;
     double const nan = std::nan(""), inf = std::numeric_limits<double>::infinity();

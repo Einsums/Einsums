@@ -68,7 +68,7 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
     /// The extrapolation coefficients, oldest snapshot first. They sum to 1. A step that does not extrapolate has the single coefficient 1,
     /// for the newest snapshot.
     APIARY_EXPOSE APIARY_READONLY std::vector<double> coefficients;
-    /// The 2-norm of the newest error vector, over every registered pair together.
+    /// The 2-norm of the newest error vector, over every registered pair together, each counted with its weight.
     APIARY_EXPOSE APIARY_READONLY double error_norm{0.0};
     /// How independent the error vectors that were extrapolated are, from 1 (fully) to 0 (dependent). It is the reciprocal condition
     /// number of the Gram matrix of their differences, each difference scaled to unit length.
@@ -112,6 +112,11 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
  * The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
  * iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
  * guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+ *
+ * @par Weights and carried pairs
+ * Each pair counts in B with its weight, 1 unless @ref add_pair is told otherwise: the error's squared norm is the weighted sum of the
+ * pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+ * step is then neither read nor kept, unless a nonzero @c beta mixes it in, so it holds half the history of a pair that counts.
  *
  * @par Mixing
  * With coefficients @c c the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
@@ -158,9 +163,10 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
      * @param step      The update the body computed, which is also the error vector.
      * @param amp_id    Capture-time registrar returning the amplitude's TensorId, for @ref diis_step to order its node on.
      * @param step_id   Capture-time registrar for the step tensor's TensorId.
+     * @param weight    How much the pair's error counts, finite and at least 0. Zero carries the pair.
      */
     void add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
-                  std::function<TensorId()> step_id);
+                  std::function<TensorId()> step_id, double weight = 1.0);
 
     /// Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
     APIARY_EXPOSE void step();
@@ -182,6 +188,9 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
 
     /// The number of registered ``(amplitude, step)`` pairs.
     APIARY_EXPOSE APIARY_GETTER("num_pairs") [[nodiscard]] size_t num_pairs() const { return _amplitudes.size(); }
+
+    /// Whether a step reads the step tensor of the pair registered as number @p pair. It does not for a carried pair, unless it mixes.
+    [[nodiscard]] bool reads_step(size_t pair) const { return _weights[pair] > 0.0 || _options.beta != 0.0; }
 
     /// Forget every snapshot, keeping the registered pairs. The next step is the first again, for @ref DiisOptions::start too.
     APIARY_EXPOSE void reset() {
@@ -211,7 +220,8 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
         bool   flat{false};
     };
 
-    /// One history entry: a copy of every pair's amplitude and step, plus the identity the B cache keys on.
+    /// One history entry: a copy of every pair's amplitude and step, plus the identity the B cache keys on. The step is null for a pair
+    /// whose step is not read; see @ref reads_step.
     struct Snapshot {
         std::vector<std::unique_ptr<RuntimeTensor<T>>> t;
         std::vector<std::unique_ptr<RuntimeTensor<T>>> e;
@@ -240,7 +250,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
 
     [[nodiscard]] bool is_live(uint64_t id) const;
 
-    /// ``B[p,q] = sum over components of Re<e_p, e_q>``, from the cache where it can be.
+    /// ``B[p,q] = sum over components of weight * Re<e_p, e_q>``, from the cache where it can be.
     double inner_product(size_t p, size_t q);
 
     /// Solve the bordered least-squares system and write the extrapolant over the amplitudes.
@@ -261,6 +271,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     std::vector<RuntimeTensorView<T>>      _step_views;
     std::vector<Operand>                   _amplitudes;
     std::vector<Operand>                   _steps;
+    std::vector<double>                    _weights;
     std::vector<std::function<TensorId()>> _amplitude_ids;
     std::vector<std::function<TensorId()>> _step_ids;
 

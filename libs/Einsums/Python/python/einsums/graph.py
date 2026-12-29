@@ -473,6 +473,19 @@ def _diis_options(k=8, rcond=None, *, start=1, evict="oldest", restart=None, bet
                                   beta=float(beta))
 
 
+def _diis_pairs(pairs, weights, carry):
+    """Every pair, the carried ones last, and the weight of each, which is 0 for a carried one."""
+    pairs, carry = list(pairs), list(carry or [])
+    if not pairs:
+        raise ValueError("DIIS needs at least one (amplitude, step) pair")
+    weights = [1.0] * len(pairs) if weights is None else [float(w) for w in weights]
+    if len(weights) != len(pairs):
+        raise ValueError(f"DIIS needs one weight for each of the {len(pairs)} pairs, got {len(weights)}")
+    if not all(0.0 < w < float("inf") for w in weights):
+        raise ValueError(f"a DIIS weight must be finite and above 0, got {weights}; a pair with no say goes in carry=")
+    return pairs + carry, weights + [0.0] * len(carry)
+
+
 def _no_diis_diagnostics():
     """The fields of :class:`AcceleratorDiagnostics` as they stand before a step."""
     return _types.SimpleNamespace(coefficients=[], error_norm=0.0, rcond=1.0, history_size=0, evicted=False,
@@ -528,11 +541,9 @@ class _PyDiis:
     the solve. The options are the ones :func:`diis` describes.
     """
 
-    def __init__(self, pairs, k=8, rcond=None, **options):
+    def __init__(self, pairs, k=8, rcond=None, *, weights=None, carry=None, **options):
         self._options = _diis_options(k, rcond, **options)
-        self._pairs = list(pairs)
-        if not self._pairs:
-            raise ValueError("DIIS needs at least one (amplitude, step) pair")
+        self._pairs, self._weights = _diis_pairs(pairs, weights, carry)
         self._diagnostics = _no_diis_diagnostics()
         self._steps_taken = 0
         # Since the history was last started; it need not belong to a snapshot still held.
@@ -604,9 +615,13 @@ class _PyDiis:
         for c, (t, e) in enumerate(self._pairs):
             st = recycled[0][c] if recycled is not None else ein.zeros_like(t)
             la.axpby(1.0, t, 0.0, st)
+            snap_t.append(st)
+            if not self._weights[c] and not self._options.beta:
+                # A carried pair's step has no say in the coefficients.
+                snap_e.append(None)
+                continue
             se = recycled[1][c] if recycled is not None else ein.zeros_like(e)
             la.axpby(1.0, e, 0.0, se)
-            snap_t.append(st)
             snap_e.append(se)
         self._T.append(snap_t)
         self._E.append(snap_e)
@@ -642,14 +657,15 @@ class _PyDiis:
         report.history_size = len(self._T)
 
     def _inner_product(self, la, p, q):
-        """``Re<e_p, e_q>`` summed over the components, cached by snapshot identity."""
+        """``Re<e_p, e_q>`` summed over the components with their weights, cached by snapshot identity."""
         key = (self._ids[p], self._ids[q])
         v = self._dot_cache.get(key)
         if v is None:
             v = 0.0
-            for c, work in enumerate(self._dots):
-                la.dotc(work, self._E[p][c], self._E[q][c])
-                v += complex(work[0]).real
+            for c, (work, weight) in enumerate(zip(self._dots, self._weights)):
+                if weight:
+                    la.dotc(work, self._E[p][c], self._E[q][c])
+                    v += weight * complex(work[0]).real
             self._dot_cache[key] = v
         return v
 
@@ -773,19 +789,17 @@ class DIISAccelerator:
     says what the last step did.
     """
 
-    def __init__(self, pairs, k=8, rcond=None, **options):
+    def __init__(self, pairs, k=8, rcond=None, *, weights=None, carry=None, **options):
         o = _diis_options(k, rcond, **options)
-        self._pairs = list(pairs)
-        if not self._pairs:
-            raise ValueError("DIIS needs at least one (amplitude, step) pair")
+        self._pairs, self._weights = _diis_pairs(pairs, weights, carry)
         dtype = _diis_cpp_dtype(self._pairs)
         if dtype is None:
             raise TypeError("the C++ DIIS accelerator needs dense runtime tensors of one dtype")
         core = _core()
         self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(
             o.k, o.rcond, o.start, getattr(core.DiisEviction, _DIIS_EVICTIONS[o.evict]), o.restart, o.beta)
-        for amplitude, step in self._pairs:
-            core.diis_add_pair(self._acc, amplitude, step)
+        for (amplitude, step), weight in zip(self._pairs, self._weights):
+            core.diis_add_pair(self._acc, amplitude, step, weight)
 
     @property
     def history_size(self):
@@ -993,7 +1007,7 @@ def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, to
                        several, correction, allow_unconverged)
 
 
-def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
+def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 
     ``pairs`` is a list of ``(amplitude, step)`` tensor pairs the loop body
@@ -1031,15 +1045,23 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
     the step. With ``k=1`` there is no extrapolation and that is all the
     accelerator does, which is plain damping.
 
+    ``weights``, one for each pair, says how much each pair's step counts in
+    the error norm that DIIS minimizes, as the square of a scale factor would.
+    Every pair counts as 1 by default. Spin-adapted amplitudes need weights for
+    their norm to be the spin-orbital one.
+
+    ``carry`` is a list of further ``(amplitude, step)`` pairs, which are
+    extrapolated with the coefficients the others fixed but have no say in
+    them. Their steps are not kept, so a large tensor takes half the history
+    it would in ``pairs``; with a nonzero ``beta`` they are kept after all.
+
     Pairs of dense runtime tensors of one dtype get the C++ accelerator.
     Anything else - tiled amplitudes, mixed dtypes - gets :class:`_PyDiis`,
     which computes the same thing through per-operand Python calls.
     """
-    pairs = list(pairs)
-    if not pairs:
-        raise ValueError("DIIS needs at least one (amplitude, step) pair")
-    accelerator = _PyDiis if _diis_cpp_dtype(pairs) is None else DIISAccelerator
-    return accelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta)
+    pairs, carry = list(pairs), list(carry or [])
+    accelerator = _PyDiis if _diis_cpp_dtype(pairs + carry) is None else DIISAccelerator
+    return accelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
 
 
 @_contextlib.contextmanager

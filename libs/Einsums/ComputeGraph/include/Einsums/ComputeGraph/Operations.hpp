@@ -6154,6 +6154,10 @@ auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpos
 /// by storage, so they must outlive the accelerator, and every pair has to be
 /// added before the first step - the snapshots are shaped for the pair list.
 ///
+/// ``weight`` is how much the pair counts in the error DIIS minimizes. A pair of
+/// weight 0 is carried: it is extrapolated with the coefficients the others
+/// fixed, and has no say in them.
+///
 /// This is bookkeeping, not an operation: it records nothing into an active
 /// capture and works the same inside and outside one.
 template <RuntimeRankTensorConcept AmpType, RuntimeRankTensorConcept StepType>
@@ -6185,7 +6189,7 @@ APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<std::comple
 APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
 APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::RuntimeTensorView<std::complex<double>>)
 // clang-format on
-void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, AmpType *amplitude, StepType *step) {
+void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, AmpType *amplitude, StepType *step, double weight = 1.0) {
     using T = typename AmpType::ValueType;
     if (accelerator == nullptr || amplitude == nullptr || step == nullptr) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: null accelerator or operand");
@@ -6196,7 +6200,7 @@ void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, Am
     accelerator->add_pair(
         RuntimeTensorView<T>(*amplitude), RuntimeTensorView<T>(*step),
         [amplitude]() { return CaptureContext::current().get_slot(*amplitude).first; },
-        [step]() { return CaptureContext::current().get_slot(*step).first; });
+        [step]() { return CaptureContext::current().get_slot(*step).first; }, weight);
 }
 
 /// Take one DIIS step over an accelerator's registered pairs.
@@ -6205,7 +6209,8 @@ void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, Am
 /// convergence loop uses it. Inside capture it records one node whose executor
 /// holds the accelerator, so a replay of the graph steps the same history; the
 /// node reads every amplitude and step tensor and writes every amplitude, which
-/// is what orders it against the body around it.
+/// is what orders it against the body around it. A carried pair's step is left
+/// out of the inputs when the accelerator does not read it.
 template <typename T>
 // clang-format off
 APIARY_EXPOSE
@@ -6239,8 +6244,10 @@ void diis_step(std::shared_ptr<DiisAccelerator<T>> const &accelerator) {
         inputs.push_back(id);
         outputs.push_back(id);
     }
-    for (auto const &registrar : accelerator->step_ids()) {
-        inputs.push_back(registrar());
+    for (size_t pair = 0; pair < accelerator->num_pairs(); pair++) {
+        if (accelerator->reads_step(pair)) {
+            inputs.push_back(accelerator->step_ids()[pair]());
+        }
     }
 
     auto executor = [accelerator]() {
