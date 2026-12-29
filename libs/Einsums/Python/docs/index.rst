@@ -136,15 +136,20 @@ exist on the Python side.
     C++'s ``PassManager::create_default()``. The static factory cannot be bound
     directly (``PassManager`` holds non-copyable members), so this constructs an
     empty one and calls ``populate_default()`` in place.
-``cg.diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None)`` / ``cg.DIISAccelerator``
-    Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
+``cg.accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None)`` / ``cg.Accelerator``
+    A convergence accelerator for fixed-point iterations captured as graph loops.
     It keeps a short history of (amplitude, step) snapshots and replaces the
     amplitudes with the least-squares extrapolant between replays, taking the
     update step itself as the error vector.
-    ``DIISAccelerator`` is a shell over the C++ ``DiisAccelerator<T>``: a step is
+    ``method="diis"`` is Pulay's DIIS and ``method="crop"`` is CROP, which keeps the
+    extrapolant in place of the newest snapshot, so that a short history goes
+    further. ``k`` is the most snapshots held, 8 for DIIS and 3 for CROP unless
+    given. ``cg.diis(pairs, k=8, ...)`` is short for the first and takes the same
+    options.
+    ``Accelerator`` is a shell over the C++ ``Accelerator<T>``: a step is
     one call across the boundary whatever the pair count. A pair is two dense
     runtime tensors or two tiled ones, and all of them must have one dtype.
-    ``cg.diis_step(accelerator)`` is the captured
+    ``cg.accelerator_step(accelerator)`` is the captured
     form: one graph node, reading every amplitude and step tensor and writing
     every amplitude, so the hazard scan orders it inside a loop body. The node is
     saved with its graph, except over tiled tensors, and the history is not: a

@@ -71,7 +71,7 @@ TEST_CASE("DiisAccelerator - eager stepping beats the plain fixed point", "[Comp
         s.zero();
 
         auto acc = std::make_shared<cg::DiisAccelerator<double>>(6);
-        cg::diis_add_pair(acc.get(), &t, &s);
+        cg::accelerator_add_pair(acc.get(), &t, &s);
 
         for (size_t it = 0; it < iterations; it++) {
             for (size_t i = 0; i < n; i++) {
@@ -99,7 +99,7 @@ TEST_CASE("DiisAccelerator - the history ramps to k and then evicts", "[ComputeG
     s.zero();
 
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(3);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
     CHECK(acc->num_pairs() == 1);
     CHECK(acc->max_history() == 3);
 
@@ -130,10 +130,10 @@ TEST_CASE("DiisAccelerator - argument validation", "[ComputeGraph][DIIS]") {
 
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(4);
     CHECK_THROWS_AS(acc->step(), std::invalid_argument); // no pairs yet
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
     acc->step();
     // The snapshots are shaped for the pair list that produced them.
-    CHECK_THROWS_AS(cg::diis_add_pair(acc.get(), &t, &s), std::logic_error);
+    CHECK_THROWS_AS(cg::accelerator_add_pair(acc.get(), &t, &s), std::logic_error);
 }
 
 TEST_CASE("DiisAccelerator - a singular subspace drops the oldest pair", "[ComputeGraph][DIIS]") {
@@ -147,7 +147,7 @@ TEST_CASE("DiisAccelerator - a singular subspace drops the oldest pair", "[Compu
     }
 
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(4);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
 
     for (size_t it = 0; it < 5; it++) {
         acc->step();
@@ -177,7 +177,7 @@ TEST_CASE("DiisAccelerator - capture records one node ordered on the amplitudes"
     out.zero();
 
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(6);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
 
     cg::Graph graph("diis body");
     {
@@ -186,7 +186,7 @@ TEST_CASE("DiisAccelerator - capture records one node ordered on the amplitudes"
         cg::axpby(1.0, b, 1.0, &s);    // s = a t + b
         cg::axpby(-1.0, t, 1.0, &s);   // s = (a t + b) - t, the update step
         cg::axpby(1.0, s, 1.0, &t);    // t += s
-        cg::diis_step(acc);            // extrapolate in place
+        cg::accelerator_step(acc);     // extrapolate in place
         cg::axpby(1.0, t, 0.0, &out);  // a consumer of the extrapolated amplitudes
     }
 
@@ -222,7 +222,7 @@ TEST_CASE("DiisAccelerator - a replayed node matches the same steps taken eagerl
     tg.zero();
     sg.zero();
     auto acc_g = std::make_shared<cg::DiisAccelerator<double>>(5);
-    cg::diis_add_pair(acc_g.get(), &tg, &sg);
+    cg::accelerator_add_pair(acc_g.get(), &tg, &sg);
 
     cg::Graph graph("diis replay");
     {
@@ -231,7 +231,7 @@ TEST_CASE("DiisAccelerator - a replayed node matches the same steps taken eagerl
         cg::axpby(1.0, b, 1.0, &sg);
         cg::axpby(-1.0, tg, 1.0, &sg);
         cg::axpby(1.0, sg, 1.0, &tg);
-        cg::diis_step(acc_g);
+        cg::accelerator_step(acc_g);
     }
 
     // Eager side: the identical op sequence, outside any capture.
@@ -240,7 +240,7 @@ TEST_CASE("DiisAccelerator - a replayed node matches the same steps taken eagerl
     te.zero();
     se.zero();
     auto acc_e = std::make_shared<cg::DiisAccelerator<double>>(5);
-    cg::diis_add_pair(acc_e.get(), &te, &se);
+    cg::accelerator_add_pair(acc_e.get(), &te, &se);
 
     for (size_t it = 0; it < 15; it++) {
         graph.execute();
@@ -249,7 +249,7 @@ TEST_CASE("DiisAccelerator - a replayed node matches the same steps taken eagerl
         cg::axpby(1.0, b, 1.0, &se);
         cg::axpby(-1.0, te, 1.0, &se);
         cg::axpby(1.0, se, 1.0, &te);
-        cg::diis_step(acc_e);
+        cg::accelerator_step(acc_e);
 
         // Same operations in the same order: the replay owes bit equality.
         for (size_t i = 0; i < n; i++) {
@@ -277,7 +277,7 @@ TEMPLATE_TEST_CASE("DiisAccelerator - complex amplitudes extrapolate with real c
     R const a = static_cast<R>(0.9);
 
     auto acc = std::make_shared<cg::DiisAccelerator<T>>(5);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
 
     for (size_t it = 0; it < 12; it++) {
         for (size_t i = 0; i < n; i++) {
@@ -317,7 +317,7 @@ TEST_CASE("DiisAccelerator - the optimizer keeps the node and its place", "[Comp
         cg::axpby(1.0, b, 1.0, &s);
         cg::axpby(-1.0, t, 1.0, &s);
         cg::axpby(1.0, s, 1.0, &t);
-        cg::diis_step(acc);
+        cg::accelerator_step(acc);
     };
 
     RuntimeTensor<double> t_opt("t", std::vector<size_t>{n});
@@ -326,7 +326,7 @@ TEST_CASE("DiisAccelerator - the optimizer keeps the node and its place", "[Comp
     s_opt.zero();
     auto      acc_opt = std::make_shared<cg::DiisAccelerator<double>>(6);
     cg::Graph optimized("diis optimized");
-    cg::diis_add_pair(acc_opt.get(), &t_opt, &s_opt);
+    cg::accelerator_add_pair(acc_opt.get(), &t_opt, &s_opt);
     build(t_opt, s_opt, acc_opt, optimized);
     optimized.optimize();
 
@@ -347,7 +347,7 @@ TEST_CASE("DiisAccelerator - the optimizer keeps the node and its place", "[Comp
     s_plain.zero();
     auto      acc_plain = std::make_shared<cg::DiisAccelerator<double>>(6);
     cg::Graph plain("diis unoptimized");
-    cg::diis_add_pair(acc_plain.get(), &t_plain, &s_plain);
+    cg::accelerator_add_pair(acc_plain.get(), &t_plain, &s_plain);
     build(t_plain, s_plain, acc_plain, plain);
 
     for (size_t it = 0; it < 15; it++) {
@@ -386,7 +386,7 @@ TEST_CASE("DiisAccelerator - diagnostics describe the last step", "[ComputeGraph
     t.zero();
     s.zero();
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(2);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
     CHECK(acc->diagnostics().coefficients.empty());
 
     // Orthogonal errors of lengths 3 and 4, for which the coefficients are 16/25 and 9/25.
@@ -445,8 +445,8 @@ TEMPLATE_TEST_CASE("DiisAccelerator - the guard drops a nearly dependent history
         RuntimeTensor<T> t("t", std::vector<size_t>{6});
         RuntimeTensor<T> s("s", std::vector<size_t>{6});
         t.zero();
-        auto acc = std::make_shared<cg::DiisAccelerator<T>>(4, rcond);
-        cg::diis_add_pair(acc.get(), &t, &s);
+        auto acc = std::make_shared<cg::DiisAccelerator<T>>(cg::AcceleratorOptions{.k = 4, .rcond = rcond});
+        cg::accelerator_add_pair(acc.get(), &t, &s);
         feed_nearly_dependent(*acc, t, s, delta);
         return acc->diagnostics();
     };
@@ -479,8 +479,8 @@ TEST_CASE("DiisAccelerator - converging well does not read as ill conditioned", 
     RuntimeTensor<double> t("t", std::vector<size_t>{4});
     RuntimeTensor<double> s("s", std::vector<size_t>{4});
     t.zero();
-    auto acc = std::make_shared<cg::DiisAccelerator<double>>(4, 0.1);
-    cg::diis_add_pair(acc.get(), &t, &s);
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(cg::AcceleratorOptions{.k = 4, .rcond = 0.1});
+    cg::accelerator_add_pair(acc.get(), &t, &s);
     for (size_t it = 0; it < 3; it++) {
         s.zero();
         s.data()[it] = std::pow(1e-3, static_cast<double>(it));
@@ -492,11 +492,11 @@ TEST_CASE("DiisAccelerator - converging well does not read as ill conditioned", 
 }
 
 TEST_CASE("DiisAccelerator - the guard's threshold is validated", "[ComputeGraph][DIIS]") {
-    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, -0.1), std::invalid_argument);
-    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, 1.0), std::invalid_argument);
-    CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, std::nan("")), std::invalid_argument);
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(cg::AcceleratorOptions{.k = 4, .rcond = -0.1}), std::invalid_argument);
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(cg::AcceleratorOptions{.k = 4, .rcond = 1.0}), std::invalid_argument);
+    CHECK_THROWS_AS(cg::DiisAccelerator<double>(cg::AcceleratorOptions{.k = 4, .rcond = std::nan("")}), std::invalid_argument);
     CHECK(cg::DiisAccelerator<double>(4).rcond() == 0.0);
-    CHECK(cg::DiisAccelerator<double>(4, 1e-6).rcond() == 1e-6);
+    CHECK(cg::DiisAccelerator<double>(cg::AcceleratorOptions{.k = 4, .rcond = 1e-6}).rcond() == 1e-6);
 }
 
 namespace {
@@ -507,10 +507,10 @@ template <typename T>
 struct ScriptedPair {
     using R = RemoveComplexT<T>;
 
-    explicit ScriptedPair(cg::DiisOptions const &options) : acc{std::make_shared<cg::DiisAccelerator<T>>(options)} {
+    explicit ScriptedPair(cg::AcceleratorOptions const &options) : acc{std::make_shared<cg::DiisAccelerator<T>>(options)} {
         t.zero();
         s.zero();
-        cg::diis_add_pair(acc.get(), &t, &s);
+        cg::accelerator_add_pair(acc.get(), &t, &s);
     }
 
     /// Take a step whose error has the given length, from amplitudes that all hold @p amplitude.
@@ -558,7 +558,7 @@ TEST_CASE("DiisAccelerator - a delayed start collects before it extrapolates", "
 }
 
 TEST_CASE("DiisAccelerator - a full history lets go of what the eviction rule names", "[ComputeGraph][DIIS]") {
-    auto run = [](cg::DiisEviction evict, std::vector<double> const &lengths) {
+    auto run = [](cg::AcceleratorEviction evict, std::vector<double> const &lengths) {
         ScriptedPair<double> pair({.k = 3, .evict = evict});
         for (size_t it = 0; it + 1 < lengths.size(); it++) {
             CHECK_FALSE(pair.step(lengths[it]).evicted);
@@ -569,13 +569,13 @@ TEST_CASE("DiisAccelerator - a full history lets go of what the eviction rule na
         return d.coefficients;
     };
     // Lengths 4, 2, 3 are left, and then 1, 2, 3.
-    check_coefficients(run(cg::DiisEviction::Oldest, {1.0, 4.0, 2.0, 3.0}), {9.0 / 61.0, 36.0 / 61.0, 16.0 / 61.0});
-    check_coefficients(run(cg::DiisEviction::LargestError, {1.0, 4.0, 2.0, 3.0}), {36.0 / 49.0, 9.0 / 49.0, 4.0 / 49.0});
+    check_coefficients(run(cg::AcceleratorEviction::Oldest, {1.0, 4.0, 2.0, 3.0}), {9.0 / 61.0, 36.0 / 61.0, 16.0 / 61.0});
+    check_coefficients(run(cg::AcceleratorEviction::LargestError, {1.0, 4.0, 2.0, 3.0}), {36.0 / 49.0, 9.0 / 49.0, 4.0 / 49.0});
     // The newest is never the one to go, however large its error; the largest already held is, here the last of the three.
-    check_coefficients(run(cg::DiisEviction::LargestError, {1.0, 1.0, 2.0, 10.0}), {100.0 / 201.0, 100.0 / 201.0, 1.0 / 201.0});
+    check_coefficients(run(cg::AcceleratorEviction::LargestError, {1.0, 1.0, 2.0, 10.0}), {100.0 / 201.0, 100.0 / 201.0, 1.0 / 201.0});
 
     // Two of the held errors tie for the largest, and the older goes. The amplitudes tell the two apart, since their errors cannot.
-    ScriptedPair<double> tie({.k = 3, .evict = cg::DiisEviction::LargestError});
+    ScriptedPair<double> tie({.k = 3, .evict = cg::AcceleratorEviction::LargestError});
     tie.step(2.0, 1.0);
     tie.step(2.0, 3.0);
     tie.step(1.0, 2.0);
@@ -663,10 +663,10 @@ TEMPLATE_TEST_CASE("DiisAccelerator - weights and carried pairs", "[ComputeGraph
             ts.emplace_back("t", std::vector<size_t>{2});
             ss.emplace_back("s", std::vector<size_t>{2});
         }
-        auto acc = std::make_shared<cg::DiisAccelerator<T>>(cg::DiisOptions{.k = 2, .beta = beta});
-        cg::diis_add_pair(acc.get(), &ts[0], &ss[0], 4.0);
-        cg::diis_add_pair(acc.get(), &ts[1], &ss[1]);
-        cg::diis_add_pair(acc.get(), &ts[2], &ss[2], 0.0);
+        auto acc = std::make_shared<cg::DiisAccelerator<T>>(cg::AcceleratorOptions{.k = 2, .beta = beta});
+        cg::accelerator_add_pair(acc.get(), &ts[0], &ss[0], 4.0);
+        cg::accelerator_add_pair(acc.get(), &ts[1], &ss[1]);
+        cg::accelerator_add_pair(acc.get(), &ts[2], &ss[2], 0.0);
 
         // The first step's error is all in the first pair and the second's all in the second, so the two are orthogonal, of squared
         // lengths 4 * 1 and 9. The carried pair's is far larger, and would decide the coefficients if it were counted.
@@ -708,11 +708,11 @@ TEST_CASE("DiisAccelerator - a pair's weight is validated", "[ComputeGraph][DIIS
     s.zero();
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(4);
     for (double const weight : {-1.0, std::nan(""), std::numeric_limits<double>::infinity()}) {
-        CHECK_THROWS_AS(cg::diis_add_pair(acc.get(), &t, &s, weight), std::invalid_argument);
+        CHECK_THROWS_AS(cg::accelerator_add_pair(acc.get(), &t, &s, weight), std::invalid_argument);
     }
     CHECK(acc->num_pairs() == 0);
     // Carried pairs alone leave nothing to minimize.
-    cg::diis_add_pair(acc.get(), &t, &s, 0.0);
+    cg::accelerator_add_pair(acc.get(), &t, &s, 0.0);
     CHECK_THROWS_AS(acc->step(), std::invalid_argument);
 }
 
@@ -723,13 +723,13 @@ TEST_CASE("DiisAccelerator - the node reads a carried step only when it mixes", 
         x->zero();
     }
     for (double const beta : {0.0, 0.5}) {
-        auto acc = std::make_shared<cg::DiisAccelerator<double>>(cg::DiisOptions{.k = 4, .beta = beta});
-        cg::diis_add_pair(acc.get(), &t, &s);
-        cg::diis_add_pair(acc.get(), &u, &v, 0.0);
+        auto acc = std::make_shared<cg::DiisAccelerator<double>>(cg::AcceleratorOptions{.k = 4, .beta = beta});
+        cg::accelerator_add_pair(acc.get(), &t, &s);
+        cg::accelerator_add_pair(acc.get(), &u, &v, 0.0);
         cg::Graph graph("carried");
         {
             cg::CaptureGuard const guard(graph);
-            cg::diis_step(acc);
+            cg::accelerator_step(acc);
         }
         REQUIRE(graph.num_nodes() == 1);
         // Both amplitudes and the first step, and the carried step when it is mixed.
@@ -752,17 +752,17 @@ TEMPLATE_TEST_CASE("DiisAccelerator - operands are matched by element whatever t
 
     // The transposed operand on either side, and on both.
     for (int which = 1; which < 4; which++) {
-        cg::DiisOptions const options{.k = 3, .beta = -0.5};
-        auto                  plain = std::make_shared<cg::DiisAccelerator<T>>(options);
-        auto                  mixed = std::make_shared<cg::DiisAccelerator<T>>(options);
-        RuntimeTensor<T>      t_dense("t", dims), s_dense("s", dims);
-        cg::diis_add_pair(plain.get(), &t, &s);
+        cg::AcceleratorOptions const options{.k = 3, .beta = -0.5};
+        auto                         plain = std::make_shared<cg::DiisAccelerator<T>>(options);
+        auto                         mixed = std::make_shared<cg::DiisAccelerator<T>>(options);
+        RuntimeTensor<T>             t_dense("t", dims), s_dense("s", dims);
+        cg::accelerator_add_pair(plain.get(), &t, &s);
         if (which == 1) {
-            cg::diis_add_pair(mixed.get(), &t_view, &s_dense);
+            cg::accelerator_add_pair(mixed.get(), &t_view, &s_dense);
         } else if (which == 2) {
-            cg::diis_add_pair(mixed.get(), &t_dense, &s_view);
+            cg::accelerator_add_pair(mixed.get(), &t_dense, &s_view);
         } else {
-            cg::diis_add_pair(mixed.get(), &t_view, &s_view);
+            cg::accelerator_add_pair(mixed.get(), &t_view, &s_view);
         }
         for (size_t it = 0; it < 5; it++) {
             for (size_t i = 0; i < 3; i++) {
@@ -788,12 +788,12 @@ TEST_CASE("DiisAccelerator - a captured step follows a rebind and shares its his
     std::vector<size_t> const dims{4};
     RuntimeTensor<double>     t("t", dims), s("s", dims), t2("t2", dims), s2("s2", dims), want("want", dims), error("error", dims);
     auto acc = std::make_shared<cg::DiisAccelerator<double>>(3), reference = std::make_shared<cg::DiisAccelerator<double>>(3);
-    cg::diis_add_pair(acc.get(), &t, &s);
-    cg::diis_add_pair(reference.get(), &want, &error);
+    cg::accelerator_add_pair(acc.get(), &t, &s);
+    cg::accelerator_add_pair(reference.get(), &want, &error);
     cg::Graph graph("rebound");
     {
         cg::CaptureGuard const guard(graph);
-        cg::diis_step(acc);
+        cg::accelerator_step(acc);
     }
     auto const fill = [&](size_t it, RuntimeTensor<double> &amplitude, RuntimeTensor<double> &step) {
         for (size_t i = 0; i < 4; i++) {
@@ -832,10 +832,10 @@ TEST_CASE("DiisAccelerator - a captured step follows a rebind and shares its his
 
 TEST_CASE("DiisAccelerator - a tensor that changes shape needs a reset", "[ComputeGraph][DIIS]") {
     std::vector<double>         data(12, 1.0);
-    cg::DiisAccelerator<double> acc(cg::DiisOptions{.k = 3}, {1.0});
+    cg::DiisAccelerator<double> acc(cg::AcceleratorOptions{.k = 3}, {1.0});
     auto const                  step = [&](size_t n) {
-        std::vector<size_t> const dims{n};
-        cg::DiisOperands<double>  operands;
+        std::vector<size_t> const       dims{n};
+        cg::AcceleratorOperands<double> operands;
         operands.add_pair(RuntimeTensorView<double>(detail::TensorImpl<double>(data.data(), dims)),
                           RuntimeTensorView<double>(detail::TensorImpl<double>(data.data() + 6, dims)));
         acc.step_over(operands);
@@ -850,10 +850,10 @@ TEST_CASE("DiisAccelerator - a tensor that changes shape needs a reset", "[Compu
     CHECK_THROWS_AS(acc.step(), std::logic_error);
     acc.reset();
     RuntimeTensor<double> t("t", std::vector<size_t>{2}), s("s", std::vector<size_t>{2});
-    CHECK_THROWS_AS(cg::diis_add_pair(&acc, &t, &s), std::logic_error);
+    CHECK_THROWS_AS(cg::accelerator_add_pair(&acc, &t, &s), std::logic_error);
 }
 
-TEMPLATE_TEST_CASE("DiisAccelerator - tiled pairs step as the dense tensors they stand for", "[ComputeGraph][DIIS][TiledRuntime]", float,
+TEMPLATE_TEST_CASE("Accelerator - tiled pairs step as the dense tensors they stand for", "[ComputeGraph][DIIS][TiledRuntime]", float,
                    double, std::complex<float>, std::complex<double>) {
     using T = TestType;
     using R = RemoveComplexT<T>;
@@ -861,6 +861,8 @@ TEMPLATE_TEST_CASE("DiisAccelerator - tiled pairs step as the dense tensors they
     std::vector<int> const              starts[2] = {{0, 2}, {0, 2}};
     double const                        tol       = std::is_same_v<R, float> ? 1e-4 : 1e-11;
 
+    auto const method = GENERATE(cg::AcceleratorMethod::Diis, cg::AcceleratorMethod::Crop);
+    CAPTURE(cg::accelerator_method_name(method));
     for (double const beta : {0.0, -0.4}) {
         TiledRuntimeTensor<T> tt("tt", grid), ts("ts", grid);
         RuntimeTensor<T> dt("dt", std::vector<size_t>{3, 5}), ds("ds", std::vector<size_t>{3, 5}), carried("c", std::vector<size_t>{2}),
@@ -875,13 +877,13 @@ TEMPLATE_TEST_CASE("DiisAccelerator - tiled pairs step as the dense tensors they
         ts.materialize();
         tt.zero();
         ts.zero();
-        cg::DiisOptions const options{.k = 3, .beta = beta};
-        auto tiled = std::make_shared<cg::DiisAccelerator<T>>(options), dense = std::make_shared<cg::DiisAccelerator<T>>(options);
+        cg::AcceleratorOptions const options{.k = 3, .beta = beta};
+        auto                         tiled = cg::make_accelerator<T>(method, options), dense = cg::make_accelerator<T>(method, options);
         // A dense pair beside the tiled one.
-        cg::diis_add_pair(tiled.get(), &tt, &ts, 2.0);
-        cg::diis_add_pair(tiled.get(), &carried, &carried_step, 0.0);
-        cg::diis_add_pair(dense.get(), &dt, &ds, 2.0);
-        cg::diis_add_pair(dense.get(), &carried_too, &carried_step, 0.0);
+        cg::accelerator_add_pair(tiled.get(), &tt, &ts, 2.0);
+        cg::accelerator_add_pair(tiled.get(), &carried, &carried_step, 0.0);
+        cg::accelerator_add_pair(dense.get(), &dt, &ds, 2.0);
+        cg::accelerator_add_pair(dense.get(), &carried_too, &carried_step, 0.0);
         CHECK(tiled->has_tiled());
         CHECK_FALSE(dense->has_tiled());
 
@@ -936,9 +938,9 @@ TEMPLATE_TEST_CASE("DiisAccelerator - tiled pairs step as the dense tensors they
     s.add_tile({1, 1});
     t.materialize();
     s.materialize();
-    cg::DiisAccelerator<T> mixing(cg::DiisOptions{.k = 3, .beta = 0.5});
-    CHECK_THROWS_AS(cg::diis_add_pair(&mixing, &t, &other), std::invalid_argument);
-    cg::diis_add_pair(&mixing, &t, &s);
+    cg::DiisAccelerator<T> mixing(cg::AcceleratorOptions{.k = 3, .beta = 0.5});
+    CHECK_THROWS_AS(cg::accelerator_add_pair(&mixing, &t, &other), std::invalid_argument);
+    cg::accelerator_add_pair(&mixing, &t, &s);
     CHECK_THROWS_AS(mixing.step(), std::invalid_argument);
 }
 
@@ -959,7 +961,7 @@ TEST_CASE("DiisAccelerator - a captured tiled step survives the optimizer", "[Co
             b.tile({i / 2})(i % 2) = 1.0 + i;
         }
         auto acc = std::make_shared<cg::DiisAccelerator<double>>(3);
-        cg::diis_add_pair(acc.get(), &t, &s);
+        cg::accelerator_add_pair(acc.get(), &t, &s);
         cg::Graph graph("tiled step");
         {
             cg::CaptureGuard const guard(graph);
@@ -967,7 +969,7 @@ TEST_CASE("DiisAccelerator - a captured tiled step survives the optimizer", "[Co
             cg::axpy(1.0, b, &s);
             cg::axpy(-0.1, t, &s); // s = b - t / 10
             cg::axpy(1.0, s, &t);
-            cg::diis_step(acc);
+            cg::accelerator_step(acc);
         }
         CHECK(cg::reconstruction_blocker(graph.nodes().back()).find("tiled") != std::string::npos);
         if (optimize != 0) {
@@ -992,39 +994,39 @@ TEST_CASE("DiisAccelerator - a graph gives back the accelerators its nodes step"
     RuntimeTensor<float>  u("u", std::vector<size_t>{2}), v("v", std::vector<size_t>{2});
     auto outer = std::make_shared<cg::DiisAccelerator<double>>(3), inner = std::make_shared<cg::DiisAccelerator<double>>(4);
     auto single = std::make_shared<cg::DiisAccelerator<float>>(5);
-    cg::diis_add_pair(outer.get(), &t, &s);
-    cg::diis_add_pair(inner.get(), &t, &s);
-    cg::diis_add_pair(single.get(), &u, &v);
+    cg::accelerator_add_pair(outer.get(), &t, &s);
+    cg::accelerator_add_pair(inner.get(), &t, &s);
+    cg::accelerator_add_pair(single.get(), &u, &v);
     cg::Graph graph("held");
     {
         cg::CaptureGuard const guard(graph);
-        cg::diis_step(outer);
-        cg::diis_step(outer);
+        cg::accelerator_step(outer);
+        cg::accelerator_step(outer);
     }
     auto &body = graph.add_loop("loop", 2, [](size_t) { return true; });
     {
         cg::CaptureGuard const guard(body);
-        cg::diis_step(inner);
-        cg::diis_step(single);
+        cg::accelerator_step(inner);
+        cg::accelerator_step(single);
     }
-    CHECK(cg::diis_accelerators<double>(graph) == std::vector{outer, inner});
-    CHECK(cg::diis_accelerators<float>(graph) == std::vector{single});
-    CHECK(cg::diis_accelerators<std::complex<double>>(graph).empty());
+    CHECK(cg::accelerators<double>(graph) == std::vector<std::shared_ptr<cg::Accelerator<double>>>{outer, inner});
+    CHECK(cg::accelerators<float>(graph) == std::vector<std::shared_ptr<cg::Accelerator<float>>>{single});
+    CHECK(cg::accelerators<std::complex<double>>(graph).empty());
 }
 
 TEST_CASE("DiisAccelerator - options are validated", "[ComputeGraph][DIIS]") {
     using Diis       = cg::DiisAccelerator<double>;
     double const nan = std::nan(""), inf = std::numeric_limits<double>::infinity();
-    CHECK_THROWS_AS(Diis(cg::DiisOptions{.k = 1}), std::invalid_argument);
-    CHECK_THROWS_AS(Diis(cg::DiisOptions{.k = 0, .beta = -0.5}), std::invalid_argument);
-    CHECK_THROWS_AS(Diis(cg::DiisOptions{.start = 0}), std::invalid_argument);
+    CHECK_THROWS_AS(Diis(cg::AcceleratorOptions{.k = 1}), std::invalid_argument);
+    CHECK_THROWS_AS(Diis(cg::AcceleratorOptions{.k = 0, .beta = -0.5}), std::invalid_argument);
+    CHECK_THROWS_AS(Diis(cg::AcceleratorOptions{.start = 0}), std::invalid_argument);
     for (double const restart : {-2.0, 0.5, 1.0, nan, inf}) {
-        CHECK_THROWS_AS(Diis(cg::DiisOptions{.restart = restart}), std::invalid_argument);
+        CHECK_THROWS_AS(Diis(cg::AcceleratorOptions{.restart = restart}), std::invalid_argument);
     }
     for (double const beta : {nan, inf, -inf}) {
-        CHECK_THROWS_AS(Diis(cg::DiisOptions{.beta = beta}), std::invalid_argument);
+        CHECK_THROWS_AS(Diis(cg::AcceleratorOptions{.beta = beta}), std::invalid_argument);
     }
-    CHECK(Diis(cg::DiisOptions{.k = 1, .beta = -0.5}).max_history() == 1);
+    CHECK(Diis(cg::AcceleratorOptions{.k = 1, .beta = -0.5}).max_history() == 1);
 }
 
 #ifdef _OPENMP
@@ -1058,7 +1060,7 @@ TEST_CASE("DiisAccelerator - the step does not depend on the thread count", "[Co
 
         auto acc = std::make_shared<cg::DiisAccelerator<double>>(4);
         for (size_t p = 0; p < pairs; p++) {
-            cg::diis_add_pair(acc.get(), &ts[p], &ss[p]);
+            cg::accelerator_add_pair(acc.get(), &ts[p], &ss[p]);
         }
 
         for (size_t it = 0; it < steps; it++) {

@@ -3227,10 +3227,10 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
         }
     };
     zero();
-    auto acc = std::make_shared<cg::DiisAccelerator<double>>(
-        cg::DiisOptions{.k = 3, .rcond = 1e-14, .start = 2, .evict = cg::DiisEviction::LargestError, .restart = 50.0, .beta = -0.25});
-    cg::diis_add_pair(acc.get(), &t, &s, 2.0);
-    cg::diis_add_pair(acc.get(), &c, &d, 0.0);
+    auto acc = std::make_shared<cg::DiisAccelerator<double>>(cg::AcceleratorOptions{
+        .k = 3, .rcond = 1e-14, .start = 2, .evict = cg::AcceleratorEviction::LargestError, .restart = 50.0, .beta = -0.25});
+    cg::accelerator_add_pair(acc.get(), &t, &s, 2.0);
+    cg::accelerator_add_pair(acc.get(), &c, &d, 0.0);
     cg::Graph graph("accelerated");
     {
         cg::CaptureGuard const guard(graph);
@@ -3240,7 +3240,7 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
         cg::axpy(1.0, s, &t);
         cg::axpby(0.5, s, 0.0, &d);
         cg::axpy(1.0, d, &c);
-        cg::diis_step(acc);
+        cg::accelerator_step(acc);
     }
     std::string const saved = must_save(graph);
     if (std::getenv("EINSUMS_WRITE_GOLDEN") != nullptr) {
@@ -3254,12 +3254,12 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
 
     cg::Graph loaded = must_load(saved);
     CHECK(must_save(loaded) == saved);
-    auto const found = cg::diis_accelerators<double>(loaded);
+    auto const found = cg::accelerators<double>(loaded);
     REQUIRE(found.size() == 1);
     CHECK(found[0] != acc);
     CHECK(found[0]->history_size() == 0);
     CHECK(found[0]->weights() == std::vector{2.0, 0.0});
-    CHECK(found[0]->options().evict == cg::DiisEviction::LargestError);
+    CHECK(found[0]->options().evict == cg::AcceleratorEviction::LargestError);
     zero();
     for (auto [name, tensor] :
          {std::pair{"a", &a}, std::pair{"b", &b}, std::pair{"t", &t}, std::pair{"s", &s}, std::pair{"c", &c}, std::pair{"d", &d}}) {
@@ -3271,7 +3271,11 @@ TEST_CASE("SaveLoad - an accelerator step loads with its options and an empty hi
 
     CHECK_THAT(load_refusal(patched(saved, R"("evict":"largest_error")", R"("evict":"smallest")")),
                Catch::Matchers::ContainsSubstring("smallest"));
-    CHECK_THAT(load_refusal(patched(saved, R"("method":"diis")", R"("method":"crop")")), Catch::Matchers::ContainsSubstring("crop"));
+    CHECK_THAT(load_refusal(patched(saved, R"("method":"diis")", R"("method":"broyden")")), Catch::Matchers::ContainsSubstring("broyden"));
+    cg::Graph const cropped = must_load(patched(saved, R"("method":"diis")", R"("method":"crop")"));
+    REQUIRE(cg::accelerators<double>(cropped).size() == 1);
+    CHECK(cg::accelerators<double>(cropped)[0]->method() == cg::AcceleratorMethod::Crop);
+    CHECK_THAT(must_save(cropped), Catch::Matchers::ContainsSubstring(R"("method":"crop")"));
     CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("k":0)")), Catch::Matchers::ContainsSubstring("history of at least 2"));
     CHECK_THAT(load_refusal(patched(saved, R"("k":3)", R"("depth":3)")), Catch::Matchers::ContainsSubstring("k"));
 }

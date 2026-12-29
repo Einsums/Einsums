@@ -564,11 +564,11 @@ Value write_descriptor(Node const &node, Graph const &graph, Graph const &root, 
     case OpKind::AcceleratorStep: {
         // What the accelerator was asked to do and not what it has seen: the history belongs to a run.
         auto const &desc = node.op_data.get<AcceleratorDescriptor>();
-        out.set("method", Value{"diis"});
+        out.set("method", Value{std::string{accelerator_method_name(desc.method)}});
         out.set("k", Value{static_cast<std::int64_t>(desc.options.k)});
         out.set("rcond", number_or_tag(desc.options.rcond));
         out.set("start", Value{static_cast<std::int64_t>(desc.options.start)});
-        out.set("evict", Value{std::string{diis_eviction_name(desc.options.evict)}});
+        out.set("evict", Value{std::string{accelerator_eviction_name(desc.options.evict)}});
         out.set("restart", number_or_tag(desc.options.restart));
         out.set("beta", number_or_tag(desc.options.beta));
         out.set("weights", to_array(desc.weights, [](double weight) { return number_or_tag(weight); }));

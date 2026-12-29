@@ -452,41 +452,44 @@ def bind(graph, mapping):
 
 
 # The eviction rules ``evict=`` names, and the C++ enumerator behind each.
-_DIIS_EVICTIONS = {"oldest": "Oldest", "largest_error": "LargestError"}
+_ACCELERATOR_EVICTIONS = {"oldest": "Oldest", "largest_error": "LargestError"}
+
+# The methods ``method=`` names, with the C++ enumerator and the default history of each.
+_ACCELERATOR_METHODS = {"diis": ("Diis", 8), "crop": ("Crop", 3)}
 
 
-def _diis_options(k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
-    """Check the options :func:`diis` describes; ``None``, for off, becomes the 0 the accelerators use."""
+def _accelerator_options(k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
+    """Check the options :func:`accelerate` describes; ``None``, for off, becomes the 0 the accelerators use."""
     if k < 1 or (k == 1 and beta == 0.0):
-        raise ValueError(f"DIIS needs a history of at least 2, or of 1 with a nonzero beta for plain damping, got k={k}")
+        raise ValueError(f"an accelerator needs a history of at least 2, or of 1 with a nonzero beta for plain damping, got k={k}")
     if rcond is not None and not 0.0 <= rcond < 1.0:
-        raise ValueError(f"the DIIS conditioning threshold must be in [0, 1), got rcond={rcond}")
+        raise ValueError(f"the accelerator's conditioning threshold must be in [0, 1), got rcond={rcond}")
     if start < 1:
-        raise ValueError(f"DIIS can extrapolate from step 1 at the earliest, got start={start}")
-    if evict not in _DIIS_EVICTIONS:
-        raise ValueError(f"evict must be one of {sorted(_DIIS_EVICTIONS)}, got {evict!r}")
+        raise ValueError(f"an accelerator can extrapolate from step 1 at the earliest, got start={start}")
+    if evict not in _ACCELERATOR_EVICTIONS:
+        raise ValueError(f"evict must be one of {sorted(_ACCELERATOR_EVICTIONS)}, got {evict!r}")
     if restart is not None and not 1.0 < restart < float("inf"):
-        raise ValueError(f"the DIIS restart factor must be finite and above 1, or None for never, got restart={restart}")
+        raise ValueError(f"the accelerator's restart factor must be finite and above 1, or None for never, got restart={restart}")
     if not float("-inf") < beta < float("inf"):
-        raise ValueError(f"the DIIS mixing parameter must be finite, got beta={beta}")
+        raise ValueError(f"the accelerator's mixing parameter must be finite, got beta={beta}")
     return _types.SimpleNamespace(k=k, rcond=float(rcond or 0.0), start=start, evict=evict, restart=float(restart or 0.0),
                                   beta=float(beta))
 
 
-def _diis_pairs(pairs, weights, carry):
+def _accelerator_pairs(pairs, weights, carry):
     """Every pair, the carried ones last, and the weight of each, which is 0 for a carried one."""
     pairs, carry = list(pairs), list(carry or [])
     if not pairs:
-        raise ValueError("DIIS needs at least one (amplitude, step) pair")
+        raise ValueError("an accelerator needs at least one (amplitude, step) pair")
     weights = [1.0] * len(pairs) if weights is None else [float(w) for w in weights]
     if len(weights) != len(pairs):
-        raise ValueError(f"DIIS needs one weight for each of the {len(pairs)} pairs, got {len(weights)}")
+        raise ValueError(f"an accelerator needs one weight for each of the {len(pairs)} pairs, got {len(weights)}")
     if not all(0.0 < w < float("inf") for w in weights):
-        raise ValueError(f"a DIIS weight must be finite and above 0, got {weights}; a pair with no say goes in carry=")
+        raise ValueError(f"an accelerator's weight must be finite and above 0, got {weights}; a pair with no say goes in carry=")
     return pairs + carry, weights + [0.0] * len(carry)
 
 
-def _no_diis_diagnostics():
+def _no_diagnostics():
     """The fields of :class:`AcceleratorDiagnostics` as they stand before a step."""
     return _types.SimpleNamespace(coefficients=[], error_norm=0.0, rcond=1.0, history_size=0, evicted=False,
                                   restarted=False, dropped_singular=0, dropped_ill_conditioned=0)
@@ -536,13 +539,13 @@ class _PyDiis:
     floats, and doing it element by element through pybind indexing cost
     more than the dots it was assembling. A singular B drops the oldest
     history pair and retries; B is normalized by its largest element before
-    the solve. The options are the ones :func:`diis` describes.
+    the solve. The options are the ones :func:`accelerate` describes.
     """
 
     def __init__(self, pairs, k=8, rcond=None, *, weights=None, carry=None, **options):
-        self._options = _diis_options(k, rcond, **options)
-        self._pairs, self._weights = _diis_pairs(pairs, weights, carry)
-        self._diagnostics = _no_diis_diagnostics()
+        self._options = _accelerator_options(k, rcond, **options)
+        self._pairs, self._weights = _accelerator_pairs(pairs, weights, carry)
+        self._diagnostics = _no_diagnostics()
         self._steps_taken = 0
         # Since the history was last started; it need not belong to a snapshot still held.
         self._smallest_error = float("inf")
@@ -600,7 +603,7 @@ class _PyDiis:
         # allocating: zeros_like pays an allocation plus a zero-fill pass that
         # the axpby overwrite makes pure waste, once per component per replay.
         recycled = None
-        report = self._diagnostics = _no_diis_diagnostics()
+        report = self._diagnostics = _no_diagnostics()
         report.evicted = len(self._T) >= self._options.k
         if report.evicted:
             victim = 0
@@ -718,59 +721,54 @@ class _PyDiis:
             return
 
 
-# Which C++ accelerator class backs which element type.
-_DIIS_CLASS_FOR_DTYPE = {
-    "float32": "DiisAcceleratorF",
-    "float64": "DiisAcceleratorD",
-    "complex64": "DiisAcceleratorC",
-    "complex128": "DiisAcceleratorZ",
-}
+# The letter that ends the name of the C++ function for each element type.
+_ACCELERATOR_LETTER_FOR_DTYPE = {"float32": "f", "float64": "d", "complex64": "c", "complex128": "z"}
 
-# The operand classes it accepts, by the letter that ends their names.
-_DIIS_DENSE_OPERANDS = ("RuntimeTensor", "RuntimeTensorView")
-_DIIS_DTYPE_FOR_LETTER = {"F": "float32", "D": "float64", "C": "complex64", "Z": "complex128"}
+# The operand classes an accelerator accepts, by the letter that ends their names.
+_ACCELERATOR_DENSE_OPERANDS = ("RuntimeTensor", "RuntimeTensorView")
+_DTYPE_FOR_LETTER = {"F": "float32", "D": "float64", "C": "complex64", "Z": "complex128"}
 
 
-def _diis_dtype(pairs):
-    """The one element type of every tensor in ``pairs``, after checking that a DIIS accelerator can take them."""
+def _accelerator_dtype(pairs):
+    """The one element type of every tensor in ``pairs``, after checking that an accelerator can take them."""
     dtypes = set()
     for amplitude, step in pairs:
         dense = []
         for operand in (amplitude, step):
             name = type(operand).__name__
-            stem, dtype = name[:-1], _DIIS_DTYPE_FOR_LETTER.get(name[-1:])
-            if dtype is None or stem not in (*_DIIS_DENSE_OPERANDS, "TiledRuntimeTensor"):
-                raise TypeError(f"DIIS takes dense runtime tensors, their views and tiled runtime tensors, got {name}")
+            stem, dtype = name[:-1], _DTYPE_FOR_LETTER.get(name[-1:])
+            if dtype is None or stem not in (*_ACCELERATOR_DENSE_OPERANDS, "TiledRuntimeTensor"):
+                raise TypeError(f"an accelerator takes dense runtime tensors, their views and tiled runtime tensors, got {name}")
             dtypes.add(dtype)
-            dense.append(stem in _DIIS_DENSE_OPERANDS)
+            dense.append(stem in _ACCELERATOR_DENSE_OPERANDS)
         if dense[0] != dense[1]:
-            raise TypeError("the amplitude and the step of a DIIS pair must both be dense or both be tiled")
+            raise TypeError("the amplitude and the step of a pair must both be dense or both be tiled")
     if len(dtypes) > 1:
-        raise TypeError(f"every tensor of a DIIS accelerator must have the same dtype, got {', '.join(sorted(dtypes))}")
+        raise TypeError(f"every tensor of an accelerator must have the same dtype, got {', '.join(sorted(dtypes))}")
     return dtypes.pop()
 
 
-class DIISAccelerator:
-    """Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
+class Accelerator:
+    """A convergence accelerator for fixed-point iterations captured as graph loops.
 
     Accelerates the ``t <- t + step`` update a loop body performs by keeping a
     short history of (amplitude, step) snapshots and replacing the amplitudes
     with the least-squares extrapolant between replays. The error vector is the
     update step itself, the standard coupled-cluster choice; iterations whose
-    update the body computes anyway get DIIS for the cost of a K-sized host-side
-    solve.
+    update the body computes anyway are accelerated for the cost of a K-sized
+    host-side solve.
 
-    Construct via :func:`diis` and install with :meth:`wrap`::
+    Construct via :func:`accelerate`, or :func:`diis` for that method, and install with :meth:`wrap`::
 
-        acc = cg.diis([(t1, rd1), (t2, rd2)], k=8)
+        acc = cg.accelerate([(t1, rd1), (t2, rd2)], method="crop")
         body = g.add_loop("iter", 100, acc.wrap(converged))
 
-    The step itself is one call into ``DiisAccelerator<T>``: the snapshot
+    The step itself is one call into ``Accelerator<T>``: the snapshot
     copies, the new row of B, the normalized bordered solve and the
     extrapolation all happen in C++, where they cost no per-operand pybind
     dispatch. What crosses the boundary per step is this one call, whatever the
     pair count - and a DLPNO-(T) iteration hands the accelerator several hundred
-    pairs. The algorithm is unchanged from :class:`_PyDiis` op for op, which is
+    pairs. DIIS is unchanged from :class:`_PyDiis` op for op, which is
     what the differential tests pin.
 
     Every ``(amplitude, step)`` tensor must be readable between replays: the
@@ -779,22 +777,26 @@ class DIISAccelerator:
     the graph. :meth:`step` uses the storage a dense operand held when the
     accelerator was constructed, so it must not be rebound or resized afterwards;
     this object keeps a reference to every operand, so they stay alive. A step
-    captured with :func:`diis_step` finds its operands through the graph instead
+    captured with :func:`accelerator_step` finds its operands through the graph instead
     and follows ``graph.rebind``. Both kinds of step share one history.
 
-    The options are the ones :func:`diis` describes, and :attr:`diagnostics`
+    The options are the ones :func:`accelerate` describes, and :attr:`diagnostics`
     says what the last step did.
     """
 
-    def __init__(self, pairs, k=8, rcond=None, *, weights=None, carry=None, **options):
-        o = _diis_options(k, rcond, **options)
-        self._pairs, self._weights = _diis_pairs(pairs, weights, carry)
-        dtype = _diis_dtype(self._pairs)
+    def __init__(self, pairs, k=None, rcond=None, *, method="diis", weights=None, carry=None, **options):
+        if method not in _ACCELERATOR_METHODS:
+            raise ValueError(f"method must be one of {sorted(_ACCELERATOR_METHODS)}, got {method!r}")
+        kind, usual = _ACCELERATOR_METHODS[method]
+        o = _accelerator_options(usual if k is None else k, rcond, **options)
+        self._pairs, self._weights = _accelerator_pairs(pairs, weights, carry)
+        dtype = _accelerator_dtype(self._pairs)
         core = _core()
-        self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(
-            o.k, o.rcond, o.start, getattr(core.DiisEviction, _DIIS_EVICTIONS[o.evict]), o.restart, o.beta)
+        self._acc = getattr(core, f"_make_accelerator_{_ACCELERATOR_LETTER_FOR_DTYPE[dtype]}")(
+            getattr(core.AcceleratorMethod, kind), o.k, o.rcond, o.start,
+            getattr(core.AcceleratorEviction, _ACCELERATOR_EVICTIONS[o.evict]), o.restart, o.beta)
         for (amplitude, step), weight in zip(self._pairs, self._weights):
-            core.diis_add_pair(self._acc, amplitude, step, weight)
+            core.accelerator_add_pair(self._acc, amplitude, step, weight)
 
     @classmethod
     def _of(cls, accelerator):
@@ -806,6 +808,13 @@ class DIISAccelerator:
     def reset(self):
         """Forget every snapshot, so that the next step is the first again."""
         self._acc.reset()
+
+    @property
+    def method(self):
+        """``"diis"`` or ``"crop"``."""
+        core = _core()
+        return next(name for name, (kind, _) in _ACCELERATOR_METHODS.items()
+                    if getattr(core.AcceleratorMethod, kind) == self._acc.method)
 
     @property
     def history_size(self):
@@ -824,11 +833,11 @@ class DIISAccelerator:
         return self._acc.diagnostics
 
     def wrap(self, condition=None):
-        """Return a loop predicate: evaluate ``condition``, then take a DIIS step.
+        """Return a loop predicate: evaluate ``condition``, then take a step.
 
         The returned callable has the ``add_loop`` condition signature
         (iteration index -> bool). ``condition=None`` always continues, i.e.
-        the loop runs to its max_iterations. The DIIS step is skipped once
+        the loop runs to its max_iterations. The step is skipped once
         the condition reports convergence - the loop is over, extrapolating
         would only perturb the converged amplitudes.
         """
@@ -850,13 +859,21 @@ class DIISAccelerator:
         self._acc.step()
 
 
-def diis_step(accelerator):
-    """Take a DIIS step, or record one as a graph node when a graph is being captured.
+#: The name from when DIIS was the only method.
+DIISAccelerator = Accelerator
 
-    ``accelerator`` is what :func:`diis` returned. The node is saved with the graph,
+
+def accelerator_step(accelerator):
+    """Take an accelerator's step, or record one as a graph node when a graph is being captured.
+
+    ``accelerator`` is what :func:`accelerate` or :func:`diis` returned. The node is saved with the graph,
     without its history; :func:`accelerators` finds the accelerator of a loaded one.
     """
-    _core().diis_step(getattr(accelerator, "_acc", accelerator))
+    _core().accelerator_step(getattr(accelerator, "_acc", accelerator))
+
+
+#: The name from when DIIS was the only method; it steps an accelerator of any.
+diis_step = accelerator_step
 
 
 def accelerators(graph):
@@ -867,7 +884,7 @@ def accelerators(graph):
     their nodes, those of one dtype after those of another.
     """
     core = _core()
-    return [DIISAccelerator._of(found) for letter in "fdcz" for found in getattr(core, f"_diis_accelerators_{letter}")(graph)]
+    return [Accelerator._of(found) for letter in "fdcz" for found in getattr(core, f"_accelerators_{letter}")(graph)]
 
 
 def add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, *, hermitian=True,
@@ -1037,18 +1054,28 @@ def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, to
                        several, correction, allow_unconverged)
 
 
-def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
-    """DIIS-accelerate a graph loop's fixed-point iteration.
+def accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
+    """Accelerate a graph loop's fixed-point iteration.
 
     ``pairs`` is a list of ``(amplitude, step)`` tensor pairs the loop body
-    updates as ``amplitude += step`` each replay; ``k`` is the history depth.
-    Returns a :class:`DIISAccelerator` whose :meth:`~DIISAccelerator.wrap`
-    produces the loop predicate::
+    updates as ``amplitude += step`` each replay. Returns an
+    :class:`Accelerator` whose :meth:`~Accelerator.wrap` produces the loop
+    predicate::
 
-        acc = cg.diis([(t1, rd1), (t2, rd2)])
+        acc = cg.accelerate([(t1, rd1), (t2, rd2)], method="crop")
         body = g.add_loop("ccsd_iter", 100, acc.wrap(converged))
         with cg.capture(body):
             ...  # residuals; rd = r/D; t += rd
+
+    ``method`` is ``"diis"``, Pulay's, or ``"crop"``, the conjugate residual
+    method with optimal trial vectors. Both replace the amplitudes with the
+    combination of the snapshots held whose error is smallest. CROP then keeps
+    that combination in place of the newest snapshot, so a short history goes
+    further.
+
+    ``k`` is the most snapshots to hold, the newest included, and with that the
+    memory: each is a copy of every amplitude and step. It is 8 for DIIS and 3 for
+    CROP unless given.
 
     ``rcond`` turns on the conditioning guard, which is off by default. A
     history whose error vectors are nearly dependent gives large coefficients
@@ -1057,7 +1084,7 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
     dependent, and ``acc.diagnostics.rcond`` reports it whether or not the
     guard is on.
 
-    The rest also default to plain DIIS:
+    The rest are off by default too:
 
     ``start`` is the first step that extrapolates, counting from 0. The steps
     before it only collect snapshots.
@@ -1076,7 +1103,7 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
     accelerator does, which is plain damping.
 
     ``weights``, one for each pair, says how much each pair's step counts in
-    the error norm that DIIS minimizes, as the square of a scale factor would.
+    the error norm that is minimized, as the square of a scale factor would.
     Every pair counts as 1 by default. Spin-adapted amplitudes need weights for
     their norm to be the spin-orbital one.
 
@@ -1089,7 +1116,20 @@ def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=
     hold both kinds. Every tensor must have the same dtype, or ``TypeError`` is
     raised.
     """
-    return DIISAccelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
+    return Accelerator(pairs, k, rcond, method=method, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
+
+
+def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None):
+    """DIIS-accelerate a graph loop's fixed-point iteration.
+
+    Short for :func:`accelerate` with ``method="diis"``, whose options these are::
+
+        acc = cg.diis([(t1, rd1), (t2, rd2)])
+        body = g.add_loop("ccsd_iter", 100, acc.wrap(converged))
+        with cg.capture(body):
+            ...  # residuals; rd = r/D; t += rd
+    """
+    return accelerate(pairs, "diis", k, rcond, start=start, evict=evict, restart=restart, beta=beta, weights=weights, carry=carry)
 
 
 @_contextlib.contextmanager

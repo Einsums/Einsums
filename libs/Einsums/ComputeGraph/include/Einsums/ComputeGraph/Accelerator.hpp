@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include <Einsums/ComputeGraph/DiisOptions.hpp>
+#include <Einsums/ComputeGraph/AcceleratorOptions.hpp>
 #include <Einsums/ComputeGraphTypes/Ids.hpp>
 #include <Einsums/Concepts/Complex.hpp>
 #include <Einsums/Config/ExportDefinitions.hpp>
@@ -70,7 +70,7 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
  * @versionadded{2.0.0}
  */
 template <typename T>
-class DiisOperands {
+class AcceleratorOperands {
   public:
     /// Which part of which pair a component is; the coordinate is empty for a dense tensor.
     struct Key {
@@ -102,11 +102,13 @@ class DiisOperands {
 };
 
 /**
- * @brief Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
+ * @brief What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
  *
  * Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
- * and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
- * coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.
+ * and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+ * the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+ * cost of a K-sized host-side solve. What a method then does with its history is its own: see @ref DiisAccelerator and
+ * @ref CropAccelerator. @ref make_accelerator makes one by name.
  *
  * One @ref step call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
  * extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
@@ -159,33 +161,34 @@ APIARY_MODULE("graph")
 APIARY_NOCOPY
 APIARY_NOMOVE
 APIARY_HOLDER(std::shared_ptr)
-APIARY_INSTANTIATE_AS("DiisAcceleratorF", DiisAccelerator<float>)
-APIARY_INSTANTIATE_AS("DiisAcceleratorD", DiisAccelerator<double>)
-APIARY_INSTANTIATE_AS("DiisAcceleratorC", DiisAccelerator<std::complex<float>>)
-APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
-    DiisAccelerator {
+APIARY_INSTANTIATE_AS("AcceleratorF", Accelerator<float>)
+APIARY_INSTANTIATE_AS("AcceleratorD", Accelerator<double>)
+APIARY_INSTANTIATE_AS("AcceleratorC", Accelerator<std::complex<float>>)
+APIARY_INSTANTIATE_AS("AcceleratorZ", Accelerator<std::complex<double>>)
+    Accelerator {
     // clang-format on
   public:
-    /// Throws @c std::invalid_argument for an option outside the range @ref DiisOptions gives it.
-    explicit DiisAccelerator(DiisOptions const &options);
+    using ValueType = T;
 
-    /// The options one by one; @ref DiisOptions says what each means.
-    APIARY_EXPOSE explicit DiisAccelerator(int k = 8, double rcond = 0.0, int start = 1, DiisEviction evict = DiisEviction::Oldest,
-                                           double restart = 0.0, double beta = 0.0)
-        : DiisAccelerator(DiisOptions{.k = k, .rcond = rcond, .start = start, .evict = evict, .restart = restart, .beta = beta}) {}
+    /// Throws @c std::invalid_argument for an option outside the range @ref AcceleratorOptions gives it.
+    explicit Accelerator(AcceleratorOptions const &options);
 
     /// An accelerator with no tensors of its own, for a node that finds them through its graph: one pair per weight.
-    DiisAccelerator(DiisOptions const &options, std::vector<double> weights);
+    Accelerator(AcceleratorOptions const &options, std::vector<double> weights);
 
-    DiisAccelerator(DiisAccelerator const &)            = delete;
-    DiisAccelerator &operator=(DiisAccelerator const &) = delete;
+    Accelerator(Accelerator const &)            = delete;
+    Accelerator &operator=(Accelerator const &) = delete;
+    virtual ~Accelerator()                      = default;
+
+    /// What it does with its history.
+    APIARY_EXPOSE APIARY_GETTER("method") [[nodiscard]] virtual AcceleratorMethod method() const = 0;
 
     /**
      * @brief Register one ``(amplitude, step)`` pair.
      *
      * @param amplitude The tensor the iteration updates, written in place by @ref step.
      * @param step      The update the body computed, which is also the error vector.
-     * @param amp_id    Capture-time registrar returning the amplitude's TensorId, for @ref diis_step to order its node on.
+     * @param amp_id    Capture-time registrar returning the amplitude's TensorId, for @ref accelerator_step to order its node on.
      * @param step_id   Capture-time registrar for the step tensor's TensorId.
      * @param weight    How much the pair's error counts, finite and at least 0. Zero carries the pair.
      */
@@ -202,7 +205,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// Take the step over @p operands instead, which hold a pair for every registered one, in the same order. A pair's step may be left out
     /// when @ref reads_step says it is not read.
     /// @throws std::logic_error When a tensor's shape is not the one the history was taken with; see @ref reset.
-    void step_over(DiisOperands<T> &operands);
+    void step_over(AcceleratorOperands<T> &operands);
 
     /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace or a restart.
     APIARY_EXPOSE APIARY_GETTER("history_size") [[nodiscard]] size_t history_size() const { return _history.size(); }
@@ -214,7 +217,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     APIARY_EXPOSE APIARY_GETTER("rcond") [[nodiscard]] double rcond() const { return _options.rcond; }
 
     /// How the accelerator was asked to run.
-    [[nodiscard]] DiisOptions const &options() const { return _options; }
+    [[nodiscard]] AcceleratorOptions const &options() const { return _options; }
 
     /// What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
     APIARY_EXPOSE APIARY_GETTER("diagnostics") [[nodiscard]] AcceleratorDiagnostics diagnostics() const { return _diagnostics; }
@@ -231,7 +234,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// Whether a step reads the step tensor of the pair registered as number @p pair. It does not for a carried pair, unless it mixes.
     [[nodiscard]] bool reads_step(size_t pair) const { return _weights[pair] > 0.0 || _options.beta != 0.0; }
 
-    /// Forget every snapshot, keeping the registered pairs. The next step is the first again, for @ref DiisOptions::start too.
+    /// Forget every snapshot, keeping the registered pairs. The next step is the first again, for @ref AcceleratorOptions::start too.
     APIARY_EXPOSE void reset() {
         _history.clear();
         _dot_cache.clear();
@@ -246,9 +249,8 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// Capture-time registrars for the step tensors, in registration order.
     [[nodiscard]] std::vector<std::function<TensorId()>> const &step_ids() const { return _step_ids; }
 
-  private:
-    using Key       = typename DiisOperands<T>::Key;
-    using Component = typename DiisOperands<T>::Component;
+  protected:
+    using Key = typename AcceleratorOperands<T>::Key;
 
     /// A copy of one component.
     struct Stored {
@@ -264,6 +266,16 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
         uint64_t            id{0};
     };
 
+    /// Called at the end of a step that extrapolated, with the snapshots its @p coefficients belong to, oldest first. A method that keeps
+    /// something else than what the iteration handed it overwrites the newest one here, and gives it a @ref fresh_id.
+    virtual void after_extrapolation(std::vector<Snapshot> & /*history*/, std::vector<double> const & /*coefficients*/) {}
+
+    /// An identity no snapshot has had, so that no cached inner product is taken for the ones of a snapshot that was overwritten.
+    [[nodiscard]] uint64_t fresh_id() { return _next_id++; }
+
+  private:
+    using Component = typename AcceleratorOperands<T>::Component;
+
     /// A registered pair, as @ref step has to find it again: two views, or two tiled tensors.
     struct Registered {
         std::optional<RuntimeTensorView<T>> amplitude;
@@ -276,13 +288,13 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     void register_pair(std::function<TensorId()> amp_id, std::function<TensorId()> step_id, double weight);
 
     /// Throw if the operands do not fit the registered pairs, the history or, when the step mixes, one another.
-    void check_operands(DiisOperands<T> &operands) const;
+    void check_operands(AcceleratorOperands<T> &operands) const;
 
     /// ``conj(a) . b`` over two snapshot buffers, which are always contiguous because this object allocated them.
     static T snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const &b);
 
     /// Copy the live (amplitudes, steps) into a new history entry, evicting and RECYCLING one when the history is full.
-    void snapshot(DiisOperands<T> &operands);
+    void snapshot(AcceleratorOperands<T> &operands);
 
     /// The history index a full history lets go.
     [[nodiscard]] size_t eviction_index();
@@ -295,13 +307,13 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// ``B[p,q] = sum over components of weight * Re<e_p, e_q>``, from the cache where it can be.
     double inner_product(size_t p, size_t q);
 
-    /// Solve the bordered least-squares system and write the extrapolant over the amplitudes.
-    void extrapolate(DiisOperands<T> &operands);
+    /// Solve the bordered least-squares system and write the extrapolant over the amplitudes. False when the history was too short.
+    bool extrapolate(AcceleratorOperands<T> &operands);
 
     /// Add ``beta`` times the extrapolated error to the amplitudes, with the coefficients the step just used.
-    void mix(DiisOperands<T> &operands);
+    void mix(AcceleratorOperands<T> &operands);
 
-    DiisOptions            _options;
+    AcceleratorOptions     _options;
     AcceleratorDiagnostics _diagnostics;
 
     /// Steps since construction or the last @ref reset; a restart does not count as one.
@@ -310,7 +322,7 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     double _smallest_error{std::numeric_limits<double>::infinity()};
 
     std::vector<Registered>                _registered;
-    std::optional<DiisOperands<T>>         _operands; ///< Of the registered pairs. Kept between steps when none is tiled.
+    std::optional<AcceleratorOperands<T>>  _operands; ///< Of the registered pairs. Kept between steps when none is tiled.
     bool                                   _has_tiled{false};
     std::vector<double>                    _weights;
     std::vector<std::function<TensorId()>> _amplitude_ids;
@@ -325,6 +337,75 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
 };
 
 /**
+ * @brief Pulay's DIIS: every snapshot is kept as the iteration left it, until the history is full.
+ * @versionadded{2.0.0}
+ */
+template <typename T>
+class DiisAccelerator final : public Accelerator<T> {
+  public:
+    using Accelerator<T>::Accelerator;
+
+    explicit DiisAccelerator(int k = 8) : Accelerator<T>(AcceleratorOptions{.k = k}) {}
+
+    [[nodiscard]] AcceleratorMethod method() const override { return AcceleratorMethod::Diis; }
+};
+
+/**
+ * @brief CROP, the conjugate residual method with optimal trial vectors: DIIS that remembers what it extrapolated to.
+ *
+ * Every step ends by replacing the newest snapshot with the combination the step chose, amplitude and error alike. For a linear problem
+ * with a symmetric operator, two such vectors carry everything that a DIIS history of any length does, which is why a short history goes
+ * further here: the default is 3. Each option means what it does for DIIS, and @c k counts the same thing: the most snapshots held, the
+ * newest one included. That makes a history of @c k the CROP(k - 1) of the papers that count only the vectors kept from one step to the
+ * next.
+ *
+ * The error of a combination is the combination of the errors, which is the true one only when the problem is linear. It steers the
+ * coefficients and nothing else: @ref AcceleratorDiagnostics::error_norm is the norm of the step the iteration itself computed.
+ *
+ * P. Ettenhuber and P. Jorgensen, J. Chem. Theory Comput. 11, 1518 (2015); the algorithm as written out by N. Wan and A. Miedlar,
+ * arXiv:2410.03970, Algorithm 2.2.
+ * @versionadded{2.0.0}
+ */
+template <typename T>
+class CropAccelerator final : public Accelerator<T> {
+  public:
+    using Accelerator<T>::Accelerator;
+
+    explicit CropAccelerator(int k = 3) : Accelerator<T>(AcceleratorOptions{.k = k}) {}
+
+    [[nodiscard]] AcceleratorMethod method() const override { return AcceleratorMethod::Crop; }
+
+  protected:
+    using typename Accelerator<T>::Snapshot;
+    using typename Accelerator<T>::Stored;
+
+    void after_extrapolation(std::vector<Snapshot> &history, std::vector<double> const &coefficients) override;
+};
+
+/// An accelerator that runs @p method, to add pairs to.
+/// @throws std::invalid_argument For an option outside the range @ref AcceleratorOptions gives it.
+/// @versionadded{2.0.0}
+template <typename T>
+[[nodiscard]] std::shared_ptr<Accelerator<T>> make_accelerator(AcceleratorMethod method, AcceleratorOptions const &options);
+
+/// The same, with the options one by one.
+/// @versionadded{2.0.0}
+template <typename T>
+// clang-format off
+APIARY_EXPOSE
+APIARY_MODULE("graph")
+APIARY_INSTANTIATE_AS("_make_accelerator_f", float)
+APIARY_INSTANTIATE_AS("_make_accelerator_d", double)
+APIARY_INSTANTIATE_AS("_make_accelerator_c", std::complex<float>)
+APIARY_INSTANTIATE_AS("_make_accelerator_z", std::complex<double>)
+// clang-format on
+std::shared_ptr<Accelerator<T>> make_accelerator(AcceleratorMethod method, int k, double rcond, int start, AcceleratorEviction evict,
+                                                 double restart, double beta) {
+    return make_accelerator<T>(
+        method, AcceleratorOptions{.k = k, .rcond = rcond, .start = start, .evict = evict, .restart = restart, .beta = beta});
+}
+
+/**
  * @brief The accelerators the nodes of @p graph and of its bodies step, of element type @p T, in node order.
  *
  * What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
@@ -334,26 +415,34 @@ template <typename T>
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("graph")
-APIARY_INSTANTIATE_AS("_diis_accelerators_f", float)
-APIARY_INSTANTIATE_AS("_diis_accelerators_d", double)
-APIARY_INSTANTIATE_AS("_diis_accelerators_c", std::complex<float>)
-APIARY_INSTANTIATE_AS("_diis_accelerators_z", std::complex<double>)
+APIARY_INSTANTIATE_AS("_accelerators_f", float)
+APIARY_INSTANTIATE_AS("_accelerators_d", double)
+APIARY_INSTANTIATE_AS("_accelerators_c", std::complex<float>)
+APIARY_INSTANTIATE_AS("_accelerators_z", std::complex<double>)
 // clang-format on
-std::vector<std::shared_ptr<DiisAccelerator<T>>> diis_accelerators(Graph const &graph);
+std::vector<std::shared_ptr<Accelerator<T>>> accelerators(Graph const &graph);
 
 /// An accelerator of element type @p dtype with one pair per weight and no tensors of its own, for a node to step.
 /// @versionadded{2.0.0}
-[[nodiscard]] EINSUMS_EXPORT AnyDiisAccelerator make_diis_accelerator(packed_gemm::ScalarType dtype, DiisOptions const &options,
-                                                                      std::vector<double> const &weights);
+[[nodiscard]] EINSUMS_EXPORT AnyAccelerator make_accelerator(packed_gemm::ScalarType dtype, AcceleratorMethod method,
+                                                             AcceleratorOptions const &options, std::vector<double> const &weights);
 
 // Compiled once, in the library, for the element types a graph takes.
-extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<float>;
-extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<double>;
-extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<std::complex<float>>;
-extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisOperands<std::complex<double>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT AcceleratorOperands<float>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT AcceleratorOperands<double>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT AcceleratorOperands<std::complex<float>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT AcceleratorOperands<std::complex<double>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT Accelerator<float>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT Accelerator<double>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT Accelerator<std::complex<float>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT Accelerator<std::complex<double>>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<float>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<double>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<std::complex<float>>;
 extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT DiisAccelerator<std::complex<double>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT CropAccelerator<float>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT CropAccelerator<double>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT CropAccelerator<std::complex<float>>;
+extern template class EINSUMS_EXTERN_TEMPLATE_EXPORT CropAccelerator<std::complex<double>>;
 
 EINSUMS_NAMESPACE_END(compute_graph)

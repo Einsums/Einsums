@@ -7,6 +7,7 @@
 
 #include <Einsums/BLAS.hpp>
 #include <Einsums/BLAS/ThreadControl.hpp>
+#include <Einsums/ComputeGraph/Accelerator.hpp>
 #include <Einsums/ComputeGraph/CaptureContext.hpp>
 #include <Einsums/ComputeGraph/Detail/BlasAddressable.hpp>
 #include <Einsums/ComputeGraph/Detail/DenseElementTransform.hpp>
@@ -14,7 +15,6 @@
 #include <Einsums/ComputeGraph/Detail/ErasedOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/ErasedTiledOperations.hpp>
 #include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
-#include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ElementExpr.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
@@ -6130,14 +6130,14 @@ auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpos
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// diis_add_pair / diis_step: Pulay extrapolation as ONE node
+// accelerator_add_pair / accelerator_step: a convergence accelerator as ONE node
 //
 // The accelerator's history is not tensor dataflow, it is a private list of
 // snapshots the object owns, so the node's descriptor holds the accelerator by
 // shared_ptr. The object therefore survives however long the graph does, every
 // replay steps the same history, and so does a step() the caller takes.
 //
-// What orders the node is the PAIR TENSORS. diis_step records every amplitude
+// What orders the node is the PAIR TENSORS. accelerator_step records every amplitude
 // and every step tensor as an input and every amplitude as an output, which is
 // exactly what the step does to them, so the hazard scan puts it after the body
 // that computed the step and before whatever reads the extrapolated
@@ -6146,14 +6146,14 @@ auto trtrs(AType const &A, BType *B, bool lower = true, linear_algebra::Transpos
 // to the iteration and is a bug in the caller.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Register one ``(amplitude, step)`` pair with a DIIS accelerator.
+/// Register one ``(amplitude, step)`` pair with a convergence accelerator.
 ///
 /// ``amplitude`` is the tensor the iteration updates and ``step`` is the update
-/// the body computed, which DIIS also uses as the error vector. Both must
+/// the body computed, which is also the error vector. Both must
 /// outlive the accelerator, and every pair has to be
 /// added before the first step - the snapshots are shaped for the pair list.
 ///
-/// ``weight`` is how much the pair counts in the error DIIS minimizes. A pair of
+/// ``weight`` is how much the pair counts in the error that is minimized. A pair of
 /// weight 0 is carried: it is extrapolated with the coefficients the others
 /// fixed, and has no say in them.
 ///
@@ -6168,30 +6168,30 @@ APIARY_MODULE("graph")
 // owning tensor, a padded block of one is a view, and the pair may mix them.
 //
 // float
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<float>,                          einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<float>,                          einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<float, std::allocator<float>>, einsums::RuntimeTensorView<float>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<float>,                          einsums::GeneralRuntimeTensor<float, std::allocator<float>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<float>,                          einsums::RuntimeTensorView<float>)
 // double
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<double>,                           einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<double>,                           einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<double, std::allocator<double>>, einsums::RuntimeTensorView<double>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<double>,                           einsums::GeneralRuntimeTensor<double, std::allocator<double>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<double>,                           einsums::RuntimeTensorView<double>)
 // complex<float>
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<float>>,                                        einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<float>>,                                        einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>, einsums::RuntimeTensorView<std::complex<float>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<std::complex<float>>,                                        einsums::GeneralRuntimeTensor<std::complex<float>, std::allocator<std::complex<float>>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<std::complex<float>>,                                        einsums::RuntimeTensorView<std::complex<float>>)
 // complex<double>
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>, einsums::RuntimeTensorView<std::complex<double>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::GeneralRuntimeTensor<std::complex<double>, std::allocator<std::complex<double>>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::RuntimeTensorView<std::complex<double>>,                                         einsums::RuntimeTensorView<std::complex<double>>)
 // clang-format on
-void diis_add_pair(DiisAccelerator<typename AmpType::ValueType> *accelerator, AmpType *amplitude, StepType *step, double weight = 1.0) {
+void accelerator_add_pair(Accelerator<typename AmpType::ValueType> *accelerator, AmpType *amplitude, StepType *step, double weight = 1.0) {
     using T = typename AmpType::ValueType;
     if (accelerator == nullptr || amplitude == nullptr || step == nullptr) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: null accelerator or operand");
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::accelerator_add_pair: null accelerator or operand");
     }
 
     // The registrars run at capture time, where the operand's static type is
@@ -6209,26 +6209,26 @@ template <TiledTensorConcept TiledType>
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("graph")
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<float>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<double>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<std::complex<float>>)
-APIARY_INSTANTIATE_AS("diis_add_pair", einsums::TiledRuntimeTensor<std::complex<double>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::TiledRuntimeTensor<float>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::TiledRuntimeTensor<double>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::TiledRuntimeTensor<std::complex<float>>)
+APIARY_INSTANTIATE_AS("accelerator_add_pair", einsums::TiledRuntimeTensor<std::complex<double>>)
 // clang-format on
-void diis_add_pair(DiisAccelerator<typename TiledType::ValueType> *accelerator, TiledType *amplitude, TiledType *step,
-                   double weight = 1.0) {
+void accelerator_add_pair(Accelerator<typename TiledType::ValueType> *accelerator, TiledType *amplitude, TiledType *step,
+                          double weight = 1.0) {
     if (accelerator == nullptr || amplitude == nullptr || step == nullptr) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: null accelerator or operand");
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::accelerator_add_pair: null accelerator or operand");
     }
     if (amplitude->tile_sizes() != step->tile_sizes()) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_add_pair: '{}' and '{}' have different tile grids", amplitude->name(),
-                                step->name());
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::accelerator_add_pair: '{}' and '{}' have different tile grids",
+                                amplitude->name(), step->name());
     }
     accelerator->add_pair(
         amplitude, step, [amplitude]() { return CaptureContext::current().get_slot(*amplitude).first; },
         [step]() { return CaptureContext::current().get_slot(*step).first; }, weight);
 }
 
-/// Take one DIIS step over an accelerator's registered pairs.
+/// Take one step of an accelerator over its registered pairs.
 ///
 /// Outside capture this extrapolates immediately, which is how a host-side
 /// convergence loop uses it. Inside capture it records one node that holds the
@@ -6240,30 +6240,30 @@ template <typename T>
 // clang-format off
 APIARY_EXPOSE
 APIARY_MODULE("graph")
-APIARY_INSTANTIATE_AS("diis_step", float)
-APIARY_INSTANTIATE_AS("diis_step", double)
-APIARY_INSTANTIATE_AS("diis_step", std::complex<float>)
-APIARY_INSTANTIATE_AS("diis_step", std::complex<double>)
+APIARY_INSTANTIATE_AS("accelerator_step", float)
+APIARY_INSTANTIATE_AS("accelerator_step", double)
+APIARY_INSTANTIATE_AS("accelerator_step", std::complex<float>)
+APIARY_INSTANTIATE_AS("accelerator_step", std::complex<double>)
 // clang-format on
-void diis_step(std::shared_ptr<DiisAccelerator<T>> const &accelerator) {
+void accelerator_step(std::shared_ptr<Accelerator<T>> const &accelerator) {
     if (!accelerator) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_step: null accelerator");
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::accelerator_step: null accelerator");
     }
     if (accelerator->num_pairs() == 0) {
-        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::diis_step: the accelerator has no (amplitude, step) pairs");
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "cg::accelerator_step: the accelerator has no (amplitude, step) pairs");
     }
 
     auto &ctx = CaptureContext::current();
-    if (detail::runs_eagerly(ctx, "cg::diis_step")) {
-        WAGGLE_ZONE("diis_step eager");
+    if (detail::runs_eagerly(ctx, "cg::accelerator_step")) {
+        WAGGLE_ZONE("accelerator_step eager");
         accelerator->step();
         return;
     }
 
-    WAGGLE_ZONE("diis_step capture");
+    WAGGLE_ZONE("accelerator_step capture");
     if (accelerator->amplitude_ids().size() != accelerator->num_pairs()) {
         EINSUMS_THROW_EXCEPTION(std::invalid_argument,
-                                "cg::diis_step: the accelerator belongs to another graph's node and has no tensors to "
+                                "cg::accelerator_step: the accelerator belongs to another graph's node and has no tensors to "
                                 "record; make a new one from the tensors");
     }
     std::vector<TensorId> inputs, outputs;
@@ -6280,14 +6280,25 @@ void diis_step(std::shared_ptr<DiisAccelerator<T>> const &accelerator) {
         }
     }
 
-    AcceleratorDescriptor       desc{.options     = accelerator->options(),
+    AcceleratorDescriptor       desc{.method      = accelerator->method(),
+                                     .options     = accelerator->options(),
                                      .weights     = accelerator->weights(),
                                      .tiled       = accelerator->has_tiled(),
                                      .accelerator = accelerator};
     std::size_t const           rank = ctx.graph()->tensor(outputs.front()).rank;
     std::vector<TensorId> const build_inputs{inputs}, build_outputs{outputs};
-    ctx.record_built(OpKind::AcceleratorStep, fmt::format("diis x{}", accelerator->num_pairs()), packed_gemm::get_scalar_type<T>(), rank,
-                     OpData{std::move(desc)}, build_inputs, build_outputs, std::move(inputs), std::move(outputs));
+    ctx.record_built(OpKind::AcceleratorStep,
+                     fmt::format("{} x{}", accelerator_method_name(accelerator->method()), accelerator->num_pairs()),
+                     packed_gemm::get_scalar_type<T>(), rank, OpData{std::move(desc)}, build_inputs, build_outputs, std::move(inputs),
+                     std::move(outputs));
+}
+
+/// The same for an accelerator held as the method it runs.
+template <typename AcceleratorType>
+    requires(std::derived_from<AcceleratorType, Accelerator<typename AcceleratorType::ValueType>> &&
+             !std::same_as<AcceleratorType, Accelerator<typename AcceleratorType::ValueType>>)
+void accelerator_step(std::shared_ptr<AcceleratorType> const &accelerator) {
+    accelerator_step(std::shared_ptr<Accelerator<typename AcceleratorType::ValueType>>{accelerator});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

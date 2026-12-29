@@ -4,6 +4,7 @@
 //----------------------------------------------------------------------------------------------
 
 #include <Einsums/BLAS/ThreadControl.hpp>
+#include <Einsums/ComputeGraph/Accelerator.hpp>
 #include <Einsums/ComputeGraph/BoundExpr.hpp>
 #include <Einsums/ComputeGraph/DescriptorRegistry.hpp>
 #include <Einsums/ComputeGraph/Detail/BlasAddressable.hpp>
@@ -12,7 +13,6 @@
 #include <Einsums/ComputeGraph/Detail/ImplLayout.hpp>
 #include <Einsums/ComputeGraph/Detail/OperandOverlap.hpp>
 #include <Einsums/ComputeGraph/Detail/ScalarDispatch.hpp>
-#include <Einsums/ComputeGraph/Diis.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/ExecutorBuilder.hpp>
 #include <Einsums/ComputeGraph/Graph.hpp>
@@ -1107,7 +1107,7 @@ std::function<void()> build_davidson(packed_gemm::ScalarType dtype, SolveDescrip
 }
 
 /// An operand of an accelerator step, which may be dense or tiled.
-struct AcceleratorOperand {
+struct StepOperand {
     OperandAccessor     dense;
     TensorSlot const   *slot{nullptr};   ///< Tiled: what a rebind repoints, when the tensor has one.
     TensorHandle const *handle{nullptr}; ///< Tiled: its handle. Null for a dense operand.
@@ -1136,7 +1136,7 @@ std::function<void()> build_accelerator(packed_gemm::ScalarType dtype, Accelerat
             EINSUMS_THROW_EXCEPTION(std::invalid_argument, "build_executor(AcceleratorStep): {} '{}' does not have the node's element type",
                                     role, handle->name);
         }
-        AcceleratorOperand operand;
+        StepOperand operand;
         if (handle != nullptr && handle->is_tiled) {
             operand.handle = handle;
             operand.slot   = graph.find_slot(id);
@@ -1145,8 +1145,8 @@ std::function<void()> build_accelerator(packed_gemm::ScalarType dtype, Accelerat
         }
         return operand;
     };
-    std::vector<std::pair<AcceleratorOperand, std::optional<AcceleratorOperand>>> operands;
-    std::size_t                                                                   next = pairs;
+    std::vector<std::pair<StepOperand, std::optional<StepOperand>>> operands;
+    std::size_t                                                     next = pairs;
     for (std::size_t pair = 0; pair < pairs; ++pair) {
         auto amplitude = resolve(outputs[pair], "amplitude");
         auto step      = reads(pair) ? std::optional{resolve(inputs[next++], "step")} : std::nullopt;
@@ -1158,16 +1158,16 @@ std::function<void()> build_accelerator(packed_gemm::ScalarType dtype, Accelerat
     }
 
     return detail::dispatch_scalar_type(dtype, [&]<typename T>(T /*tag*/) -> std::function<void()> {
-        std::shared_ptr<DiisAccelerator<T>> accelerator;
-        if (auto const *held = std::get_if<std::shared_ptr<DiisAccelerator<T>>>(&desc.accelerator); held != nullptr) {
+        std::shared_ptr<Accelerator<T>> accelerator;
+        if (auto const *held = std::get_if<std::shared_ptr<Accelerator<T>>>(&desc.accelerator); held != nullptr) {
             accelerator = *held;
         }
         if (accelerator == nullptr) {
-            accelerator = std::make_shared<DiisAccelerator<T>>(desc.options, desc.weights);
+            accelerator = std::get<std::shared_ptr<Accelerator<T>>>(make_accelerator(dtype, desc.method, desc.options, desc.weights));
         }
         return [accelerator = std::move(accelerator), operands]() {
             WAGGLE_ZONE("accelerator step execute");
-            DiisOperands<T> live;
+            AcceleratorOperands<T> live;
             for (auto const &[amplitude, step] : operands) {
                 if (amplitude.handle != nullptr) {
                     live.add_pair(*static_cast<TiledRuntimeTensor<T> *>(amplitude.tiled()),

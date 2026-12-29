@@ -43,6 +43,7 @@ set(ComputeGraphTests
     BasisTruncation.cpp
     PooledOperands.cpp
     ControlFlow.cpp
+    CropAccelerator.cpp
     DeltaElimination.cpp
     DirectApplyRecursion.cpp
     DefaultPassRegistry.cpp
@@ -202,6 +203,7 @@ set(ComputeGraphTests
     test_ccsd_reuse_python.py
     test_setup_subgraph_python.py
     test_delta_elimination_python.py
+    test_crop_python.py
     test_diis_python.py
     test_diis_differential_python.py
     test_diis_cpp_differential_python.py

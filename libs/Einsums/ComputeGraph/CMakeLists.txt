@@ -25,8 +25,8 @@ set(ComputeGraphHeaders
     Einsums/ComputeGraph/CaptureContext.hpp
     Einsums/ComputeGraph/Options.hpp
     Einsums/ComputeGraph/DeviceShadowMap.hpp
-    Einsums/ComputeGraph/Diis.hpp
-    Einsums/ComputeGraph/DiisOptions.hpp
+    Einsums/ComputeGraph/Accelerator.hpp
+    Einsums/ComputeGraph/AcceleratorOptions.hpp
     Einsums/ComputeGraph/ElementExpr.hpp
     Einsums/ComputeGraph/ElementOps.hpp
     Einsums/ComputeGraph/Error.hpp
@@ -163,7 +163,7 @@ set(ComputeGraphSources
     StringEngineMixed.cpp
     DescriptorConformance.cpp
     DescriptorRegistry.cpp
-    Diis.cpp
+    Accelerator.cpp
     ErasedEinsum.cpp
     Operations/Batched.cpp
     Operations/Blas.cpp

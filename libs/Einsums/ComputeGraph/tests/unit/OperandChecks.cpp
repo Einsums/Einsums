@@ -104,9 +104,9 @@ TEST_CASE("Operand checks - decompositions and solves", "[ComputeGraph][OperandC
     CHECK_THROWS_AS(cg::trace(v), RankError);
 
     refuses<std::invalid_argument>("a DIIS step with no accelerator",
-                                   [&] { cg::diis_step(std::shared_ptr<cg::DiisAccelerator<double>>{}); });
+                                   [&] { cg::accelerator_step(std::shared_ptr<cg::DiisAccelerator<double>>{}); });
     refuses<std::invalid_argument>("a DIIS pair with no accelerator",
-                                   [&] { cg::diis_add_pair(static_cast<cg::DiisAccelerator<double> *>(nullptr), &a, &b); });
+                                   [&] { cg::accelerator_add_pair(static_cast<cg::DiisAccelerator<double> *>(nullptr), &a, &b); });
 }
 
 TEST_CASE("Operand checks - batches", "[ComputeGraph][OperandChecks]") {

@@ -224,7 +224,7 @@
  * Since 1.32.0 ``method`` may also be "davidson_general", with the keys of "davidson" and ``adjoint``, a third
  * body, which is null when no left eigenvectors are wanted.
  *
- * Since 1.33.0 a file may hold @ref OpKind::AcceleratorStep nodes. The descriptor carries ``method`` ("diis"),
+ * Since 1.33.0 a file may hold @ref OpKind::AcceleratorStep nodes. The descriptor carries ``method`` ("diis" or "crop"),
  * ``k``, ``rcond``, ``start``, ``evict`` ("oldest" or "largest_error"), ``restart``, ``beta`` and ``weights``,
  * one number per pair. All are required. The history is not saved: a loaded accelerator starts without one.
  *

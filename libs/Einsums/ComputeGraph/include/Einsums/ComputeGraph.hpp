@@ -83,11 +83,11 @@
 
 #pragma once
 
+#include <Einsums/ComputeGraph/Accelerator.hpp>
+#include <Einsums/ComputeGraph/AcceleratorOptions.hpp>
 #include <Einsums/ComputeGraph/BisectDriver.hpp>
 #include <Einsums/ComputeGraph/CaptureContext.hpp>
 #include <Einsums/ComputeGraph/DescriptorRegistry.hpp>
-#include <Einsums/ComputeGraph/Diis.hpp>
-#include <Einsums/ComputeGraph/DiisOptions.hpp>
 #include <Einsums/ComputeGraph/EinsumSpec.hpp>
 #include <Einsums/ComputeGraph/ElementOps.hpp>
 #include <Einsums/ComputeGraph/EscapeAnalysis.hpp>
