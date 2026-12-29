@@ -19,6 +19,7 @@
 #include <complex>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -28,6 +29,34 @@
 
 EINSUMS_NAMESPACE_BEGIN(compute_graph)
 
+/// @brief Which snapshot a full history lets go to make room for the newest.
+/// @versionadded{2.0.0}
+enum class APIARY_EXPOSE APIARY_MODULE("graph") DiisEviction : std::uint8_t{
+    /// The one that has been held longest.
+    Oldest,
+    /// The one with the largest error norm, and the oldest of those that tie.
+    LargestError,
+};
+
+/// How a @ref DiisAccelerator runs. The defaults are plain Pulay DIIS.
+/// @versionadded{2.0.0}
+struct DiisOptions {
+    /// The most snapshots to hold. A history of 1 has nothing to extrapolate between, so it needs a nonzero @ref beta to do anything.
+    int k{8};
+    /// The conditioning guard's threshold, at least 0 and below 1; 0 turns the guard off.
+    double rcond{0.0};
+    /// The first step that extrapolates, counting from 0 and at least 1. The steps before it only collect snapshots.
+    int start{1};
+    /// Which snapshot a full history lets go.
+    DiisEviction evict{DiisEviction::Oldest};
+    /// Start the history over when the newest error norm is more than this many times the smallest since it was last started. Above 1; 0
+    /// never does.
+    double restart{0.0};
+    /// How much of the extrapolated error to add to the extrapolated amplitudes. The amplitudes already hold their step, so 0 takes the
+    /// whole step, -1 takes none of it, and alpha - 1 damps it by alpha.
+    double beta{0.0};
+};
+
 /**
  * @brief What a convergence accelerator did in its last step.
  *
@@ -36,7 +65,8 @@ EINSUMS_NAMESPACE_BEGIN(compute_graph)
  * @versionadded{2.0.0}
  */
 struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
-    /// The extrapolation coefficients, oldest snapshot first. They sum to 1, and a history of one snapshot has the single coefficient 1.
+    /// The extrapolation coefficients, oldest snapshot first. They sum to 1. A step that does not extrapolate has the single coefficient 1,
+    /// for the newest snapshot.
     APIARY_EXPOSE APIARY_READONLY std::vector<double> coefficients;
     /// The 2-norm of the newest error vector, over every registered pair together.
     APIARY_EXPOSE APIARY_READONLY double error_norm{0.0};
@@ -45,8 +75,10 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
     APIARY_EXPOSE APIARY_READONLY double rcond{1.0};
     /// Snapshots held at the end of the step.
     APIARY_EXPOSE APIARY_READONLY std::size_t history_size{0};
-    /// Whether the oldest snapshot was let go because the history was full.
+    /// Whether a snapshot was let go because the history was full.
     APIARY_EXPOSE APIARY_READONLY bool evicted{false};
+    /// Whether the error had grown enough to start the history over, from the newest snapshot alone.
+    APIARY_EXPOSE APIARY_READONLY bool restarted{false};
     /// Snapshots dropped because the solve found the subspace exactly singular.
     APIARY_EXPOSE APIARY_READONLY std::size_t dropped_singular{0};
     /// Snapshots dropped because @ref rcond was below the accelerator's threshold.
@@ -81,6 +113,12 @@ struct APIARY_EXPOSE APIARY_MODULE("graph") AcceleratorDiagnostics {
  * iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
  * guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
  *
+ * @par Mixing
+ * With coefficients @c c the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+ * taken after ``t += step``, so a @c beta of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+ * started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+ * therefore gives plain damping.
+ *
  * @par Operand binding
  * @ref add_pair binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
  * tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
@@ -102,17 +140,13 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     DiisAccelerator {
     // clang-format on
   public:
-    /// A history of at least 2 is required: one snapshot has nothing to extrapolate between.
-    /// @param k     The most snapshots to hold.
-    /// @param rcond The conditioning guard's threshold, at least 0 and below 1. Zero turns the guard off.
-    APIARY_EXPOSE explicit DiisAccelerator(int k = 8, double rcond = 0.0) : _k{static_cast<size_t>(k)}, _rcond{rcond} {
-        if (k < 2) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DIIS needs a history of at least 2, got k={}", k);
-        }
-        if (!(rcond >= 0.0 && rcond < 1.0)) {
-            EINSUMS_THROW_EXCEPTION(std::invalid_argument, "the DIIS conditioning threshold must be in [0, 1), got rcond={}", rcond);
-        }
-    }
+    /// Throws @c std::invalid_argument for an option outside the range @ref DiisOptions gives it.
+    explicit DiisAccelerator(DiisOptions const &options);
+
+    /// The options one by one; @ref DiisOptions says what each means.
+    APIARY_EXPOSE explicit DiisAccelerator(int k = 8, double rcond = 0.0, int start = 1, DiisEviction evict = DiisEviction::Oldest,
+                                           double restart = 0.0, double beta = 0.0)
+        : DiisAccelerator(DiisOptions{.k = k, .rcond = rcond, .start = start, .evict = evict, .restart = restart, .beta = beta}) {}
 
     DiisAccelerator(DiisAccelerator const &)            = delete;
     DiisAccelerator &operator=(DiisAccelerator const &) = delete;
@@ -131,14 +165,17 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
     APIARY_EXPOSE void step();
 
-    /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace.
+    /// Snapshots currently held, which ramps to @ref max_history and can drop on a singular subspace or a restart.
     APIARY_EXPOSE APIARY_GETTER("history_size") [[nodiscard]] size_t history_size() const { return _history.size(); }
 
     /// The history depth the accelerator was constructed with.
-    APIARY_EXPOSE APIARY_GETTER("max_history") [[nodiscard]] size_t max_history() const { return _k; }
+    APIARY_EXPOSE APIARY_GETTER("max_history") [[nodiscard]] size_t max_history() const { return static_cast<size_t>(_options.k); }
 
     /// The conditioning guard's threshold; zero when the guard is off.
-    APIARY_EXPOSE APIARY_GETTER("rcond") [[nodiscard]] double rcond() const { return _rcond; }
+    APIARY_EXPOSE APIARY_GETTER("rcond") [[nodiscard]] double rcond() const { return _options.rcond; }
+
+    /// How the accelerator was asked to run.
+    [[nodiscard]] DiisOptions const &options() const { return _options; }
 
     /// What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
     APIARY_EXPOSE APIARY_GETTER("diagnostics") [[nodiscard]] AcceleratorDiagnostics diagnostics() const { return _diagnostics; }
@@ -146,11 +183,13 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// The number of registered ``(amplitude, step)`` pairs.
     APIARY_EXPOSE APIARY_GETTER("num_pairs") [[nodiscard]] size_t num_pairs() const { return _amplitudes.size(); }
 
-    /// Forget every snapshot, keeping the registered pairs. The next step starts the history over.
+    /// Forget every snapshot, keeping the registered pairs. The next step is the first again, for @ref DiisOptions::start too.
     APIARY_EXPOSE void reset() {
         _history.clear();
         _dot_cache.clear();
-        _diagnostics = {};
+        _diagnostics    = {};
+        _steps_taken    = 0;
+        _smallest_error = std::numeric_limits<double>::infinity();
     }
 
     /// Capture-time registrars for the amplitudes, in registration order.
@@ -190,8 +229,14 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// ``conj(a) . b`` over two snapshot buffers, which are always contiguous because this object allocated them.
     static T snapshot_dot(RuntimeTensor<T> const &a, RuntimeTensor<T> const &b);
 
-    /// Copy the live (amplitudes, steps) into a new history entry, evicting and RECYCLING the oldest when the history is full.
+    /// Copy the live (amplitudes, steps) into a new history entry, evicting and RECYCLING one when the history is full.
     void snapshot();
+
+    /// The history index a full history lets go.
+    [[nodiscard]] size_t eviction_index();
+
+    /// Keep only the newest snapshot when the error has grown past the restart factor.
+    void restart_if_growing();
 
     [[nodiscard]] bool is_live(uint64_t id) const;
 
@@ -201,9 +246,16 @@ APIARY_INSTANTIATE_AS("DiisAcceleratorZ", DiisAccelerator<std::complex<double>>)
     /// Solve the bordered least-squares system and write the extrapolant over the amplitudes.
     void extrapolate();
 
-    size_t                 _k;
-    double                 _rcond;
+    /// Add ``beta`` times the extrapolated error to the amplitudes, with the coefficients the step just used.
+    void mix();
+
+    DiisOptions            _options;
     AcceleratorDiagnostics _diagnostics;
+
+    /// Steps since construction or the last @ref reset; a restart does not count as one.
+    size_t _steps_taken{0};
+    /// The smallest error norm since the history was last started, which need not belong to a snapshot still held.
+    double _smallest_error{std::numeric_limits<double>::infinity()};
 
     std::vector<RuntimeTensorView<T>>      _amplitude_views;
     std::vector<RuntimeTensorView<T>>      _step_views;

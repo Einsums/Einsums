@@ -8,6 +8,7 @@
 #include <Einsums/Tensor/RuntimeTensor.hpp>
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -493,6 +494,172 @@ TEST_CASE("DiisAccelerator - the guard's threshold is validated", "[ComputeGraph
     CHECK_THROWS_AS(cg::DiisAccelerator<double>(4, std::nan("")), std::invalid_argument);
     CHECK(cg::DiisAccelerator<double>(4).rcond() == 0.0);
     CHECK(cg::DiisAccelerator<double>(4, 1e-6).rcond() == 1e-6);
+}
+
+namespace {
+
+/// One pair whose errors a test writes by hand. Each step's error lies along its own axis, so the errors are orthogonal and the
+/// least-squares coefficient of a snapshot is exactly proportional to one over its error's squared length.
+template <typename T>
+struct ScriptedPair {
+    using R = RemoveComplexT<T>;
+
+    explicit ScriptedPair(cg::DiisOptions const &options) : acc{std::make_shared<cg::DiisAccelerator<T>>(options)} {
+        t.zero();
+        s.zero();
+        cg::diis_add_pair(acc.get(), &t, &s);
+    }
+
+    /// Take a step whose error has the given length, from amplitudes that all hold @p amplitude.
+    cg::AcceleratorDiagnostics step(double length, double amplitude = 0.0) {
+        s.zero();
+        s.data()[taken++] = T{static_cast<R>(length)};
+        for (size_t i = 0; i < t.size(); i++) {
+            t.data()[i] = T{static_cast<R>(amplitude)};
+        }
+        acc->step();
+        return acc->diagnostics();
+    }
+
+    RuntimeTensor<T>                        t{"t", std::vector<size_t>{8}};
+    RuntimeTensor<T>                        s{"s", std::vector<size_t>{8}};
+    std::shared_ptr<cg::DiisAccelerator<T>> acc;
+    size_t                                  taken{0};
+};
+
+void check_coefficients(std::vector<double> const &got, std::vector<double> const &want) {
+    REQUIRE(got.size() == want.size());
+    for (size_t i = 0; i < want.size(); i++) {
+        CHECK_THAT(got[i], Catch::Matchers::WithinAbs(want[i], 1e-13));
+    }
+}
+
+} // namespace
+
+TEST_CASE("DiisAccelerator - a delayed start collects before it extrapolates", "[ComputeGraph][DIIS]") {
+    ScriptedPair<double> pair({.k = 4, .start = 3});
+    for (size_t it = 0; it < 3; it++) {
+        auto const d = pair.step(1.0, 5.0 + static_cast<double>(it));
+        CHECK(d.coefficients == std::vector<double>{1.0});
+        CHECK(d.history_size == it + 1);
+        CHECK(pair.t.data()[0] == 5.0 + static_cast<double>(it));
+    }
+    // The first extrapolation has everything collected so far to work with.
+    check_coefficients(pair.step(1.0).coefficients, {0.25, 0.25, 0.25, 0.25});
+
+    // A reset starts the count over.
+    pair.acc->reset();
+    pair.taken = 0;
+    pair.step(1.0);
+    CHECK(pair.step(1.0).coefficients == std::vector<double>{1.0});
+}
+
+TEST_CASE("DiisAccelerator - a full history lets go of what the eviction rule names", "[ComputeGraph][DIIS]") {
+    auto run = [](cg::DiisEviction evict, std::vector<double> const &lengths) {
+        ScriptedPair<double> pair({.k = 3, .evict = evict});
+        for (size_t it = 0; it + 1 < lengths.size(); it++) {
+            CHECK_FALSE(pair.step(lengths[it]).evicted);
+        }
+        auto const d = pair.step(lengths.back());
+        CHECK(d.evicted);
+        CHECK(d.history_size == 3);
+        return d.coefficients;
+    };
+    // Lengths 4, 2, 3 are left, and then 1, 2, 3.
+    check_coefficients(run(cg::DiisEviction::Oldest, {1.0, 4.0, 2.0, 3.0}), {9.0 / 61.0, 36.0 / 61.0, 16.0 / 61.0});
+    check_coefficients(run(cg::DiisEviction::LargestError, {1.0, 4.0, 2.0, 3.0}), {36.0 / 49.0, 9.0 / 49.0, 4.0 / 49.0});
+    // The newest is never the one to go, however large its error; the largest already held is, here the last of the three.
+    check_coefficients(run(cg::DiisEviction::LargestError, {1.0, 1.0, 2.0, 10.0}), {100.0 / 201.0, 100.0 / 201.0, 1.0 / 201.0});
+
+    // Two of the held errors tie for the largest, and the older goes. The amplitudes tell the two apart, since their errors cannot.
+    ScriptedPair<double> tie({.k = 3, .evict = cg::DiisEviction::LargestError});
+    tie.step(2.0, 1.0);
+    tie.step(2.0, 3.0);
+    tie.step(1.0, 2.0);
+    tie.step(1.0, 3.0);
+    CHECK_THAT(tie.t.data()[0], Catch::Matchers::WithinAbs((1.0 * 3.0 + 4.0 * 2.0 + 4.0 * 3.0) / 9.0, 1e-13));
+}
+
+TEST_CASE("DiisAccelerator - the history restarts when the error grows", "[ComputeGraph][DIIS]") {
+    ScriptedPair<double> pair({.k = 4, .restart = 2.0});
+    CHECK_FALSE(pair.step(1.0).restarted);
+    CHECK_FALSE(pair.step(0.5).restarted);
+    // Larger, but not by the factor.
+    CHECK_FALSE(pair.step(0.9).restarted);
+    auto d = pair.step(1.1, 7.0);
+    CHECK(d.restarted);
+    CHECK(d.history_size == 1);
+    CHECK(d.coefficients == std::vector<double>{1.0});
+    CHECK(pair.t.data()[0] == 7.0);
+    // Growth is measured from the restart on, and the next step extrapolates again.
+    d = pair.step(2.0);
+    CHECK_FALSE(d.restarted);
+    check_coefficients(d.coefficients, {4.0 / 5.21, 1.21 / 5.21});
+
+    // An error that creeps up evicts the snapshot it should be compared with, so the smallest one has to be remembered.
+    ScriptedPair<double> creeping({.k = 2, .restart = 1.5});
+    CHECK_FALSE(creeping.step(1.0).restarted);
+    CHECK_FALSE(creeping.step(1.2).restarted);
+    CHECK_FALSE(creeping.step(1.44).restarted);
+    CHECK(creeping.step(1.728).restarted);
+
+    // Off by default.
+    ScriptedPair<double> off({.k = 4});
+    off.step(1.0);
+    CHECK_FALSE(off.step(1e6).restarted);
+}
+
+TEMPLATE_TEST_CASE("DiisAccelerator - beta mixes in the extrapolated error", "[ComputeGraph][DIIS]", float, double, std::complex<float>,
+                   std::complex<double>) {
+    using T          = TestType;
+    double const tol = std::is_same_v<RemoveComplexT<T>, float> ? 1e-5 : 1e-13;
+    auto         at  = [](RuntimeTensor<T> const &t, size_t i) { return std::complex<double>(t.data()[i]); };
+    auto         is  = [&](std::complex<double> got, double want) { return std::abs(got - want) < tol; };
+
+    // The first step has one snapshot, so it is the plain update damped: 10 + beta * 3 along its error.
+    ScriptedPair<T> pair({.k = 4, .beta = -0.5});
+    pair.step(3.0, 10.0);
+    CHECK(is(at(pair.t, 0), 8.5));
+    CHECK(is(at(pair.t, 1), 10.0));
+
+    // Coefficients 16/25 and 9/25 for lengths 3 and 4, over amplitudes 10 and 20.
+    auto const d = pair.step(4.0, 20.0);
+    REQUIRE(d.coefficients.size() == 2);
+    double const mean = (16.0 * 10.0 + 9.0 * 20.0) / 25.0;
+    CHECK(is(at(pair.t, 0), mean - 0.5 * 3.0 * 16.0 / 25.0));
+    CHECK(is(at(pair.t, 1), mean - 0.5 * 4.0 * 9.0 / 25.0));
+    CHECK(is(at(pair.t, 2), mean));
+
+    // A history of one never extrapolates, which leaves plain damping by 1 + beta.
+    ScriptedPair<T> damped({.k = 1, .beta = -0.75});
+    for (size_t it = 0; it < 3; it++) {
+        auto const report = damped.step(4.0, 10.0);
+        CHECK(report.coefficients == std::vector<double>{1.0});
+        CHECK(is(at(damped.t, it), 7.0));
+        CHECK(is(at(damped.t, 7), 10.0));
+    }
+
+    // Before the start the newest snapshot is mixed, not the oldest one held.
+    ScriptedPair<T> waiting({.k = 4, .start = 3, .beta = 1.0});
+    waiting.step(1.0, 0.0);
+    waiting.step(2.0, 0.0);
+    CHECK(is(at(waiting.t, 0), 0.0));
+    CHECK(is(at(waiting.t, 1), 2.0));
+}
+
+TEST_CASE("DiisAccelerator - options are validated", "[ComputeGraph][DIIS]") {
+    using Diis       = cg::DiisAccelerator<double>;
+    double const nan = std::nan(""), inf = std::numeric_limits<double>::infinity();
+    CHECK_THROWS_AS(Diis(cg::DiisOptions{.k = 1}), std::invalid_argument);
+    CHECK_THROWS_AS(Diis(cg::DiisOptions{.k = 0, .beta = -0.5}), std::invalid_argument);
+    CHECK_THROWS_AS(Diis(cg::DiisOptions{.start = 0}), std::invalid_argument);
+    for (double const restart : {-2.0, 0.5, 1.0, nan, inf}) {
+        CHECK_THROWS_AS(Diis(cg::DiisOptions{.restart = restart}), std::invalid_argument);
+    }
+    for (double const beta : {nan, inf, -inf}) {
+        CHECK_THROWS_AS(Diis(cg::DiisOptions{.beta = beta}), std::invalid_argument);
+    }
+    CHECK(Diis(cg::DiisOptions{.k = 1, .beta = -0.5}).max_history() == 1);
 }
 
 #ifdef _OPENMP

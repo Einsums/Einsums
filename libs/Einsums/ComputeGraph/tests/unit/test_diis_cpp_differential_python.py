@@ -268,6 +268,7 @@ def _assert_same_diagnostics(got, want):
     assert got.error_norm == want.error_norm
     assert got.history_size == want.history_size
     assert got.evicted == want.evicted
+    assert got.restarted == want.restarted
     assert got.dropped_singular == want.dropped_singular
     assert got.dropped_ill_conditioned == want.dropped_ill_conditioned
     # Rounding moves the condition number by about its own size over the machine epsilon.
@@ -314,6 +315,63 @@ def test_guard_and_diagnostics_match_the_oracle(dtype, rcond):
 
     dropped = sum(r.dropped_ill_conditioned for r in cpp_reports)
     assert (dropped > 0) == (rcond is not None)
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("strided", [False, True], ids=["flat", "strided"])
+@pytest.mark.parametrize("options", [
+    {"start": 4},
+    {"evict": "largest_error"},
+    {"restart": 1.5},
+    {"beta": -0.3},
+    {"k": 1, "beta": -0.5},
+    {"start": 3, "evict": "largest_error", "restart": 1.5, "beta": 0.25, "rcond": 1e-3},
+], ids=str)
+def test_options_match_the_oracle_bitwise(dtype, strided, options):
+    """Two pairs whose errors rise and fall, stepped by both accelerators, over flat and strided operands."""
+    options = {"k": 3, **options}
+    n = 10
+
+    def run(factory):
+        rng = np.random.default_rng(7)
+        if strided:
+            parents = [einsums.zeros((3, n), dtype=dtype) for _ in range(4)]
+            t1, s1, t2, s2 = (p[1, :] for p in parents)
+        else:
+            t1, s1, t2, s2 = (einsums.zeros((n,), dtype=dtype) for _ in range(4))
+        acc, trace, reports = factory([(t1, s1), (t2, s2)], **options), [], []
+        for length in (1.0, 0.6, 0.9, 0.3, 0.5, 0.2, 0.9, 0.8, 0.4, 0.7, 0.1, 0.15):
+            for t, s in ((t1, s1), (t2, s2)):
+                v = rng.standard_normal(n) + (1j * rng.standard_normal(n) if dtype.startswith("complex") else 0.0)
+                np.asarray(s)[...] = length * v
+                la.axpby(1.0, s, 1.0, t)
+            acc.step()
+            trace.append([np.asarray(t1).copy(), np.asarray(t2).copy()])
+            reports.append(acc.diagnostics)
+        return trace, reports
+
+    cpp, cpp_reports = run(cg.DIISAccelerator)
+    py, py_reports = run(cg._PyDiis)
+    _assert_bitwise(cpp, py, f"{options}, {dtype}")
+    for got, want in zip(cpp_reports, py_reports):
+        _assert_same_diagnostics(got, want)
+    assert any(r.restarted for r in cpp_reports) == ("restart" in options)
+
+
+def test_options_reach_the_python_fallback_and_are_validated():
+    t = einsums.zeros((4,), dtype="float64")
+    s = einsums.zeros((4,), dtype="float64")
+    s32 = einsums.zeros((4,), dtype="float32")
+    for step in (s, s32):
+        acc = cg.diis([(t, step)], k=1, beta=-0.75)
+        np.asarray(t)[...] = 10.0
+        np.asarray(step)[...] = 4.0
+        acc.step()
+        assert np.array_equal(np.asarray(t), np.full(4, 7.0))
+        for bad in ({"k": 0, "beta": 0.5}, {"start": 0}, {"evict": "newest"}, {"restart": 1.0}, {"restart": float("inf")},
+                    {"restart": 0.0}, {"beta": float("nan")}, {"beta": float("inf")}):
+            with pytest.raises(ValueError):
+                cg.diis([(t, step)], **bad)
 
 
 def test_guard_reaches_the_python_fallback_and_is_validated():

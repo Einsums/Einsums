@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -107,6 +108,28 @@ double difference_rcond(Gram const &gram, size_t m) {
 } // namespace
 
 template <typename T>
+DiisAccelerator<T>::DiisAccelerator(DiisOptions const &options) : _options{options} {
+    // Written so that a NaN fails each of them.
+    if (options.k < 1 || (options.k == 1 && options.beta == 0.0)) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument,
+                                "DIIS needs a history of at least 2, or of 1 with a nonzero beta for plain damping, got k={}", options.k);
+    }
+    if (!(options.rcond >= 0.0 && options.rcond < 1.0)) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "the DIIS conditioning threshold must be in [0, 1), got rcond={}", options.rcond);
+    }
+    if (options.start < 1) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "DIIS can extrapolate from step 1 at the earliest, got start={}", options.start);
+    }
+    if (options.restart != 0.0 && !(options.restart > 1.0 && std::isfinite(options.restart))) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "the DIIS restart factor must be finite and above 1, or 0 for never, got restart={}",
+                                options.restart);
+    }
+    if (!std::isfinite(options.beta)) {
+        EINSUMS_THROW_EXCEPTION(std::invalid_argument, "the DIIS mixing parameter must be finite, got beta={}", options.beta);
+    }
+}
+
+template <typename T>
 void DiisAccelerator<T>::add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId()> amp_id,
                                   std::function<TensorId()> step_id) {
     if (!_history.empty()) {
@@ -136,10 +159,49 @@ void DiisAccelerator<T>::step() {
     // B entries, so the coefficients do not depend on the thread count.
     blas::SerialVendorScope const serial;
     _diagnostics         = {};
-    _diagnostics.evicted = _history.size() >= _k;
+    _diagnostics.evicted = _history.size() >= max_history();
     snapshot();
-    extrapolate();
+    // The entry is cached, so the B assembly reads it back instead of computing it twice.
+    _diagnostics.error_norm = std::sqrt(inner_product(_history.size() - 1, _history.size() - 1));
+    // What holds if nothing below extrapolates: the newest snapshot stands as it is.
+    _diagnostics.coefficients = {1.0};
+    restart_if_growing();
+    if (_steps_taken >= static_cast<size_t>(_options.start)) {
+        extrapolate();
+    }
+    if (_options.beta != 0.0) {
+        mix();
+    }
+    _steps_taken++;
     _diagnostics.history_size = _history.size();
+}
+
+template <typename T>
+size_t DiisAccelerator<T>::eviction_index() {
+    if (_options.evict == DiisEviction::Oldest) {
+        return 0;
+    }
+    size_t worst = 0;
+    for (size_t s = 1; s < _history.size(); s++) {
+        if (inner_product(s, s) > inner_product(worst, worst)) {
+            worst = s;
+        }
+    }
+    return worst;
+}
+
+template <typename T>
+void DiisAccelerator<T>::restart_if_growing() {
+    if (_options.restart == 0.0) {
+        return;
+    }
+    if (_diagnostics.error_norm > _options.restart * _smallest_error) {
+        _history.erase(_history.begin(), _history.end() - 1);
+        _smallest_error        = _diagnostics.error_norm;
+        _diagnostics.restarted = true;
+    } else {
+        _smallest_error = std::min(_smallest_error, _diagnostics.error_norm);
+    }
 }
 
 template <typename T>
@@ -186,10 +248,11 @@ void DiisAccelerator<T>::snapshot() {
     // A full history hands its evicted tensors to the new snapshot instead of allocating: the copy below overwrites every element,
     // so a fresh allocation would pay for a zero fill nothing reads.
     std::vector<std::unique_ptr<RuntimeTensor<T>>> recycled_t, recycled_e;
-    if (_history.size() >= _k) {
-        recycled_t = std::move(_history.front().t);
-        recycled_e = std::move(_history.front().e);
-        _history.erase(_history.begin());
+    if (_history.size() >= max_history()) {
+        auto const victim = _history.begin() + static_cast<std::ptrdiff_t>(eviction_index());
+        recycled_t        = std::move(victim->t);
+        recycled_e        = std::move(victim->e);
+        _history.erase(victim);
     }
 
     Snapshot snap;
@@ -242,11 +305,6 @@ double DiisAccelerator<T>::inner_product(size_t p, size_t q) {
 
 template <typename T>
 void DiisAccelerator<T>::extrapolate() {
-    // The entry is cached, so the B assembly below reads it back instead of computing it twice.
-    _diagnostics.error_norm = std::sqrt(inner_product(_history.size() - 1, _history.size() - 1));
-    // What holds if no solve succeeds: the newest snapshot stands as it is.
-    _diagnostics.coefficients = {1.0};
-
     while (_history.size() >= 2) {
         size_t const m = _history.size();
 
@@ -273,7 +331,7 @@ void DiisAccelerator<T>::extrapolate() {
         }
 
         double const rcond = difference_rcond(at, m);
-        if (rcond < _rcond) {
+        if (rcond < _options.rcond) {
             _history.erase(_history.begin());
             _diagnostics.dropped_ill_conditioned++;
             continue;
@@ -316,6 +374,25 @@ void DiisAccelerator<T>::extrapolate() {
             }
         }
         return;
+    }
+}
+
+template <typename T>
+void DiisAccelerator<T>::mix() {
+    // A step that did not extrapolate has one coefficient, for the newest snapshot, however many the history holds.
+    std::vector<double> const &coeff = _diagnostics.coefficients;
+    size_t const               first = _history.size() - coeff.size();
+    for (size_t c = 0; c < _amplitudes.size(); c++) {
+        Operand const &amplitude = _amplitudes[c];
+        for (size_t s = 0; s < coeff.size(); s++) {
+            auto const              scale = static_cast<T>(_options.beta * coeff[s]);
+            RuntimeTensor<T> const &error = *_history[first + s].e[c];
+            if (amplitude.flat) {
+                blas::axpy(static_cast<blas::int_t>(amplitude.size), scale, error.data(), 1, amplitude.data, 1);
+            } else {
+                linear_algebra::axpby(scale, error, static_cast<T>(1.0), &_amplitude_views[c]);
+            }
+        }
     }
 }
 

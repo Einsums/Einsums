@@ -38,20 +38,31 @@ class NumpyDIIS:
     concatenated-vector inner product.
     """
 
-    def __init__(self, k):
-        self.k = k
+    def __init__(self, k, start=1, evict="oldest", restart=None, beta=0.0):
+        self.k, self.start, self.evict, self.restart, self.beta = k, start, evict, restart, beta
         self.T = []
         self.E = []
+        self.taken = 0
+        self.norms = []  # every error norm since the history was last started
 
     def step(self, ts, es):
         """Push copies of the current (amplitudes, steps), extrapolate in place."""
+        def norm(e):
+            return np.linalg.norm(np.concatenate([np.ravel(c) for c in e]))
+
         self.T.append([t.copy() for t in ts])
         self.E.append([e.copy() for e in es])
         if len(self.T) > self.k:
-            self.T.pop(0)
-            self.E.pop(0)
+            victim = 0 if self.evict == "oldest" else int(np.argmax([norm(e) for e in self.E[:-1]]))
+            self.T.pop(victim)
+            self.E.pop(victim)
+        if self.restart is not None and self.norms and norm(es) > self.restart * min(self.norms):
+            self.T, self.E, self.norms = self.T[-1:], self.E[-1:], []
+        self.norms.append(norm(es))
+        extrapolates = self.taken >= self.start
+        self.taken += 1
 
-        while len(self.T) >= 2:
+        while extrapolates and len(self.T) >= 2:
             m = len(self.T)
             B = np.zeros((m + 1, m + 1))
             scale = 0.0
@@ -72,8 +83,10 @@ class NumpyDIIS:
                 self.E.pop(0)
                 continue
             for comp, t in enumerate(ts):
-                t[...] = sum(c[s] * self.T[s][comp] for s in range(m))
+                t[...] = sum(c[s] * (self.T[s][comp] + self.beta * self.E[s][comp]) for s in range(m))
             return
+        for t, e in zip(ts, es):
+            t[...] = t + self.beta * e
 
 
 def _problem(rng, n, dtype):
@@ -115,6 +128,60 @@ def test_diis_matches_numpy_oracle(dtype):
         oracle.step(t_np, [step_np])
 
         assert_close(t, t_np[0], rtol=10 * rtol, atol=10 * atol)
+
+
+# Error lengths that fall, creep back up, and jump: enough to restart a history and to make the largest error not the oldest.
+SCRIPTED_LENGTHS = [1.0, 0.6, 0.9, 0.3, 0.5, 0.2, 0.9, 0.8, 0.4, 0.7, 0.1, 0.15]
+
+OPTION_SETS = [
+    {"start": 4},
+    {"evict": "largest_error"},
+    {"restart": 2.0},
+    {"beta": -0.3},
+    {"beta": 0.5},
+    {"k": 1, "beta": -0.5},
+    {"start": 3, "evict": "largest_error", "restart": 2.5, "beta": -0.4},
+]
+
+
+@pytest.mark.parametrize("dtype", ALL_DTYPES)
+@pytest.mark.parametrize("options", OPTION_SETS, ids=str)
+@pytest.mark.parametrize("python", [False, True], ids=["cpp", "python"])
+def test_options_match_numpy_oracle(dtype, options, python):
+    """Each option, and all of them together, on errors chosen to make it act."""
+    rng = np.random.default_rng(2024)
+    n = 12
+    options = {"k": 3, **options}
+    acc_class = cg._PyDiis if python else cg.DIISAccelerator
+
+    def run(opts):
+        t, s = einsums.zeros((n,), dtype=dtype), einsums.zeros((n,), dtype=dtype)
+        acc, trace, reports = acc_class([(t, s)], **opts), [], []
+        for step in steps:
+            np.asarray(s)[...] = step
+            la.axpby(1.0, s, 1.0, t)
+            acc.step()
+            trace.append(np.asarray(t).copy())
+            reports.append(acc.diagnostics)
+        return trace, reports
+
+    steps = []
+    for length in SCRIPTED_LENGTHS:
+        v = rng.standard_normal(n) + (1j * rng.standard_normal(n) if dtype.startswith("complex") else 0.0)
+        steps.append((length * v / np.linalg.norm(v)).astype(dtype))
+
+    trace, reports = run(options)
+    oracle, t_np = NumpyDIIS(**options), [np.zeros(n, dtype=dtype)]
+    rtol, atol = tolerance_for(dtype)
+    for got, step in zip(trace, steps):
+        t_np[0] = (t_np[0] + step).astype(dtype)
+        oracle.step(t_np, [step])
+        assert_close(got, t_np[0], rtol=100 * rtol, atol=100 * atol)
+
+    # The option did something: without it the run ends elsewhere.
+    plain, _ = run({"k": max(options["k"], 2)})
+    assert not np.allclose(trace[-1], plain[-1], rtol=1e-3)
+    assert any(r.restarted for r in reports) == ("restart" in options)
 
 
 def test_diis_multiple_pairs_match_concatenated_oracle():

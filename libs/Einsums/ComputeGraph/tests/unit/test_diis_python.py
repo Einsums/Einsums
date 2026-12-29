@@ -137,6 +137,26 @@ def _gather_tiled(t, R, C):
     return M
 
 
+@pytest.mark.parametrize("options", [{"beta": -0.3}, {"start": 3, "evict": "largest_error", "restart": 2.0, "beta": 0.2}], ids=str)
+def test_options_on_tiled_amplitudes_match_dense(options):
+    """The same steps taken by tiled and by dense amplitudes, which reach different accelerators."""
+    n, grid = 6, [[3, 3], [3, 3]]
+    rng = np.random.default_rng(17)
+    X, R = _make_tiled("X", grid, np.zeros((n, n))), _make_tiled("R", grid, np.zeros((n, n)))
+    x, r = einsums.zeros((n, n), dtype="float64"), einsums.zeros((n, n), dtype="float64")
+    tiled, dense = cg.diis([(X, R)], k=3, **options), cg.diis([(x, r)], k=3, **options)
+    assert type(tiled) is not type(dense)
+    for length in (1.0, 0.4, 0.9, 0.3, 0.5, 0.2, 0.1):
+        step = length * rng.standard_normal((n, n))
+        la.axpby(1.0, _make_tiled("S", grid, step), 0.0, R)
+        np.asarray(r)[...] = step
+        la.axpby(1.0, R, 1.0, X)
+        la.axpby(1.0, r, 1.0, x)
+        tiled.step()
+        dense.step()
+        np.testing.assert_allclose(_gather_tiled(X, n, n), np.asarray(x), rtol=1e-10, atol=1e-12)
+
+
 def test_diis_on_tiled_amplitudes():
     """The full accelerator on TiledRuntimeTensor amplitudes, in a captured
     loop: X_{k+1} = C + q M X_k, a matrix fixed point whose iteration operator

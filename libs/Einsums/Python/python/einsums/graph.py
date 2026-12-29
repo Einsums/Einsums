@@ -451,19 +451,32 @@ def bind(graph, mapping):
     return graph
 
 
-def _diis_threshold(rcond):
-    """The conditioning threshold as a number: ``None`` means the guard is off, which is 0."""
-    if rcond is None:
-        return 0.0
-    if not 0.0 <= rcond < 1.0:
+# The eviction rules ``evict=`` names, and the C++ enumerator behind each.
+_DIIS_EVICTIONS = {"oldest": "Oldest", "largest_error": "LargestError"}
+
+
+def _diis_options(k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
+    """Check the options :func:`diis` describes; ``None``, for off, becomes the 0 the accelerators use."""
+    if k < 1 or (k == 1 and beta == 0.0):
+        raise ValueError(f"DIIS needs a history of at least 2, or of 1 with a nonzero beta for plain damping, got k={k}")
+    if rcond is not None and not 0.0 <= rcond < 1.0:
         raise ValueError(f"the DIIS conditioning threshold must be in [0, 1), got rcond={rcond}")
-    return float(rcond)
+    if start < 1:
+        raise ValueError(f"DIIS can extrapolate from step 1 at the earliest, got start={start}")
+    if evict not in _DIIS_EVICTIONS:
+        raise ValueError(f"evict must be one of {sorted(_DIIS_EVICTIONS)}, got {evict!r}")
+    if restart is not None and not 1.0 < restart < float("inf"):
+        raise ValueError(f"the DIIS restart factor must be finite and above 1, or None for never, got restart={restart}")
+    if not float("-inf") < beta < float("inf"):
+        raise ValueError(f"the DIIS mixing parameter must be finite, got beta={beta}")
+    return _types.SimpleNamespace(k=k, rcond=float(rcond or 0.0), start=start, evict=evict, restart=float(restart or 0.0),
+                                  beta=float(beta))
 
 
 def _no_diis_diagnostics():
     """The fields of :class:`AcceleratorDiagnostics` as they stand before a step."""
     return _types.SimpleNamespace(coefficients=[], error_norm=0.0, rcond=1.0, history_size=0, evicted=False,
-                                  dropped_singular=0, dropped_ill_conditioned=0)
+                                  restarted=False, dropped_singular=0, dropped_ill_conditioned=0)
 
 
 def _difference_rcond(np, gram):
@@ -512,18 +525,18 @@ class _PyDiis:
     floats, and doing it element by element through pybind indexing cost
     more than the dots it was assembling. A singular B drops the oldest
     history pair and retries; B is normalized by its largest element before
-    the solve. ``rcond`` is the conditioning guard :func:`diis` describes.
+    the solve. The options are the ones :func:`diis` describes.
     """
 
-    def __init__(self, pairs, k=8, rcond=None):
-        if k < 2:
-            raise ValueError(f"DIIS needs a history of at least 2, got k={k}")
+    def __init__(self, pairs, k=8, rcond=None, **options):
+        self._options = _diis_options(k, rcond, **options)
         self._pairs = list(pairs)
         if not self._pairs:
             raise ValueError("DIIS needs at least one (amplitude, step) pair")
-        self._k = k
-        self._rcond = _diis_threshold(rcond)
         self._diagnostics = _no_diis_diagnostics()
+        self._steps_taken = 0
+        # Since the history was last started; it need not belong to a snapshot still held.
+        self._smallest_error = float("inf")
         self._T = []
         self._E = []
         self._dots = None  # lazily-created per-pair scalar workspaces for dotc
@@ -538,7 +551,7 @@ class _PyDiis:
 
     @property
     def history_size(self):
-        """Snapshots currently held, which ramps to ``k`` and can drop on a singular B."""
+        """Snapshots currently held, which ramps to ``k`` and can drop on a singular B or a restart."""
         return len(self._T)
 
     @property
@@ -579,10 +592,14 @@ class _PyDiis:
         # the axpby overwrite makes pure waste, once per component per replay.
         recycled = None
         report = self._diagnostics = _no_diis_diagnostics()
-        report.evicted = len(self._T) >= self._k
-        if len(self._T) >= self._k:
-            recycled = (self._T.pop(0), self._E.pop(0))
-            self._ids.pop(0)
+        report.evicted = len(self._T) >= self._options.k
+        if report.evicted:
+            victim = 0
+            if self._options.evict == "largest_error":
+                # max returns the first of equals, which is the oldest.
+                victim = max(range(len(self._T)), key=lambda s: self._inner_product(la, s, s))
+            recycled = (self._T.pop(victim), self._E.pop(victim))
+            self._ids.pop(victim)
         snap_t, snap_e = [], []
         for c, (t, e) in enumerate(self._pairs):
             st = recycled[0][c] if recycled is not None else ein.zeros_like(t)
@@ -601,7 +618,27 @@ class _PyDiis:
 
         report.error_norm = float(np.sqrt(self._inner_product(la, -1, -1)))
         report.coefficients = [1.0]
-        self._extrapolate(ein, np, la, report)
+        if self._options.restart:
+            if report.error_norm > self._options.restart * self._smallest_error:
+                del self._T[:-1], self._E[:-1], self._ids[:-1]
+                self._smallest_error = report.error_norm
+                report.restarted = True
+            else:
+                self._smallest_error = min(self._smallest_error, report.error_norm)
+        if self._steps_taken >= self._options.start:
+            self._extrapolate(ein, np, la, report)
+        if self._options.beta:
+            # A step that did not extrapolate has one coefficient, for the newest snapshot.
+            for c, (t, step) in enumerate(self._pairs):
+                mixed = str(step.dtype) != str(t.dtype)
+                for coeff, errors in zip(report.coefficients, self._E[-len(report.coefficients):]):
+                    e = errors[c]
+                    if mixed:
+                        # axpby takes one dtype, and this pair has two.
+                        e = ein.zeros_like(t)
+                        np.asarray(e)[...] = np.asarray(errors[c])
+                    la.axpby(self._options.beta * coeff, e, 1.0, t)
+        self._steps_taken += 1
         report.history_size = len(self._T)
 
     def _inner_product(self, la, p, q):
@@ -638,7 +675,7 @@ class _PyDiis:
             if scale > 0.0:
                 B_np[:m, :m] /= scale
             rcond = _difference_rcond(np, B_np[:m, :m])
-            if rcond < self._rcond:
+            if rcond < self._options.rcond:
                 self._drop_oldest()
                 report.dropped_ill_conditioned += 1
                 continue
@@ -732,13 +769,12 @@ class DIISAccelerator:
     constructed, so an operand must not be rebound or resized afterwards; this
     object keeps a reference to every one of them, so they stay alive.
 
-    ``rcond`` is the conditioning guard :func:`diis` describes, and
-    :attr:`diagnostics` says what the last step did.
+    The options are the ones :func:`diis` describes, and :attr:`diagnostics`
+    says what the last step did.
     """
 
-    def __init__(self, pairs, k=8, rcond=None):
-        if k < 2:
-            raise ValueError(f"DIIS needs a history of at least 2, got k={k}")
+    def __init__(self, pairs, k=8, rcond=None, **options):
+        o = _diis_options(k, rcond, **options)
         self._pairs = list(pairs)
         if not self._pairs:
             raise ValueError("DIIS needs at least one (amplitude, step) pair")
@@ -746,13 +782,14 @@ class DIISAccelerator:
         if dtype is None:
             raise TypeError("the C++ DIIS accelerator needs dense runtime tensors of one dtype")
         core = _core()
-        self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(k, _diis_threshold(rcond))
+        self._acc = getattr(core, _DIIS_CLASS_FOR_DTYPE[dtype])(
+            o.k, o.rcond, o.start, getattr(core.DiisEviction, _DIIS_EVICTIONS[o.evict]), o.restart, o.beta)
         for amplitude, step in self._pairs:
             core.diis_add_pair(self._acc, amplitude, step)
 
     @property
     def history_size(self):
-        """Snapshots currently held, which ramps to ``k`` and can drop on a singular B."""
+        """Snapshots currently held, which ramps to ``k`` and can drop on a singular B or a restart."""
         return self._acc.history_size
 
     @property
@@ -760,7 +797,7 @@ class DIISAccelerator:
         """What the last step did, as an :class:`AcceleratorDiagnostics`.
 
         ``coefficients`` (oldest snapshot first), ``error_norm``, ``rcond``,
-        ``history_size``, ``evicted``, ``dropped_singular`` and
+        ``history_size``, ``evicted``, ``restarted``, ``dropped_singular`` and
         ``dropped_ill_conditioned``. Each read is a copy, so one kept from an
         earlier step stays as it was.
         """
@@ -956,7 +993,7 @@ def add_gmres(graph, label, vectors, images, rhs, solution, diagonal=None, *, to
                        several, correction, allow_unconverged)
 
 
-def diis(pairs, k=8, rcond=None):
+def diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0):
     """DIIS-accelerate a graph loop's fixed-point iteration.
 
     ``pairs`` is a list of ``(amplitude, step)`` tensor pairs the loop body
@@ -976,18 +1013,33 @@ def diis(pairs, k=8, rcond=None):
     dependent, and ``acc.diagnostics.rcond`` reports it whether or not the
     guard is on.
 
+    The rest also default to plain DIIS:
+
+    ``start`` is the first step that extrapolates, counting from 0. The steps
+    before it only collect snapshots.
+
+    ``evict`` is what a full history lets go for the newest snapshot:
+    ``"oldest"``, or ``"largest_error"``.
+
+    ``restart`` starts the history over, from the newest snapshot, when the
+    error norm is more than ``restart`` times the smallest one since the
+    history was last started.
+
+    ``beta`` adds that fraction of the extrapolated step to the extrapolated
+    amplitudes, which is Anderson's mixing. The amplitudes already hold their
+    step, so a negative ``beta`` damps: ``beta = alpha - 1`` takes ``alpha`` of
+    the step. With ``k=1`` there is no extrapolation and that is all the
+    accelerator does, which is plain damping.
+
     Pairs of dense runtime tensors of one dtype get the C++ accelerator.
     Anything else - tiled amplitudes, mixed dtypes - gets :class:`_PyDiis`,
     which computes the same thing through per-operand Python calls.
     """
     pairs = list(pairs)
-    if k < 2:
-        raise ValueError(f"DIIS needs a history of at least 2, got k={k}")
     if not pairs:
         raise ValueError("DIIS needs at least one (amplitude, step) pair")
-    if _diis_cpp_dtype(pairs) is None:
-        return _PyDiis(pairs, k, rcond)
-    return DIISAccelerator(pairs, k, rcond)
+    accelerator = _PyDiis if _diis_cpp_dtype(pairs) is None else DIISAccelerator
+    return accelerator(pairs, k, rcond, start=start, evict=evict, restart=restart, beta=beta)
 
 
 @_contextlib.contextmanager

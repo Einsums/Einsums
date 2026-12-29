@@ -136,7 +136,7 @@ exist on the Python side.
     C++'s ``PassManager::create_default()``. The static factory cannot be bound
     directly (``PassManager`` holds non-copyable members), so this constructs an
     empty one and calls ``populate_default()`` in place.
-``cg.diis(pairs, k=8, rcond=None)`` / ``cg.DIISAccelerator``
+``cg.diis(pairs, k=8, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0)`` / ``cg.DIISAccelerator``
     Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
     It keeps a short history of (amplitude, step) snapshots and replaces the
     amplitudes with the least-squares extrapolant between replays, taking the
@@ -150,11 +150,16 @@ exist on the Python side.
     form: one graph node, reading every amplitude and step tensor and writing
     every amplitude, so the hazard scan orders it inside a loop body.
     ``acc.diagnostics`` says what the last step did: its ``coefficients``,
-    ``error_norm``, ``rcond``, ``history_size``, and whether a snapshot was
-    ``evicted`` or dropped (``dropped_singular``, ``dropped_ill_conditioned``).
+    ``error_norm``, ``rcond``, ``history_size``, whether a snapshot was
+    ``evicted`` or dropped (``dropped_singular``, ``dropped_ill_conditioned``), and
+    whether the history ``restarted``.
     ``rcond`` runs from 1, independent error vectors, to 0, dependent ones.
     Passing a threshold as ``rcond=`` drops the oldest snapshots while the history
     measures below it; without one, only an exactly singular history drops any.
+    ``start`` delays the extrapolation, ``evict="largest_error"`` changes which
+    snapshot a full history lets go, ``restart`` starts the history over when the
+    error grows by that factor, and ``beta`` is Anderson's mixing parameter:
+    negative damps, and ``k=1, beta=alpha - 1`` is plain damping by ``alpha``.
 
 ``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
     A node that finds the lowest eigenpairs of an operator, whose product with a
