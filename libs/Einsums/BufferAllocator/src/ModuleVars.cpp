@@ -43,34 +43,31 @@ void Einsums_BufferAllocator_vars::set_max_size(size_t val) {
 }
 
 bool Einsums_BufferAllocator_vars::request_bytes(size_t bytes) {
-    auto lock = std::lock_guard(_lock);
-
-    if (bytes + _curr_size > _max_size) {
-        EINSUMS_LOG_WARN("An allocator attempted to request too much memory! Einsums currently has {} bytes allocated to it, of which {} "
-                         "are in use. The requested allocation would require {} more bytes for a total of {} bytes.",
-                         _max_size, _curr_size, bytes, bytes + _curr_size);
-        return false;
-    }
-
-    _curr_size += bytes;
+    // The count guards no other memory, so relaxed order is enough. Checked and added in one step, or
+    // two threads could each fit under the limit and together pass it.
+    size_t const limit   = _max_size.load(std::memory_order_relaxed);
+    size_t       current = _curr_size.load(std::memory_order_relaxed);
+    do {
+        if (current > limit || bytes > limit - current) {
+            EINSUMS_LOG_WARN("An allocator attempted to request too much memory! Einsums currently has {} bytes allocated to it, of which "
+                             "{} are in use. The requested allocation would require {} more bytes for a total of {} bytes.",
+                             limit, current, bytes, bytes + current);
+            return false;
+        }
+    } while (!_curr_size.compare_exchange_weak(current, current + bytes, std::memory_order_relaxed));
     return true;
 }
 
 void Einsums_BufferAllocator_vars::release_bytes(size_t bytes) {
-    auto lock = std::lock_guard(_lock);
-
-    if (bytes > _curr_size) {
-        _curr_size = 0;
-    } else {
-        _curr_size -= bytes;
+    size_t current = _curr_size.load(std::memory_order_relaxed);
+    while (!_curr_size.compare_exchange_weak(current, bytes > current ? 0 : current - bytes, std::memory_order_relaxed)) {
     }
 }
 
 size_t Einsums_BufferAllocator_vars::get_available() const {
-    if (_curr_size > _max_size) {
-        return 0;
-    }
-    return _max_size - _curr_size;
+    size_t const limit   = _max_size.load(std::memory_order_relaxed);
+    size_t const current = _curr_size.load(std::memory_order_relaxed);
+    return current > limit ? 0 : limit - current;
 }
 
 size_t Einsums_BufferAllocator_vars::get_work_buffer_size() const {

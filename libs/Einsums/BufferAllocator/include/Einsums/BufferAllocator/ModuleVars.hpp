@@ -12,6 +12,7 @@
 #include <Einsums/TypeSupport/Lockable.hpp>
 #include <Einsums/TypeSupport/Singleton.hpp>
 
+#include <atomic>
 #include <mutex>
 #include <source_location>
 
@@ -90,14 +91,16 @@ class EINSUMS_EXPORT Einsums_BufferAllocator_vars final : public design_pats::Lo
      *
      * @versionadded{1.1.0}
      */
-    size_t _max_size{4294967296};
+    std::atomic<size_t> _max_size{4294967296};
 
     /**
-     * The current number of bytes allocated by Einsums.
+     * The current number of bytes allocated by Einsums. Every buffer passes through it on both ends of its
+     * life, from any thread, so it is an atomic: a mutex here had threads with work of their own wait
+     * for each other.
      *
      * @versionadded{1.1.0}
      */
-    size_t _curr_size{0};
+    std::atomic<size_t> _curr_size{0};
 
     /**
      * The recommended size for a work buffer.
@@ -105,13 +108,6 @@ class EINSUMS_EXPORT Einsums_BufferAllocator_vars final : public design_pats::Lo
      * @versionadded{2.0.0}
      */
     size_t _work_buffer{1024};
-
-    /**
-     * Mutex for avoiding race conditions.
-     *
-     * @versionadded{1.1.0}
-     */
-    std::mutex _lock;
 };
 
 } // namespace detail

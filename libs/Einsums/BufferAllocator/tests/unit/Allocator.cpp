@@ -7,6 +7,11 @@
 #include <Einsums/BufferAllocator/ModuleVars.hpp>
 #include <Einsums/BufferAllocator/Options.hpp>
 
+#include <atomic>
+#include <latch>
+#include <thread>
+#include <vector>
+
 #include <Einsums/Testing.hpp>
 
 TEMPLATE_TEST_CASE("Allocations", "[memory]", double, void, std::complex<double>) {
@@ -94,4 +99,64 @@ TEMPLATE_TEST_CASE("Vector", "[memory]", int, double, std::complex<double>) {
     REQUIRE(vars.get_available() == start_size);
 
     REQUIRE_THROWS(vec1.resize(start_size / sizeof(int) + 1));
+}
+
+// The count is updated without a lock, so the check against the limit and the addition have to be one
+// step, and no update may be lost.
+TEST_CASE("Byte count under concurrent requests", "[memory]") {
+    using namespace einsums;
+
+    auto        &vars     = detail::Einsums_BufferAllocator_vars::get_singleton();
+    size_t const hold_max = vars.get_max_size();
+    size_t const in_use   = hold_max - vars.get_available();
+
+    constexpr int    threads = 8;
+    constexpr size_t block   = 64;
+    constexpr size_t each    = 20000; // long enough that the threads overlap
+    constexpr size_t blocks  = threads * each;
+    vars.set_max_size(in_use + block * blocks);
+
+    auto const on_all_threads = [&](auto const &work) {
+        std::latch               start(threads);
+        std::vector<std::thread> pool;
+        for (int t = 0; t < threads; ++t) {
+            pool.emplace_back([&] {
+                start.arrive_and_wait();
+                work();
+            });
+        }
+        for (auto &thread : pool) {
+            thread.join();
+        }
+    };
+
+    // Several rounds: a lost update needs two threads to collide, which one round can miss.
+    for (int round = 0; round < 10; ++round) {
+        INFO("round " << round);
+        // Each thread asks for one more than its share, so as many requests are refused as there are threads.
+        std::atomic<size_t> granted{0};
+        on_all_threads([&] {
+            size_t mine = 0;
+            for (size_t i = 0; i < each + 1; ++i) {
+                mine += vars.request_bytes(block) ? 1 : 0;
+            }
+            granted += mine;
+        });
+        CHECK(granted == blocks);
+        CHECK(vars.get_available() == 0);
+
+        on_all_threads([&] {
+            for (size_t i = 0; i < each; ++i) {
+                vars.release_bytes(block);
+            }
+        });
+        CHECK(vars.get_available() == block * blocks);
+    }
+
+    // A request so large that adding it to the bytes in use wraps around is refused.
+    REQUIRE(vars.request_bytes(block));
+    CHECK_FALSE(vars.request_bytes(static_cast<size_t>(-1)));
+    vars.release_bytes(block);
+
+    vars.set_max_size(hold_max);
 }
