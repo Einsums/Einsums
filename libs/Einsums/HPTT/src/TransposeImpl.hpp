@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <list>
 #include <memory>
+#include <mutex>
 #include <ranges>
 #include <vector>
 #ifdef _OPENMP
@@ -187,10 +188,9 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
      */
     void add_thread_id(int threadId) noexcept {
 #ifdef _OPENMP
-        omp_set_lock(&_writelock);
+        std::lock_guard<std::mutex> const lock(_writelock);
         _threadIds.push_back(threadId);
         std::ranges::sort(_threadIds);
-        omp_unset_lock(&_writelock);
 #endif
     }
 
@@ -278,7 +278,7 @@ class TransposeImpl final : public hptt::Transpose<floatType> {
     bool _callerManagedThreads{false};
     bool _conjA;
 #ifdef _OPENMP
-    omp_lock_t _writelock;
+    std::mutex _writelock;
 #endif
 
     std::shared_ptr<Plan> _masterPlan;

@@ -152,7 +152,7 @@ std::shared_ptr<hptt::Transpose<T>> build_permute_plan(T beta, std::span<int con
 
     // Each operand's axes are named in its own memory order, fastest first, so any order of either is the same case.
     std::size_t const   rank = A.rank();
-    BufferVector<int>   perms(rank);
+    std::vector<int>    perms(rank);
     std::vector<size_t> size(rank);
     std::vector<size_t> offsets(rank, 0);
     std::vector<int>    position(rank);

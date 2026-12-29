@@ -111,12 +111,6 @@ TransposeImpl<floatType>::TransposeImpl(TransposeKernels<floatType> const &kerne
     verify_parameter(tmpSizeA.data(), tmpPerm.data(), tmpOuterSizeA.data(), tmpOuterSizeB.data(), tmpOffsetA.data(), tmpOffsetB.data(),
                      innerStrideA, innerStrideB, dim);
 
-    // Only once the arguments are known good: a constructor that throws never runs the destructor
-    // that would release the lock.
-#ifdef _OPENMP
-    omp_init_lock(&_writelock);
-#endif
-
     _innerStrideA = innerStrideA;
     _innerStrideB = innerStrideB;
 
@@ -138,17 +132,10 @@ TransposeImpl<floatType>::TransposeImpl(TransposeImpl<floatType> const &other)
       _sizeA(other._sizeA), _perm(other._perm), _outerSizeA(other._outerSizeA), _outerSizeB(other._outerSizeB), _offsetA(other._offsetA),
       _offsetB(other._offsetB), _innerStrideA(other._innerStrideA), _innerStrideB(other._innerStrideB), _lda(other._lda), _ldb(other._ldb),
       _threadIds(other._threadIds), _conjA(other._conjA) {
-#ifdef _OPENMP
-    omp_init_lock(&_writelock);
-#endif
 }
 
 template <typename floatType>
-TransposeImpl<floatType>::~TransposeImpl() {
-#ifdef _OPENMP
-    omp_destroy_lock(&_writelock);
-#endif
-}
+TransposeImpl<floatType>::~TransposeImpl() = default;
 
 template <typename floatType>
 KernelArgs<floatType> TransposeImpl<floatType>::kernel_args(Plan const *plan) const noexcept {
