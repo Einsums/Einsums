@@ -56,7 +56,7 @@ set(EINSUMS_STRIPES_VERSION 1)
 fetchcontent_declare(
   Stripes
   GIT_REPOSITORY https://github.com/Einsums/Stripes.git
-  GIT_TAG 00c5eafa205c8b9993bdaced3af80e54827d13f7 # v1.0.0
+  GIT_TAG beb0f52f3de3f18966caa56fe532a98cdf53f483 # v1.0.0 plus the SME link check
   # Its headers are compiled at Stripes' own warning level, not Einsums'.
   SYSTEM
   FIND_PACKAGE_ARGS
