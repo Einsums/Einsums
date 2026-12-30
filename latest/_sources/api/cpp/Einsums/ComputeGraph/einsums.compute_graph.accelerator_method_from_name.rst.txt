@@ -1,0 +1,25 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.accelerator_method_from_name:
+
+====================================================
+einsums::compute_graph::accelerator_method_from_name
+====================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/AcceleratorOptions.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: constexpr std::optional<AcceleratorMethod> accelerator_method_from_name(std::string_view name)
+
+   The method ``name`` spells, or nothing.
+
+   .. versionadded:: 2.0.0

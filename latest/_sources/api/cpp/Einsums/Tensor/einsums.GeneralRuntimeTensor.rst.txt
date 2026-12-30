@@ -35,7 +35,7 @@ Defined in header ``Einsums/Tensor/RuntimeTensor.hpp``.
    :tparam Alloc: The allocator used for the internal data.
 
 
-   .. cpp:function:: GeneralRuntimeTensor() noexcept = default
+   .. cpp:function:: GeneralRuntimeTensor() noexcept
 
    .. cpp:function:: template <Container Dim> GeneralRuntimeTensor(DeferredAlloc, std::string name, const Dim &dims)
 

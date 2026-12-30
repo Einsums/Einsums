@@ -61,8 +61,8 @@ Defined in header ``Einsums/ComputeGraph/RunMetrics.hpp``.
    .. cpp:member:: std::uint64_t resident_bytes
 
       What the replay held from its start to its end outside ``peak_bytes``: the caller's
-      tensors and any intermediate given storage outside a lifecycle node (@ref
-      Graph::resident_bytes). The program held ``peak_bytes`` plus this at its peak.
+      tensors, any intermediate given storage outside a lifecycle node, and what a solver or an
+      accelerator step keeps between replays (``Graph::resident_bytes``). The program held ``peak_bytes`` plus this at its peak.
 
 
    .. cpp:member:: std::uint64_t budget_bytes

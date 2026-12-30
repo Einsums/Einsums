@@ -25,20 +25,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../../../_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -49,7 +49,7 @@
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/PackedGemm/index';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -87,7 +87,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../../../search.html"
@@ -102,7 +103,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -207,7 +208,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -236,15 +237,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -281,7 +282,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -392,15 +393,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -462,6 +463,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dirprod.html">einsums::blas::dirprod</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dot.html">einsums::blas::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dotc.html">einsums::blas::dotc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.exchange_num_threads_this_thread.html">einsums::blas::exchange_num_threads_this_thread</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gees.html">einsums::blas::gees</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.geev.html">einsums::blas::geev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gelqf.html">einsums::blas::gelqf</a></li>
@@ -784,6 +786,21 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../ComputeGraph/index.html">ComputeGraph C++ API</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.abs.html">einsums::compute_graph::abs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.Accelerator.html">einsums::compute_graph::Accelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_add_pair.html">einsums::compute_graph::accelerator_add_pair</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_buffer_bytes.html">einsums::compute_graph::accelerator_buffer_bytes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_eviction_from_name.html">einsums::compute_graph::accelerator_eviction_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_eviction_name.html">einsums::compute_graph::accelerator_eviction_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_history_from_name.html">einsums::compute_graph::accelerator_history_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_history_name.html">einsums::compute_graph::accelerator_history_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_method_from_name.html">einsums::compute_graph::accelerator_method_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_method_name.html">einsums::compute_graph::accelerator_method_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerator_step.html">einsums::compute_graph::accelerator_step</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html">einsums::compute_graph::AcceleratorDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html">einsums::compute_graph::AcceleratorDiagnostics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.AcceleratorOperands.html">einsums::compute_graph::AcceleratorOperands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.AcceleratorOptions.html">einsums::compute_graph::AcceleratorOptions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.accelerators.html">einsums::compute_graph::accelerators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.add_cg.html">einsums::compute_graph::add_cg</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.add_davidson.html">einsums::compute_graph::add_davidson</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.add_davidson_python.html">einsums::compute_graph::add_davidson_python</a></li>
@@ -846,6 +863,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.CropAccelerator.html">einsums::compute_graph::CropAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
@@ -876,8 +894,6 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.DiisAccelerator.html">einsums::compute_graph::DiisAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
@@ -892,7 +908,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.loop_operand.html">einsums::compute_graph::dispatch::loop_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html">einsums::compute_graph::dispatch::LoopAxis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.LoopOperand.html">einsums::compute_graph::dispatch::LoopOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html">einsums::compute_graph::dispatch::LoopPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.plan_generic_loop.html">einsums::compute_graph::dispatch::plan_generic_loop</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.run_self_blocks.html">einsums::compute_graph::dispatch::run_self_blocks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.dispatch.self_blocks_pay.html">einsums::compute_graph::dispatch::self_blocks_pay</a></li>
@@ -1008,6 +1029,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hegv.html">einsums::compute_graph::hegv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.HistoryStore.html">einsums::compute_graph::HistoryStore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
@@ -1055,6 +1077,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_accelerator.html">einsums::compute_graph::make_accelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
@@ -1103,6 +1126,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.open_history_store.html">einsums::compute_graph::open_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.operand_inputs.html">einsums::compute_graph::operand_inputs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.OperandAccessor.html">einsums::compute_graph::OperandAccessor</a></li>
@@ -1267,6 +1291,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_descriptor.html">einsums::compute_graph::register_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_graph.html">einsums::compute_graph::register_graph</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.register_history_store.html">einsums::compute_graph::register_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.registered_default_passes.html">einsums::compute_graph::registered_default_passes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.registered_graphs_json.html">einsums::compute_graph::registered_graphs_json</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../ComputeGraph/einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
@@ -1859,6 +1884,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_operand_cached.html">einsums::packed_gemm::skinny_operand_cached</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
@@ -2364,11 +2390,12 @@
 <li><p><a class="reference internal" href="einsums.packed_gemm.set_min_parallel_flops_for_tuning.html#_CPPv4N7einsums11packed_gemm33set_min_parallel_flops_for_tuningE7int64_t" title="einsums::packed_gemm::set_min_parallel_flops_for_tuning"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">set_min_parallel_flops_for_tuning</span></code></a> - Replace <code class="docutils literal notranslate"><span class="pre">min_parallel_flops</span></code> while measuring the break-even it is derived from.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.site_key_matches.html#_CPPv4I_18BasicTensorConcept_18BasicTensorConcept_18BasicTensorConceptEN7einsums11packed_gemm16site_key_matchesEbRK14ContractionKeyRK15ContractionSpec10ScalarTypeRK5ATypeRK5BTypeRK5CType" title="einsums::packed_gemm::site_key_matches"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">site_key_matches</span></code></a> - Whether a memoized <code class="docutils literal notranslate"><span class="pre">key</span></code> still describes this contraction.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_gemm.html#_CPPv4I0EN7einsums11packed_gemm11skinny_gemmEvRK12SkinnyLayout1TP1T1TPK1TPK1T" title="einsums::packed_gemm::skinny_gemm"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_gemm</span></code></a> - <span class="math notranslate nohighlight">\(C \leftarrow c_{pf} C + \alpha A B\)</span> for a GEMM with one small free extent, reading <span class="math notranslate nohighlight">\(A\)</span> once.</p></li>
-<li><p><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html#_CPPv4N7einsums11packed_gemm21skinny_gemm_preferredE7int64_t7int64_tbPK15ContractionSite" title="einsums::packed_gemm::skinny_gemm_preferred"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_gemm_preferred</span></code></a> - Whether a GEMM with <code class="docutils literal notranslate"><span class="pre">n</span></code> columns over a large operand of <code class="docutils literal notranslate"><span class="pre">large_elems</span></code> elements should run <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code>, given the route <code class="docutils literal notranslate"><span class="pre">site</span></code> is pinned to.</p></li>
+<li><p><a class="reference internal" href="einsums.packed_gemm.skinny_gemm_preferred.html#_CPPv4N7einsums11packed_gemm21skinny_gemm_preferredE7int64_t7int64_t7int64_tbbPK15ContractionSite" title="einsums::packed_gemm::skinny_gemm_preferred"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_gemm_preferred</span></code></a> - Whether a GEMM with <code class="docutils literal notranslate"><span class="pre">n</span></code> columns over a large operand of <code class="docutils literal notranslate"><span class="pre">large_elems</span></code> elements of <code class="docutils literal notranslate"><span class="pre">elem_bytes</span></code> bytes each, complex or not, should run <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code>, given the route <code class="docutils literal notranslate"><span class="pre">site</span></code> is pinned to.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_k_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_k_block_entryE13SkinnyBlockFnI1TEv" title="einsums::packed_gemm::skinny_k_block_entry"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_k_block_entry</span></code></a> - The K-contiguous block kernel for the running CPU’s rung.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_m_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_m_block_entryE13SkinnyBlockFnI1TEv" title="einsums::packed_gemm::skinny_m_block_entry"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_m_block_entry</span></code></a> - The M-contiguous block kernel for the running CPU’s rung.</p></li>
+<li><p><a class="reference internal" href="einsums.packed_gemm.skinny_operand_cached.html#_CPPv4N7einsums11packed_gemm21skinny_operand_cachedE7int64_t" title="einsums::packed_gemm::skinny_operand_cached"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_operand_cached</span></code></a> - Whether a skinny GEMM’s large operand of <code class="docutils literal notranslate"><span class="pre">bytes</span></code> bytes fits in cache: smaller than L2, or than <code class="docutils literal notranslate"><span class="pre">einsums:packed-gemm:skinny-cache-bytes</span></code> when that is set.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_operand_layout.html#_CPPv4I0EN7einsums11packed_gemm21skinny_operand_layoutE13OperandLayoutRKNSt6vectorINSt6stringEEERK10TensorType" title="einsums::packed_gemm::skinny_operand_layout"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_operand_layout</span></code></a> - The layout of one operand as <code class="docutils literal notranslate"><span class="pre">plan_skinny_gemm</span></code> reads it.</p></li>
-<li><p><a class="reference internal" href="einsums.packed_gemm.skinny_route.html#_CPPv4N7einsums11packed_gemm12skinny_routeERK13OperandLayoutRK13OperandLayoutRK13OperandLayoutPK15ContractionSite" title="einsums::packed_gemm::skinny_route"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_route</span></code></a> - The <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code> plan for C = A B on operands laid out as <code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">A</span></code> and <code class="docutils literal notranslate"><span class="pre">B</span></code>, when the skinny kernel is the route for it under <code class="docutils literal notranslate"><span class="pre">site</span></code>.</p></li>
+<li><p><a class="reference internal" href="einsums.packed_gemm.skinny_route.html#_CPPv4N7einsums11packed_gemm12skinny_routeERK13OperandLayoutRK13OperandLayoutRK13OperandLayout7int64_tbPK15ContractionSite" title="einsums::packed_gemm::skinny_route"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_route</span></code></a> - The <code class="docutils literal notranslate"><span class="pre">skinny_gemm</span></code> plan for C = A B on operands laid out as <code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">A</span></code> and <code class="docutils literal notranslate"><span class="pre">B</span></code>, when the skinny kernel is the route for it under <code class="docutils literal notranslate"><span class="pre">site</span></code>. <code class="docutils literal notranslate"><span class="pre">elem_bytes</span></code> is the size of one element and <code class="docutils literal notranslate"><span class="pre">is_complex</span></code> whether it is complex.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_size_admits.html#_CPPv4N7einsums11packed_gemm18skinny_size_admitsE7int64_tPK15ContractionSite" title="einsums::packed_gemm::skinny_size_admits"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_size_admits</span></code></a> - Whether a skinny GEMM whose larger operand has <code class="docutils literal notranslate"><span class="pre">large</span></code> elements is big enough for the skinny kernel, given the route <code class="docutils literal notranslate"><span class="pre">site</span></code> is pinned to.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.skinny_stage.html#_CPPv4N7einsums11packed_gemm12skinny_stageENSt6size_tE" title="einsums::packed_gemm::skinny_stage"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">skinny_stage</span></code></a> - A buffer of at least <code class="docutils literal notranslate"><span class="pre">bytes</span></code> for the calling thread, kept and reused by its later calls.</p></li>
 <li><p><a class="reference internal" href="einsums.packed_gemm.sort_k_dims_for_packing.html#_CPPv4N7einsums11packed_gemm23sort_k_dims_for_packingER11PackingPlan" title="einsums::packed_gemm::sort_k_dims_for_packing"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">sort_k_dims_for_packing</span></code></a> - Reorder k_dims_in_a and k_dims_in_b (same permutation) for cache-friendly packing.</p></li>
@@ -2414,6 +2441,8 @@
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option23PackedGemmFlattenBudgetE" title="einsums::option::PackedGemmFlattenBudget"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmFlattenBudget</span></code></a> - Cap, in MiB, on the temporary buffers the multi-K flatten route allocates.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option22PackedGemmOuterGemmMaxE" title="einsums::option::PackedGemmOuterGemmMax"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmOuterGemmMax</span></code></a> - Output elements from which a contiguous outer product with a prefactor takes ger and a separate scaling pass rather than a k=1 GEMM.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option27PackedGemmOuterProductFloorE" title="einsums::option::PackedGemmOuterProductFloor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmOuterProductFloor</span></code></a> - Output elements below which an outer product is left to the generic loop.</p></li>
+<li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option26PackedGemmSkinnyCacheBytesE" title="einsums::option::PackedGemmSkinnyCacheBytes"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmSkinnyCacheBytes</span></code></a> - Bytes from which a skinny GEMM’s large operand counts as out of cache, in place of the L2 size.</p></li>
+<li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option26PackedGemmSkinnyCachedMaxNE" title="einsums::option::PackedGemmSkinnyCachedMaxN"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmSkinnyCachedMaxN</span></code></a> - Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE" title="einsums::option::PackedGemmSkinnyKColsPerThread"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmSkinnyKColsPerThread</span></code></a> - Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed index runs the skinny kernel rather than the vendor’s GEMM.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE" title="einsums::option::PackedGemmSkinnyMaxN"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmSkinnyMaxN</span></code></a> - Columns up to which a GEMM with one small free extent runs the skinny kernel rather than a vendor or packed GEMM.</p></li>
 <li><p><a class="reference internal" href="variables.html#_CPPv4N7einsums6option30PackedGemmStreamElemsPerThreadE" title="einsums::option::PackedGemmStreamElemsPerThread"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PackedGemmStreamElemsPerThread</span></code></a> - Elements of the streamed operand each thread must have before the stream forks another.</p></li>
@@ -2508,9 +2537,9 @@
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2543,7 +2572,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.open_history_store:
+
+==========================================
+einsums::compute_graph::open_history_store
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/HistoryStore.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: std::unique_ptr<HistoryStore> open_history_store(packed_gemm::ScalarType dtype, std::size_t slots, const std::vector<std::size_t> &lengths)
+
+   Open a store through the registered factory.
+
+   .. versionadded:: 2.0.0
+
+   :throws std::logic_error: When there is none.

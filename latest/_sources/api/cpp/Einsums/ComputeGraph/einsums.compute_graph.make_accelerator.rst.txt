@@ -1,0 +1,41 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.make_accelerator:
+
+========================================
+einsums::compute_graph::make_accelerator
+========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <typename T> std::shared_ptr<Accelerator<T>> make_accelerator(AcceleratorMethod method, const AcceleratorOptions &options)
+
+   An accelerator that runs ``method``, to add pairs to.
+
+   .. versionadded:: 2.0.0
+
+   :throws std::invalid_argument: For an option outside the range ``AcceleratorOptions`` gives it.
+
+
+.. cpp:function:: template <typename T> std::shared_ptr<Accelerator<T>> make_accelerator(AcceleratorMethod method, int k, double rcond, int start, AcceleratorEviction evict, double restart, double beta, AcceleratorHistory history, std::size_t buffer_bytes)
+
+   The same, with the options one by one.
+
+   .. versionadded:: 2.0.0
+
+
+.. cpp:function:: AnyAccelerator make_accelerator(packed_gemm::ScalarType dtype, AcceleratorMethod method, const AcceleratorOptions &options, const std::vector<double> &weights)
+
+   An accelerator of element type ``dtype`` with one pair per weight and no tensors of its own, for a node to step.
+
+   .. versionadded:: 2.0.0

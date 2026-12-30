@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.register_history_store:
+
+==============================================
+einsums::compute_graph::register_history_store
+==============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/HistoryStore.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: void register_history_store(HistoryStoreFactory factory)
+
+   Name the factory ``open_history_store`` calls. Do it once, from a namespace-scope initializer.
+
+   .. versionadded:: 2.0.0
+
+   :throws std::invalid_argument: When ``factory`` is empty or one is registered already.

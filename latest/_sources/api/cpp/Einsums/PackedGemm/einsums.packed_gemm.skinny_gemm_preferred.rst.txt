@@ -18,17 +18,22 @@ Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
 
 .. cpp:namespace:: einsums::packed_gemm
 
-.. cpp:function:: bool skinny_gemm_preferred(int64_t n, int64_t large_elems, bool k_contiguous, const ContractionSite *site)
+.. cpp:function:: bool skinny_gemm_preferred(int64_t n, int64_t large_elems, int64_t elem_bytes, bool is_complex, bool k_contiguous, const ContractionSite *site)
 
-   Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements should run ``skinny_gemm``, given the route ``site`` is pinned to.
+   Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements of ``elem_bytes`` bytes each, complex or not, should run ``skinny_gemm``, given the route ``site`` is pinned to.
+
+   The kernel reads the large operand once, which pays when that operand comes from memory. One that
+   fits in L2 is held to ``einsums:packed-gemm:skinny-cached-max-n`` columns, except for complex
+   elements against the packed kernel, whose complex tile is slow enough that the skinny one keeps
+   winning at more.
 
    The kernel's alternative depends on the route. Pinned to the packed engine, or under a
-   node-scoped width (where a vendor call is clamped to one thread), it is the packed kernel, which
-   packs the large operand before reading it again and loses to the skinny kernel at any width, so
-   only the column cap applies; that also keeps the choice independent of the width, which a
-   ``KernelRoute::Packed`` pin promises. Pinned to the vendor, never. Otherwise it is the vendor's
+   node-scoped width (where a vendor call is clamped to one thread), it is the packed kernel, and
+   only the column caps apply; they depend on the shape alone, which keeps the choice independent of
+   the width, as a ``KernelRoute::Packed`` pin promises. Pinned to the vendor, never. Otherwise it is the vendor's
    GEMM, and the kernel takes over where the vendor cannot be given threads, as for a GEMV
-   (``stream_gemv_preferred``). A large operand contiguous along the summed index turns
+   (``stream_gemv_preferred``), except that in L2 it never does for an operand contiguous along its
+   free index. A large operand contiguous along the summed index turns
    compute-bound sooner, and a vendor GEMM with a matrix unit then wins until enough threads share
    the arithmetic, so that layout is also held to ``einsums:packed-gemm:skinny-k-cols-per-thread``
    columns per thread.

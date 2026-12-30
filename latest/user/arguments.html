@@ -25,20 +25,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/arguments';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -86,7 +86,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../search.html"
@@ -101,7 +102,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -206,7 +207,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -235,15 +236,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -280,7 +281,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -391,15 +392,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -1707,8 +1708,8 @@ threads’ worth. <code class="docutils literal notranslate"><span class="pre">e
 transform onto a few orbitals, <code class="docutils literal notranslate"><span class="pre">C(p,q,r,i)</span> <span class="pre">=</span> <span class="pre">A(p,q,r,s)</span> <span class="pre">B(s,i)</span></code>) runs the skinny kernel,
 which reads the large operand once with every column of the output held in registers, rather
 than a vendor or packed GEMM. The default, 32, was measured on an Apple M4, where the kernel beat
-Accelerate at every width from 2 to 32 columns when the large operand is contiguous along its
-free index. The kernel is used only where the vendor’s BLAS cannot be given threads, as for
+Accelerate at every width from 2 to 32 columns when the large operand is out of L2 and contiguous
+along its free index; <code class="docutils literal notranslate"><span class="pre">skinny-cached-max-n</span></code> holds a smaller operand to fewer. The kernel is used only where the vendor’s BLAS cannot be given threads, as for
 <code class="docutils literal notranslate"><span class="pre">stream-elems-per-thread</span></code>, or where the packed engine is the route. Zero turns it off.
 <code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> measures it as the column count where the vendor’s GEMM starts to win.</p>
 <div class="versionadded">
@@ -1724,8 +1725,33 @@ index runs the skinny kernel rather than the vendor’s GEMM. That layout turns 
 fewer columns, and a vendor GEMM with a matrix unit then wins until enough cores share the
 arithmetic: on an Apple M4 the kernel won at up to 8 columns on 4 threads and lost at 16, and won
 at 32 on 10 threads. The default is 3. It does not apply where the packed engine is the route,
-since the skinny kernel beats the packed one at any width. <code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> measures the column
+since the kernel is then chosen without regard to the thread count. <code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> measures the column
 count where the vendor’s GEMM starts to win and divides it by the thread count.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-einsums-packed-gemm-skinny-cached-max-n">
+<span class="sig-name descname"><span class="pre">--einsums:packed-gemm:skinny-cached-max-n</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;COLUMNS&gt;</span></span><a class="headerlink" href="#cmdoption-einsums-packed-gemm-skinny-cached-max-n" title="Link to this definition">#</a></dt>
+<dd><p>Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2, where
+reading it once saves little and a kernel with a full register tile wins sooner. The default, 8,
+was measured on an Apple M4 against the packed engine, for real elements; complex ones are not held
+to it there, since the skinny kernel kept winning at more columns. Where the alternative is the vendor’s GEMM,
+only a large operand contiguous along the summed index is taken; with its free index contiguous
+the vendor was faster at every width. <code class="docutils literal notranslate"><span class="pre">skinny-max-n</span></code> still applies, and <code class="docutils literal notranslate"><span class="pre">einsums</span> <span class="pre">tune</span></code> does not
+measure this one.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-einsums-packed-gemm-skinny-cache-bytes">
+<span class="sig-name descname"><span class="pre">--einsums:packed-gemm:skinny-cache-bytes</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;BYTES&gt;</span></span><a class="headerlink" href="#cmdoption-einsums-packed-gemm-skinny-cache-bytes" title="Link to this definition">#</a></dt>
+<dd><p>Bytes from which a skinny GEMM’s large operand counts as out of cache, which lifts
+<code class="docutils literal notranslate"><span class="pre">skinny-cached-max-n</span></code>. The default, 0, uses the detected L2 size.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 2.0.0.</span></p>
 </div>
@@ -1876,9 +1902,9 @@ the process has uncommitted changes.</p>
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1911,7 +1937,7 @@ the process has uncommitted changes.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

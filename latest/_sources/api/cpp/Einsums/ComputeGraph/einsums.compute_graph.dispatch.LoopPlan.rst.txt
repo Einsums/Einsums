@@ -1,0 +1,38 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.LoopPlan:
+
+==========================================
+einsums::compute_graph::dispatch::LoopPlan
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:class:: LoopPlan
+
+   The two loop nests of the generic contraction, outermost axis first.
+
+
+   .. cpp:member:: std::vector<LoopAxis> targets
+
+      Over C's elements, ordered and merged for C's layout.
+
+
+   .. cpp:member:: std::vector<LoopAxis> links
+
+      Over the summed indices, in the caller's order.
+
+
+   .. cpp:member:: size_t target_total
+
+   .. cpp:member:: size_t link_total

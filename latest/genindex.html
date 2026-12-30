@@ -24,20 +24,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="_static/documentation_options.js?v=a8da1a53"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
@@ -47,7 +47,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'genindex';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -61,7 +61,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -83,7 +83,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="search.html"
@@ -98,7 +99,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -203,7 +204,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -232,15 +233,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -277,7 +278,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -386,15 +387,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -757,8 +758,6 @@
         <li><a href="user/arguments.html#cmdoption-einsums-io-lock-timeout">command line option</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --einsums:io:sync
 
@@ -766,6 +765,8 @@
         <li><a href="user/arguments.html#cmdoption-einsums-io-sync">command line option</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --einsums:log:destination
 
@@ -841,6 +842,20 @@
 
       <ul>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-product-floor">command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --einsums:packed-gemm:skinny-cache-bytes
+
+      <ul>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-cache-bytes">command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --einsums:packed-gemm:skinny-cached-max-n
+
+      <ul>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-cached-max-n">command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1088,14 +1103,6 @@
 </li>
         <li><a href="reference/python/einsums.graph.html#einsums.graph.DenominatorFusion.__init__">(einsums.graph.DenominatorFusion method)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.__init__">(einsums.graph.DiisAcceleratorC method)</a>
-</li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.__init__">(einsums.graph.DiisAcceleratorD method)</a>
-</li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.__init__">(einsums.graph.DiisAcceleratorF method)</a>
-</li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.__init__">(einsums.graph.DiisAcceleratorZ method)</a>
-</li>
         <li><a href="reference/python/einsums.graph.html#einsums.graph.DistributiveFactoring.__init__">(einsums.graph.DistributiveFactoring method)</a>
 </li>
         <li><a href="reference/python/einsums.graph.html#einsums.graph.ElementWiseFusion.__init__">(einsums.graph.ElementWiseFusion method)</a>
@@ -1243,7 +1250,23 @@
         <li><a href="reference/python/einsums.html#einsums.RuntimeTensorZ.__setitem__">(einsums.RuntimeTensorZ method)</a>
 </li>
       </ul></li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._accelerators_c">_accelerators_c() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._accelerators_d">_accelerators_d() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._accelerators_f">_accelerators_f() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._accelerators_z">_accelerators_z() (in module einsums.graph)</a>
+</li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg._elementwise">_elementwise() (in module einsums.linalg)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._make_accelerator_c">_make_accelerator_c() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._make_accelerator_d">_make_accelerator_d() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._make_accelerator_f">_make_accelerator_f() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph._make_accelerator_z">_make_accelerator_z() (in module einsums.graph)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph._solve_tensor_id">_solve_tensor_id() (in module einsums.graph)</a>
 </li>
@@ -1256,6 +1279,30 @@
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.abs">abs() (in module einsums.linalg)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ApproximationTolerance.absolute">absolute (einsums.graph.ApproximationTolerance attribute)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.accelerator_add_pair">accelerator_add_pair() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.accelerator_buffer_bytes">accelerator_buffer_bytes() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.accelerator_step">accelerator_step() (in module einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC">AcceleratorC (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD">AcceleratorD (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics">AcceleratorDiagnostics (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorEviction">AcceleratorEviction (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF">AcceleratorF (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorHistory">AcceleratorHistory (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorMethod">AcceleratorMethod (class in einsums.graph)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.AcceleratorStep">AcceleratorStep (einsums.graph.OpKind attribute)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ">AcceleratorZ (class in einsums.graph)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.FactorizationPass.accept_rung">accept_rung (einsums.graph.FactorizationPass attribute)</a>
 </li>
@@ -1315,6 +1362,8 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.Allreduce">Allreduce (einsums.graph.OpKind attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Factor.Always">Always (einsums.graph.Factor attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Graph.annotate_backing">annotate_backing() (einsums.graph.Graph method)</a>
@@ -1327,8 +1376,6 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Graph.annotate_spaces">annotate_spaces() (einsums.graph.Graph method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Graph.annotate_tag">annotate_tag() (einsums.graph.Graph method)</a>
 </li>
       <li><a href="reference/python/einsums.html#einsums.SymmetryDescriptor.anti_hermitian_pair">anti_hermitian_pair() (einsums.SymmetryDescriptor static method)</a>
@@ -1550,6 +1597,8 @@
       </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Decision.code">code (einsums.graph.Decision attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.coefficients">coefficients (einsums.graph.AcceleratorDiagnostics attribute)</a>
+</li>
       <li>
     command line option
 
@@ -1653,6 +1702,10 @@
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-gemm-max">--einsums:packed-gemm:outer-gemm-max</a>
 </li>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-outer-product-floor">--einsums:packed-gemm:outer-product-floor</a>
+</li>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-cache-bytes">--einsums:packed-gemm:skinny-cache-bytes</a>
+</li>
+        <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-cached-max-n">--einsums:packed-gemm:skinny-cached-max-n</a>
 </li>
         <li><a href="user/arguments.html#cmdoption-einsums-packed-gemm-skinny-k-cols-per-thread">--einsums:packed-gemm:skinny-k-cols-per-thread</a>
 </li>
@@ -1839,6 +1892,8 @@
 </li>
       <li><a href="reference/python/einsums.html#einsums.create_zero_tensor">create_zero_tensor() (in module einsums)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorMethod.Crop">Crop (einsums.graph.AcceleratorMethod attribute)</a>
+</li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceFinding">CrossSpaceFinding (class in einsums.graph)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceSeverity">CrossSpaceSeverity (class in einsums.graph)</a>
@@ -1943,21 +1998,19 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.DeviceToHost">DeviceToHost (einsums.graph.OpKind attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.diagnostics">diagnostics (einsums.graph.AcceleratorC attribute)</a>
+
+      <ul>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.diagnostics">(einsums.graph.AcceleratorD attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.diagnostics">(einsums.graph.AcceleratorF attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.diagnostics">(einsums.graph.AcceleratorZ attribute)</a>
+</li>
+      </ul></li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.diagonal">diagonal() (in module einsums.linalg)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.diis_add_pair">diis_add_pair() (in module einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.diis_step">diis_step() (in module einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC">DiisAcceleratorC (class in einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD">DiisAcceleratorD (class in einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF">DiisAcceleratorF (class in einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ">DiisAcceleratorZ (class in einsums.graph)</a>
-</li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.DiisStep">DiisStep (einsums.graph.OpKind attribute)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorMethod.Diis">Diis (einsums.graph.AcceleratorMethod attribute)</a>
 </li>
       <li><a href="reference/python/einsums.html#einsums.RuntimeTensorC.dim">dim() (einsums.RuntimeTensorC method)</a>
 
@@ -2051,6 +2104,8 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.PassManager.disabled_passes">disabled_passes() (einsums.graph.PassManager method)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorHistory.Disk">Disk (einsums.graph.AcceleratorHistory attribute)</a>
+</li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.DiskRead">DiskRead (einsums.graph.OpKind attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.DiskWrite">DiskWrite (einsums.graph.OpKind attribute)</a>
@@ -2071,9 +2126,13 @@
         <li><a href="reference/python/einsums.graph.html#einsums.graph.ThcFactorization.drop_threshold">(einsums.graph.ThcFactorization attribute)</a>
 </li>
       </ul></li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.dropped_ill_conditioned">dropped_ill_conditioned (einsums.graph.AcceleratorDiagnostics attribute)</a>
+</li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.NaturalAuxiliaryFactorization.dropped_norm">dropped_norm (einsums.graph.NaturalAuxiliaryFactorization attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.MetricFitFactorization.dropped_param_name">dropped_param_name() (einsums.graph.MetricFitFactorization static method)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.dropped_singular">dropped_singular (einsums.graph.AcceleratorDiagnostics attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ManifestEntry.dtype">dtype (einsums.graph.ManifestEntry attribute)</a>
 
@@ -2234,6 +2293,8 @@
       <li><a href="api/cpp/Einsums/BLASBase/types.html#_CPPv4N7einsums4blas5elongE">einsums::blas::elong (C++ type)</a>
 </li>
       <li><a href="api/cpp/Einsums/BLASBase/types.html#_CPPv4N7einsums4blas7euint_tE">einsums::blas::euint_t (C++ type)</a>
+</li>
+      <li><a href="api/cpp/Einsums/BLAS/einsums.blas.exchange_num_threads_this_thread.html#_CPPv4N7einsums4blas32exchange_num_threads_this_threadEi">einsums::blas::exchange_num_threads_this_thread (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/BLAS/einsums.blas.gees.html#_CPPv4I0EN7einsums4blas4geesE5int_tc5int_tP1T5int_tP5int_tP1TP1T5int_t">einsums::blas::gees (C++ function)</a>, <a href="api/cpp/Einsums/BLAS/einsums.blas.gees.html#_CPPv4I0EN7einsums4blas4geesE5int_tc5int_tP1T5int_tP5int_tP1TP1TP1T5int_t">[1]</a>
 </li>
@@ -3441,6 +3502,186 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.abs.html#_CPPv4I00EIQaa12DenseOrTiledI10ResultTypeE12DenseOrTiledI5ATypeEEN7einsums13compute_graph3absEvP10ResultTypeRK5AType">einsums::compute_graph::abs (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4I0EN7einsums13compute_graph11AcceleratorE">einsums::compute_graph::Accelerator (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator11AcceleratorERK11AcceleratorI1TE">einsums::compute_graph::Accelerator::Accelerator (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator11AcceleratorERK18AcceleratorOptions">[1]</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator11AcceleratorERK18AcceleratorOptionsNSt6vectorIdEE">[2]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEEd">einsums::compute_graph::Accelerator::add_pair (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8add_pairEP18TiledRuntimeTensorI1TEP18TiledRuntimeTensorI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEEd">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator13amplitude_idsEv">einsums::compute_graph::Accelerator::amplitude_ids (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator11diagnosticsEv">einsums::compute_graph::Accelerator::diagnostics (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator9has_tiledEv">einsums::compute_graph::Accelerator::has_tiled (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator13history_bytesEv">einsums::compute_graph::Accelerator::history_bytes (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator18history_disk_bytesEv">einsums::compute_graph::Accelerator::history_disk_bytes (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator12history_sizeEv">einsums::compute_graph::Accelerator::history_size (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator11max_historyEv">einsums::compute_graph::Accelerator::max_history (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator6methodEv">einsums::compute_graph::Accelerator::method (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator9num_pairsEv">einsums::compute_graph::Accelerator::num_pairs (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11AcceleratoraSERK11AcceleratorI1TE">einsums::compute_graph::Accelerator::operator= (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator7optionsEv">einsums::compute_graph::Accelerator::options (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator5rcondEv">einsums::compute_graph::Accelerator::rcond (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator10reads_stepE6size_t">einsums::compute_graph::Accelerator::reads_step (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator10RegisteredE">einsums::compute_graph::Accelerator::Registered (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator10Registered9amplitudeE">einsums::compute_graph::Accelerator::Registered::amplitude (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator10Registered4stepE">einsums::compute_graph::Accelerator::Registered::step (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator10Registered15tiled_amplitudeE">einsums::compute_graph::Accelerator::Registered::tiled_amplitude (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator10Registered10tiled_stepE">einsums::compute_graph::Accelerator::Registered::tiled_step (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator5resetEv">einsums::compute_graph::Accelerator::reset (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8SnapshotE">einsums::compute_graph::Accelerator::Snapshot (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8Snapshot1eE">einsums::compute_graph::Accelerator::Snapshot::e (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8Snapshot2idE">einsums::compute_graph::Accelerator::Snapshot::id (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8Snapshot4slotE">einsums::compute_graph::Accelerator::Snapshot::slot (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator8Snapshot1tE">einsums::compute_graph::Accelerator::Snapshot::t (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator4stepEv">einsums::compute_graph::Accelerator::step (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator8step_idsEv">einsums::compute_graph::Accelerator::step_ids (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator9step_overER19AcceleratorOperandsI1TE">einsums::compute_graph::Accelerator::step_over (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator6StoredE">einsums::compute_graph::Accelerator::Stored (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator6Stored4dataE">einsums::compute_graph::Accelerator::Stored::data (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11Accelerator6Stored3keyE">einsums::compute_graph::Accelerator::Stored::key (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4NK7einsums13compute_graph11Accelerator7weightsEv">einsums::compute_graph::Accelerator::weights (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.Accelerator.html#_CPPv4N7einsums13compute_graph11AcceleratorD0Ev">einsums::compute_graph::Accelerator::~Accelerator (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_add_pair.html#_CPPv4I_18TiledTensorConceptEN7einsums13compute_graph20accelerator_add_pairEvP11AcceleratorIN9TiledType9ValueTypeEEP9TiledTypeP9TiledTyped">einsums::compute_graph::accelerator_add_pair (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_add_pair.html#_CPPv4I_24RuntimeRankTensorConcept_24RuntimeRankTensorConceptEIQ14SameUnderlyingI7AmpType8StepTypeEEN7einsums13compute_graph20accelerator_add_pairEvP11AcceleratorIN7AmpType9ValueTypeEEP7AmpTypeP8StepTyped">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_buffer_bytes.html#_CPPv4N7einsums13compute_graph24accelerator_buffer_bytesERKNSt6stringE">einsums::compute_graph::accelerator_buffer_bytes (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_eviction_from_name.html#_CPPv4N7einsums13compute_graph30accelerator_eviction_from_nameENSt11string_viewE">einsums::compute_graph::accelerator_eviction_from_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_eviction_name.html#_CPPv4N7einsums13compute_graph25accelerator_eviction_nameE19AcceleratorEviction">einsums::compute_graph::accelerator_eviction_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_history_from_name.html#_CPPv4N7einsums13compute_graph29accelerator_history_from_nameENSt11string_viewE">einsums::compute_graph::accelerator_history_from_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_history_name.html#_CPPv4N7einsums13compute_graph24accelerator_history_nameE18AcceleratorHistory">einsums::compute_graph::accelerator_history_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_method_from_name.html#_CPPv4N7einsums13compute_graph28accelerator_method_from_nameENSt11string_viewE">einsums::compute_graph::accelerator_method_from_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_method_name.html#_CPPv4N7einsums13compute_graph23accelerator_method_nameE17AcceleratorMethod">einsums::compute_graph::accelerator_method_name (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_step.html#_CPPv4I0EIQaaNSt12derived_fromI15AcceleratorType11AcceleratorIN15AcceleratorType9ValueTypeEEEEntNSt7same_asI15AcceleratorType11AcceleratorIN15AcceleratorType9ValueTypeEEEEEN7einsums13compute_graph16accelerator_stepEvRKNSt10shared_ptrI15AcceleratorTypeEE">einsums::compute_graph::accelerator_step (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerator_step.html#_CPPv4I0EN7einsums13compute_graph16accelerator_stepEvRKNSt10shared_ptrI11AcceleratorI1TEEE">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptorE">einsums::compute_graph::AcceleratorDescriptor (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor11acceleratorE">einsums::compute_graph::AcceleratorDescriptor::accelerator (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor15descriptor_nameE">einsums::compute_graph::AcceleratorDescriptor::descriptor_name (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor6methodE">einsums::compute_graph::AcceleratorDescriptor::method (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor7optionsE">einsums::compute_graph::AcceleratorDescriptor::options (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor5tiledE">einsums::compute_graph::AcceleratorDescriptor::tiled (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptor7weightsE">einsums::compute_graph::AcceleratorDescriptor::weights (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnosticsE">einsums::compute_graph::AcceleratorDiagnostics (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics12coefficientsE">einsums::compute_graph::AcceleratorDiagnostics::coefficients (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics23dropped_ill_conditionedE">einsums::compute_graph::AcceleratorDiagnostics::dropped_ill_conditioned (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics16dropped_singularE">einsums::compute_graph::AcceleratorDiagnostics::dropped_singular (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics10error_normE">einsums::compute_graph::AcceleratorDiagnostics::error_norm (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics7evictedE">einsums::compute_graph::AcceleratorDiagnostics::evicted (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics12history_sizeE">einsums::compute_graph::AcceleratorDiagnostics::history_size (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics5rcondE">einsums::compute_graph::AcceleratorDiagnostics::rcond (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnostics9restartedE">einsums::compute_graph::AcceleratorDiagnostics::restarted (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph19AcceleratorEvictionE">einsums::compute_graph::AcceleratorEviction (C++ enum)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph19AcceleratorEviction12LargestErrorE">einsums::compute_graph::AcceleratorEviction::LargestError (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph19AcceleratorEviction6OldestE">einsums::compute_graph::AcceleratorEviction::Oldest (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph18AcceleratorHistoryE">einsums::compute_graph::AcceleratorHistory (C++ enum)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph18AcceleratorHistory4DiskE">einsums::compute_graph::AcceleratorHistory::Disk (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph18AcceleratorHistory6MemoryE">einsums::compute_graph::AcceleratorHistory::Memory (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph17AcceleratorMethodE">einsums::compute_graph::AcceleratorMethod (C++ enum)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph17AcceleratorMethod4CropE">einsums::compute_graph::AcceleratorMethod::Crop (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/enums.html#_CPPv4N7einsums13compute_graph17AcceleratorMethod4DiisE">einsums::compute_graph::AcceleratorMethod::Diis (C++ enumerator)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4I0EN7einsums13compute_graph19AcceleratorOperandsE">einsums::compute_graph::AcceleratorOperands (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands8add_pairE17RuntimeTensorViewI1TENSt8optionalI17RuntimeTensorViewI1TEEE">einsums::compute_graph::AcceleratorOperands::add_pair (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands8add_pairER18TiledRuntimeTensorI1TEP18TiledRuntimeTensorI1TE">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands10amplitudesEv">einsums::compute_graph::AcceleratorOperands::amplitudes (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands9ComponentE">einsums::compute_graph::AcceleratorOperands::Component (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands9Component3keyE">einsums::compute_graph::AcceleratorOperands::Component::key (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands9Component4viewE">einsums::compute_graph::AcceleratorOperands::Component::view (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands3KeyE">einsums::compute_graph::AcceleratorOperands::Key (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands3Key4pairE">einsums::compute_graph::AcceleratorOperands::Key::pair (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands3Key4tileE">einsums::compute_graph::AcceleratorOperands::Key::tile (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4NK7einsums13compute_graph19AcceleratorOperands9num_pairsEv">einsums::compute_graph::AcceleratorOperands::num_pairs (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOperands.html#_CPPv4N7einsums13compute_graph19AcceleratorOperands5stepsEv">einsums::compute_graph::AcceleratorOperands::steps (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptionsE">einsums::compute_graph::AcceleratorOptions (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions4betaE">einsums::compute_graph::AcceleratorOptions::beta (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions12buffer_bytesE">einsums::compute_graph::AcceleratorOptions::buffer_bytes (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions5evictE">einsums::compute_graph::AcceleratorOptions::evict (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions7historyE">einsums::compute_graph::AcceleratorOptions::history (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions1kE">einsums::compute_graph::AcceleratorOptions::k (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions5rcondE">einsums::compute_graph::AcceleratorOptions::rcond (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions7restartE">einsums::compute_graph::AcceleratorOptions::restart (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptions5startE">einsums::compute_graph::AcceleratorOptions::start (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.accelerators.html#_CPPv4I0EN7einsums13compute_graph12acceleratorsENSt6vectorINSt10shared_ptrI11AcceleratorI1TEEEEERK5Graph">einsums::compute_graph::accelerators (C++ function)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.add_cg.html#_CPPv4N7einsums13compute_graph6add_cgER5GraphNSt6stringERK13LinearTensorsRK13LinearOptions">einsums::compute_graph::add_cg (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.add_davidson.html#_CPPv4N7einsums13compute_graph12add_davidsonER5GraphNSt6stringERK15DavidsonTensorsRK15DavidsonOptions">einsums::compute_graph::add_davidson (C++ function)</a>
@@ -3484,6 +3725,8 @@
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.amplitude_update_writer.html#_CPPv4N7einsums13compute_graph23amplitude_update_writerERK5Graph8TensorId">einsums::compute_graph::amplitude_update_writer (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/variables.html#_CPPv4N7einsums13compute_graph13any_named_keyE">einsums::compute_graph::any_named_key (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/types.html#_CPPv4N7einsums13compute_graph14AnyAcceleratorE">einsums::compute_graph::AnyAccelerator (C++ type)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.apply_cmp.html#_CPPv4N7einsums13compute_graph9apply_cmpENSt7int64_tE5CmpOpNSt7int64_tE">einsums::compute_graph::apply_cmp (C++ function)</a>
 </li>
@@ -4039,6 +4282,12 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CostQuery.html#_CPPv4N7einsums13compute_graph9CostQuery6targetE">einsums::compute_graph::CostQuery::target (C++ member)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CropAccelerator.html#_CPPv4I0EN7einsums13compute_graph15CropAcceleratorE">einsums::compute_graph::CropAccelerator (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CropAccelerator.html#_CPPv4N7einsums13compute_graph15CropAccelerator15CropAcceleratorEi">einsums::compute_graph::CropAccelerator::CropAccelerator (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.CropAccelerator.html#_CPPv4NK7einsums13compute_graph15CropAccelerator6methodEv">einsums::compute_graph::CropAccelerator::method (C++ function)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummax.html#_CPPv4I_22CoreBasicTensorConcept_22CoreBasicTensorConceptEIQaaNSt9is_same_vIN10ResultType9ValueTypeEN5AType9ValueTypeEEEnt10IsComplexVIN5AType9ValueTypeEEEN7einsums13compute_graph6cummaxEvP10ResultTypeRK5AType6size_t">einsums::compute_graph::cummax (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.cummin.html#_CPPv4I_22CoreBasicTensorConcept_22CoreBasicTensorConceptEIQaaNSt9is_same_vIN10ResultType9ValueTypeEN5AType9ValueTypeEEEnt10IsComplexVIN5AType9ValueTypeEEEN7einsums13compute_graph6cumminEvP10ResultTypeRK5AType6size_t">einsums::compute_graph::cummin (C++ function)</a>
@@ -4429,47 +4678,11 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diagonal.html#_CPPv4I_22CoreBasicTensorConcept_22CoreBasicTensorConceptEIQNSt9is_same_vIN10ResultType9ValueTypeEN5AType9ValueTypeEEEEN7einsums13compute_graph8diagonalEvP10ResultTypeRK5AType">einsums::compute_graph::diagonal (C++ function)</a>
 </li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_add_pair.html#_CPPv4I_24RuntimeRankTensorConcept_24RuntimeRankTensorConceptEIQ14SameUnderlyingI7AmpType8StepTypeEEN7einsums13compute_graph13diis_add_pairEvP15DiisAcceleratorIN7AmpType9ValueTypeEEP7AmpTypeP8StepType">einsums::compute_graph::diis_add_pair (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.diis_step.html#_CPPv4I0EN7einsums13compute_graph9diis_stepEvRKNSt10shared_ptrI15DiisAcceleratorI1TEEE">einsums::compute_graph::diis_step (C++ function)</a>
-</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE">einsums::compute_graph::DiisAccelerator (C++ class)</a>
 </li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE">einsums::compute_graph::DiisAccelerator::add_pair (C++ function)</a>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi">einsums::compute_graph::DiisAccelerator::DiisAccelerator (C++ function)</a>
 </li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv">einsums::compute_graph::DiisAccelerator::amplitude_ids (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE">einsums::compute_graph::DiisAccelerator::DiisAccelerator (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi">[1]</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator12history_sizeEv">einsums::compute_graph::DiisAccelerator::history_size (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator11max_historyEv">einsums::compute_graph::DiisAccelerator::max_history (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator9num_pairsEv">einsums::compute_graph::DiisAccelerator::num_pairs (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator7OperandE">einsums::compute_graph::DiisAccelerator::Operand (C++ class)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4dataE">einsums::compute_graph::DiisAccelerator::Operand::data (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4flatE">einsums::compute_graph::DiisAccelerator::Operand::flat (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4sizeE">einsums::compute_graph::DiisAccelerator::Operand::size (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE">einsums::compute_graph::DiisAccelerator::operator= (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator5resetEv">einsums::compute_graph::DiisAccelerator::reset (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator8SnapshotE">einsums::compute_graph::DiisAccelerator::Snapshot (C++ class)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1eE">einsums::compute_graph::DiisAccelerator::Snapshot::e (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot2idE">einsums::compute_graph::DiisAccelerator::Snapshot::id (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1tE">einsums::compute_graph::DiisAccelerator::Snapshot::t (C++ member)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4N7einsums13compute_graph15DiisAccelerator4stepEv">einsums::compute_graph::DiisAccelerator::step (C++ function)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator8step_idsEv">einsums::compute_graph::DiisAccelerator::step_ids (C++ function)</a>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator.html#_CPPv4NK7einsums13compute_graph15DiisAccelerator6methodEv">einsums::compute_graph::DiisAccelerator::method (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/einsums.compute_graph.DiskIODescriptor.html#_CPPv4N7einsums13compute_graph16DiskIODescriptorE">einsums::compute_graph::DiskIODescriptor (C++ class)</a>
 </li>
@@ -4545,7 +4758,37 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.last_dispatch_route_name.html#_CPPv4N7einsums13compute_graph8dispatch24last_dispatch_route_nameEv">einsums::compute_graph::dispatch::last_dispatch_route_name (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.loop_operand.html#_CPPv4I0EN7einsums13compute_graph8dispatch12loop_operandE11LoopOperandRKNSt6vectorINSt6stringEEERK10TensorType">einsums::compute_graph::dispatch::loop_operand (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxisE">einsums::compute_graph::dispatch::LoopAxis (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxis6a_stepE">einsums::compute_graph::dispatch::LoopAxis::a_step (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxis6b_stepE">einsums::compute_graph::dispatch::LoopAxis::b_step (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxis6c_stepE">einsums::compute_graph::dispatch::LoopAxis::c_step (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxis6extentE">einsums::compute_graph::dispatch::LoopAxis::extent (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopOperand.html#_CPPv4N7einsums13compute_graph8dispatch11LoopOperandE">einsums::compute_graph::dispatch::LoopOperand (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopOperand.html#_CPPv4N7einsums13compute_graph8dispatch11LoopOperand4dimsE">einsums::compute_graph::dispatch::LoopOperand::dims (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopOperand.html#_CPPv4N7einsums13compute_graph8dispatch11LoopOperand7stridesE">einsums::compute_graph::dispatch::LoopOperand::strides (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlanE">einsums::compute_graph::dispatch::LoopPlan (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlan10link_totalE">einsums::compute_graph::dispatch::LoopPlan::link_total (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlan5linksE">einsums::compute_graph::dispatch::LoopPlan::links (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlan12target_totalE">einsums::compute_graph::dispatch::LoopPlan::target_total (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlan7targetsE">einsums::compute_graph::dispatch::LoopPlan::targets (C++ member)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.mixed_string_einsum.html#_CPPv4I_18BasicTensorConcept_18BasicTensorConcept_18BasicTensorConceptEIQaaN6detail13EinsumElementIN5AType9ValueTypeEEEaaN6detail13EinsumElementIN5BType9ValueTypeEEEaaN6detail13EinsumElementIN5CType9ValueTypeEEEntaaNSt9is_same_vIN5AType9ValueTypeEN5BType9ValueTypeEEENSt9is_same_vIN5AType9ValueTypeEN5CType9ValueTypeEEEEN7einsums13compute_graph8dispatch19mixed_string_einsumEvRK16ParsedEinsumSpecN5CType9ValueTypeEP5CTypeN6detail8PromoteTIN5AType9ValueTypeEN5BType9ValueTypeEEERK5ATypeRK5BTypebbPKNSt6vectorINSt6stringEEE">einsums::compute_graph::dispatch::mixed_string_einsum (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.plan_generic_loop.html#_CPPv4N7einsums13compute_graph8dispatch17plan_generic_loopERK16ParsedEinsumSpecRKNSt6vectorINSt6stringEEERK11LoopOperandRK11LoopOperandRK11LoopOperand">einsums::compute_graph::dispatch::plan_generic_loop (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.dispatch.reduce_lone_letters.html#_CPPv4I00EN7einsums13compute_graph8dispatch19reduce_lone_lettersEbRKNSt6vectorINSt6stringEEERK10TensorTypeRKNSt6vectorINSt6stringEEERKNSt6vectorINSt6stringEEERNSt6vectorINSt6stringEEERNSt6vectorI1TEERN6detail10TensorImplI1TEE">einsums::compute_graph::dispatch::reduce_lone_letters (C++ function)</a>
 </li>
@@ -6033,6 +6276,22 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hegv.html#_CPPv4I_13MatrixOperand_13MatrixOperand_13VectorOperandEIQaa14SameUnderlyingI5AType5BTypeEaa7ComplexI5ATypeENSt9is_same_vIN5WType9ValueTypeE14RemoveComplexTIN5AType9ValueTypeEEEEEN7einsums13compute_graph4hegvEvP5ATypeP5BTypeP5WTypeb">einsums::compute_graph::hegv (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStoreE">einsums::compute_graph::HistoryStore (C++ class)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStore12HistoryStoreERK12HistoryStore">einsums::compute_graph::HistoryStore::HistoryStore (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStore12HistoryStoreERR12HistoryStore">[1]</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStore12HistoryStoreEv">[2]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStoreaSERK12HistoryStore">einsums::compute_graph::HistoryStore::operator= (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStoreaSERR12HistoryStore">[1]</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4NK7einsums13compute_graph12HistoryStore4pathEv">einsums::compute_graph::HistoryStore::path (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4NK7einsums13compute_graph12HistoryStore4readENSt6size_tENSt6size_tENSt6size_tENSt6size_tEPv">einsums::compute_graph::HistoryStore::read (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStore5writeENSt6size_tENSt6size_tENSt6size_tENSt6size_tEPKv">einsums::compute_graph::HistoryStore::write (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStoreD0Ev">einsums::compute_graph::HistoryStore::~HistoryStore (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/types.html#_CPPv4N7einsums13compute_graph19HistoryStoreFactoryE">einsums::compute_graph::HistoryStoreFactory (C++ type)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_extent_mismatch.html#_CPPv4N7einsums13compute_graph22hooked_extent_mismatchERK5GraphRK4Node">einsums::compute_graph::hooked_extent_mismatch (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.hooked_output_extents.html#_CPPv4N7einsums13compute_graph21hooked_output_extentsERK5GraphRK4Node">einsums::compute_graph::hooked_output_extents (C++ function)</a>
@@ -6382,6 +6641,8 @@
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LuPivots.html#_CPPv4N7einsums13compute_graph8LuPivots8LuPivotsEv">einsums::compute_graph::LuPivots::LuPivots (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.LuPivots.html#_CPPv4NK7einsums13compute_graph8LuPivots4sizeEv">einsums::compute_graph::LuPivots::size (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_accelerator.html#_CPPv4I0EN7einsums13compute_graph16make_acceleratorENSt10shared_ptrI11AcceleratorI1TEEE17AcceleratorMethodRK18AcceleratorOptions">einsums::compute_graph::make_accelerator (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_accelerator.html#_CPPv4I0EN7einsums13compute_graph16make_acceleratorENSt10shared_ptrI11AcceleratorI1TEEE17AcceleratorMethodidi19AcceleratorEvictiondd18AcceleratorHistoryNSt6size_tE">[1]</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_accelerator.html#_CPPv4N7einsums13compute_graph16make_acceleratorEN11packed_gemm10ScalarTypeE17AcceleratorMethodRK18AcceleratorOptionsRKNSt6vectorIdEE">[2]</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.make_approximation_record.html#_CPPv4N7einsums13compute_graph25make_approximation_recordENSt6stringE19ApproximationEffectddNSt6vectorINSt6stringEEENSt6vectorINSt6stringEEENSt6stringE19ApproximationOriginNSt6stringE">einsums::compute_graph::make_approximation_record (C++ function)</a>
 </li>
@@ -6815,6 +7076,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.open_backing.html#_CPPv4N7einsums13compute_graph12open_backingERKNSt6stringERKNSt6vectorINSt4pairINSt6stringENSt6stringEEEEEb">einsums::compute_graph::open_backing (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.open_history_store.html#_CPPv4N7einsums13compute_graph18open_history_storeEN11packed_gemm10ScalarTypeENSt6size_tERKNSt6vectorINSt6size_tEEE">einsums::compute_graph::open_history_store (C++ function)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpenMPExecutor.html#_CPPv4N7einsums13compute_graph14OpenMPExecutorE">einsums::compute_graph::OpenMPExecutor (C++ class)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.OpenMPExecutor.html#_CPPv4N7einsums13compute_graph14OpenMPExecutor7executeER5GraphR10NodeRunner">einsums::compute_graph::OpenMPExecutor::execute (C++ function)</a>
@@ -6847,6 +7110,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKindE">einsums::compute_graph::OpKind (C++ enum)</a>
 </li>
+      <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind15AcceleratorStepE">einsums::compute_graph::OpKind::AcceleratorStep (C++ enumerator)</a>
+</li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind5AllocE">einsums::compute_graph::OpKind::Alloc (C++ enumerator)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind9AllreduceE">einsums::compute_graph::OpKind::Allreduce (C++ enumerator)</a>
@@ -6866,8 +7131,6 @@
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind3DetE">einsums::compute_graph::OpKind::Det (C++ enumerator)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind12DeviceToHostE">einsums::compute_graph::OpKind::DeviceToHost (C++ enumerator)</a>
-</li>
-      <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind8DiisStepE">einsums::compute_graph::OpKind::DiisStep (C++ enumerator)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraphTypes/enums.html#_CPPv4N7einsums13compute_graph6OpKind14DirectDivisionE">einsums::compute_graph::OpKind::DirectDivision (C++ enumerator)</a>
 </li>
@@ -8553,6 +8816,8 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.Materialization.html#_CPPv4NK7einsums13compute_graph6passes15Materialization4nameEv">einsums::compute_graph::passes::Materialization::name (C++ function)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.Materialization.html#_CPPv4NK7einsums13compute_graph6passes15Materialization15num_initializedEv">einsums::compute_graph::passes::Materialization::num_initialized (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.Materialization.html#_CPPv4NK7einsums13compute_graph6passes15Materialization10num_loadedEv">einsums::compute_graph::passes::Materialization::num_loaded (C++ function)</a>
@@ -8647,8 +8912,6 @@
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MemoryPlanning.html#_CPPv4NK7einsums13compute_graph6passes14MemoryPlanning19understood_featuresEv">einsums::compute_graph::passes::MemoryPlanning::understood_features (C++ function)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.multiply_prefactors.html#_CPPv4N7einsums13compute_graph6passes19multiply_prefactorsERK15PrefactorScalarRK15PrefactorScalar">einsums::compute_graph::passes::multiply_prefactors (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.passes.MultiTermFactorization.html#_CPPv4N7einsums13compute_graph6passes22MultiTermFactorizationE">einsums::compute_graph::passes::MultiTermFactorization (C++ class)</a>
@@ -10042,6 +10305,8 @@
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_descriptor.html#_CPPv4I_14NodeDescriptor000EN7einsums13compute_graph19register_descriptorEv5Write4Read5Build">einsums::compute_graph::register_descriptor (C++ function)</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_descriptor.html#_CPPv4I_14NodeDescriptor000EN7einsums13compute_graph19register_descriptorEv5Write4Read5Build18DescriptorHooksForI1DE">[1]</a>, <a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_descriptor.html#_CPPv4N7einsums13compute_graph19register_descriptorE15DescriptorCodec">[2]</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_graph.html#_CPPv4N7einsums13compute_graph14register_graphEP5Graph">einsums::compute_graph::register_graph (C++ function)</a>
+</li>
+      <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.register_history_store.html#_CPPv4N7einsums13compute_graph22register_history_storeE19HistoryStoreFactory">einsums::compute_graph::register_history_store (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/ComputeGraph/einsums.compute_graph.registered_default_passes.html#_CPPv4N7einsums13compute_graph25registered_default_passesEv">einsums::compute_graph::registered_default_passes (C++ function)</a>
 </li>
@@ -12755,6 +13020,10 @@
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option27PackedGemmOuterProductFloorE">einsums::option::PackedGemmOuterProductFloor (C++ member)</a>
 </li>
+      <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option26PackedGemmSkinnyCacheBytesE">einsums::option::PackedGemmSkinnyCacheBytes (C++ member)</a>
+</li>
+      <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option26PackedGemmSkinnyCachedMaxNE">einsums::option::PackedGemmSkinnyCachedMaxN (C++ member)</a>
+</li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option30PackedGemmSkinnyKColsPerThreadE">einsums::option::PackedGemmSkinnyKColsPerThread (C++ member)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/variables.html#_CPPv4N7einsums6option20PackedGemmSkinnyMaxNE">einsums::option::PackedGemmSkinnyMaxN (C++ member)</a>
@@ -13193,15 +13462,17 @@
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_gemm.html#_CPPv4I0EN7einsums11packed_gemm11skinny_gemmEvRK12SkinnyLayout1TP1T1TPK1TPK1T">einsums::packed_gemm::skinny_gemm (C++ function)</a>
 </li>
-      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html#_CPPv4N7einsums11packed_gemm21skinny_gemm_preferredE7int64_t7int64_tbPK15ContractionSite">einsums::packed_gemm::skinny_gemm_preferred (C++ function)</a>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html#_CPPv4N7einsums11packed_gemm21skinny_gemm_preferredE7int64_t7int64_t7int64_tbbPK15ContractionSite">einsums::packed_gemm::skinny_gemm_preferred (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_k_block_entryE13SkinnyBlockFnI1TEv">einsums::packed_gemm::skinny_k_block_entry (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html#_CPPv4I0EN7einsums11packed_gemm20skinny_m_block_entryE13SkinnyBlockFnI1TEv">einsums::packed_gemm::skinny_m_block_entry (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_operand_cached.html#_CPPv4N7einsums11packed_gemm21skinny_operand_cachedE7int64_t">einsums::packed_gemm::skinny_operand_cached (C++ function)</a>
+</li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_operand_layout.html#_CPPv4I0EN7einsums11packed_gemm21skinny_operand_layoutE13OperandLayoutRKNSt6vectorINSt6stringEEERK10TensorType">einsums::packed_gemm::skinny_operand_layout (C++ function)</a>
 </li>
-      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4I000EN7einsums11packed_gemm12skinny_routeENSt8optionalI10SkinnyPlanEERKNSt6vectorINSt6stringEEERK5CTypeRKNSt6vectorINSt6stringEEERK5ATypeRKNSt6vectorINSt6stringEEERK5BTypebbPK15ContractionSite">einsums::packed_gemm::skinny_route (C++ function)</a>, <a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4N7einsums11packed_gemm12skinny_routeERK13OperandLayoutRK13OperandLayoutRK13OperandLayoutPK15ContractionSite">[1]</a>
+      <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4I000EN7einsums11packed_gemm12skinny_routeENSt8optionalI10SkinnyPlanEERKNSt6vectorINSt6stringEEERK5CTypeRKNSt6vectorINSt6stringEEERK5ATypeRKNSt6vectorINSt6stringEEERK5BTypebbPK15ContractionSite">einsums::packed_gemm::skinny_route (C++ function)</a>, <a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_route.html#_CPPv4N7einsums11packed_gemm12skinny_routeERK13OperandLayoutRK13OperandLayoutRK13OperandLayout7int64_tbPK15ContractionSite">[1]</a>
 </li>
       <li><a href="api/cpp/Einsums/PackedGemm/einsums.packed_gemm.skinny_size_admits.html#_CPPv4N7einsums11packed_gemm18skinny_size_admitsE7int64_tPK15ContractionSite">einsums::packed_gemm::skinny_size_admits (C++ function)</a>
 </li>
@@ -14663,6 +14934,8 @@
 </li>
       <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4NK7einsums22TiledRuntimeTensorView16num_filled_tilesEv">einsums::TiledRuntimeTensorView::num_filled_tiles (C++ function)</a>
 </li>
+      <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorViewaSERK22TiledRuntimeTensorViewI1TE">einsums::TiledRuntimeTensorView::operator= (C++ function)</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorViewaSERR22TiledRuntimeTensorViewI1TE">[1]</a>
+</li>
       <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView6parentEv">einsums::TiledRuntimeTensorView::parent (C++ function)</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4NK7einsums22TiledRuntimeTensorView6parentEv">[1]</a>
 </li>
       <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4NK7einsums22TiledRuntimeTensorView4rankEv">einsums::TiledRuntimeTensorView::rank (C++ function)</a>
@@ -14677,7 +14950,9 @@
 </li>
       <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView9tile_viewERKNSt6vectorIiEE">einsums::TiledRuntimeTensorView::tile_view (C++ function)</a>
 </li>
-      <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewER18TiledRuntimeTensorI1TENSt6vectorI10IndexSpaceEENSt6stringE">einsums::TiledRuntimeTensorView::TiledRuntimeTensorView (C++ function)</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewEv">[1]</a>
+      <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewER18TiledRuntimeTensorI1TENSt6vectorI10IndexSpaceEENSt6stringE">einsums::TiledRuntimeTensorView::TiledRuntimeTensorView (C++ function)</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewERK22TiledRuntimeTensorViewI1TE">[1]</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewERR22TiledRuntimeTensorViewI1TE">[2]</a>, <a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorView22TiledRuntimeTensorViewEv">[3]</a>
+</li>
+      <li><a href="api/cpp/Einsums/Tensor/einsums.TiledRuntimeTensorView.html#_CPPv4N7einsums22TiledRuntimeTensorViewD0Ev">einsums::TiledRuntimeTensorView::~TiledRuntimeTensorView (C++ function)</a>
 </li>
       <li><a href="api/cpp/Einsums/Tensor/einsums.TiledTensor.html#_CPPv4I0_6size_tEN7einsums11TiledTensorE">einsums::TiledTensor (C++ class)</a>
 </li>
@@ -15257,6 +15532,8 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceSeverity.Error">Error (einsums.graph.CrossSpaceSeverity attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.error_norm">error_norm (einsums.graph.AcceleratorDiagnostics attribute)</a>
+</li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LaplaceTransform.error_tensor_name">error_tensor_name() (einsums.graph.LaplaceTransform static method)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LayoutAssignment.estimated_saving_us">estimated_saving_us (einsums.graph.LayoutAssignment attribute)</a>
@@ -15270,6 +15547,8 @@
       <li><a href="reference/python/einsums.graph.html#einsums.graph.EventLog">EventLog (class in einsums.graph)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.EventLog.events">events (einsums.graph.EventLog attribute)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.evicted">evicted (einsums.graph.AcceleratorDiagnostics attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Graph.execute">execute() (einsums.graph.Graph method)</a>
 
@@ -15507,26 +15786,48 @@
         <li><a href="reference/python/einsums.html#einsums.TiledRuntimeTensorZ.has_tile">(einsums.TiledRuntimeTensorZ method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.Heev">Heev (einsums.graph.OpKind attribute)</a>
 </li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.heev">heev() (in module einsums.linalg)</a>
 </li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.hegv">hegv() (in module einsums.linalg)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.html#einsums.SymmetryDescriptor.hermitian_pair">hermitian_pair() (einsums.SymmetryDescriptor static method)</a>
 </li>
       <li><a href="reference/python/einsums.html#einsums.MemoryPool.high_water">high_water (einsums.MemoryPool attribute)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.history_size">history_size (einsums.graph.DiisAcceleratorC attribute)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.history_bytes">history_bytes (einsums.graph.AcceleratorC attribute)</a>
 
       <ul>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.history_size">(einsums.graph.DiisAcceleratorD attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.history_bytes">(einsums.graph.AcceleratorD attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.history_size">(einsums.graph.DiisAcceleratorF attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.history_bytes">(einsums.graph.AcceleratorF attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.history_size">(einsums.graph.DiisAcceleratorZ attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.history_bytes">(einsums.graph.AcceleratorZ attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.history_disk_bytes">history_disk_bytes (einsums.graph.AcceleratorC attribute)</a>
+
+      <ul>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.history_disk_bytes">(einsums.graph.AcceleratorD attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.history_disk_bytes">(einsums.graph.AcceleratorF attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.history_disk_bytes">(einsums.graph.AcceleratorZ attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.history_size">history_size (einsums.graph.AcceleratorC attribute)</a>
+
+      <ul>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.history_size">(einsums.graph.AcceleratorD attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.history_size">(einsums.graph.AcceleratorDiagnostics attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.history_size">(einsums.graph.AcceleratorF attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.history_size">(einsums.graph.AcceleratorZ attribute)</a>
 </li>
       </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpKind.HostToDevice">HostToDevice (einsums.graph.OpKind attribute)</a>
@@ -15663,6 +15964,8 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.AxisTiling.largest_before">largest_before (einsums.graph.AxisTiling attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorEviction.LargestError">LargestError (einsums.graph.AcceleratorEviction attribute)</a>
+</li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.last_dispatch_route_name">last_dispatch_route_name() (in module einsums.graph)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LaplaceTransform.last_measured_error">last_measured_error (einsums.graph.LaplaceTransform attribute)</a>
@@ -15675,10 +15978,10 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LayoutAssignment">LayoutAssignment (class in einsums.graph)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.NaryEinsumStep.left">left (einsums.graph.NaryEinsumStep attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.NaryEinsumStep.left">left (einsums.graph.NaryEinsumStep attribute)</a>
+</li>
       <li><a href="reference/python/einsums.html#einsums.IndexSpace.length">length() (einsums.IndexSpace method)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceFinding.letter">letter (einsums.graph.CrossSpaceFinding attribute)</a>
@@ -15771,31 +16074,33 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.MultiTermFactorization.max_factors">max_factors (einsums.graph.MultiTermFactorization attribute)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.max_history">max_history (einsums.graph.DiisAcceleratorC attribute)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.max_history">max_history (einsums.graph.AcceleratorC attribute)</a>
 
       <ul>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.max_history">(einsums.graph.DiisAcceleratorD attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.max_history">(einsums.graph.AcceleratorD attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.max_history">(einsums.graph.DiisAcceleratorF attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.max_history">(einsums.graph.AcceleratorF attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.max_history">(einsums.graph.DiisAcceleratorZ attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.max_history">(einsums.graph.AcceleratorZ attribute)</a>
 </li>
       </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.PassManager.max_memory">max_memory() (einsums.graph.PassManager method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.MultiTermFactorization.max_readers">max_readers (einsums.graph.MultiTermFactorization attribute)</a>
 </li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.Norm.MAXABS">MAXABS (einsums.linalg.Norm attribute)</a>
 </li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.maximum">maximum() (in module einsums.linalg)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/einsums_tensor_ergonomics.html#einsums.RuntimeTensor.mean">mean() (einsums.RuntimeTensor method)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ApproximationOrigin.Measured">Measured (einsums.graph.ApproximationOrigin attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ApproximationRecord.measurement">measurement (einsums.graph.ApproximationRecord attribute)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorHistory.Memory">Memory (einsums.graph.AcceleratorHistory attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ScalingAnalysis.memory_bound_str">memory_bound_str() (einsums.graph.ScalingAnalysis method)</a>
 </li>
@@ -15811,6 +16116,16 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceFinding.message">message (einsums.graph.CrossSpaceFinding attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.method">method (einsums.graph.AcceleratorC attribute)</a>
+
+      <ul>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.method">(einsums.graph.AcceleratorD attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.method">(einsums.graph.AcceleratorF attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.method">(einsums.graph.AcceleratorZ attribute)</a>
+</li>
+      </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.MetricFitFactorization">MetricFitFactorization (class in einsums.graph)</a>
 </li>
       <li><a href="reference/einsums_tensor_ergonomics.html#einsums.RuntimeTensor.min">min() (einsums.RuntimeTensor method)</a>
@@ -16140,14 +16455,14 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LaplaceTransform.num_numerator_copies">num_numerator_copies (einsums.graph.LaplaceTransform attribute)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.num_pairs">num_pairs (einsums.graph.DiisAcceleratorC attribute)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.num_pairs">num_pairs (einsums.graph.AcceleratorC attribute)</a>
 
       <ul>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.num_pairs">(einsums.graph.DiisAcceleratorD attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.num_pairs">(einsums.graph.AcceleratorD attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.num_pairs">(einsums.graph.DiisAcceleratorF attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.num_pairs">(einsums.graph.AcceleratorF attribute)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.num_pairs">(einsums.graph.DiisAcceleratorZ attribute)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.num_pairs">(einsums.graph.AcceleratorZ attribute)</a>
 </li>
       </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.LayoutAssignment.num_permutes_folded">num_permutes_folded (einsums.graph.LayoutAssignment attribute)</a>
@@ -16224,6 +16539,8 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.BasisTruncation.occupations">occupations (einsums.graph.BasisTruncation attribute)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorEviction.Oldest">Oldest (einsums.graph.AcceleratorEviction attribute)</a>
+</li>
       <li><a href="reference/python/einsums.hardware.html#einsums.hardware.omp_min_parallel_elements">omp_min_parallel_elements() (in module einsums.hardware)</a>
 </li>
       <li><a href="reference/python/einsums.hardware.html#einsums.hardware.omp_min_parallel_flops">omp_min_parallel_flops() (in module einsums.hardware)</a>
@@ -16232,10 +16549,10 @@
 </li>
       <li><a href="reference/python/einsums.linalg.html#einsums.linalg.Norm.ONE">ONE (einsums.linalg.Norm attribute)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.ExecutionEvent.op">op (einsums.graph.ExecutionEvent attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.ExecutionEvent.op">op (einsums.graph.ExecutionEvent attribute)</a>
+</li>
       <li><a href="reference/python/einsums.html#einsums.MemoryPoolEpoch.open">open (einsums.MemoryPoolEpoch attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.OpenMPExecutor">OpenMPExecutor (class in einsums.graph)</a>
@@ -16468,6 +16785,18 @@
       </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.ScalingAnalysis.rate_limiting_labels">rate_limiting_labels() (einsums.graph.ScalingAnalysis method)</a>
 </li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.rcond">rcond (einsums.graph.AcceleratorC attribute)</a>
+
+      <ul>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.rcond">(einsums.graph.AcceleratorD attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.rcond">(einsums.graph.AcceleratorDiagnostics attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.rcond">(einsums.graph.AcceleratorF attribute)</a>
+</li>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.rcond">(einsums.graph.AcceleratorZ attribute)</a>
+</li>
+      </ul></li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.EventKind.Read">Read (einsums.graph.EventKind attribute)</a>
 
       <ul>
@@ -16548,12 +16877,12 @@
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.Reorder">Reorder (class in einsums.graph)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.io.html#einsums.io.TensorFile.replace">replace() (einsums.io.TensorFile method)</a>
 </li>
       <li><a href="reference/python/einsums.io.html#einsums.io.TensorFile.replace_all">replace_all() (einsums.io.TensorFile method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.EventKind.ReplayEnd">ReplayEnd (einsums.graph.EventKind attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.EventKind.ReplayStart">ReplayStart (einsums.graph.EventKind attribute)</a>
@@ -16570,14 +16899,14 @@
       </ul></li>
       <li><a href="reference/python/einsums.html#einsums.MemoryPool.reserve">reserve() (einsums.MemoryPool method)</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.reset">reset() (einsums.graph.DiisAcceleratorC method)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.reset">reset() (einsums.graph.AcceleratorC method)</a>
 
       <ul>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.reset">(einsums.graph.DiisAcceleratorD method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.reset">(einsums.graph.AcceleratorD method)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.reset">(einsums.graph.DiisAcceleratorF method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.reset">(einsums.graph.AcceleratorF method)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.reset">(einsums.graph.DiisAcceleratorZ method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.reset">(einsums.graph.AcceleratorZ method)</a>
 </li>
         <li><a href="reference/python/einsums.html#einsums.MemoryPool.reset">(einsums.MemoryPool method)</a>
 </li>
@@ -16635,6 +16964,8 @@
       <li><a href="reference/python/einsums.io.html#einsums.io.TensorFile.restage">restage() (einsums.io.TensorFile method)</a>
 </li>
       <li><a href="reference/python/einsums.io.html#einsums.io.restage_entry">restage_entry() (in module einsums.io)</a>
+</li>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorDiagnostics.restarted">restarted (einsums.graph.AcceleratorDiagnostics attribute)</a>
 </li>
       <li><a href="reference/python/einsums.graph.html#einsums.graph.CrossSpaceFinding.rests_on_inferred">rests_on_inferred (einsums.graph.CrossSpaceFinding attribute)</a>
 </li>
@@ -16944,14 +17275,14 @@
 </li>
       <li><a href="api/cpp/Einsums/Iterator/std.swap.html#_CPPv4IDpENSt4swapEvRN7einsums3ZipIDp10ContainersEERN7einsums3ZipIDp10ContainersEE">std::swap (C++ function)</a>, <a href="api/cpp/Einsums/Iterator/std.swap.html#_CPPv4IDpENSt4swapEvRN7einsums7ZipIterIDp10ContainersEERN7einsums7ZipIterIDp10ContainersEE">[1]</a>
 </li>
-      <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorC.step">step() (einsums.graph.DiisAcceleratorC method)</a>
+      <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorC.step">step() (einsums.graph.AcceleratorC method)</a>
 
       <ul>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorD.step">(einsums.graph.DiisAcceleratorD method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorD.step">(einsums.graph.AcceleratorD method)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorF.step">(einsums.graph.DiisAcceleratorF method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorF.step">(einsums.graph.AcceleratorF method)</a>
 </li>
-        <li><a href="reference/python/einsums.graph.html#einsums.graph.DiisAcceleratorZ.step">(einsums.graph.DiisAcceleratorZ method)</a>
+        <li><a href="reference/python/einsums.graph.html#einsums.graph.AcceleratorZ.step">(einsums.graph.AcceleratorZ method)</a>
 </li>
       </ul></li>
       <li><a href="reference/python/einsums.html#einsums.IndexSpace.stop">stop() (einsums.IndexSpace method)</a>
@@ -17507,9 +17838,9 @@
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -17542,7 +17873,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

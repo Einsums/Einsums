@@ -1,0 +1,250 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.Accelerator:
+
+===================================
+einsums::compute_graph::Accelerator
+===================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: template <typename T> Accelerator
+
+   What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+
+   Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
+   and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+   the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+   cost of a K-sized host-side solve. What a method then does with its history is its own: see ``DiisAccelerator`` and
+   ``CropAccelerator``. ``make_accelerator`` makes one by name.
+
+   One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
+   extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
+   so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
+
+   **Why the interior is BLAS and memcpy rather than tensor operations**
+
+   A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
+   (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
+   layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical. An operand whose elements are not laid out
+   as its snapshot's are, a strided or a transposed view, keeps the eager path.
+
+   The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
+   its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
+   dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
+   before the solve, and a singular B drops the oldest history pair and retries.
+
+   **The conditioning guard**
+
+   A nearly dependent history solves without complaint and gives large coefficients of opposite sign, so the extrapolant is a small
+   difference of large terms. A positive ``rcond`` threshold drops the oldest snapshot, and retries, while the history measures below it.
+   The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
+   iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
+   guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+
+   **Weights and carried pairs**
+
+   Each pair counts in B with its weight, 1 unless ``add_pair`` is told otherwise: the error's squared norm is the weighted sum of the
+   pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+   step is then neither read nor kept, unless a nonzero ``beta`` mixes it in, so it holds half the history of a pair that counts.
+
+   **Mixing**
+
+   With coefficients ``c`` the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+   taken after ``t += step``, so a ``beta`` of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+   started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+   therefore gives plain damping.
+
+   **History on disk**
+
+   With ``AcceleratorHistory::Disk`` the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+   older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+   keeps its extrapolant, and a nonzero ``beta``, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+   result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+   tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+
+   **Where the operands come from**
+
+   ``step`` steps over the tensors ``add_pair`` was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+   does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+   since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+   snapshots are shaped for the old pair list.
+
+   A graph node does not use those. It finds its operands through the graph and hands them to ``step_over``, so it follows a rebind. Both
+   ways of stepping share one history.
+
+   :tparam T: Element type of the amplitudes. The coefficients are real regardless.
+
+
+   .. cpp:function:: explicit Accelerator(const AcceleratorOptions &options)
+
+      Throws ``std::invalid_argument`` for an option outside the range ``AcceleratorOptions`` gives it.
+
+
+   .. cpp:function:: Accelerator(const AcceleratorOptions &options, std::vector<double> weights)
+
+      An accelerator with no tensors of its own, for a node that finds them through its graph: one pair per weight.
+
+
+   .. cpp:function:: Accelerator(const Accelerator<T> &) = delete
+
+   .. cpp:function:: Accelerator<T> & operator=(const Accelerator<T> &) = delete
+
+   .. cpp:function:: virtual ~Accelerator()
+
+   .. cpp:function:: virtual AcceleratorMethod method() const = 0
+
+      What it does with its history.
+
+
+   .. cpp:function:: void add_pair(RuntimeTensorView<T> amplitude, RuntimeTensorView<T> step, std::function<TensorId ()> amp_id, std::function<TensorId ()> step_id, double weight)
+
+      Register one ``(amplitude, step)`` pair.
+
+      :param amplitude: The tensor the iteration updates, written in place by ``step``.
+      :param step: The update the body computed, which is also the error vector.
+      :param amp_id: Capture-time registrar returning the amplitude's TensorId, for ``accelerator_step`` to order its node on.
+      :param step_id: Capture-time registrar for the step tensor's TensorId.
+      :param weight: How much the pair's error counts, finite and at least 0. Zero carries the pair.
+
+
+   .. cpp:function:: void add_pair(TiledRuntimeTensor<T> *amplitude, TiledRuntimeTensor<T> *step, std::function<TensorId ()> amp_id, std::function<TensorId ()> step_id, double weight)
+
+      Register a pair of tiled tensors, which must outlive the accelerator.
+
+
+   .. cpp:function:: void step()
+
+      Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
+
+
+   .. cpp:function:: void step_over(AcceleratorOperands<T> &operands)
+
+      Take the step over ``operands`` instead, which hold a pair for every registered one, in the same order. A pair's step may be left out
+      when ``reads_step`` says it is not read.
+
+      :throws std::logic_error: When a tensor's shape is not the one the history was taken with; see ``reset``.
+
+
+   .. cpp:function:: size_t history_size() const
+
+      Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace or a restart.
+
+
+   .. cpp:function:: size_t history_bytes() const
+
+      The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+      history of dense tensors holds ``max_history`` copies of every amplitude and of every step that is read; see ``reads_step``.
+
+
+   .. cpp:function:: size_t history_disk_bytes() const
+
+      The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+
+
+   .. cpp:function:: size_t max_history() const
+
+      The history depth the accelerator was constructed with.
+
+
+   .. cpp:function:: double rcond() const
+
+      The conditioning guard's threshold; zero when the guard is off.
+
+
+   .. cpp:function:: const AcceleratorOptions & options() const
+
+      How the accelerator was asked to run.
+
+
+   .. cpp:function:: AcceleratorDiagnostics diagnostics() const
+
+      What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
+
+
+   .. cpp:function:: size_t num_pairs() const
+
+      The number of registered ``(amplitude, step)`` pairs.
+
+
+   .. cpp:function:: const std::vector<double> & weights() const
+
+      Every pair's weight, in registration order; 0 for a carried pair.
+
+
+   .. cpp:function:: bool has_tiled() const
+
+      Whether any registered pair is tiled.
+
+
+   .. cpp:function:: bool reads_step(size_t pair) const
+
+      Whether a step reads the step tensor of the pair registered as number ``pair``. It does not for a carried pair, unless it mixes.
+
+
+   .. cpp:function:: void reset()
+
+      Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+      again, for ``AcceleratorOptions::start`` too.
+
+
+   .. cpp:function:: const std::vector<std::function<TensorId ()>> & amplitude_ids() const
+
+      Capture-time registrars for the amplitudes, in registration order.
+
+
+   .. cpp:function:: const std::vector<std::function<TensorId ()>> & step_ids() const
+
+      Capture-time registrars for the step tensors, in registration order.
+
+
+   .. cpp:class:: Stored
+
+      A copy of one component.
+
+
+      .. cpp:member:: Key key
+
+      .. cpp:member:: std::unique_ptr<RuntimeTensor<T>> data
+
+
+   .. cpp:class:: Snapshot
+
+      One history entry: a copy of every pair's amplitude and step, plus the identity the B cache keys on. A step that is not read has no
+      copy; see ``reads_step``.
+
+
+      .. cpp:member:: std::vector<Stored> t
+
+      .. cpp:member:: std::vector<Stored> e
+
+      .. cpp:member:: uint64_t id
+
+      .. cpp:member:: size_t slot
+
+         Where a history on disk has it; one in memory has the copies above instead.
+
+
+
+   .. cpp:class:: Registered
+
+      A registered pair, as ``step`` has to find it again: two views, or two tiled tensors.
+
+
+      .. cpp:member:: std::optional<RuntimeTensorView<T>> amplitude
+
+      .. cpp:member:: std::optional<RuntimeTensorView<T>> step
+
+      .. cpp:member:: TiledRuntimeTensor<T> *tiled_amplitude
+
+      .. cpp:member:: TiledRuntimeTensor<T> *tiled_step

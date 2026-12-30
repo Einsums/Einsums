@@ -1,0 +1,58 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.HistoryStore:
+
+====================================
+einsums::compute_graph::HistoryStore
+====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/HistoryStore.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: HistoryStore
+
+   Scratch storage for a convergence accelerator's history, outside memory.
+
+   It holds a fixed number of slots, each with one vector of every length it was opened for, and a slot is written again as often as its
+   snapshot is replaced. What it holds goes with the object: a store is no checkpoint, and it removes its file when it is destroyed.
+
+   The module that knows the storage implements it and hands a factory to ``register_history_store``, as ``TensorIO`` does for ``.etn``
+   files.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: HistoryStore() = default
+
+   .. cpp:function:: HistoryStore(const HistoryStore &) = delete
+
+   .. cpp:function:: HistoryStore(HistoryStore &&) = delete
+
+   .. cpp:function:: HistoryStore & operator=(const HistoryStore &) = delete
+
+   .. cpp:function:: HistoryStore & operator=(HistoryStore &&) = delete
+
+   .. cpp:function:: virtual ~HistoryStore() = default
+
+   .. cpp:function:: virtual void read(std::size_t slot, std::size_t vector, std::size_t first, std::size_t count, void *into) const = 0
+
+      Read ``count`` elements of a slot's vector, from element ``first`` on.
+
+
+   .. cpp:function:: virtual void write(std::size_t slot, std::size_t vector, std::size_t first, std::size_t count, const void *from) = 0
+
+      Write ``count`` elements of a slot's vector, from element ``first`` on.
+
+
+   .. cpp:function:: virtual const std::string & path() const = 0
+
+      Where the history is, for messages.

@@ -1,0 +1,24 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.loop_operand:
+
+==============================================
+einsums::compute_graph::dispatch::loop_operand
+==============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: template <typename TensorType> LoopOperand loop_operand(const std::vector<std::string> &indices, const TensorType &t)
+
+   ``t's`` extents and strides over the axes ``indices`` names. Throws std::out_of_range when ``t`` has
+   fewer axes.

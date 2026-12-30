@@ -1,0 +1,28 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.blas.exchange_num_threads_this_thread:
+
+===============================================
+einsums::blas::exchange_num_threads_this_thread
+===============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/BLAS/ThreadControl.hpp``.
+
+.. cpp:namespace:: einsums::blas
+
+.. cpp:function:: int exchange_num_threads_this_thread(int nthreads)
+
+   Set the calling thread's own BLAS thread count and return the one before; 0 is none, so that the global count is in force.
+
+   To restore a thread: the count of ``get_num_threads_this_thread`` may be the global one, which written back would stay with the
+   thread as its own, also in a later parallel region, where the vendor then waits for threads that it does not get.
+
+   .. versionadded:: 2.0.0

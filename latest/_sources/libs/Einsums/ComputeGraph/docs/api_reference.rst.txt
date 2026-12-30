@@ -147,6 +147,11 @@ SolveDescriptor
 
 :cpp:class:`einsums::compute_graph::SolveDescriptor`
 
+AcceleratorDescriptor
+---------------------
+
+:cpp:class:`einsums::compute_graph::AcceleratorDescriptor`
+
 IterativeSolve
 --------------
 

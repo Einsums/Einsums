@@ -1,0 +1,70 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.AcceleratorDiagnostics:
+
+==============================================
+einsums::compute_graph::AcceleratorDiagnostics
+==============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: AcceleratorDiagnostics
+
+   What a convergence accelerator did in its last step.
+
+   Everything here describes the most recent step alone; a caller that wants totals adds them up as it goes. Before the first step, and
+   after a reset, every field holds its default.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: std::vector<double> coefficients
+
+      The extrapolation coefficients, oldest snapshot first. They sum to 1. A step that does not extrapolate has the single coefficient 1,
+      for the newest snapshot.
+
+
+   .. cpp:member:: double error_norm
+
+      The 2-norm of the newest error vector, over every registered pair together, each counted with its weight.
+
+
+   .. cpp:member:: double rcond
+
+      How independent the error vectors that were extrapolated are, from 1 (fully) to 0 (dependent). It is the reciprocal condition
+      number of the Gram matrix of their differences, each difference scaled to unit length.
+
+
+   .. cpp:member:: std::size_t history_size
+
+      Snapshots held at the end of the step.
+
+
+   .. cpp:member:: bool evicted
+
+      Whether a snapshot was let go because the history was full.
+
+
+   .. cpp:member:: bool restarted
+
+      Whether the error had grown enough to start the history over, from the newest snapshot alone.
+
+
+   .. cpp:member:: std::size_t dropped_singular
+
+      Snapshots dropped because the solve found the subspace exactly singular.
+
+
+   .. cpp:member:: std::size_t dropped_ill_conditioned
+
+      Snapshots dropped because ``rcond`` was below the accelerator's threshold.

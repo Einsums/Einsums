@@ -176,7 +176,7 @@ Defined in header ``Einsums/Tensor/Tensor.hpp``.
       building an alias through ``make_shared`` needs its own constructor.
 
 
-   .. cpp:function:: ~GeneralTensor() = default
+   .. cpp:function:: ~GeneralTensor()
 
       Destroy the Tensor object.
 

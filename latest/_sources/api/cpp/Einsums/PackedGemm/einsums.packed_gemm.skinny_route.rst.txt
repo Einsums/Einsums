@@ -18,9 +18,9 @@ Defined in header ``Einsums/PackedGemm/PackedGemm.hpp``.
 
 .. cpp:namespace:: einsums::packed_gemm
 
-.. cpp:function:: std::optional<SkinnyPlan> skinny_route(const OperandLayout &C, const OperandLayout &A, const OperandLayout &B, const ContractionSite *site)
+.. cpp:function:: std::optional<SkinnyPlan> skinny_route(const OperandLayout &C, const OperandLayout &A, const OperandLayout &B, int64_t elem_bytes, bool is_complex, const ContractionSite *site)
 
-   The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``.
+   The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``. ``elem_bytes`` is the size of one element and ``is_complex`` whether it is complex.
 
    The one statement of the route: ``describe_packed_contraction`` asks it with no site, as an
    unpinned call runs, and the tensor overload asks it for a call, so a cost model prices the kernel

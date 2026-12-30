@@ -1,0 +1,70 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.AcceleratorOptions:
+
+==========================================
+einsums::compute_graph::AcceleratorOptions
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/AcceleratorOptions.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: AcceleratorOptions
+
+   How an ``Accelerator`` runs, whatever its method. The defaults are plain Pulay DIIS.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: int k
+
+      The most snapshots to hold. A history of 1 has nothing to extrapolate between, so it needs a nonzero ``beta`` to do anything.
+      CROP needs fewer than DIIS, and 3 is its usual number.
+
+
+   .. cpp:member:: double rcond
+
+      The conditioning guard's threshold, at least 0 and below 1; 0 turns the guard off.
+
+
+   .. cpp:member:: int start
+
+      The first step that extrapolates, counting from 0 and at least 1. The steps before it only collect snapshots.
+
+
+   .. cpp:member:: AcceleratorEviction evict
+
+      Which snapshot a full history lets go.
+
+
+   .. cpp:member:: double restart
+
+      Start the history over when the newest error norm is more than this many times the smallest since it was last started. Above 1; 0
+      never does.
+
+
+   .. cpp:member:: double beta
+
+      How much of the extrapolated error to add to the extrapolated amplitudes. The amplitudes already hold their step, so 0 takes the
+      whole step, -1 takes none of it, and alpha - 1 damps it by alpha.
+
+
+   .. cpp:member:: AcceleratorHistory history
+
+      Where the snapshots are kept. On disk they are in one file of the scratch directory, which goes when the accelerator does or is
+      reset, and every pair has to be dense.
+
+
+   .. cpp:member:: std::size_t buffer_bytes
+
+      The most memory a history on disk is read and written through; one in memory ignores it. More makes for fewer and longer reads,
+      and does not change the result.

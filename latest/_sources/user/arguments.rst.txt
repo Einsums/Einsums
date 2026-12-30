@@ -1074,8 +1074,8 @@ PackedGemm
     transform onto a few orbitals, ``C(p,q,r,i) = A(p,q,r,s) B(s,i)``) runs the skinny kernel,
     which reads the large operand once with every column of the output held in registers, rather
     than a vendor or packed GEMM. The default, 32, was measured on an Apple M4, where the kernel beat
-    Accelerate at every width from 2 to 32 columns when the large operand is contiguous along its
-    free index. The kernel is used only where the vendor's BLAS cannot be given threads, as for
+    Accelerate at every width from 2 to 32 columns when the large operand is out of L2 and contiguous
+    along its free index; ``skinny-cached-max-n`` holds a smaller operand to fewer. The kernel is used only where the vendor's BLAS cannot be given threads, as for
     ``stream-elems-per-thread``, or where the packed engine is the route. Zero turns it off.
     ``einsums tune`` measures it as the column count where the vendor's GEMM starts to win.
 
@@ -1088,8 +1088,27 @@ PackedGemm
     fewer columns, and a vendor GEMM with a matrix unit then wins until enough cores share the
     arithmetic: on an Apple M4 the kernel won at up to 8 columns on 4 threads and lost at 16, and won
     at 32 on 10 threads. The default is 3. It does not apply where the packed engine is the route,
-    since the skinny kernel beats the packed one at any width. ``einsums tune`` measures the column
+    since the kernel is then chosen without regard to the thread count. ``einsums tune`` measures the column
     count where the vendor's GEMM starts to win and divides it by the thread count.
+
+    .. versionadded:: 2.0.0
+
+.. option:: --einsums:packed-gemm:skinny-cached-max-n <COLUMNS>
+
+    Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2, where
+    reading it once saves little and a kernel with a full register tile wins sooner. The default, 8,
+    was measured on an Apple M4 against the packed engine, for real elements; complex ones are not held
+    to it there, since the skinny kernel kept winning at more columns. Where the alternative is the vendor's GEMM,
+    only a large operand contiguous along the summed index is taken; with its free index contiguous
+    the vendor was faster at every width. ``skinny-max-n`` still applies, and ``einsums tune`` does not
+    measure this one.
+
+    .. versionadded:: 2.0.0
+
+.. option:: --einsums:packed-gemm:skinny-cache-bytes <BYTES>
+
+    Bytes from which a skinny GEMM's large operand counts as out of cache, which lifts
+    ``skinny-cached-max-n``. The default, 0, uses the detected L2 size.
 
     .. versionadded:: 2.0.0
 

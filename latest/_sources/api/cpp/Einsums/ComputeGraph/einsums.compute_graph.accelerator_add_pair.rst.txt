@@ -1,0 +1,42 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.accelerator_add_pair:
+
+============================================
+einsums::compute_graph::accelerator_add_pair
+============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Operations.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <RuntimeRankTensorConcept AmpType, RuntimeRankTensorConcept StepType> requires SameUnderlying<AmpType, StepType> void accelerator_add_pair(Accelerator<typename AmpType::ValueType> *accelerator, AmpType *amplitude, StepType *step, double weight)
+
+   Register one ``(amplitude, step)`` pair with a convergence accelerator.
+
+   ``amplitude`` is the tensor the iteration updates and ``step`` is the update
+   the body computed, which is also the error vector. Both must
+   outlive the accelerator, and every pair has to be
+   added before the first step - the snapshots are shaped for the pair list.
+
+   ``weight`` is how much the pair counts in the error that is minimized. A pair of
+   weight 0 is carried: it is extrapolated with the coefficients the others
+   fixed, and has no say in them.
+
+   This is bookkeeping, not an operation: it records nothing into an active
+   capture and works the same inside and outside one.
+
+
+.. cpp:function:: template <TiledTensorConcept TiledType> void accelerator_add_pair(Accelerator<typename TiledType::ValueType> *accelerator, TiledType *amplitude, TiledType *step, double weight)
+
+   Register a pair of tiled tensors, which must have the same tile grid. As the
+   dense form otherwise; a tile that only one of the two holds is zero in the
+   other.

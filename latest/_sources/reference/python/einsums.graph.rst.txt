@@ -20,6 +20,11 @@
 Summary
 -------
 
+- :py:class:`~einsums.graph.AcceleratorF` — What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+- :py:class:`~einsums.graph.AcceleratorD` — What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+- :py:class:`~einsums.graph.AcceleratorC` — What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+- :py:class:`~einsums.graph.AcceleratorZ` — What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+- :py:class:`~einsums.graph.AcceleratorDiagnostics` — What a convergence accelerator did in its last step.
 - :py:class:`~einsums.graph.AntisymmetrizerExpansion` — Lower a contraction's permutation operator into an explicit contraction plus one permuted accumulation per term.
 - :py:class:`~einsums.graph.AntisymmetrizerFolding` — Collapse a permutation operator contracted against an antisymmetric operand into a scalar multiple.
 - :py:class:`~einsums.graph.AntisymmetrizerLinearity` — Pull a sum of antisymmetrized quantities inside one antisymmetrizer.
@@ -44,10 +49,6 @@ Summary
 - :py:class:`~einsums.graph.Decision` — One thing a pass did, declined or said, as a record.
 - :py:class:`~einsums.graph.DeltaElimination` — Eliminate contractions against a tagged Kronecker delta by index substitution.
 - :py:class:`~einsums.graph.DenominatorFusion` — Divide by an energy denominator inside the operation that consumes the quotient, so neither the denominator nor the quotient is ever stored.
-- :py:class:`~einsums.graph.DiisAcceleratorF` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-- :py:class:`~einsums.graph.DiisAcceleratorD` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-- :py:class:`~einsums.graph.DiisAcceleratorC` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-- :py:class:`~einsums.graph.DiisAcceleratorZ` — Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
 - :py:class:`~einsums.graph.DistributiveFactoring` — Distributive factoring pass: factors out shared operands from accumulating einsums.
 - :py:class:`~einsums.graph.ElementWiseFusion` — Element-wise operation fusion: collapses directly consecutive Scale or axpby ops on the same tensor into a single node.
 - :py:class:`~einsums.graph.EventLog` — An observer that keeps every event, for reading after the replay: the way to observe a replay from Python, whose callbacks would serialize the executors on the GIL.
@@ -106,15 +107,24 @@ Summary
 - :py:class:`~einsums.graph.ThcFactorization` — Offer a four-index tensor as a fitted chain over two grid indices.
 - :py:class:`~einsums.graph.WaggleBridge` — An observer that labels the profiler's zones with what the graph was doing in them.
 - :py:class:`~einsums.graph.Workspace` — Owns tensors that persist across multiple Graphs and Pipelines.
+- :py:func:`~einsums.graph._accelerators_c` — The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+- :py:func:`~einsums.graph._accelerators_d` — The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+- :py:func:`~einsums.graph._accelerators_f` — The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+- :py:func:`~einsums.graph._accelerators_z` — The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+- :py:func:`~einsums.graph._make_accelerator_c` — The same, with the options one by one.
+- :py:func:`~einsums.graph._make_accelerator_d` — The same, with the options one by one.
+- :py:func:`~einsums.graph._make_accelerator_f` — The same, with the options one by one.
+- :py:func:`~einsums.graph._make_accelerator_z` — The same, with the options one by one.
 - :py:func:`~einsums.graph._solve_tensor_id` — The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
+- :py:func:`~einsums.graph.accelerator_add_pair` — Register one ``(amplitude, step)`` pair with a convergence accelerator.
+- :py:func:`~einsums.graph.accelerator_buffer_bytes` — The bytes a size such as "256MB" names, for the buffer of a history on disk.
+- :py:func:`~einsums.graph.accelerator_step` — Take one step of an accelerator over its registered pairs.
 - :py:func:`~einsums.graph.add_davidson_python` — The compiled half of ``einsums.graph.add_davidson``; the ids are from ``solve_tensor_id``.
 - :py:func:`~einsums.graph.add_lanczos_python` — The compiled half of ``einsums.graph.add_lanczos_exp`` and ``add_lanczos``; the ids are from ``solve_tensor_id``. An exponential has ``exponential`` set.
 - :py:func:`~einsums.graph.add_linear_python` — The compiled half of ``einsums.graph.add_cg`` and ``add_gmres``; the ids are from ``solve_tensor_id``.
 - :py:func:`~einsums.graph.batched_gemm` — Emit one `blas::gemm_batch` over a batch of independent GEMMs: ``C_i = alpha * op(A_i) op(B_i) + beta * C_i`` for every i.
 - :py:func:`~einsums.graph.batched_gemm_blocked` — ``batched_gemm`` where the destinations are uniform-shaped blocks of a single tensor, described by their offsets rather than enumerated as views.
 - :py:func:`~einsums.graph.custom` — No-dependency custom node, Python-friendly overload.
-- :py:func:`~einsums.graph.diis_add_pair` — Register one ``(amplitude, step)`` pair with a DIIS accelerator.
-- :py:func:`~einsums.graph.diis_step` — Take one DIIS step over an accelerator's registered pairs.
 - :py:func:`~einsums.graph.duplicate_materializations` — Tensors with more than one Materialize node, anywhere in ``graph's`` tree.
 - :py:func:`~einsums.graph.eager_einsum_intermediate_limit` — The most elements an eager einsum over several operands lets a partial product hold.
 - :py:func:`~einsums.graph.fixed` — An axis whose size is a number and whose meaning is nothing.
@@ -140,6 +150,9 @@ Summary
 - :py:func:`~einsums.graph.view_indexed` — Python-friendly indexed view supporting rank-reducing integer indices.
 - :py:func:`~einsums.graph.view_subspaces` — A view whose axes may be named by a part of a declared direct sum.
 - :py:func:`~einsums.graph.views` — Batched ``view_indexed_python``: record N views of one parent in one call.
+- :py:class:`~einsums.graph.AcceleratorEviction` — Which snapshot a full history lets go to make room for the newest.
+- :py:class:`~einsums.graph.AcceleratorHistory` — Where a convergence accelerator keeps its snapshots.
+- :py:class:`~einsums.graph.AcceleratorMethod` — How a convergence accelerator turns its history into the next amplitudes.
 - :py:class:`~einsums.graph.ApproximationEffect` — What a lossy pass's tolerance is a bound ON.
 - :py:class:`~einsums.graph.ApproximationOrigin` — Where a bound's number came from.
 - :py:class:`~einsums.graph.BisectMode` — How many passes a trial turns on at once.
@@ -153,6 +166,631 @@ Summary
 
 Classes
 -------
+
+.. py:class:: AcceleratorF
+
+    What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+
+    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
+    and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+    the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+    cost of a K-sized host-side solve. What a method then does with its history is its own: see ``DiisAccelerator`` and
+    ``CropAccelerator``. ``make_accelerator`` makes one by name.
+
+    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
+    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
+    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
+
+    **Why the interior is BLAS and memcpy rather than tensor operations**
+
+    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
+    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
+    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical. An operand whose elements are not laid out
+    as its snapshot's are, a strided or a transposed view, keeps the eager path.
+
+    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
+    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
+    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
+    before the solve, and a singular B drops the oldest history pair and retries.
+
+    **The conditioning guard**
+
+    A nearly dependent history solves without complaint and gives large coefficients of opposite sign, so the extrapolant is a small
+    difference of large terms. A positive ``rcond`` threshold drops the oldest snapshot, and retries, while the history measures below it.
+    The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
+    iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
+    guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+
+    **Weights and carried pairs**
+
+    Each pair counts in B with its weight, 1 unless ``add_pair`` is told otherwise: the error's squared norm is the weighted sum of the
+    pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+    step is then neither read nor kept, unless a nonzero ``beta`` mixes it in, so it holds half the history of a pair that counts.
+
+    **Mixing**
+
+    With coefficients ``c`` the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+    taken after ``t += step``, so a ``beta`` of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+    started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+    therefore gives plain damping.
+
+    **History on disk**
+
+    With ``AcceleratorHistory::Disk`` the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+    older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+    keeps its extrapolant, and a nonzero ``beta``, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+    result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+    tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+
+    **Where the operands come from**
+
+    ``step`` steps over the tensors ``add_pair`` was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+    does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+    since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+    snapshots are shaped for the old pair list.
+
+    A graph node does not use those. It finds its operands through the graph and hands them to ``step_over``, so it follows a rebind. Both
+    ways of stepping share one history.
+
+
+    .. py:method:: step() -> None
+
+        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
+
+
+    .. py:method:: reset() -> None
+
+        Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+        again, for ``AcceleratorOptions::start`` too.
+
+
+    .. py:attribute:: method
+        :type: AcceleratorMethod
+
+        What it does with its history.
+
+
+        (read-only)
+
+    .. py:attribute:: history_size
+        :type: int
+
+        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace or a restart.
+
+
+        (read-only)
+
+    .. py:attribute:: history_bytes
+        :type: int
+
+        The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+        history of dense tensors holds ``max_history`` copies of every amplitude and of every step that is read; see ``reads_step``.
+
+
+        (read-only)
+
+    .. py:attribute:: history_disk_bytes
+        :type: int
+
+        The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+
+
+        (read-only)
+
+    .. py:attribute:: max_history
+        :type: int
+
+        The history depth the accelerator was constructed with.
+
+
+        (read-only)
+
+    .. py:attribute:: rcond
+        :type: float
+
+        The conditioning guard's threshold; zero when the guard is off.
+
+
+        (read-only)
+
+    .. py:attribute:: diagnostics
+        :type: AcceleratorDiagnostics
+
+        What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
+
+
+        (read-only)
+
+    .. py:attribute:: num_pairs
+        :type: int
+
+        The number of registered ``(amplitude, step)`` pairs.
+
+
+        (read-only)
+
+
+.. py:class:: AcceleratorD
+
+    What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+
+    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
+    and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+    the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+    cost of a K-sized host-side solve. What a method then does with its history is its own: see ``DiisAccelerator`` and
+    ``CropAccelerator``. ``make_accelerator`` makes one by name.
+
+    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
+    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
+    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
+
+    **Why the interior is BLAS and memcpy rather than tensor operations**
+
+    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
+    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
+    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical. An operand whose elements are not laid out
+    as its snapshot's are, a strided or a transposed view, keeps the eager path.
+
+    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
+    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
+    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
+    before the solve, and a singular B drops the oldest history pair and retries.
+
+    **The conditioning guard**
+
+    A nearly dependent history solves without complaint and gives large coefficients of opposite sign, so the extrapolant is a small
+    difference of large terms. A positive ``rcond`` threshold drops the oldest snapshot, and retries, while the history measures below it.
+    The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
+    iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
+    guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+
+    **Weights and carried pairs**
+
+    Each pair counts in B with its weight, 1 unless ``add_pair`` is told otherwise: the error's squared norm is the weighted sum of the
+    pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+    step is then neither read nor kept, unless a nonzero ``beta`` mixes it in, so it holds half the history of a pair that counts.
+
+    **Mixing**
+
+    With coefficients ``c`` the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+    taken after ``t += step``, so a ``beta`` of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+    started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+    therefore gives plain damping.
+
+    **History on disk**
+
+    With ``AcceleratorHistory::Disk`` the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+    older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+    keeps its extrapolant, and a nonzero ``beta``, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+    result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+    tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+
+    **Where the operands come from**
+
+    ``step`` steps over the tensors ``add_pair`` was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+    does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+    since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+    snapshots are shaped for the old pair list.
+
+    A graph node does not use those. It finds its operands through the graph and hands them to ``step_over``, so it follows a rebind. Both
+    ways of stepping share one history.
+
+
+    .. py:method:: step() -> None
+
+        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
+
+
+    .. py:method:: reset() -> None
+
+        Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+        again, for ``AcceleratorOptions::start`` too.
+
+
+    .. py:attribute:: method
+        :type: AcceleratorMethod
+
+        What it does with its history.
+
+
+        (read-only)
+
+    .. py:attribute:: history_size
+        :type: int
+
+        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace or a restart.
+
+
+        (read-only)
+
+    .. py:attribute:: history_bytes
+        :type: int
+
+        The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+        history of dense tensors holds ``max_history`` copies of every amplitude and of every step that is read; see ``reads_step``.
+
+
+        (read-only)
+
+    .. py:attribute:: history_disk_bytes
+        :type: int
+
+        The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+
+
+        (read-only)
+
+    .. py:attribute:: max_history
+        :type: int
+
+        The history depth the accelerator was constructed with.
+
+
+        (read-only)
+
+    .. py:attribute:: rcond
+        :type: float
+
+        The conditioning guard's threshold; zero when the guard is off.
+
+
+        (read-only)
+
+    .. py:attribute:: diagnostics
+        :type: AcceleratorDiagnostics
+
+        What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
+
+
+        (read-only)
+
+    .. py:attribute:: num_pairs
+        :type: int
+
+        The number of registered ``(amplitude, step)`` pairs.
+
+
+        (read-only)
+
+
+.. py:class:: AcceleratorC
+
+    What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+
+    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
+    and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+    the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+    cost of a K-sized host-side solve. What a method then does with its history is its own: see ``DiisAccelerator`` and
+    ``CropAccelerator``. ``make_accelerator`` makes one by name.
+
+    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
+    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
+    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
+
+    **Why the interior is BLAS and memcpy rather than tensor operations**
+
+    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
+    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
+    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical. An operand whose elements are not laid out
+    as its snapshot's are, a strided or a transposed view, keeps the eager path.
+
+    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
+    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
+    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
+    before the solve, and a singular B drops the oldest history pair and retries.
+
+    **The conditioning guard**
+
+    A nearly dependent history solves without complaint and gives large coefficients of opposite sign, so the extrapolant is a small
+    difference of large terms. A positive ``rcond`` threshold drops the oldest snapshot, and retries, while the history measures below it.
+    The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
+    iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
+    guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+
+    **Weights and carried pairs**
+
+    Each pair counts in B with its weight, 1 unless ``add_pair`` is told otherwise: the error's squared norm is the weighted sum of the
+    pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+    step is then neither read nor kept, unless a nonzero ``beta`` mixes it in, so it holds half the history of a pair that counts.
+
+    **Mixing**
+
+    With coefficients ``c`` the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+    taken after ``t += step``, so a ``beta`` of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+    started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+    therefore gives plain damping.
+
+    **History on disk**
+
+    With ``AcceleratorHistory::Disk`` the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+    older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+    keeps its extrapolant, and a nonzero ``beta``, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+    result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+    tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+
+    **Where the operands come from**
+
+    ``step`` steps over the tensors ``add_pair`` was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+    does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+    since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+    snapshots are shaped for the old pair list.
+
+    A graph node does not use those. It finds its operands through the graph and hands them to ``step_over``, so it follows a rebind. Both
+    ways of stepping share one history.
+
+
+    .. py:method:: step() -> None
+
+        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
+
+
+    .. py:method:: reset() -> None
+
+        Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+        again, for ``AcceleratorOptions::start`` too.
+
+
+    .. py:attribute:: method
+        :type: AcceleratorMethod
+
+        What it does with its history.
+
+
+        (read-only)
+
+    .. py:attribute:: history_size
+        :type: int
+
+        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace or a restart.
+
+
+        (read-only)
+
+    .. py:attribute:: history_bytes
+        :type: int
+
+        The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+        history of dense tensors holds ``max_history`` copies of every amplitude and of every step that is read; see ``reads_step``.
+
+
+        (read-only)
+
+    .. py:attribute:: history_disk_bytes
+        :type: int
+
+        The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+
+
+        (read-only)
+
+    .. py:attribute:: max_history
+        :type: int
+
+        The history depth the accelerator was constructed with.
+
+
+        (read-only)
+
+    .. py:attribute:: rcond
+        :type: float
+
+        The conditioning guard's threshold; zero when the guard is off.
+
+
+        (read-only)
+
+    .. py:attribute:: diagnostics
+        :type: AcceleratorDiagnostics
+
+        What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
+
+
+        (read-only)
+
+    .. py:attribute:: num_pairs
+        :type: int
+
+        The number of registered ``(amplitude, step)`` pairs.
+
+
+        (read-only)
+
+
+.. py:class:: AcceleratorZ
+
+    What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+
+    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
+    and replacing the amplitudes with the combination of them whose error is smallest, the coefficients summing to 1. The error vector is
+    the update step itself, the standard coupled-cluster choice, so an iteration whose step the body computes anyway is accelerated for the
+    cost of a K-sized host-side solve. What a method then does with its history is its own: see ``DiisAccelerator`` and
+    ``CropAccelerator``. ``make_accelerator`` makes one by name.
+
+    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
+    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
+    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
+
+    **Why the interior is BLAS and memcpy rather than tensor operations**
+
+    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
+    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
+    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical. An operand whose elements are not laid out
+    as its snapshot's are, a strided or a transposed view, keeps the eager path.
+
+    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
+    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
+    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
+    before the solve, and a singular B drops the oldest history pair and retries.
+
+    **The conditioning guard**
+
+    A nearly dependent history solves without complaint and gives large coefficients of opposite sign, so the extrapolant is a small
+    difference of large terms. A positive ``rcond`` threshold drops the oldest snapshot, and retries, while the history measures below it.
+    The measure is taken on the DIFFERENCES of the error vectors, each scaled to unit length, and not on B: the error shrinks with every
+    iteration, so B is badly conditioned on a run that is converging well, and the coefficients are fixed by the differences alone. The
+    guard is off by default, because dropping a snapshot changes the trajectory; the measure is reported either way.
+
+    **Weights and carried pairs**
+
+    Each pair counts in B with its weight, 1 unless ``add_pair`` is told otherwise: the error's squared norm is the weighted sum of the
+    pairs' own. A pair of weight 0 is CARRIED. It is extrapolated with the coefficients the other pairs fixed, and has no say in them. Its
+    step is then neither read nor kept, unless a nonzero ``beta`` mixes it in, so it holds half the history of a pair that counts.
+
+    **Mixing**
+
+    With coefficients ``c`` the amplitudes become the sum over the snapshots of ``c_s (t_s + beta e_s)``, Anderson's form. A snapshot is
+    taken after ``t += step``, so a ``beta`` of zero is Pulay's extrapolant. A step that does not extrapolate, because the history has not
+    started or holds one snapshot, mixes too: it leaves ``t + beta e``, which is the plain update damped by ``1 + beta``. A history of one
+    therefore gives plain damping.
+
+    **History on disk**
+
+    With ``AcceleratorHistory::Disk`` the snapshots are in a scratch file, and what is held in memory is one buffer. A step reads each
+    older error vector for its new row of B and each older amplitude for the extrapolant, and writes the newest snapshot. A method that
+    keeps its extrapolant, and a nonzero ``beta``, read the error vectors once more. Every sum runs over blocks of a fixed length, so the
+    result does not depend on the size of the buffer. It is not bitwise the result of a history in memory, whose sums run over whole
+    tensors, unless every tensor fits one block. A step that fails has no history left to go on with, so it resets the accelerator.
+
+    **Where the operands come from**
+
+    ``step`` steps over the tensors ``add_pair`` was given. It binds a dense one to the storage it holds AT THAT MOMENT, the way a view
+    does, so rebinding or resizing it afterwards leaves the accelerator reading the old buffer. A tiled one is looked at again every step,
+    since writing it may add tiles. Both must outlive the accelerator. Adding a pair once a history exists is rejected, because the existing
+    snapshots are shaped for the old pair list.
+
+    A graph node does not use those. It finds its operands through the graph and hands them to ``step_over``, so it follows a rebind. Both
+    ways of stepping share one history.
+
+
+    .. py:method:: step() -> None
+
+        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
+
+
+    .. py:method:: reset() -> None
+
+        Forget every snapshot, and the file and buffer of a history on disk, keeping the registered pairs. The next step is the first
+        again, for ``AcceleratorOptions::start`` too.
+
+
+    .. py:attribute:: method
+        :type: AcceleratorMethod
+
+        What it does with its history.
+
+
+        (read-only)
+
+    .. py:attribute:: history_size
+        :type: int
+
+        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace or a restart.
+
+
+        (read-only)
+
+    .. py:attribute:: history_bytes
+        :type: int
+
+        The bytes of memory the history takes now, which for one on disk is its buffer. In memory it is what the snapshots hold. A full
+        history of dense tensors holds ``max_history`` copies of every amplitude and of every step that is read; see ``reads_step``.
+
+
+        (read-only)
+
+    .. py:attribute:: history_disk_bytes
+        :type: int
+
+        The bytes of disk the history takes, 0 for one in memory. A file is made with the first step, for a full history.
+
+
+        (read-only)
+
+    .. py:attribute:: max_history
+        :type: int
+
+        The history depth the accelerator was constructed with.
+
+
+        (read-only)
+
+    .. py:attribute:: rcond
+        :type: float
+
+        The conditioning guard's threshold; zero when the guard is off.
+
+
+        (read-only)
+
+    .. py:attribute:: diagnostics
+        :type: AcceleratorDiagnostics
+
+        What the last step did: its coefficients, its error norm, how well conditioned the history was, and what was dropped.
+
+
+        (read-only)
+
+    .. py:attribute:: num_pairs
+        :type: int
+
+        The number of registered ``(amplitude, step)`` pairs.
+
+
+        (read-only)
+
+
+.. py:class:: AcceleratorDiagnostics
+
+    What a convergence accelerator did in its last step.
+
+    Everything here describes the most recent step alone; a caller that wants totals adds them up as it goes. Before the first step, and
+    after a reset, every field holds its default.
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:attribute:: coefficients
+        :type: list[float]
+
+        The extrapolation coefficients, oldest snapshot first. They sum to 1. A step that does not extrapolate has the single coefficient 1,
+        for the newest snapshot.
+
+    .. py:attribute:: error_norm
+        :type: float
+
+        The 2-norm of the newest error vector, over every registered pair together, each counted with its weight.
+
+    .. py:attribute:: rcond
+        :type: float
+
+        How independent the error vectors that were extrapolated are, from 1 (fully) to 0 (dependent). It is the reciprocal condition
+        number of the Gram matrix of their differences, each difference scaled to unit length.
+
+    .. py:attribute:: history_size
+        :type: int
+
+        Snapshots held at the end of the step.
+
+    .. py:attribute:: evicted
+        :type: bool
+
+        Whether a snapshot was let go because the history was full.
+
+    .. py:attribute:: restarted
+        :type: bool
+
+        Whether the error had grown enough to start the history over, from the newest snapshot alone.
+
+    .. py:attribute:: dropped_singular
+        :type: int
+
+        Snapshots dropped because the solve found the subspace exactly singular.
+
+    .. py:attribute:: dropped_ill_conditioned
+        :type: int
+
+        Snapshots dropped because ``rcond`` was below the accelerator's threshold.
+
 
 .. py:class:: AntisymmetrizerExpansion
 
@@ -2295,286 +2933,6 @@ Classes
         (read-only)
 
 
-.. py:class:: DiisAcceleratorF
-
-    Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-
-    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
-    and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
-    coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.
-
-    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
-    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
-    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
-
-    **Why the interior is BLAS and memcpy rather than tensor operations**
-
-    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
-    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
-    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical; a strided view keeps the eager path.
-
-    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
-    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
-    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
-    before the solve, and a singular B drops the oldest history pair and retries.
-
-    **Operand binding**
-
-    ``add_pair`` binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
-    tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
-    Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.
-
-
-    .. py:method:: __init__(k: int = 8) -> None
-
-        A history of at least 2 is required: one snapshot has nothing to extrapolate between.
-
-
-    .. py:method:: step() -> None
-
-        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
-
-
-    .. py:method:: reset() -> None
-
-        Forget every snapshot, keeping the registered pairs. The next step starts the history over.
-
-
-    .. py:attribute:: history_size
-        :type: int
-
-        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace.
-
-
-        (read-only)
-
-    .. py:attribute:: max_history
-        :type: int
-
-        The history depth the accelerator was constructed with.
-
-
-        (read-only)
-
-    .. py:attribute:: num_pairs
-        :type: int
-
-        The number of registered ``(amplitude, step)`` pairs.
-
-
-        (read-only)
-
-
-.. py:class:: DiisAcceleratorD
-
-    Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-
-    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
-    and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
-    coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.
-
-    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
-    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
-    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
-
-    **Why the interior is BLAS and memcpy rather than tensor operations**
-
-    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
-    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
-    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical; a strided view keeps the eager path.
-
-    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
-    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
-    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
-    before the solve, and a singular B drops the oldest history pair and retries.
-
-    **Operand binding**
-
-    ``add_pair`` binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
-    tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
-    Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.
-
-
-    .. py:method:: __init__(k: int = 8) -> None
-
-        A history of at least 2 is required: one snapshot has nothing to extrapolate between.
-
-
-    .. py:method:: step() -> None
-
-        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
-
-
-    .. py:method:: reset() -> None
-
-        Forget every snapshot, keeping the registered pairs. The next step starts the history over.
-
-
-    .. py:attribute:: history_size
-        :type: int
-
-        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace.
-
-
-        (read-only)
-
-    .. py:attribute:: max_history
-        :type: int
-
-        The history depth the accelerator was constructed with.
-
-
-        (read-only)
-
-    .. py:attribute:: num_pairs
-        :type: int
-
-        The number of registered ``(amplitude, step)`` pairs.
-
-
-        (read-only)
-
-
-.. py:class:: DiisAcceleratorC
-
-    Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-
-    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
-    and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
-    coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.
-
-    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
-    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
-    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
-
-    **Why the interior is BLAS and memcpy rather than tensor operations**
-
-    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
-    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
-    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical; a strided view keeps the eager path.
-
-    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
-    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
-    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
-    before the solve, and a singular B drops the oldest history pair and retries.
-
-    **Operand binding**
-
-    ``add_pair`` binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
-    tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
-    Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.
-
-
-    .. py:method:: __init__(k: int = 8) -> None
-
-        A history of at least 2 is required: one snapshot has nothing to extrapolate between.
-
-
-    .. py:method:: step() -> None
-
-        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
-
-
-    .. py:method:: reset() -> None
-
-        Forget every snapshot, keeping the registered pairs. The next step starts the history over.
-
-
-    .. py:attribute:: history_size
-        :type: int
-
-        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace.
-
-
-        (read-only)
-
-    .. py:attribute:: max_history
-        :type: int
-
-        The history depth the accelerator was constructed with.
-
-
-        (read-only)
-
-    .. py:attribute:: num_pairs
-        :type: int
-
-        The number of registered ``(amplitude, step)`` pairs.
-
-
-        (read-only)
-
-
-.. py:class:: DiisAcceleratorZ
-
-    Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
-
-    Accelerates the ``t <- t + step`` update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
-    and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
-    coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.
-
-    One ``step`` call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
-    extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
-    so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with ``gesv``.
-
-    **Why the interior is BLAS and memcpy rather than tensor operations**
-
-    A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer's per-call overhead
-    (profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
-    layer would reach (``scal`` + ``axpy``, ``dot`` / ``dotc``), keeping results bitwise identical; a strided view keeps the eager path.
-
-    The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
-    its components in registration order, one ``dot`` per component, which is what the cross-implementation bit-identity gate rests on: one
-    dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
-    before the solve, and a singular B drops the oldest history pair and retries.
-
-    **Operand binding**
-
-    ``add_pair`` binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
-    tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
-    Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.
-
-
-    .. py:method:: __init__(k: int = 8) -> None
-
-        A history of at least 2 is required: one snapshot has nothing to extrapolate between.
-
-
-    .. py:method:: step() -> None
-
-        Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.
-
-
-    .. py:method:: reset() -> None
-
-        Forget every snapshot, keeping the registered pairs. The next step starts the history over.
-
-
-    .. py:attribute:: history_size
-        :type: int
-
-        Snapshots currently held, which ramps to ``max_history`` and can drop on a singular subspace.
-
-
-        (read-only)
-
-    .. py:attribute:: max_history
-        :type: int
-
-        The history depth the accelerator was constructed with.
-
-
-        (read-only)
-
-    .. py:attribute:: num_pairs
-        :type: int
-
-        The number of registered ``(amplitude, step)`` pairs.
-
-
-        (read-only)
-
-
 .. py:class:: DistributiveFactoring
 
     Distributive factoring pass: factors out shared operands from accumulating einsums.
@@ -3814,7 +4172,7 @@ Classes
 
         .. versionadded:: 2.0.0
 
-        :returns: The bytes of every tensor this graph and its bodies read or write that is in memory for the whole replay: the caller's tensors, and any intermediate given storage outside a Materialize node. Each tensor once; views and tensors a Materialize or Free node manages are left out. A backed tensor is read and written through buffers those nodes manage, so its stored bytes are not counted.
+        :returns: The bytes of every tensor this graph and its bodies read or write that is in memory for the whole replay: the caller's tensors, and any intermediate given storage outside a Materialize node. Each tensor once; views and tensors a Materialize or Free node manages are left out. A backed tensor is read and written through buffers those nodes manage, so its stored bytes are not counted. What a node keeps between replays is counted too: a solver's vectors, and the history of an accelerator that a node steps, at its full depth.
 
 
     .. py:method:: set_observer(observer: ExecutionObserver) -> None
@@ -7209,8 +7567,8 @@ Classes
         :type: int
 
         What the replay held from its start to its end outside ``peak_bytes``: the caller's
-        tensors and any intermediate given storage outside a lifecycle node (@ref
-        Graph::resident_bytes). The program held ``peak_bytes`` plus this at its peak.
+        tensors, any intermediate given storage outside a lifecycle node, and what a solver or an
+        accelerator step keeps between replays (``Graph::resident_bytes``). The program held ``peak_bytes`` plus this at its peak.
 
     .. py:attribute:: budget_bytes
         :type: int
@@ -8829,11 +9187,111 @@ Classes
 Functions
 ---------
 
+.. py:function:: _accelerators_c(graph: Graph) -> list[Accelerator]
+
+    The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+
+    What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _accelerators_d(graph: Graph) -> list[Accelerator]
+
+    The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+
+    What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _accelerators_f(graph: Graph) -> list[Accelerator]
+
+    The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+
+    What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _accelerators_z(graph: Graph) -> list[Accelerator]
+
+    The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+
+    What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _make_accelerator_c(method: AcceleratorMethod, k: int, rcond: float, start: int, evict: AcceleratorEviction, restart: float, beta: float, history: AcceleratorHistory, buffer_bytes: int) -> Accelerator
+
+    The same, with the options one by one.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _make_accelerator_d(method: AcceleratorMethod, k: int, rcond: float, start: int, evict: AcceleratorEviction, restart: float, beta: float, history: AcceleratorHistory, buffer_bytes: int) -> Accelerator
+
+    The same, with the options one by one.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _make_accelerator_f(method: AcceleratorMethod, k: int, rcond: float, start: int, evict: AcceleratorEviction, restart: float, beta: float, history: AcceleratorHistory, buffer_bytes: int) -> Accelerator
+
+    The same, with the options one by one.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: _make_accelerator_z(method: AcceleratorMethod, k: int, rcond: float, start: int, evict: AcceleratorEviction, restart: float, beta: float, history: AcceleratorHistory, buffer_bytes: int) -> Accelerator
+
+    The same, with the options one by one.
+
+    .. versionadded:: 2.0.0
+
+
 .. py:function:: _solve_tensor_id(graph: Graph, tensor: Any) -> int
 
     The compiled half of ``einsums.graph.add_davidson``: register a tensor with a graph and return its id.
 
     .. versionadded:: 2.0.0
+
+
+.. py:function:: accelerator_add_pair(accelerator: Accelerator, amplitude: Any, step: Any, weight: float = 1.) -> None
+
+    Register one ``(amplitude, step)`` pair with a convergence accelerator.
+
+    ``amplitude`` is the tensor the iteration updates and ``step`` is the update
+    the body computed, which is also the error vector. Both must
+    outlive the accelerator, and every pair has to be
+    added before the first step - the snapshots are shaped for the pair list.
+
+    ``weight`` is how much the pair counts in the error that is minimized. A pair of
+    weight 0 is carried: it is extrapolated with the coefficients the others
+    fixed, and has no say in them.
+
+    This is bookkeeping, not an operation: it records nothing into an active
+    capture and works the same inside and outside one.
+
+
+.. py:function:: accelerator_buffer_bytes(size: str) -> int
+
+    The bytes a size such as "256MB" names, for the buffer of a history on disk.
+
+    .. versionadded:: 2.0.0
+
+
+.. py:function:: accelerator_step(accelerator: Accelerator) -> None
+
+    Take one step of an accelerator over its registered pairs.
+
+    Outside capture this extrapolates immediately, which is how a host-side
+    convergence loop uses it. Inside capture it records one node that holds the
+    accelerator, so a replay of the graph steps the same history; the
+    node reads every amplitude and step tensor and writes every amplitude, which
+    is what orders it against the body around it. A carried pair's step is left
+    out of the inputs when the accelerator does not read it.
 
 
 .. py:function:: add_davidson_python(graph: Graph, label: str, trials: list[int], images: list[int], values: int, vectors: list[int], diagonal: list[int], left: list[int], tolerance: float, max_space: int, max_iterations: int, guess: bool, correction: bool, allow_unconverged: bool, hermitian: bool) -> IterativeSolve
@@ -8938,30 +9396,6 @@ Functions
     :param label: Human-readable name for profiling and debugging.
     :param executor: Callable that performs the operation.
     :param pure: True to declare the operation pure.
-
-
-.. py:function:: diis_add_pair(accelerator: DiisAccelerator, amplitude: Any, step: Any) -> None
-
-    Register one ``(amplitude, step)`` pair with a DIIS accelerator.
-
-    ``amplitude`` is the tensor the iteration updates and ``step`` is the update
-    the body computed, which DIIS also uses as the error vector. Both are bound
-    by storage, so they must outlive the accelerator, and every pair has to be
-    added before the first step - the snapshots are shaped for the pair list.
-
-    This is bookkeeping, not an operation: it records nothing into an active
-    capture and works the same inside and outside one.
-
-
-.. py:function:: diis_step(accelerator: DiisAccelerator) -> None
-
-    Take one DIIS step over an accelerator's registered pairs.
-
-    Outside capture this extrapolates immediately, which is how a host-side
-    convergence loop uses it. Inside capture it records one node whose executor
-    holds the accelerator, so a replay of the graph steps the same history; the
-    node reads every amplitude and step tensor and writes every amplitude, which
-    is what orders it against the body around it.
 
 
 .. py:function:: duplicate_materializations(graph: Graph) -> list[str]
@@ -9425,6 +9859,66 @@ Functions
 
 Enumerations
 ------------
+
+.. py:class:: AcceleratorEviction
+
+    Which snapshot a full history lets go to make room for the newest.
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:attribute:: Oldest
+        :value: 0
+
+        The one that has been held longest.
+
+
+    .. py:attribute:: LargestError
+        :value: 1
+
+        The one with the largest error norm, and the oldest of those that tie.
+
+
+
+.. py:class:: AcceleratorHistory
+
+    Where a convergence accelerator keeps its snapshots.
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:attribute:: Memory
+        :value: 0
+
+        In memory, as copies of the tensors.
+
+
+    .. py:attribute:: Disk
+        :value: 1
+
+        In a scratch file, read and written through a buffer of ``AcceleratorOptions::buffer_bytes``.
+
+
+
+.. py:class:: AcceleratorMethod
+
+    How a convergence accelerator turns its history into the next amplitudes.
+
+    .. versionadded:: 2.0.0
+
+
+    .. py:attribute:: Diis
+        :value: 0
+
+        Pulay's DIIS; see ``DiisAccelerator``.
+
+
+    .. py:attribute:: Crop
+        :value: 1
+
+        The conjugate residual method with optimal trial vectors; see ``CropAccelerator``.
+
+
 
 .. py:class:: ApproximationEffect
 
@@ -10101,10 +10595,10 @@ Enumerations
         Apply one elementwise operation to a whole list of tiles
 
 
-    .. py:attribute:: DiisStep
+    .. py:attribute:: AcceleratorStep
         :value: 69
 
-        Pulay DIIS extrapolation over an accelerator's (amplitude, step) pairs
+        One step of a convergence accelerator over its (amplitude, step) pairs
 
 
     .. py:attribute:: Custom

@@ -1,0 +1,42 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.CropAccelerator:
+
+=======================================
+einsums::compute_graph::CropAccelerator
+=======================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: template <typename T> CropAccelerator final : public Accelerator<T>
+
+   CROP, the conjugate residual method with optimal trial vectors: DIIS that remembers what it extrapolated to.
+
+   Every step ends by replacing the newest snapshot with the combination the step chose, amplitude and error alike. For a linear problem
+   with a symmetric operator, two such vectors carry everything that a DIIS history of any length does, which is why a short history goes
+   further here: the default is 3. Each option means what it does for DIIS, and ``k`` counts the same thing: the most snapshots held, the
+   newest one included. That makes a history of ``k`` the CROP(k - 1) of the papers that count only the vectors kept from one step to the
+   next.
+
+   The error of a combination is the combination of the errors, which is the true one only when the problem is linear. It steers the
+   coefficients and nothing else: ``AcceleratorDiagnostics::error_norm`` is the norm of the step the iteration itself computed.
+
+   P. Ettenhuber and P. Jorgensen, J. Chem. Theory Comput. 11, 1518 (2015); the algorithm as written out by N. Wan and A. Miedlar,
+   arXiv:2410.03970, Algorithm 2.2.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: explicit CropAccelerator(int k)
+
+   .. cpp:function:: AcceleratorMethod method() const override

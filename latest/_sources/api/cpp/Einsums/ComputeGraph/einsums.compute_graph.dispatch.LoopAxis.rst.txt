@@ -1,0 +1,32 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.LoopAxis:
+
+==========================================
+einsums::compute_graph::dispatch::LoopAxis
+==========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:class:: LoopAxis
+
+   One axis of the generic loop: an index's extent and its step through each operand, 0 where absent.
+
+
+   .. cpp:member:: size_t extent
+
+   .. cpp:member:: size_t a_step
+
+   .. cpp:member:: size_t b_step
+
+   .. cpp:member:: size_t c_step

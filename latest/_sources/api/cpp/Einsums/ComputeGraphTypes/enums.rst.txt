@@ -273,7 +273,7 @@ Defined in headers ``Einsums/ComputeGraphTypes/Descriptors.hpp``, ``Einsums/Comp
 
    .. cpp:enumerator:: TileElementwise
 
-   .. cpp:enumerator:: DiisStep
+   .. cpp:enumerator:: AcceleratorStep
 
    .. cpp:enumerator:: Custom
 

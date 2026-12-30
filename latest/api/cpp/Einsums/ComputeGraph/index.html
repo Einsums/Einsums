@@ -25,20 +25,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../../../_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -49,7 +49,7 @@
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/ComputeGraph/index';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -65,7 +65,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -87,7 +87,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../../../search.html"
@@ -102,7 +103,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -207,7 +208,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -236,15 +237,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -281,7 +282,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -392,15 +393,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -462,6 +463,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dirprod.html">einsums::blas::dirprod</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dot.html">einsums::blas::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dotc.html">einsums::blas::dotc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.exchange_num_threads_this_thread.html">einsums::blas::exchange_num_threads_this_thread</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gees.html">einsums::blas::gees</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.geev.html">einsums::blas::geev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gelqf.html">einsums::blas::gelqf</a></li>
@@ -784,6 +786,21 @@
 </details></li>
 <li class="toctree-l2 current active has-children"><a aria-current="page" class="current reference internal" href="#">ComputeGraph C++ API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.abs.html">einsums::compute_graph::abs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.Accelerator.html">einsums::compute_graph::Accelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_add_pair.html">einsums::compute_graph::accelerator_add_pair</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_buffer_bytes.html">einsums::compute_graph::accelerator_buffer_bytes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_from_name.html">einsums::compute_graph::accelerator_eviction_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_name.html">einsums::compute_graph::accelerator_eviction_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_history_from_name.html">einsums::compute_graph::accelerator_history_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_history_name.html">einsums::compute_graph::accelerator_history_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_method_from_name.html">einsums::compute_graph::accelerator_method_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_method_name.html">einsums::compute_graph::accelerator_method_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_step.html">einsums::compute_graph::accelerator_step</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorDescriptor.html">einsums::compute_graph::AcceleratorDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorDiagnostics.html">einsums::compute_graph::AcceleratorDiagnostics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorOperands.html">einsums::compute_graph::AcceleratorOperands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorOptions.html">einsums::compute_graph::AcceleratorOptions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerators.html">einsums::compute_graph::accelerators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_cg.html">einsums::compute_graph::add_cg</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_davidson.html">einsums::compute_graph::add_davidson</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_davidson_python.html">einsums::compute_graph::add_davidson_python</a></li>
@@ -846,6 +863,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CropAccelerator.html">einsums::compute_graph::CropAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
@@ -876,8 +894,6 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.DiisAccelerator.html">einsums::compute_graph::DiisAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
@@ -892,7 +908,12 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.loop_operand.html">einsums::compute_graph::dispatch::loop_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopAxis.html">einsums::compute_graph::dispatch::LoopAxis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopOperand.html">einsums::compute_graph::dispatch::LoopOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopPlan.html">einsums::compute_graph::dispatch::LoopPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.plan_generic_loop.html">einsums::compute_graph::dispatch::plan_generic_loop</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.run_self_blocks.html">einsums::compute_graph::dispatch::run_self_blocks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.self_blocks_pay.html">einsums::compute_graph::dispatch::self_blocks_pay</a></li>
@@ -1008,6 +1029,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hegv.html">einsums::compute_graph::hegv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HistoryStore.html">einsums::compute_graph::HistoryStore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
@@ -1055,6 +1077,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_accelerator.html">einsums::compute_graph::make_accelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
@@ -1103,6 +1126,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.open_history_store.html">einsums::compute_graph::open_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.operand_inputs.html">einsums::compute_graph::operand_inputs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OperandAccessor.html">einsums::compute_graph::OperandAccessor</a></li>
@@ -1267,6 +1291,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_descriptor.html">einsums::compute_graph::register_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_graph.html">einsums::compute_graph::register_graph</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_history_store.html">einsums::compute_graph::register_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.registered_default_passes.html">einsums::compute_graph::registered_default_passes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.registered_graphs_json.html">einsums::compute_graph::registered_graphs_json</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
@@ -1859,6 +1884,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_cached.html">einsums::packed_gemm::skinny_operand_cached</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
@@ -2277,6 +2303,11 @@
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p><a class="reference internal" href="einsums.compute_graph.Accelerator.html#_CPPv4I0EN7einsums13compute_graph11AcceleratorE" title="einsums::compute_graph::Accelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">Accelerator</span></code></a> - What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.AcceleratorDescriptor.html#_CPPv4N7einsums13compute_graph21AcceleratorDescriptorE" title="einsums::compute_graph::AcceleratorDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorDescriptor</span></code></a> - Metadata for <code class="docutils literal notranslate"><span class="pre">OpKind::AcceleratorStep</span></code>: one step of a convergence accelerator.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.AcceleratorDiagnostics.html#_CPPv4N7einsums13compute_graph22AcceleratorDiagnosticsE" title="einsums::compute_graph::AcceleratorDiagnostics"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorDiagnostics</span></code></a> - What a convergence accelerator did in its last step.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.AcceleratorOperands.html#_CPPv4I0EN7einsums13compute_graph19AcceleratorOperandsE" title="einsums::compute_graph::AcceleratorOperands"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorOperands</span></code></a> - The tensors one accelerator step reads and writes, pair by pair.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.AcceleratorOptions.html#_CPPv4N7einsums13compute_graph18AcceleratorOptionsE" title="einsums::compute_graph::AcceleratorOptions"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorOptions</span></code></a> - How an <code class="docutils literal notranslate"><span class="pre">Accelerator</span></code> runs, whatever its method. The defaults are plain Pulay DIIS.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.ApproximationRecord.html#_CPPv4N7einsums13compute_graph19ApproximationRecordE" title="einsums::compute_graph::ApproximationRecord"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ApproximationRecord</span></code></a> - One lossy rewrite that has been applied to a graph, and what it cost in accuracy.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.ApproximationTolerance.html#_CPPv4N7einsums13compute_graph22ApproximationToleranceE" title="einsums::compute_graph::ApproximationTolerance"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ApproximationTolerance</span></code></a> - The comparison tolerance a set of approximation records implies.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.AxpbyDescriptor.html#_CPPv4N7einsums13compute_graph15AxpbyDescriptorE" title="einsums::compute_graph::AxpbyDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AxpbyDescriptor</span></code></a> - Metadata for Axpby nodes (Y = alpha*X + beta*Y). Prefactors are type-erased (PrefactorScalar) so complex axpby folds exactly, matching EinsumDescriptor.</p></li>
@@ -2301,6 +2332,7 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.CostEstimate.html#_CPPv4N7einsums13compute_graph12CostEstimateE" title="einsums::compute_graph::CostEstimate"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">CostEstimate</span></code></a> - What a node costs to run, in the terms the planners price every node in.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.CostModel.html#_CPPv4N7einsums13compute_graph9CostModelE" title="einsums::compute_graph::CostModel"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">CostModel</span></code></a> - Target-aware cost model built from CPU and GPU device profiles.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.CostQuery.html#_CPPv4N7einsums13compute_graph9CostQueryE" title="einsums::compute_graph::CostQuery"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">CostQuery</span></code></a> - What a <code class="docutils literal notranslate"><span class="pre">cost</span></code> hook is asked about: the node, its graph, and the device it is priced on.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.CropAccelerator.html#_CPPv4I0EN7einsums13compute_graph15CropAcceleratorE" title="einsums::compute_graph::CropAccelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">CropAccelerator</span></code></a> - CROP, the conjugate residual method with optimal trial vectors: DIIS that remembers what it extrapolated to.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DataflowExecutor.html#_CPPv4N7einsums13compute_graph16DataflowExecutorE" title="einsums::compute_graph::DataflowExecutor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DataflowExecutor</span></code></a> - TaskPool dataflow executor, maximum overlap via continuations.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DavidsonOptions.html#_CPPv4N7einsums13compute_graph15DavidsonOptionsE" title="einsums::compute_graph::DavidsonOptions"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DavidsonOptions</span></code></a> - How a Davidson solve runs.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DavidsonTensors.html#_CPPv4N7einsums13compute_graph15DavidsonTensorsE" title="einsums::compute_graph::DavidsonTensors"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DavidsonTensors</span></code></a> - The tensors of a Davidson solve; see <code class="docutils literal notranslate"><span class="pre">add_davidson</span></code>.</p></li>
@@ -2317,9 +2349,12 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.DeviceProfileDB.html#_CPPv4N7einsums13compute_graph15DeviceProfileDBE" title="einsums::compute_graph::DeviceProfileDB"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DeviceProfileDB</span></code></a> - Database of device profiles for known CPUs and GPUs.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DeviceShadowMap.html#_CPPv4N7einsums13compute_graph15DeviceShadowMapE" title="einsums::compute_graph::DeviceShadowMap"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DeviceShadowMap</span></code></a> - Manages device (GPU) shadow allocations for tensors.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DeviceTransferCounts.html#_CPPv4N7einsums13compute_graph20DeviceTransferCountsE" title="einsums::compute_graph::DeviceTransferCounts"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DeviceTransferCounts</span></code></a> - Copies between host and device memory; see <code class="docutils literal notranslate"><span class="pre">Graph::device_transfers</span></code>.</p></li>
-<li><p><a class="reference internal" href="einsums.compute_graph.DiisAccelerator.html#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DiisAccelerator</span></code></a> - Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.DiisAccelerator.html#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DiisAccelerator</span></code></a> - Pulay’s DIIS: every snapshot is kept as the iteration left it, until the history is full.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.BlasOperand.html#_CPPv4N7einsums13compute_graph8dispatch11BlasOperandE" title="einsums::compute_graph::dispatch::BlasOperand"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">BlasOperand</span></code></a> - How BLAS reads one merged two-axis operand: its transpose flag and leading dimension.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.FusedAxis.html#_CPPv4N7einsums13compute_graph8dispatch9FusedAxisE" title="einsums::compute_graph::dispatch::FusedAxis"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">FusedAxis</span></code></a> - One operand’s axes for a group of index letters, merged into a single axis.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.dispatch.LoopAxis.html#_CPPv4N7einsums13compute_graph8dispatch8LoopAxisE" title="einsums::compute_graph::dispatch::LoopAxis"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">LoopAxis</span></code></a> - One axis of the generic loop: an index’s extent and its step through each operand, 0 where absent.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.dispatch.LoopOperand.html#_CPPv4N7einsums13compute_graph8dispatch11LoopOperandE" title="einsums::compute_graph::dispatch::LoopOperand"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">LoopOperand</span></code></a> - One operand as the generic loop’s plan needs it: the extent and stride of each axis its index list names, read through the tensor’s own dim() and stride().</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.dispatch.LoopPlan.html#_CPPv4N7einsums13compute_graph8dispatch8LoopPlanE" title="einsums::compute_graph::dispatch::LoopPlan"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">LoopPlan</span></code></a> - The two loop nests of the generic contraction, outermost axis first.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.SelfBlocks.html#_CPPv4N7einsums13compute_graph8dispatch10SelfBlocksE" title="einsums::compute_graph::dispatch::SelfBlocks"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">SelfBlocks</span></code></a> - A contraction of a tensor with itself, read as one square matrix product per pair of outer indices.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.DotDescriptor.html#_CPPv4N7einsums13compute_graph13DotDescriptorE" title="einsums::compute_graph::DotDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">DotDescriptor</span></code></a> - Metadata for the DENSE <code class="docutils literal notranslate"><span class="pre">OpKind::Dot</span></code> nodes.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.EfficiencyCurve.html#_CPPv4N7einsums13compute_graph15EfficiencyCurveE" title="einsums::compute_graph::EfficiencyCurve"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">EfficiencyCurve</span></code></a> - Measured speedup against thread count for one kernel family at one size class.</p></li>
@@ -2374,6 +2409,7 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.GroupedGatherRotateDescriptor.html#_CPPv4N7einsums13compute_graph29GroupedGatherRotateDescriptorE" title="einsums::compute_graph::GroupedGatherRotateDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">GroupedGatherRotateDescriptor</span></code></a> - Metadata for <code class="docutils literal notranslate"><span class="pre">OpKind::GroupedGatherRotate</span></code> nodes.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.GroupedSandwichDescriptor.html#_CPPv4N7einsums13compute_graph25GroupedSandwichDescriptorE" title="einsums::compute_graph::GroupedSandwichDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">GroupedSandwichDescriptor</span></code></a> - Metadata for <code class="docutils literal notranslate"><span class="pre">OpKind::GroupedSandwich</span></code> nodes.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.HeevDescriptor.html#_CPPv4N7einsums13compute_graph14HeevDescriptorE" title="einsums::compute_graph::HeevDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">HeevDescriptor</span></code></a> - Metadata for the DENSE <code class="docutils literal notranslate"><span class="pre">OpKind::Heev</span></code> nodes: the Hermitian eigendecomposition <span class="math notranslate nohighlight">\(A = V \operatorname{diag}(W) V^H\)</span>, in place.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.HistoryStore.html#_CPPv4N7einsums13compute_graph12HistoryStoreE" title="einsums::compute_graph::HistoryStore"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">HistoryStore</span></code></a> - Scratch storage for a convergence accelerator’s history, outside memory.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.HostPlacement.html#_CPPv4N7einsums13compute_graph13HostPlacementE" title="einsums::compute_graph::HostPlacement"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">HostPlacement</span></code></a> - Runs every node on the host, whatever the plan says.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.InterfaceManifest.html#_CPPv4N7einsums13compute_graph17InterfaceManifestE" title="einsums::compute_graph::InterfaceManifest"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">InterfaceManifest</span></code></a> - A graph’s named, typed, space-annotated, ownership-scoped interface.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.InvertDescriptor.html#_CPPv4N7einsums13compute_graph16InvertDescriptorE" title="einsums::compute_graph::InvertDescriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">InvertDescriptor</span></code></a> - Metadata for <code class="docutils literal notranslate"><span class="pre">OpKind::Invert</span></code> nodes: <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">:=</span> <span class="pre">A^{-1}</span></code>, in place.</p></li>
@@ -2584,6 +2620,16 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="einsums.compute_graph.abs.html#_CPPv4I00EIQaa12DenseOrTiledI10ResultTypeE12DenseOrTiledI5ATypeEEN7einsums13compute_graph3absEvP10ResultTypeRK5AType" title="einsums::compute_graph::abs"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">abs</span></code></a> - Graph-aware magnitude: <code class="docutils literal notranslate"><span class="pre">out</span> <span class="pre">:=</span> <span class="pre">|A|</span></code>. Real or complex <code class="docutils literal notranslate"><span class="pre">A</span></code> produces real <code class="docutils literal notranslate"><span class="pre">out</span></code>. Dense or tiled.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_add_pair.html#_CPPv4I_24RuntimeRankTensorConcept_24RuntimeRankTensorConceptEIQ14SameUnderlyingI7AmpType8StepTypeEEN7einsums13compute_graph20accelerator_add_pairEvP11AcceleratorIN7AmpType9ValueTypeEEP7AmpTypeP8StepTyped" title="einsums::compute_graph::accelerator_add_pair"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_add_pair</span></code></a> - Register one <code class="docutils literal notranslate"><span class="pre">(amplitude,</span> <span class="pre">step)</span></code> pair with a convergence accelerator.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_buffer_bytes.html#_CPPv4N7einsums13compute_graph24accelerator_buffer_bytesERKNSt6stringE" title="einsums::compute_graph::accelerator_buffer_bytes"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_buffer_bytes</span></code></a> - The bytes a size such as “256MB” names, for the buffer of a history on disk.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_from_name.html#_CPPv4N7einsums13compute_graph30accelerator_eviction_from_nameENSt11string_viewE" title="einsums::compute_graph::accelerator_eviction_from_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_eviction_from_name</span></code></a> - The rule <code class="docutils literal notranslate"><span class="pre">name</span></code> spells, or nothing.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_name.html#_CPPv4N7einsums13compute_graph25accelerator_eviction_nameE19AcceleratorEviction" title="einsums::compute_graph::accelerator_eviction_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_eviction_name</span></code></a> - The name of an eviction rule, as Python and saved graphs spell it.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_history_from_name.html#_CPPv4N7einsums13compute_graph29accelerator_history_from_nameENSt11string_viewE" title="einsums::compute_graph::accelerator_history_from_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_history_from_name</span></code></a> - The place <code class="docutils literal notranslate"><span class="pre">name</span></code> spells, or nothing.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_history_name.html#_CPPv4N7einsums13compute_graph24accelerator_history_nameE18AcceleratorHistory" title="einsums::compute_graph::accelerator_history_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_history_name</span></code></a> - The name of a place, as Python and saved graphs spell it.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_method_from_name.html#_CPPv4N7einsums13compute_graph28accelerator_method_from_nameENSt11string_viewE" title="einsums::compute_graph::accelerator_method_from_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_method_from_name</span></code></a> - The method <code class="docutils literal notranslate"><span class="pre">name</span></code> spells, or nothing.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_method_name.html#_CPPv4N7einsums13compute_graph23accelerator_method_nameE17AcceleratorMethod" title="einsums::compute_graph::accelerator_method_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_method_name</span></code></a> - The name of a method, as Python and saved graphs spell it.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerator_step.html#_CPPv4I0EN7einsums13compute_graph16accelerator_stepEvRKNSt10shared_ptrI11AcceleratorI1TEEE" title="einsums::compute_graph::accelerator_step"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerator_step</span></code></a> - Take one step of an accelerator over its registered pairs.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.accelerators.html#_CPPv4I0EN7einsums13compute_graph12acceleratorsENSt6vectorINSt10shared_ptrI11AcceleratorI1TEEEEERK5Graph" title="einsums::compute_graph::accelerators"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">accelerators</span></code></a> - The accelerators the nodes of <code class="docutils literal notranslate"><span class="pre">graph</span></code> and of its bodies step, of element type <code class="docutils literal notranslate"><span class="pre">T</span></code>, in node order.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.add_cg.html#_CPPv4N7einsums13compute_graph6add_cgER5GraphNSt6stringERK13LinearTensorsRK13LinearOptions" title="einsums::compute_graph::add_cg"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">add_cg</span></code></a> - Add a node that solves <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">x</span> <span class="pre">=</span> <span class="pre">b</span></code> for a Hermitian positive definite operator by conjugate gradients.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.add_davidson.html#_CPPv4N7einsums13compute_graph12add_davidsonER5GraphNSt6stringERK15DavidsonTensorsRK15DavidsonOptions" title="einsums::compute_graph::add_davidson"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">add_davidson</span></code></a> - Add a node that finds the lowest eigenpairs of an operator by Davidson’s method.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.add_davidson_python.html#_CPPv4N7einsums13compute_graph19add_davidson_pythonER5GraphNSt6stringERKNSt6vectorINSt6size_tEEERKNSt6vectorINSt6size_tEEENSt6size_tERKNSt6vectorINSt6size_tEEERKNSt6vectorINSt6size_tEEERKNSt6vectorINSt6size_tEEEdNSt6size_tENSt6size_tEbbbb" title="einsums::compute_graph::add_davidson_python"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">add_davidson_python</span></code></a> - The compiled half of <code class="docutils literal notranslate"><span class="pre">einsums.graph.add_davidson</span></code>; the ids are from <code class="docutils literal notranslate"><span class="pre">solve_tensor_id</span></code>.</p></li>
@@ -2635,8 +2681,6 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.destination_rule_violation.html#_CPPv4N7einsums13compute_graph26destination_rule_violationERK5GraphRK4Node" title="einsums::compute_graph::destination_rule_violation"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">destination_rule_violation</span></code></a> - Why <code class="docutils literal notranslate"><span class="pre">node</span></code> breaks the destination rule, or empty when it keeps it.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.det.html#_CPPv4I_13MatrixOperandEN7einsums13compute_graph3detEvPN5AType9ValueTypeERK5AType" title="einsums::compute_graph::det"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">det</span></code></a> - Determinant of a square matrix into the scalar <code class="docutils literal notranslate"><span class="pre">result</span></code>, which a replay writes.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.diagonal.html#_CPPv4I_22CoreBasicTensorConcept_22CoreBasicTensorConceptEIQNSt9is_same_vIN10ResultType9ValueTypeEN5AType9ValueTypeEEEEN7einsums13compute_graph8diagonalEvP10ResultTypeRK5AType" title="einsums::compute_graph::diagonal"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">diagonal</span></code></a> - Graph-aware diagonal extraction: <code class="docutils literal notranslate"><span class="pre">out[i]</span> <span class="pre">:=</span> <span class="pre">A[i,</span> <span class="pre">i]</span></code>.</p></li>
-<li><p><a class="reference internal" href="einsums.compute_graph.diis_add_pair.html#_CPPv4I_24RuntimeRankTensorConcept_24RuntimeRankTensorConceptEIQ14SameUnderlyingI7AmpType8StepTypeEEN7einsums13compute_graph13diis_add_pairEvP15DiisAcceleratorIN7AmpType9ValueTypeEEP7AmpTypeP8StepType" title="einsums::compute_graph::diis_add_pair"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">diis_add_pair</span></code></a> - Register one <code class="docutils literal notranslate"><span class="pre">(amplitude,</span> <span class="pre">step)</span></code> pair with a DIIS accelerator.</p></li>
-<li><p><a class="reference internal" href="einsums.compute_graph.diis_step.html#_CPPv4I0EN7einsums13compute_graph9diis_stepEvRKNSt10shared_ptrI15DiisAcceleratorI1TEEE" title="einsums::compute_graph::diis_step"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">diis_step</span></code></a> - Take one DIIS step over an accelerator’s registered pairs.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.blas_operand.html#_CPPv4N7einsums13compute_graph8dispatch12blas_operandERK9FusedAxisRK9FusedAxis" title="einsums::compute_graph::dispatch::blas_operand"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">blas_operand</span></code></a> - The BLAS reading of a logical <code class="docutils literal notranslate"><span class="pre">rows</span></code> x <code class="docutils literal notranslate"><span class="pre">cols</span></code> operand, or nothing when no axis has unit stride.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.eager_contraction_site.html#_CPPv4N7einsums13compute_graph8dispatch22eager_contraction_siteERKNSt6vectorINSt6stringEEERKNSt6vectorINSt6stringEEERKNSt6vectorINSt6stringEEERKNSt6vectorINSt6stringEEEbb" title="einsums::compute_graph::dispatch::eager_contraction_site"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">eager_contraction_site</span></code></a> - A memo site for an eager contraction, which has no graph node to hold one.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.einsum_empty_operands.html#_CPPv4I000EN7einsums13compute_graph8dispatch21einsum_empty_operandsEbN5CType9ValueTypeEP5CTypeRK5ATypeRK5BType" title="einsums::compute_graph::dispatch::einsum_empty_operands"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">einsum_empty_operands</span></code></a> - Zero-extent operands: nothing to contract, but BLAS-style semantics still apply the output prefactor. An empty C is a pure no-op; an empty input with a non-empty C (zero-extent link or trace letter) means C = c_pf * C, with c_pf == 0 assigning zero rather than multiplying so stale NaNs never survive. Handled once, before any kernel, so no fast path (BLAS wrappers, PackedGemm tiling, generic loop) needs its own empty-tensor bookkeeping. Returns true when it handled the call.</p></li>
@@ -2648,7 +2692,9 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.generic_string_einsum.html#_CPPv4I_18BasicTensorConcept_18BasicTensorConcept_18BasicTensorConceptEIQaaN6detail13EinsumElementIN5AType9ValueTypeEEEaaN6detail13EinsumElementIN5BType9ValueTypeEEEaaN6detail13EinsumElementIN5CType9ValueTypeEEEN6detail10storable_vIN6detail8PromoteTIN5AType9ValueTypeEN5BType9ValueTypeEEEN5CType9ValueTypeEEEEN7einsums13compute_graph8dispatch21generic_string_einsumEvRK16ParsedEinsumSpecRKNSt6vectorINSt6stringEEEN5CType9ValueTypeEP5CTypeN6detail8PromoteTIN5AType9ValueTypeEN5BType9ValueTypeEEERK5ATypeRK5BTypebb" title="einsums::compute_graph::dispatch::generic_string_einsum"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">generic_string_einsum</span></code></a> - Generic runtime nested-loop contraction for arbitrary rank/pattern.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route.html#_CPPv4N7einsums13compute_graph8dispatch19last_dispatch_routeEv" title="einsums::compute_graph::dispatch::last_dispatch_route"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">last_dispatch_route</span></code></a> - Name of the kernel route the most recent string_einsum call on this thread selected (“packed_gemm”, “gemv_mat_vec”, “generic_loop”, “generic_loop_repeated_indices”, “empty_input_scale_only”, …).</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route_name.html#_CPPv4N7einsums13compute_graph8dispatch24last_dispatch_route_nameEv" title="einsums::compute_graph::dispatch::last_dispatch_route_name"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">last_dispatch_route_name</span></code></a> - The kernel route the most recent contraction on this thread took, as a string.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.dispatch.loop_operand.html#_CPPv4I0EN7einsums13compute_graph8dispatch12loop_operandE11LoopOperandRKNSt6vectorINSt6stringEEERK10TensorType" title="einsums::compute_graph::dispatch::loop_operand"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">loop_operand</span></code></a> - <code class="docutils literal notranslate"><span class="pre">t's</span></code> extents and strides over the axes <code class="docutils literal notranslate"><span class="pre">indices</span></code> names. Throws std::out_of_range when <code class="docutils literal notranslate"><span class="pre">t</span></code> has fewer axes.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.mixed_string_einsum.html#_CPPv4I_18BasicTensorConcept_18BasicTensorConcept_18BasicTensorConceptEIQaaN6detail13EinsumElementIN5AType9ValueTypeEEEaaN6detail13EinsumElementIN5BType9ValueTypeEEEaaN6detail13EinsumElementIN5CType9ValueTypeEEEntaaNSt9is_same_vIN5AType9ValueTypeEN5BType9ValueTypeEEENSt9is_same_vIN5AType9ValueTypeEN5CType9ValueTypeEEEEN7einsums13compute_graph8dispatch19mixed_string_einsumEvRK16ParsedEinsumSpecN5CType9ValueTypeEP5CTypeN6detail8PromoteTIN5AType9ValueTypeEN5BType9ValueTypeEEERK5ATypeRK5BTypebbPKNSt6vectorINSt6stringEEE" title="einsums::compute_graph::dispatch::mixed_string_einsum"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">mixed_string_einsum</span></code></a> - An einsum whose operands do not all share one element type.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.dispatch.plan_generic_loop.html#_CPPv4N7einsums13compute_graph8dispatch17plan_generic_loopERK16ParsedEinsumSpecRKNSt6vectorINSt6stringEEERK11LoopOperandRK11LoopOperandRK11LoopOperand" title="einsums::compute_graph::dispatch::plan_generic_loop"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">plan_generic_loop</span></code></a> - The loops <code class="docutils literal notranslate"><span class="pre">generic_string_einsum</span></code> runs for <code class="docutils literal notranslate"><span class="pre">parsed</span></code>. Nothing here depends on an element type, so it is compiled once and not for each of the engine’s type combinations.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.reduce_lone_letters.html#_CPPv4I00EN7einsums13compute_graph8dispatch19reduce_lone_lettersEbRKNSt6vectorINSt6stringEEERK10TensorTypeRKNSt6vectorINSt6stringEEERKNSt6vectorINSt6stringEEERNSt6vectorINSt6stringEEERNSt6vectorI1TEERN6detail10TensorImplI1TEE" title="einsums::compute_graph::dispatch::reduce_lone_letters"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">reduce_lone_letters</span></code></a> - Sum an operand over its lone letters, the ones in no other operand and not in C.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.run_self_blocks.html#_CPPv4I0EN7einsums13compute_graph8dispatch15run_self_blocksEvRK10SelfBlocks1TPK1TP1T" title="einsums::compute_graph::dispatch::run_self_blocks"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">run_self_blocks</span></code></a> - Overwrite C with alpha times the self-contraction <code class="docutils literal notranslate"><span class="pre">s</span></code> describes, computing each symmetric pair of blocks once.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.dispatch.self_blocks_pay.html#_CPPv4I0EN7einsums13compute_graph8dispatch15self_blocks_payEbRK10SelfBlocks" title="einsums::compute_graph::dispatch::self_blocks_pay"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">self_blocks_pay</span></code></a> - Whether computing half the blocks one at a time beats PackedGemm on the whole product.</p></li>
@@ -2737,6 +2783,7 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.load_graph_file_into.html#_CPPv4N7einsums13compute_graph20load_graph_file_intoERKNSt6stringER13SpaceRegistry" title="einsums::compute_graph::load_graph_file_into"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">load_graph_file_into</span></code></a> - Read <code class="docutils literal notranslate"><span class="pre">path</span></code> back against <code class="docutils literal notranslate"><span class="pre">registry</span></code>, throwing on failure. The Python spelling.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.load_graph_string.html#_CPPv4N7einsums13compute_graph17load_graph_stringENSt11string_viewE" title="einsums::compute_graph::load_graph_string"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">load_graph_string</span></code></a> - Read <code class="docutils literal notranslate"><span class="pre">einsums_graph_ir</span></code> text back as a runnable graph.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.lower_region.html#_CPPv4N7einsums13compute_graph12lower_regionER5GraphRK6RegionRK10TensorExpr" title="einsums::compute_graph::lower_region"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">lower_region</span></code></a> - Rebuild <code class="docutils literal notranslate"><span class="pre">region</span></code> of <code class="docutils literal notranslate"><span class="pre">graph</span></code> from <code class="docutils literal notranslate"><span class="pre">expr</span></code>, in place.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.make_accelerator.html#_CPPv4I0EN7einsums13compute_graph16make_acceleratorENSt10shared_ptrI11AcceleratorI1TEEE17AcceleratorMethodRK18AcceleratorOptions" title="einsums::compute_graph::make_accelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">make_accelerator</span></code></a> - An accelerator that runs <code class="docutils literal notranslate"><span class="pre">method</span></code>, to add pairs to.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.make_approximation_record.html#_CPPv4N7einsums13compute_graph25make_approximation_recordENSt6stringE19ApproximationEffectddNSt6vectorINSt6stringEEENSt6vectorINSt6stringEEENSt6stringE19ApproximationOriginNSt6stringE" title="einsums::compute_graph::make_approximation_record"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">make_approximation_record</span></code></a> - Build an <code class="docutils literal notranslate"><span class="pre">ApproximationRecord</span></code> in one call.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.make_deferred_handle.html#_CPPv4I_21GraphCapturableTensorEN7einsums13compute_graph20make_deferred_handleE12TensorHandleP10TensorType" title="einsums::compute_graph::make_deferred_handle"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">make_deferred_handle</span></code></a> - Construct the handle a DEFERRED declaration registers.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.make_handle.html#_CPPv4I_21GraphCapturableTensorEN7einsums13compute_graph11make_handleE12TensorHandleRK10TensorType8TensorIdPKv" title="einsums::compute_graph::make_handle"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">make_handle</span></code></a> - Construct a TensorHandle from a typed tensor.</p></li>
@@ -2763,6 +2810,7 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.norm.html#_CPPv4I_22CoreBasicTensorConceptEIQ19LibraryElementTypesI5ATypeEEN7einsums13compute_graph4normEvP14RemoveComplexTIN5AType9ValueTypeEEN14linear_algebra4NormERK5AType" title="einsums::compute_graph::norm"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">norm</span></code></a> - Graph-aware norm writing result to a pre-allocated scalar.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.norm_python.html#_CPPv4I_22CoreBasicTensorConcept0EIQaaNSt9is_same_vIN10ResultType9ValueTypeE14RemoveComplexTIN5AType9ValueTypeEEEE12DenseOrTiledI5ATypeEEN7einsums13compute_graph11norm_pythonEvP10ResultTypeN14linear_algebra4NormERK5AType" title="einsums::compute_graph::norm_python"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">norm_python</span></code></a> - Python-friendly graph-aware norm: writes the result into <code class="docutils literal notranslate"><span class="pre">result-&gt;data()[0]</span></code>.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.open_backing.html#_CPPv4N7einsums13compute_graph12open_backingERKNSt6stringERKNSt6vectorINSt4pairINSt6stringENSt6stringEEEEEb" title="einsums::compute_graph::open_backing"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">open_backing</span></code></a> - Open a saved location through its registered kind.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.open_history_store.html#_CPPv4N7einsums13compute_graph18open_history_storeEN11packed_gemm10ScalarTypeENSt6size_tERKNSt6vectorINSt6size_tEEE" title="einsums::compute_graph::open_history_store"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">open_history_store</span></code></a> - Open a store through the registered factory.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.operand_inputs.html#_CPPv4N7einsums13compute_graph14operand_inputsERK4Node" title="einsums::compute_graph::operand_inputs"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">operand_inputs</span></code></a> - The inputs <code class="docutils literal notranslate"><span class="pre">node</span></code> reads besides its destination: its input list without the trailing destination entry. All of the inputs for a node the rule does not cover.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.outer_sum.html#_CPPv4I_22CoreBasicTensorConcept_22CoreBasicTensorConceptEIQNSt9is_same_vIN10ResultType9ValueTypeEN10VectorType9ValueTypeEEEEN7einsums13compute_graph9outer_sumEvP10ResultTypeNSt6vectorIPK10VectorTypeEENSt6vectorIdEE" title="einsums::compute_graph::outer_sum"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">outer_sum</span></code></a> - Outer sum of N rank-1 vectors with per-axis coefficients.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.output_symmetry.html#_CPPv4N7einsums13compute_graph15output_symmetryERK5GraphRK4Node" title="einsums::compute_graph::output_symmetry"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">output_symmetry</span></code></a> - The symmetry <code class="docutils literal notranslate"><span class="pre">node's</span></code> single output unconditionally has once the node has run.</p></li>
@@ -2825,6 +2873,7 @@
 <li><p><a class="reference internal" href="einsums.compute_graph.register_default_pass.html#_CPPv4N7einsums13compute_graph21register_default_passENSt11string_viewE10PassAnchorNSt8functionIFNSt10shared_ptrI13OptimizerPassEEvEEENSt11string_viewE" title="einsums::compute_graph::register_default_pass"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">register_default_pass</span></code></a> - Run a pass from outside the library in every default pipeline that holds its anchor.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.register_descriptor.html#_CPPv4N7einsums13compute_graph19register_descriptorE15DescriptorCodec" title="einsums::compute_graph::register_descriptor"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">register_descriptor</span></code></a> - Register <code class="docutils literal notranslate"><span class="pre">codec</span></code> for the descriptor named <code class="docutils literal notranslate"><span class="pre">codec.name</span></code>.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.register_graph.html#_CPPv4N7einsums13compute_graph14register_graphEP5Graph" title="einsums::compute_graph::register_graph"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">register_graph</span></code></a> - Register a graph for profiler visibility.</p></li>
+<li><p><a class="reference internal" href="einsums.compute_graph.register_history_store.html#_CPPv4N7einsums13compute_graph22register_history_storeE19HistoryStoreFactory" title="einsums::compute_graph::register_history_store"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">register_history_store</span></code></a> - Name the factory <code class="docutils literal notranslate"><span class="pre">open_history_store</span></code> calls. Do it once, from a namespace-scope initializer.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.registered_default_passes.html#_CPPv4N7einsums13compute_graph25registered_default_passesEv" title="einsums::compute_graph::registered_default_passes"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">registered_default_passes</span></code></a> - Every pass registered with <code class="docutils literal notranslate"><span class="pre">register_default_pass</span></code>, in registration order.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.registered_graphs_json.html#_CPPv4N7einsums13compute_graph22registered_graphs_jsonEv" title="einsums::compute_graph::registered_graphs_json"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">registered_graphs_json</span></code></a> - Get JSON describing all registered compute graphs.</p></li>
 <li><p><a class="reference internal" href="einsums.compute_graph.reset_stale_thread_plan_fallbacks.html#_CPPv4N7einsums13compute_graph33reset_stale_thread_plan_fallbacksEv" title="einsums::compute_graph::reset_stale_thread_plan_fallbacks"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">reset_stale_thread_plan_fallbacks</span></code></a> - Forget the recorded fallbacks. For tests and diagnostics.</p></li>
@@ -2926,6 +2975,9 @@
 <section id="enumerations">
 <h2>Enumerations<a class="headerlink" href="#enumerations" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph19AcceleratorEvictionE" title="einsums::compute_graph::AcceleratorEviction"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorEviction</span></code></a> - Which snapshot a full history lets go to make room for the newest.</p></li>
+<li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph18AcceleratorHistoryE" title="einsums::compute_graph::AcceleratorHistory"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorHistory</span></code></a> - Where a convergence accelerator keeps its snapshots.</p></li>
+<li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph17AcceleratorMethodE" title="einsums::compute_graph::AcceleratorMethod"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AcceleratorMethod</span></code></a> - How a convergence accelerator turns its history into the next amplitudes.</p></li>
 <li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph19ApproximationEffectE" title="einsums::compute_graph::ApproximationEffect"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ApproximationEffect</span></code></a> - What a lossy pass’s tolerance is a bound ON.</p></li>
 <li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph19ApproximationOriginE" title="einsums::compute_graph::ApproximationOrigin"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ApproximationOrigin</span></code></a> - Where a bound’s number came from.</p></li>
 <li><p><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph10BisectModeE" title="einsums::compute_graph::BisectMode"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">BisectMode</span></code></a> - How many passes a trial turns on at once.</p></li>
@@ -2968,9 +3020,11 @@
 <section id="types">
 <h2>Types<a class="headerlink" href="#types" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph14AnyAcceleratorE" title="einsums::compute_graph::AnyAccelerator"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">AnyAccelerator</span></code></a> - An accelerator of any element type a graph takes. Null, whichever type it names, stands for none.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph10ExtentListE" title="einsums::compute_graph::ExtentList"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ExtentList</span></code></a> - The extents of a node’s outputs, one list per output in the node’s output order.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph12ExtentLookupE" title="einsums::compute_graph::ExtentLookup"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">ExtentLookup</span></code></a> - Resolves a variable to a numeric extent, or reports that it cannot.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph8FamilyIdE" title="einsums::compute_graph::FamilyId"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">FamilyId</span></code></a> - Index into <code class="docutils literal notranslate"><span class="pre">TensorExpr::families</span></code>. Positional and dense, like <code class="docutils literal notranslate"><span class="pre">TermId</span></code>.</p></li>
+<li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph19HistoryStoreFactoryE" title="einsums::compute_graph::HistoryStoreFactory"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">HistoryStoreFactory</span></code></a> - Opens a store of <code class="docutils literal notranslate"><span class="pre">slots</span></code> slots, each with a vector of every length in <code class="docutils literal notranslate"><span class="pre">lengths</span></code>, in elements of <code class="docutils literal notranslate"><span class="pre">dtype</span></code>.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph13LoopConditionE" title="einsums::compute_graph::LoopCondition"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">LoopCondition</span></code></a> - Convergence/termination predicate for loop stages.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph15PrefactorScalarE" title="einsums::compute_graph::PrefactorScalar"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">PrefactorScalar</span></code></a> - Type-erased prefactor scalar. Default-constructs to <code class="docutils literal notranslate"><span class="pre">double{0}</span></code>.</p></li>
 <li><p><a class="reference internal" href="types.html#_CPPv4N7einsums13compute_graph10SlabReaderE" title="einsums::compute_graph::SlabReader"><code class="xref cpp cpp-any docutils literal notranslate"><span class="pre">SlabReader</span></code></a> - Read one slab of a backed tensor.</p></li>
@@ -3117,9 +3171,9 @@
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -3152,7 +3206,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

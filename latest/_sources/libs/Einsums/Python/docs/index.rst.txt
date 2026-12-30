@@ -136,19 +136,45 @@ exist on the Python side.
     C++'s ``PassManager::create_default()``. The static factory cannot be bound
     directly (``PassManager`` holds non-copyable members), so this constructs an
     empty one and calls ``populate_default()`` in place.
-``cg.diis(pairs, k=8)`` / ``cg.DIISAccelerator``
-    Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
+``cg.accelerate(pairs, method="diis", k=None, rcond=None, *, start=1, evict="oldest", restart=None, beta=0.0, weights=None, carry=None)`` / ``cg.Accelerator``
+    A convergence accelerator for fixed-point iterations captured as graph loops.
     It keeps a short history of (amplitude, step) snapshots and replaces the
     amplitudes with the least-squares extrapolant between replays, taking the
     update step itself as the error vector.
-    ``DIISAccelerator`` is a shell over the C++ ``DiisAccelerator<T>``: a step is
-    one call across the boundary whatever the pair count, where the earlier
-    implementation made hundreds. ``cg.diis`` returns it for pairs of dense
-    runtime tensors sharing one dtype, and falls back to the Python
-    ``cg._PyDiis`` - the same algorithm, driven operand by operand - for tiled
-    amplitudes or mixed dtypes. ``cg.diis_step(accelerator)`` is the captured
+    ``method="diis"`` is Pulay's DIIS and ``method="crop"`` is CROP, which keeps the
+    extrapolant in place of the newest snapshot, so that a short history goes
+    further. ``k`` is the most snapshots held, 8 for DIIS and 3 for CROP unless
+    given. ``cg.diis(pairs, k=8, ...)`` is short for the first and takes the same
+    options.
+    ``Accelerator`` is a shell over the C++ ``Accelerator<T>``: a step is
+    one call across the boundary whatever the pair count. A pair is two dense
+    runtime tensors or two tiled ones, and all of them must have one dtype.
+    ``cg.accelerator_step(accelerator)`` is the captured
     form: one graph node, reading every amplitude and step tensor and writing
-    every amplitude, so the hazard scan orders it inside a loop body.
+    every amplitude, so the hazard scan orders it inside a loop body. The node is
+    saved with its graph, except over tiled tensors, and the history is not: a
+    loaded graph starts with an empty one. ``cg.accelerators(graph)`` returns the
+    accelerators a graph steps, which is how to read a loaded one's diagnostics.
+    ``acc.diagnostics`` says what the last step did: its ``coefficients``,
+    ``error_norm``, ``rcond``, ``history_size``, whether a snapshot was
+    ``evicted`` or dropped (``dropped_singular``, ``dropped_ill_conditioned``), and
+    whether the history ``restarted``.
+    ``rcond`` runs from 1, independent error vectors, to 0, dependent ones.
+    Passing a threshold as ``rcond=`` drops the oldest snapshots while the history
+    measures below it; without one, only an exactly singular history drops any.
+    ``start`` delays the extrapolation, ``evict="largest_error"`` changes which
+    snapshot a full history lets go, ``restart`` starts the history over when the
+    error grows by that factor, and ``beta`` is Anderson's mixing parameter:
+    negative damps, and ``k=1, beta=alpha - 1`` is plain damping by ``alpha``.
+    ``weights`` says how much each pair counts in the error that is minimized.
+    ``carry`` lists pairs that are extrapolated with the others' coefficients and
+    have no say in them; their steps are not kept, which halves their history.
+    ``history="disk"`` keeps the snapshots in a scratch file, read through a buffer
+    of at most ``buffer`` (256 MB unless given). The file is deleted with the
+    accelerator, ``acc.history_disk_bytes`` is its size, and every pair must be dense.
+    ``acc.history_bytes`` is the memory the snapshots, or that buffer, take. A graph counts a full
+    history against its memory budget when one of its nodes takes the step, and
+    cannot see one that steps through ``acc.wrap`` or ``acc.step``.
 
 ``cg.add_davidson(graph, label, vectors, images, values, eigenvectors, diagonal=None, left_eigenvectors=None, ...)``
     A node that finds the lowest eigenpairs of an operator, whose product with a

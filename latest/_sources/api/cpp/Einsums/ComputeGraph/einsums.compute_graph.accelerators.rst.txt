@@ -1,0 +1,27 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.accelerators:
+
+====================================
+einsums::compute_graph::accelerators
+====================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:function:: template <typename T> std::vector<std::shared_ptr<Accelerator<T>>> accelerators(const Graph &graph)
+
+   The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
+
+   What reaches a loaded graph's accelerators, for their diagnostics or to reset them. A loaded one starts with an empty history.
+
+   .. versionadded:: 2.0.0

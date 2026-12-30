@@ -1,0 +1,24 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.dispatch.plan_generic_loop:
+
+===================================================
+einsums::compute_graph::dispatch::plan_generic_loop
+===================================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/StringDispatch.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph::dispatch
+
+.. cpp:function:: LoopPlan plan_generic_loop(const ParsedEinsumSpec &parsed, const std::vector<std::string> &links, const LoopOperand &a, const LoopOperand &b, const LoopOperand &c)
+
+   The loops ``generic_string_einsum`` runs for ``parsed``. Nothing here depends on an element type,
+   so it is compiled once and not for each of the engine's type combinations.

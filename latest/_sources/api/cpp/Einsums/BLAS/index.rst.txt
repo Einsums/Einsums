@@ -37,6 +37,7 @@ Functions
 - :cpp:any:`~einsums::blas::dirprod` - Computes the direct product between two vectors, scaling the vector it is added to.
 - :cpp:any:`~einsums::blas::dot` - Computes the dot product of two vectors. For complex vectors it is the non-conjugated dot product; (c|z)dotu in BLAS nomenclature.
 - :cpp:any:`~einsums::blas::dotc` - Computes the dot product of two vectors. For complex vector it is the conjugated dot product; (c|z)dotc in BLAS nomenclature.
+- :cpp:any:`~einsums::blas::exchange_num_threads_this_thread` - Set the calling thread's own BLAS thread count and return the one before; 0 is none, so that the global count is in force.
 - :cpp:any:`~einsums::blas::gees` - Computes the Schur decomposition of a matrix.
 - :cpp:any:`~einsums::blas::geev` - Performs diagonalization of a matrix.
 - :cpp:any:`~einsums::blas::gelqf` - Set up for computing the LQ decomposition of a matrix.
@@ -113,6 +114,7 @@ Variables
    einsums.blas.dirprod
    einsums.blas.dot
    einsums.blas.dotc
+   einsums.blas.exchange_num_threads_this_thread
    einsums.blas.gees
    einsums.blas.geev
    einsums.blas.gelqf

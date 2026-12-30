@@ -1,0 +1,64 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.AcceleratorOperands:
+
+===========================================
+einsums::compute_graph::AcceleratorOperands
+===========================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Accelerator.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: template <typename T> AcceleratorOperands
+
+   The tensors one accelerator step reads and writes, pair by pair.
+
+   A dense tensor is one component and a tiled one is a component per tile, in the order of the tiles' coordinates. Tiles are matched by
+   coordinate, so a tile one tensor lacks counts as zero there.
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:function:: void add_pair(RuntimeTensorView<T> amplitude, std::optional<RuntimeTensorView<T>> step)
+
+      Add a pair of dense tensors. The step may be left out when the accelerator does not read it.
+
+
+   .. cpp:function:: void add_pair(TiledRuntimeTensor<T> &amplitude, TiledRuntimeTensor<T> *step)
+
+      Add a pair of tiled tensors, allocating the tiles they declare and do not hold yet. The step may be null, as above.
+
+
+   .. cpp:function:: size_t num_pairs() const
+
+   .. cpp:function:: std::vector<Component> & amplitudes()
+
+   .. cpp:function:: std::vector<Component> & steps()
+
+   .. cpp:class:: Key
+
+      Which part of which pair a component is; the coordinate is empty for a dense tensor.
+
+
+      .. cpp:member:: size_t pair
+
+      .. cpp:member:: std::vector<int> tile
+
+
+   .. cpp:class:: Component
+
+      One component: which it is, and its elements.
+
+
+      .. cpp:member:: Key key
+
+      .. cpp:member:: RuntimeTensorView<T> view

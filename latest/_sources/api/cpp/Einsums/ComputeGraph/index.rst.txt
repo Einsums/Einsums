@@ -19,6 +19,11 @@ See the :ref:`narrative documentation <modules_Einsums_ComputeGraph>` of this mo
 Classes
 -------
 
+- :cpp:any:`~einsums::compute_graph::Accelerator` - What every convergence accelerator shares: the (amplitude, step) pairs, their history, and the least-squares extrapolation.
+- :cpp:any:`~einsums::compute_graph::AcceleratorDescriptor` - Metadata for ``OpKind::AcceleratorStep``: one step of a convergence accelerator.
+- :cpp:any:`~einsums::compute_graph::AcceleratorDiagnostics` - What a convergence accelerator did in its last step.
+- :cpp:any:`~einsums::compute_graph::AcceleratorOperands` - The tensors one accelerator step reads and writes, pair by pair.
+- :cpp:any:`~einsums::compute_graph::AcceleratorOptions` - How an ``Accelerator`` runs, whatever its method. The defaults are plain Pulay DIIS.
 - :cpp:any:`~einsums::compute_graph::ApproximationRecord` - One lossy rewrite that has been applied to a graph, and what it cost in accuracy.
 - :cpp:any:`~einsums::compute_graph::ApproximationTolerance` - The comparison tolerance a set of approximation records implies.
 - :cpp:any:`~einsums::compute_graph::AxpbyDescriptor` - Metadata for Axpby nodes (Y = alpha*X + beta*Y). Prefactors are type-erased (PrefactorScalar) so complex axpby folds exactly, matching EinsumDescriptor.
@@ -43,6 +48,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::CostEstimate` - What a node costs to run, in the terms the planners price every node in.
 - :cpp:any:`~einsums::compute_graph::CostModel` - Target-aware cost model built from CPU and GPU device profiles.
 - :cpp:any:`~einsums::compute_graph::CostQuery` - What a ``cost`` hook is asked about: the node, its graph, and the device it is priced on.
+- :cpp:any:`~einsums::compute_graph::CropAccelerator` - CROP, the conjugate residual method with optimal trial vectors: DIIS that remembers what it extrapolated to.
 - :cpp:any:`~einsums::compute_graph::DataflowExecutor` - TaskPool dataflow executor, maximum overlap via continuations.
 - :cpp:any:`~einsums::compute_graph::DavidsonOptions` - How a Davidson solve runs.
 - :cpp:any:`~einsums::compute_graph::DavidsonTensors` - The tensors of a Davidson solve; see ``add_davidson``.
@@ -59,9 +65,12 @@ Classes
 - :cpp:any:`~einsums::compute_graph::DeviceProfileDB` - Database of device profiles for known CPUs and GPUs.
 - :cpp:any:`~einsums::compute_graph::DeviceShadowMap` - Manages device (GPU) shadow allocations for tensors.
 - :cpp:any:`~einsums::compute_graph::DeviceTransferCounts` - Copies between host and device memory; see ``Graph::device_transfers``.
-- :cpp:any:`~einsums::compute_graph::DiisAccelerator` - Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.
+- :cpp:any:`~einsums::compute_graph::DiisAccelerator` - Pulay's DIIS: every snapshot is kept as the iteration left it, until the history is full.
 - :cpp:any:`~einsums::compute_graph::dispatch::BlasOperand` - How BLAS reads one merged two-axis operand: its transpose flag and leading dimension.
 - :cpp:any:`~einsums::compute_graph::dispatch::FusedAxis` - One operand's axes for a group of index letters, merged into a single axis.
+- :cpp:any:`~einsums::compute_graph::dispatch::LoopAxis` - One axis of the generic loop: an index's extent and its step through each operand, 0 where absent.
+- :cpp:any:`~einsums::compute_graph::dispatch::LoopOperand` - One operand as the generic loop's plan needs it: the extent and stride of each axis its index list names, read through the tensor's own dim() and stride().
+- :cpp:any:`~einsums::compute_graph::dispatch::LoopPlan` - The two loop nests of the generic contraction, outermost axis first.
 - :cpp:any:`~einsums::compute_graph::dispatch::SelfBlocks` - A contraction of a tensor with itself, read as one square matrix product per pair of outer indices.
 - :cpp:any:`~einsums::compute_graph::DotDescriptor` - Metadata for the DENSE ``OpKind::Dot`` nodes.
 - :cpp:any:`~einsums::compute_graph::EfficiencyCurve` - Measured speedup against thread count for one kernel family at one size class.
@@ -116,6 +125,7 @@ Classes
 - :cpp:any:`~einsums::compute_graph::GroupedGatherRotateDescriptor` - Metadata for ``OpKind::GroupedGatherRotate`` nodes.
 - :cpp:any:`~einsums::compute_graph::GroupedSandwichDescriptor` - Metadata for ``OpKind::GroupedSandwich`` nodes.
 - :cpp:any:`~einsums::compute_graph::HeevDescriptor` - Metadata for the DENSE ``OpKind::Heev`` nodes: the Hermitian eigendecomposition :math:`A = V \operatorname{diag}(W) V^H`, in place.
+- :cpp:any:`~einsums::compute_graph::HistoryStore` - Scratch storage for a convergence accelerator's history, outside memory.
 - :cpp:any:`~einsums::compute_graph::HostPlacement` - Runs every node on the host, whatever the plan says.
 - :cpp:any:`~einsums::compute_graph::InterfaceManifest` - A graph's named, typed, space-annotated, ownership-scoped interface.
 - :cpp:any:`~einsums::compute_graph::InvertDescriptor` - Metadata for ``OpKind::Invert`` nodes: ``A := A^{-1}``, in place.
@@ -324,6 +334,16 @@ Functions
 ---------
 
 - :cpp:any:`~einsums::compute_graph::abs` - Graph-aware magnitude: ``out := |A|``. Real or complex ``A`` produces real ``out``. Dense or tiled.
+- :cpp:any:`~einsums::compute_graph::accelerator_add_pair` - Register one ``(amplitude, step)`` pair with a convergence accelerator.
+- :cpp:any:`~einsums::compute_graph::accelerator_buffer_bytes` - The bytes a size such as "256MB" names, for the buffer of a history on disk.
+- :cpp:any:`~einsums::compute_graph::accelerator_eviction_from_name` - The rule ``name`` spells, or nothing.
+- :cpp:any:`~einsums::compute_graph::accelerator_eviction_name` - The name of an eviction rule, as Python and saved graphs spell it.
+- :cpp:any:`~einsums::compute_graph::accelerator_history_from_name` - The place ``name`` spells, or nothing.
+- :cpp:any:`~einsums::compute_graph::accelerator_history_name` - The name of a place, as Python and saved graphs spell it.
+- :cpp:any:`~einsums::compute_graph::accelerator_method_from_name` - The method ``name`` spells, or nothing.
+- :cpp:any:`~einsums::compute_graph::accelerator_method_name` - The name of a method, as Python and saved graphs spell it.
+- :cpp:any:`~einsums::compute_graph::accelerator_step` - Take one step of an accelerator over its registered pairs.
+- :cpp:any:`~einsums::compute_graph::accelerators` - The accelerators the nodes of ``graph`` and of its bodies step, of element type ``T``, in node order.
 - :cpp:any:`~einsums::compute_graph::add_cg` - Add a node that solves ``A x = b`` for a Hermitian positive definite operator by conjugate gradients.
 - :cpp:any:`~einsums::compute_graph::add_davidson` - Add a node that finds the lowest eigenpairs of an operator by Davidson's method.
 - :cpp:any:`~einsums::compute_graph::add_davidson_python` - The compiled half of ``einsums.graph.add_davidson``; the ids are from ``solve_tensor_id``.
@@ -375,8 +395,6 @@ Functions
 - :cpp:any:`~einsums::compute_graph::destination_rule_violation` - Why ``node`` breaks the destination rule, or empty when it keeps it.
 - :cpp:any:`~einsums::compute_graph::det` - Determinant of a square matrix into the scalar ``result``, which a replay writes.
 - :cpp:any:`~einsums::compute_graph::diagonal` - Graph-aware diagonal extraction: ``out[i] := A[i, i]``.
-- :cpp:any:`~einsums::compute_graph::diis_add_pair` - Register one ``(amplitude, step)`` pair with a DIIS accelerator.
-- :cpp:any:`~einsums::compute_graph::diis_step` - Take one DIIS step over an accelerator's registered pairs.
 - :cpp:any:`~einsums::compute_graph::dispatch::blas_operand` - The BLAS reading of a logical ``rows`` x ``cols`` operand, or nothing when no axis has unit stride.
 - :cpp:any:`~einsums::compute_graph::dispatch::eager_contraction_site` - A memo site for an eager contraction, which has no graph node to hold one.
 - :cpp:any:`~einsums::compute_graph::dispatch::einsum_empty_operands` - Zero-extent operands: nothing to contract, but BLAS-style semantics still apply the output prefactor. An empty C is a pure no-op; an empty input with a non-empty C (zero-extent link or trace letter) means C = c_pf * C, with c_pf == 0 assigning zero rather than multiplying so stale NaNs never survive. Handled once, before any kernel, so no fast path (BLAS wrappers, PackedGemm tiling, generic loop) needs its own empty-tensor bookkeeping. Returns true when it handled the call.
@@ -388,7 +406,9 @@ Functions
 - :cpp:any:`~einsums::compute_graph::dispatch::generic_string_einsum` - Generic runtime nested-loop contraction for arbitrary rank/pattern.
 - :cpp:any:`~einsums::compute_graph::dispatch::last_dispatch_route` - Name of the kernel route the most recent string_einsum call on this thread selected ("packed_gemm", "gemv_mat_vec", "generic_loop", "generic_loop_repeated_indices", "empty_input_scale_only", ...).
 - :cpp:any:`~einsums::compute_graph::dispatch::last_dispatch_route_name` - The kernel route the most recent contraction on this thread took, as a string.
+- :cpp:any:`~einsums::compute_graph::dispatch::loop_operand` - ``t's`` extents and strides over the axes ``indices`` names. Throws std::out_of_range when ``t`` has fewer axes.
 - :cpp:any:`~einsums::compute_graph::dispatch::mixed_string_einsum` - An einsum whose operands do not all share one element type.
+- :cpp:any:`~einsums::compute_graph::dispatch::plan_generic_loop` - The loops ``generic_string_einsum`` runs for ``parsed``. Nothing here depends on an element type, so it is compiled once and not for each of the engine's type combinations.
 - :cpp:any:`~einsums::compute_graph::dispatch::reduce_lone_letters` - Sum an operand over its lone letters, the ones in no other operand and not in C.
 - :cpp:any:`~einsums::compute_graph::dispatch::run_self_blocks` - Overwrite C with alpha times the self-contraction ``s`` describes, computing each symmetric pair of blocks once.
 - :cpp:any:`~einsums::compute_graph::dispatch::self_blocks_pay` - Whether computing half the blocks one at a time beats PackedGemm on the whole product.
@@ -477,6 +497,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::load_graph_file_into` - Read ``path`` back against ``registry``, throwing on failure. The Python spelling.
 - :cpp:any:`~einsums::compute_graph::load_graph_string` - Read ``einsums_graph_ir`` text back as a runnable graph.
 - :cpp:any:`~einsums::compute_graph::lower_region` - Rebuild ``region`` of ``graph`` from ``expr``, in place.
+- :cpp:any:`~einsums::compute_graph::make_accelerator` - An accelerator that runs ``method``, to add pairs to.
 - :cpp:any:`~einsums::compute_graph::make_approximation_record` - Build an ``ApproximationRecord`` in one call.
 - :cpp:any:`~einsums::compute_graph::make_deferred_handle` - Construct the handle a DEFERRED declaration registers.
 - :cpp:any:`~einsums::compute_graph::make_handle` - Construct a TensorHandle from a typed tensor.
@@ -503,6 +524,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::norm` - Graph-aware norm writing result to a pre-allocated scalar.
 - :cpp:any:`~einsums::compute_graph::norm_python` - Python-friendly graph-aware norm: writes the result into ``result->data()[0]``.
 - :cpp:any:`~einsums::compute_graph::open_backing` - Open a saved location through its registered kind.
+- :cpp:any:`~einsums::compute_graph::open_history_store` - Open a store through the registered factory.
 - :cpp:any:`~einsums::compute_graph::operand_inputs` - The inputs ``node`` reads besides its destination: its input list without the trailing destination entry. All of the inputs for a node the rule does not cover.
 - :cpp:any:`~einsums::compute_graph::outer_sum` - Outer sum of N rank-1 vectors with per-axis coefficients.
 - :cpp:any:`~einsums::compute_graph::output_symmetry` - The symmetry ``node's`` single output unconditionally has once the node has run.
@@ -565,6 +587,7 @@ Functions
 - :cpp:any:`~einsums::compute_graph::register_default_pass` - Run a pass from outside the library in every default pipeline that holds its anchor.
 - :cpp:any:`~einsums::compute_graph::register_descriptor` - Register ``codec`` for the descriptor named ``codec.name``.
 - :cpp:any:`~einsums::compute_graph::register_graph` - Register a graph for profiler visibility.
+- :cpp:any:`~einsums::compute_graph::register_history_store` - Name the factory ``open_history_store`` calls. Do it once, from a namespace-scope initializer.
 - :cpp:any:`~einsums::compute_graph::registered_default_passes` - Every pass registered with ``register_default_pass``, in registration order.
 - :cpp:any:`~einsums::compute_graph::registered_graphs_json` - Get JSON describing all registered compute graphs.
 - :cpp:any:`~einsums::compute_graph::reset_stale_thread_plan_fallbacks` - Forget the recorded fallbacks. For tests and diagnostics.
@@ -664,6 +687,9 @@ Operators
 Enumerations
 ------------
 
+- :cpp:any:`~einsums::compute_graph::AcceleratorEviction` - Which snapshot a full history lets go to make room for the newest.
+- :cpp:any:`~einsums::compute_graph::AcceleratorHistory` - Where a convergence accelerator keeps its snapshots.
+- :cpp:any:`~einsums::compute_graph::AcceleratorMethod` - How a convergence accelerator turns its history into the next amplitudes.
 - :cpp:any:`~einsums::compute_graph::ApproximationEffect` - What a lossy pass's tolerance is a bound ON.
 - :cpp:any:`~einsums::compute_graph::ApproximationOrigin` - Where a bound's number came from.
 - :cpp:any:`~einsums::compute_graph::BisectMode` - How many passes a trial turns on at once.
@@ -705,9 +731,11 @@ Enumerations
 Types
 -----
 
+- :cpp:any:`~einsums::compute_graph::AnyAccelerator` - An accelerator of any element type a graph takes. Null, whichever type it names, stands for none.
 - :cpp:any:`~einsums::compute_graph::ExtentList` - The extents of a node's outputs, one list per output in the node's output order.
 - :cpp:any:`~einsums::compute_graph::ExtentLookup` - Resolves a variable to a numeric extent, or reports that it cannot.
 - :cpp:any:`~einsums::compute_graph::FamilyId` - Index into ``TensorExpr::families``. Positional and dense, like ``TermId``.
+- :cpp:any:`~einsums::compute_graph::HistoryStoreFactory` - Opens a store of ``slots`` slots, each with a vector of every length in ``lengths``, in elements of ``dtype``.
 - :cpp:any:`~einsums::compute_graph::LoopCondition` - Convergence/termination predicate for loop stages.
 - :cpp:any:`~einsums::compute_graph::PrefactorScalar` - Type-erased prefactor scalar. Default-constructs to ``double{0}``.
 - :cpp:any:`~einsums::compute_graph::SlabReader` - Read one slab of a backed tensor.
@@ -782,6 +810,21 @@ Macros
    :hidden:
 
    einsums.compute_graph.abs
+   einsums.compute_graph.Accelerator
+   einsums.compute_graph.accelerator_add_pair
+   einsums.compute_graph.accelerator_buffer_bytes
+   einsums.compute_graph.accelerator_eviction_from_name
+   einsums.compute_graph.accelerator_eviction_name
+   einsums.compute_graph.accelerator_history_from_name
+   einsums.compute_graph.accelerator_history_name
+   einsums.compute_graph.accelerator_method_from_name
+   einsums.compute_graph.accelerator_method_name
+   einsums.compute_graph.accelerator_step
+   einsums.compute_graph.AcceleratorDescriptor
+   einsums.compute_graph.AcceleratorDiagnostics
+   einsums.compute_graph.AcceleratorOperands
+   einsums.compute_graph.AcceleratorOptions
+   einsums.compute_graph.accelerators
    einsums.compute_graph.add_cg
    einsums.compute_graph.add_davidson
    einsums.compute_graph.add_davidson_python
@@ -844,6 +887,7 @@ Macros
    einsums.compute_graph.CostEstimate
    einsums.compute_graph.CostModel
    einsums.compute_graph.CostQuery
+   einsums.compute_graph.CropAccelerator
    einsums.compute_graph.cummax
    einsums.compute_graph.cummin
    einsums.compute_graph.cumprod
@@ -874,8 +918,6 @@ Macros
    einsums.compute_graph.DeviceShadowMap
    einsums.compute_graph.DeviceTransferCounts
    einsums.compute_graph.diagonal
-   einsums.compute_graph.diis_add_pair
-   einsums.compute_graph.diis_step
    einsums.compute_graph.DiisAccelerator
    einsums.compute_graph.dispatch.blas_operand
    einsums.compute_graph.dispatch.BlasOperand
@@ -890,7 +932,12 @@ Macros
    einsums.compute_graph.dispatch.generic_string_einsum
    einsums.compute_graph.dispatch.last_dispatch_route
    einsums.compute_graph.dispatch.last_dispatch_route_name
+   einsums.compute_graph.dispatch.loop_operand
+   einsums.compute_graph.dispatch.LoopAxis
+   einsums.compute_graph.dispatch.LoopOperand
+   einsums.compute_graph.dispatch.LoopPlan
    einsums.compute_graph.dispatch.mixed_string_einsum
+   einsums.compute_graph.dispatch.plan_generic_loop
    einsums.compute_graph.dispatch.reduce_lone_letters
    einsums.compute_graph.dispatch.run_self_blocks
    einsums.compute_graph.dispatch.self_blocks_pay
@@ -1006,6 +1053,7 @@ Macros
    einsums.compute_graph.heev_python
    einsums.compute_graph.HeevDescriptor
    einsums.compute_graph.hegv
+   einsums.compute_graph.HistoryStore
    einsums.compute_graph.hooked_extent_mismatch
    einsums.compute_graph.hooked_output_extents
    einsums.compute_graph.HostPlacement
@@ -1053,6 +1101,7 @@ Macros
    einsums.compute_graph.LoopState
    einsums.compute_graph.lower_region
    einsums.compute_graph.LuPivots
+   einsums.compute_graph.make_accelerator
    einsums.compute_graph.make_approximation_record
    einsums.compute_graph.make_deferred_handle
    einsums.compute_graph.make_handle
@@ -1101,6 +1150,7 @@ Macros
    einsums.compute_graph.NormDescriptor
    einsums.compute_graph.OpData
    einsums.compute_graph.open_backing
+   einsums.compute_graph.open_history_store
    einsums.compute_graph.OpenMPExecutor
    einsums.compute_graph.operand_inputs
    einsums.compute_graph.OperandAccessor
@@ -1265,6 +1315,7 @@ Macros
    einsums.compute_graph.register_default_pass
    einsums.compute_graph.register_descriptor
    einsums.compute_graph.register_graph
+   einsums.compute_graph.register_history_store
    einsums.compute_graph.registered_default_passes
    einsums.compute_graph.registered_graphs_json
    einsums.compute_graph.reset_stale_thread_plan_fallbacks

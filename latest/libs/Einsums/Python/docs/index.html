@@ -25,20 +25,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../../../_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'libs/Einsums/Python/docs/index';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -64,7 +64,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -86,7 +86,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../../../search.html"
@@ -101,7 +102,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -206,7 +207,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -235,15 +236,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -280,7 +281,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -391,15 +392,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -704,18 +705,44 @@ C++’s <code class="docutils literal notranslate"><span class="pre">PassManager
 directly (<code class="docutils literal notranslate"><span class="pre">PassManager</span></code> holds non-copyable members), so this constructs an
 empty one and calls <code class="docutils literal notranslate"><span class="pre">populate_default()</span></code> in place.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">cg.diis(pairs,</span> <span class="pre">k=8)</span></code> / <code class="docutils literal notranslate"><span class="pre">cg.DIISAccelerator</span></code></dt><dd><p>Pulay DIIS extrapolation for fixed-point iterations captured as graph loops.
+<dt><code class="docutils literal notranslate"><span class="pre">cg.accelerate(pairs,</span> <span class="pre">method=&quot;diis&quot;,</span> <span class="pre">k=None,</span> <span class="pre">rcond=None,</span> <span class="pre">*,</span> <span class="pre">start=1,</span> <span class="pre">evict=&quot;oldest&quot;,</span> <span class="pre">restart=None,</span> <span class="pre">beta=0.0,</span> <span class="pre">weights=None,</span> <span class="pre">carry=None)</span></code> / <code class="docutils literal notranslate"><span class="pre">cg.Accelerator</span></code></dt><dd><p>A convergence accelerator for fixed-point iterations captured as graph loops.
 It keeps a short history of (amplitude, step) snapshots and replaces the
 amplitudes with the least-squares extrapolant between replays, taking the
 update step itself as the error vector.
-<code class="docutils literal notranslate"><span class="pre">DIISAccelerator</span></code> is a shell over the C++ <code class="docutils literal notranslate"><span class="pre">DiisAccelerator&lt;T&gt;</span></code>: a step is
-one call across the boundary whatever the pair count, where the earlier
-implementation made hundreds. <code class="docutils literal notranslate"><span class="pre">cg.diis</span></code> returns it for pairs of dense
-runtime tensors sharing one dtype, and falls back to the Python
-<code class="docutils literal notranslate"><span class="pre">cg._PyDiis</span></code> - the same algorithm, driven operand by operand - for tiled
-amplitudes or mixed dtypes. <code class="docutils literal notranslate"><span class="pre">cg.diis_step(accelerator)</span></code> is the captured
+<code class="docutils literal notranslate"><span class="pre">method=&quot;diis&quot;</span></code> is Pulay’s DIIS and <code class="docutils literal notranslate"><span class="pre">method=&quot;crop&quot;</span></code> is CROP, which keeps the
+extrapolant in place of the newest snapshot, so that a short history goes
+further. <code class="docutils literal notranslate"><span class="pre">k</span></code> is the most snapshots held, 8 for DIIS and 3 for CROP unless
+given. <code class="docutils literal notranslate"><span class="pre">cg.diis(pairs,</span> <span class="pre">k=8,</span> <span class="pre">...)</span></code> is short for the first and takes the same
+options.
+<code class="docutils literal notranslate"><span class="pre">Accelerator</span></code> is a shell over the C++ <code class="docutils literal notranslate"><span class="pre">Accelerator&lt;T&gt;</span></code>: a step is
+one call across the boundary whatever the pair count. A pair is two dense
+runtime tensors or two tiled ones, and all of them must have one dtype.
+<code class="docutils literal notranslate"><span class="pre">cg.accelerator_step(accelerator)</span></code> is the captured
 form: one graph node, reading every amplitude and step tensor and writing
-every amplitude, so the hazard scan orders it inside a loop body.</p>
+every amplitude, so the hazard scan orders it inside a loop body. The node is
+saved with its graph, except over tiled tensors, and the history is not: a
+loaded graph starts with an empty one. <code class="docutils literal notranslate"><span class="pre">cg.accelerators(graph)</span></code> returns the
+accelerators a graph steps, which is how to read a loaded one’s diagnostics.
+<code class="docutils literal notranslate"><span class="pre">acc.diagnostics</span></code> says what the last step did: its <code class="docutils literal notranslate"><span class="pre">coefficients</span></code>,
+<code class="docutils literal notranslate"><span class="pre">error_norm</span></code>, <code class="docutils literal notranslate"><span class="pre">rcond</span></code>, <code class="docutils literal notranslate"><span class="pre">history_size</span></code>, whether a snapshot was
+<code class="docutils literal notranslate"><span class="pre">evicted</span></code> or dropped (<code class="docutils literal notranslate"><span class="pre">dropped_singular</span></code>, <code class="docutils literal notranslate"><span class="pre">dropped_ill_conditioned</span></code>), and
+whether the history <code class="docutils literal notranslate"><span class="pre">restarted</span></code>.
+<code class="docutils literal notranslate"><span class="pre">rcond</span></code> runs from 1, independent error vectors, to 0, dependent ones.
+Passing a threshold as <code class="docutils literal notranslate"><span class="pre">rcond=</span></code> drops the oldest snapshots while the history
+measures below it; without one, only an exactly singular history drops any.
+<code class="docutils literal notranslate"><span class="pre">start</span></code> delays the extrapolation, <code class="docutils literal notranslate"><span class="pre">evict=&quot;largest_error&quot;</span></code> changes which
+snapshot a full history lets go, <code class="docutils literal notranslate"><span class="pre">restart</span></code> starts the history over when the
+error grows by that factor, and <code class="docutils literal notranslate"><span class="pre">beta</span></code> is Anderson’s mixing parameter:
+negative damps, and <code class="docutils literal notranslate"><span class="pre">k=1,</span> <span class="pre">beta=alpha</span> <span class="pre">-</span> <span class="pre">1</span></code> is plain damping by <code class="docutils literal notranslate"><span class="pre">alpha</span></code>.
+<code class="docutils literal notranslate"><span class="pre">weights</span></code> says how much each pair counts in the error that is minimized.
+<code class="docutils literal notranslate"><span class="pre">carry</span></code> lists pairs that are extrapolated with the others’ coefficients and
+have no say in them; their steps are not kept, which halves their history.
+<code class="docutils literal notranslate"><span class="pre">history=&quot;disk&quot;</span></code> keeps the snapshots in a scratch file, read through a buffer
+of at most <code class="docutils literal notranslate"><span class="pre">buffer</span></code> (256 MB unless given). The file is deleted with the
+accelerator, <code class="docutils literal notranslate"><span class="pre">acc.history_disk_bytes</span></code> is its size, and every pair must be dense.
+<code class="docutils literal notranslate"><span class="pre">acc.history_bytes</span></code> is the memory the snapshots, or that buffer, take. A graph counts a full
+history against its memory budget when one of its nodes takes the step, and
+cannot see one that steps through <code class="docutils literal notranslate"><span class="pre">acc.wrap</span></code> or <code class="docutils literal notranslate"><span class="pre">acc.step</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">cg.add_davidson(graph,</span> <span class="pre">label,</span> <span class="pre">vectors,</span> <span class="pre">images,</span> <span class="pre">values,</span> <span class="pre">eigenvectors,</span> <span class="pre">diagonal=None,</span> <span class="pre">left_eigenvectors=None,</span> <span class="pre">...)</span></code></dt><dd><p>A node that finds the lowest eigenpairs of an operator, whose product with a
 vector is captured into <code class="docutils literal notranslate"><span class="pre">solve.body</span></code>. With <code class="docutils literal notranslate"><span class="pre">hermitian=False</span></code> the operator
@@ -935,9 +962,9 @@ binding surface.</p>
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -970,7 +997,7 @@ binding surface.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

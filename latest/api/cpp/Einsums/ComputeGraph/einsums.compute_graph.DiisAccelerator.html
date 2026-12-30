@@ -25,20 +25,20 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../../../_static/styles/theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=b2045a2756e7bc63a112" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/einsums.css?v=72d65620" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=b2045a2756e7bc63a112"></script>
+  
+  <link rel=preload as=script href="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112">
+<link rel=preload as=script href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112">
 
     <script src="../../../../_static/documentation_options.js?v=a8da1a53"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
@@ -48,7 +48,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/cpp/Einsums/ComputeGraph/einsums.compute_graph.DiisAccelerator';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://einsums.github.io/Einsums/switcher.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -59,12 +59,12 @@
     <link rel="index" title="Index" href="../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../search.html" />
     <link rel="next" title="einsums::compute_graph::dispatch::blas_operand" href="einsums.compute_graph.dispatch.blas_operand.html" />
-    <link rel="prev" title="einsums::compute_graph::diis_step" href="einsums.compute_graph.diis_step.html" />
+    <link rel="prev" title="einsums::compute_graph::diagonal" href="einsums.compute_graph.diagonal.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 28, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -86,7 +86,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../../../search.html"
@@ -101,7 +102,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -206,7 +207,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
         </div>
@@ -235,15 +236,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -280,7 +281,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
     </div>
@@ -391,15 +392,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -461,6 +462,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dirprod.html">einsums::blas::dirprod</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dot.html">einsums::blas::dot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.dotc.html">einsums::blas::dotc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.exchange_num_threads_this_thread.html">einsums::blas::exchange_num_threads_this_thread</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gees.html">einsums::blas::gees</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.geev.html">einsums::blas::geev</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../BLAS/einsums.blas.gelqf.html">einsums::blas::gelqf</a></li>
@@ -783,6 +785,21 @@
 </details></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="index.html">ComputeGraph C++ API</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.abs.html">einsums::compute_graph::abs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.Accelerator.html">einsums::compute_graph::Accelerator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_add_pair.html">einsums::compute_graph::accelerator_add_pair</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_buffer_bytes.html">einsums::compute_graph::accelerator_buffer_bytes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_from_name.html">einsums::compute_graph::accelerator_eviction_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_eviction_name.html">einsums::compute_graph::accelerator_eviction_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_history_from_name.html">einsums::compute_graph::accelerator_history_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_history_name.html">einsums::compute_graph::accelerator_history_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_method_from_name.html">einsums::compute_graph::accelerator_method_from_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_method_name.html">einsums::compute_graph::accelerator_method_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerator_step.html">einsums::compute_graph::accelerator_step</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorDescriptor.html">einsums::compute_graph::AcceleratorDescriptor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorDiagnostics.html">einsums::compute_graph::AcceleratorDiagnostics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorOperands.html">einsums::compute_graph::AcceleratorOperands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.AcceleratorOptions.html">einsums::compute_graph::AcceleratorOptions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.accelerators.html">einsums::compute_graph::accelerators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_cg.html">einsums::compute_graph::add_cg</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_davidson.html">einsums::compute_graph::add_davidson</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.add_davidson_python.html">einsums::compute_graph::add_davidson_python</a></li>
@@ -845,6 +862,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostEstimate.html">einsums::compute_graph::CostEstimate</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostModel.html">einsums::compute_graph::CostModel</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CostQuery.html">einsums::compute_graph::CostQuery</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.CropAccelerator.html">einsums::compute_graph::CropAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cummax.html">einsums::compute_graph::cummax</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cummin.html">einsums::compute_graph::cummin</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.cumprod.html">einsums::compute_graph::cumprod</a></li>
@@ -875,8 +893,6 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.DeviceShadowMap.html">einsums::compute_graph::DeviceShadowMap</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.DeviceTransferCounts.html">einsums::compute_graph::DeviceTransferCounts</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diagonal.html">einsums::compute_graph::diagonal</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diis_add_pair.html">einsums::compute_graph::diis_add_pair</a></li>
-<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.diis_step.html">einsums::compute_graph::diis_step</a></li>
 <li class="toctree-l3 current active"><a aria-current="page" class="current reference internal" href="#">einsums::compute_graph::DiisAccelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.blas_operand.html">einsums::compute_graph::dispatch::blas_operand</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.BlasOperand.html">einsums::compute_graph::dispatch::BlasOperand</a></li>
@@ -891,7 +907,12 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.generic_string_einsum.html">einsums::compute_graph::dispatch::generic_string_einsum</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route.html">einsums::compute_graph::dispatch::last_dispatch_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.last_dispatch_route_name.html">einsums::compute_graph::dispatch::last_dispatch_route_name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.loop_operand.html">einsums::compute_graph::dispatch::loop_operand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopAxis.html">einsums::compute_graph::dispatch::LoopAxis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopOperand.html">einsums::compute_graph::dispatch::LoopOperand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.LoopPlan.html">einsums::compute_graph::dispatch::LoopPlan</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.mixed_string_einsum.html">einsums::compute_graph::dispatch::mixed_string_einsum</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.plan_generic_loop.html">einsums::compute_graph::dispatch::plan_generic_loop</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.reduce_lone_letters.html">einsums::compute_graph::dispatch::reduce_lone_letters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.run_self_blocks.html">einsums::compute_graph::dispatch::run_self_blocks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.dispatch.self_blocks_pay.html">einsums::compute_graph::dispatch::self_blocks_pay</a></li>
@@ -1007,6 +1028,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.heev_python.html">einsums::compute_graph::heev_python</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HeevDescriptor.html">einsums::compute_graph::HeevDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hegv.html">einsums::compute_graph::hegv</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HistoryStore.html">einsums::compute_graph::HistoryStore</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hooked_extent_mismatch.html">einsums::compute_graph::hooked_extent_mismatch</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.hooked_output_extents.html">einsums::compute_graph::hooked_output_extents</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.HostPlacement.html">einsums::compute_graph::HostPlacement</a></li>
@@ -1054,6 +1076,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.LoopState.html">einsums::compute_graph::LoopState</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.lower_region.html">einsums::compute_graph::lower_region</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.LuPivots.html">einsums::compute_graph::LuPivots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_accelerator.html">einsums::compute_graph::make_accelerator</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_approximation_record.html">einsums::compute_graph::make_approximation_record</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_deferred_handle.html">einsums::compute_graph::make_deferred_handle</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.make_handle.html">einsums::compute_graph::make_handle</a></li>
@@ -1102,6 +1125,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.NormDescriptor.html">einsums::compute_graph::NormDescriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OpData.html">einsums::compute_graph::OpData</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.open_backing.html">einsums::compute_graph::open_backing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.open_history_store.html">einsums::compute_graph::open_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OpenMPExecutor.html">einsums::compute_graph::OpenMPExecutor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.operand_inputs.html">einsums::compute_graph::operand_inputs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.OperandAccessor.html">einsums::compute_graph::OperandAccessor</a></li>
@@ -1266,6 +1290,7 @@
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_default_pass.html">einsums::compute_graph::register_default_pass</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_descriptor.html">einsums::compute_graph::register_descriptor</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_graph.html">einsums::compute_graph::register_graph</a></li>
+<li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.register_history_store.html">einsums::compute_graph::register_history_store</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.registered_default_passes.html">einsums::compute_graph::registered_default_passes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.registered_graphs_json.html">einsums::compute_graph::registered_graphs_json</a></li>
 <li class="toctree-l3"><a class="reference internal" href="einsums.compute_graph.reset_stale_thread_plan_fallbacks.html">einsums::compute_graph::reset_stale_thread_plan_fallbacks</a></li>
@@ -1858,6 +1883,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_gemm_preferred.html">einsums::packed_gemm::skinny_gemm_preferred</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_k_block_entry.html">einsums::packed_gemm::skinny_k_block_entry</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_m_block_entry.html">einsums::packed_gemm::skinny_m_block_entry</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_cached.html">einsums::packed_gemm::skinny_operand_cached</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_operand_layout.html">einsums::packed_gemm::skinny_operand_layout</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_route.html">einsums::packed_gemm::skinny_route</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../PackedGemm/einsums.packed_gemm.skinny_size_admits.html">einsums::packed_gemm::skinny_size_admits</a></li>
@@ -2275,153 +2301,23 @@
 <p class="admonition-title">Note</p>
 <p>Generated from the C++ headers by <code class="docutils literal notranslate"><span class="pre">apiary</span> <span class="pre">--emit-cpp-docs-json</span></code>.</p>
 </div>
-<p>Defined in header <code class="docutils literal notranslate"><span class="pre">Einsums/ComputeGraph/Diis.hpp</span></code>.</p>
+<p>Defined in header <code class="docutils literal notranslate"><span class="pre">Einsums/ComputeGraph/Accelerator.hpp</span></code>.</p>
 <dl class="cpp class">
 <dt class="sig sig-object cpp" id="_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE">
-<span id="_CPPv3I0EN7einsums13compute_graph15DiisAcceleratorE"></span><span id="_CPPv2I0EN7einsums13compute_graph15DiisAcceleratorE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DiisAccelerator</span></span></span><a class="headerlink" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Pulay DIIS extrapolation over a set of (amplitude, step) tensor pairs.</p>
-<p>Accelerates the <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">&lt;-</span> <span class="pre">t</span> <span class="pre">+</span> <span class="pre">step</span></code> update a fixed-point iteration performs by keeping a short history of (amplitude, step) snapshots
-and replacing the amplitudes with the least-squares extrapolant. The error vector is the update step itself, the standard
-coupled-cluster choice, so an iteration whose step the body computes anyway gets DIIS for the cost of a K-sized host-side solve.</p>
-<p>One <code class="docutils literal notranslate"><span class="pre">step</span></code> call does the whole update: the snapshot copies, the one new row of the B matrix, the normalized bordered solve, and the
-extrapolation. The amplitudes update IN PLACE, so pointers a graph captured stay valid; the B entries are conjugated inner products,
-so complex dtypes are exact and the coefficients are real; and the (K+1)-sized system solves with <code class="docutils literal notranslate"><span class="pre">gesv</span></code>.</p>
-<p><strong>Why the interior is BLAS and memcpy rather than tensor operations</strong></p>
-<p>A DLPNO-(T) step is near ten thousand operations on operands of a few thousand elements, where the eager layer’s per-call overhead
-(profiling, shape checks, dispatch) costs more than the arithmetic. So contiguous operands go straight to the same BLAS calls the eager
-layer would reach (<code class="docutils literal notranslate"><span class="pre">scal</span></code> + <code class="docutils literal notranslate"><span class="pre">axpy</span></code>, <code class="docutils literal notranslate"><span class="pre">dot</span></code> / <code class="docutils literal notranslate"><span class="pre">dotc</span></code>), keeping results bitwise identical; a strided view keeps the eager path.</p>
-<p>The B entries are CACHED across steps, keyed by snapshot identity: a step adds one snapshot, so only one row is new. Each entry sums
-its components in registration order, one <code class="docutils literal notranslate"><span class="pre">dot</span></code> per component, which is what the cross-implementation bit-identity gate rests on: one
-dot over the concatenated components would reduce in a different order. The per-solve copy of B is normalized by its largest element
-before the solve, and a singular B drops the oldest history pair and retries.</p>
-<p><strong>Operand binding</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">add_pair</span></code> binds to the storage the operand holds AT THAT MOMENT, the way a view does. Rebinding or resizing an amplitude or a step
-tensor afterwards leaves the accelerator reading the old buffer; the caller must add pairs whose storage outlives the accelerator.
-Adding a pair once a history exists is rejected, because the existing snapshots are shaped for the old pair list.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Template Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>T</strong> – Element type of the amplitudes. The coefficients are real regardless.</p>
-</dd>
-</dl>
+<span id="_CPPv3I0EN7einsums13compute_graph15DiisAcceleratorE"></span><span id="_CPPv2I0EN7einsums13compute_graph15DiisAcceleratorE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DiisAccelerator</span></span></span><span class="w"> </span><span class="k"><span class="pre">final</span></span><span class="w"> </span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="k"><span class="pre">public</span></span><span class="w"> </span><a class="reference internal" href="einsums.compute_graph.Accelerator.html#_CPPv4I0EN7einsums13compute_graph11AcceleratorE" title="einsums::compute_graph::Accelerator"><span class="n"><span class="pre">Accelerator</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><a class="headerlink" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Pulay’s DIIS: every snapshot is kept as the iteration left it, until the history is full.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 2.0.0.</span></p>
+</div>
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi">
 <span id="_CPPv3N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi"></span><span id="einsums::compute_graph::DiisAccelerator::DiisAccelerator__i"></span><span class="k"><span class="pre">explicit</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DiisAccelerator</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">k</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi" title="Link to this definition">#</a><br /></dt>
-<dd><p>A history of at least 2 is required: one snapshot has nothing to extrapolate between.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE"></span><span id="einsums::compute_graph::DiisAccelerator::DiisAccelerator__DiisAccelerator:T:CR"></span><span class="sig-name descname"><span class="n"><span class="pre">DiisAccelerator</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE" title="einsums::compute_graph::DiisAccelerator::DiisAccelerator"><span class="n"><span class="pre">DiisAccelerator</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&amp;</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">delete</span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE" title="Link to this definition">#</a><br /></dt>
 <dd></dd></dl>
 
 <dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE"></span><span id="einsums::compute_graph::DiisAccelerator::assign-operator__DiisAccelerator:T:CR"></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator"><span class="n"><span class="pre">DiisAccelerator</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-name descname"><span class="k"><span class="pre">operator</span></span><span class="o"><span class="pre">=</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator"><span class="n"><span class="pre">DiisAccelerator</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&amp;</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">delete</span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE" title="Link to this definition">#</a><br /></dt>
+<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator6methodEv">
+<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator6methodEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator6methodEv"></span><span id="einsums::compute_graph::DiisAccelerator::methodC"></span><a class="reference internal" href="enums.html#_CPPv4N7einsums13compute_graph17AcceleratorMethodE" title="einsums::compute_graph::AcceleratorMethod"><span class="n"><span class="pre">AcceleratorMethod</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">method</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="k"><span class="pre">override</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator6methodEv" title="Link to this definition">#</a><br /></dt>
 <dd></dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">add_pair</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html#_CPPv4I0EN7einsums17RuntimeTensorViewE" title="einsums::RuntimeTensorView"><span class="n"><span class="pre">RuntimeTensorView</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">amplitude</span></span>, <a class="reference internal" href="../Tensor/einsums.RuntimeTensorView.html#_CPPv4I0EN7einsums17RuntimeTensorViewE" title="einsums::RuntimeTensorView"><span class="n"><span class="pre">RuntimeTensorView</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">step</span></span>, <span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../ComputeGraphTypes/types.html#_CPPv4N7einsums13compute_graph8TensorIdE" title="einsums::compute_graph::TensorId"><span class="n"><span class="pre">TensorId</span></span></a><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">amp_id</span></span>, <span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../ComputeGraphTypes/types.html#_CPPv4N7einsums13compute_graph8TensorIdE" title="einsums::compute_graph::TensorId"><span class="n"><span class="pre">TensorId</span></span></a><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">step_id</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Register one <code class="docutils literal notranslate"><span class="pre">(amplitude,</span> <span class="pre">step)</span></code> pair.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>amplitude</strong> – The tensor the iteration updates, written in place by <code class="docutils literal notranslate"><span class="pre">step</span></code>.</p></li>
-<li><p><strong>step</strong> – The update the body computed, which is also the error vector.</p></li>
-<li><p><strong>amp_id</strong> – Capture-time registrar returning the amplitude’s TensorId, for <code class="docutils literal notranslate"><span class="pre">diis_step</span></code> to order its node on.</p></li>
-<li><p><strong>step_id</strong> – Capture-time registrar for the step tensor’s TensorId.</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator4stepEv">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator4stepEv"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator4stepEv"></span><span id="einsums::compute_graph::DiisAccelerator::step"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">step</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator4stepEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>Push the current (amplitudes, steps) onto the history and extrapolate the amplitudes in place.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator12history_sizeEv">
-<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator12history_sizeEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator12history_sizeEv"></span><span id="einsums::compute_graph::DiisAccelerator::history_sizeC"></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">history_size</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator12history_sizeEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>Snapshots currently held, which ramps to <code class="docutils literal notranslate"><span class="pre">max_history</span></code> and can drop on a singular subspace.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator11max_historyEv">
-<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator11max_historyEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator11max_historyEv"></span><span id="einsums::compute_graph::DiisAccelerator::max_historyC"></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">max_history</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator11max_historyEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>The history depth the accelerator was constructed with.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator9num_pairsEv">
-<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator9num_pairsEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator9num_pairsEv"></span><span id="einsums::compute_graph::DiisAccelerator::num_pairsC"></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">num_pairs</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator9num_pairsEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>The number of registered <code class="docutils literal notranslate"><span class="pre">(amplitude,</span> <span class="pre">step)</span></code> pairs.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator5resetEv">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator5resetEv"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator5resetEv"></span><span id="einsums::compute_graph::DiisAccelerator::reset"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">reset</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator5resetEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>Forget every snapshot, keeping the registered pairs. The next step starts the history over.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv">
-<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv"></span><span id="einsums::compute_graph::DiisAccelerator::amplitude_idsC"></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../ComputeGraphTypes/types.html#_CPPv4N7einsums13compute_graph8TensorIdE" title="einsums::compute_graph::TensorId"><span class="n"><span class="pre">TensorId</span></span></a><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-name descname"><span class="n"><span class="pre">amplitude_ids</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>Capture-time registrars for the amplitudes, in registration order.</p>
-</dd></dl>
-
-<dl class="cpp function">
-<dt class="sig sig-object cpp" id="_CPPv4NK7einsums13compute_graph15DiisAccelerator8step_idsEv">
-<span id="_CPPv3NK7einsums13compute_graph15DiisAccelerator8step_idsEv"></span><span id="_CPPv2NK7einsums13compute_graph15DiisAccelerator8step_idsEv"></span><span id="einsums::compute_graph::DiisAccelerator::step_idsC"></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../ComputeGraphTypes/types.html#_CPPv4N7einsums13compute_graph8TensorIdE" title="einsums::compute_graph::TensorId"><span class="n"><span class="pre">TensorId</span></span></a><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-name descname"><span class="n"><span class="pre">step_ids</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator8step_idsEv" title="Link to this definition">#</a><br /></dt>
-<dd><p>Capture-time registrars for the step tensors, in registration order.</p>
-</dd></dl>
-
-<dl class="cpp class">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator7OperandE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator7OperandE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator7OperandE"></span><span id="einsums::compute_graph::DiisAccelerator::Operand"></span><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Operand</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7OperandE" title="Link to this definition">#</a><br /></dt>
-<dd><p>What the hot path needs to reach a registered operand without asking the tensor layer again.</p>
-<p><code class="docutils literal notranslate"><span class="pre">flat</span></code> means the whole tensor is one unit-stride run, which is what lets a BLAS call or a <code class="docutils literal notranslate"><span class="pre">memcpy</span></code> stand in for a tensor
-operation; a strided view is not flat and keeps the eager path, for which the parallel view vectors hold the tensor object. This
-is deliberately trivial: it is copied whenever its vector grows, and a tensor view inside it would make that copy a throwing one.
-<code class="docutils literal notranslate"><span class="pre">data</span></code> points into the operand’s STORAGE, so it survives the view vectors reallocating.</p>
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4dataE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator7Operand4dataE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator7Operand4dataE"></span><span id="einsums::compute_graph::DiisAccelerator::Operand::data__TP"></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">data</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4dataE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4sizeE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator7Operand4sizeE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator7Operand4sizeE"></span><span id="einsums::compute_graph::DiisAccelerator::Operand::size__s"></span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">size</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4sizeE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4flatE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator7Operand4flatE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator7Operand4flatE"></span><span id="einsums::compute_graph::DiisAccelerator::Operand::flat__b"></span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">flat</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4flatE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-</dd></dl>
-
-<dl class="cpp class">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator8SnapshotE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator8SnapshotE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator8SnapshotE"></span><span id="einsums::compute_graph::DiisAccelerator::Snapshot"></span><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Snapshot</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8SnapshotE" title="Link to this definition">#</a><br /></dt>
-<dd><p>One history entry: a copy of every pair’s amplitude and step, plus the identity the B cache keys on.</p>
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1tE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator8Snapshot1tE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator8Snapshot1tE"></span><span id="einsums::compute_graph::DiisAccelerator::Snapshot::t__std::vector:std::unique_ptr:RuntimeTensor:T:::"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">unique_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../Tensor/types.html#_CPPv4I0EN7einsums13RuntimeTensorE" title="einsums::RuntimeTensor"><span class="n"><span class="pre">RuntimeTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">t</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1tE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1eE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator8Snapshot1eE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator8Snapshot1eE"></span><span id="einsums::compute_graph::DiisAccelerator::Snapshot::e__std::vector:std::unique_ptr:RuntimeTensor:T:::"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">unique_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="../Tensor/types.html#_CPPv4I0EN7einsums13RuntimeTensorE" title="einsums::RuntimeTensor"><span class="n"><span class="pre">RuntimeTensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE" title="einsums::compute_graph::DiisAccelerator::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">e</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1eE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-<dl class="cpp member">
-<dt class="sig sig-object cpp" id="_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot2idE">
-<span id="_CPPv3N7einsums13compute_graph15DiisAccelerator8Snapshot2idE"></span><span id="_CPPv2N7einsums13compute_graph15DiisAccelerator8Snapshot2idE"></span><span id="einsums::compute_graph::DiisAccelerator::Snapshot::id__uint64_t"></span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">id</span></span></span><a class="headerlink" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot2idE" title="Link to this definition">#</a><br /></dt>
-<dd></dd></dl>
-
-</dd></dl>
 
 </dd></dl>
 
@@ -2438,12 +2334,12 @@ is deliberately trivial: it is copied whenever its vector grows, and a tensor vi
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="einsums.compute_graph.diis_step.html"
+       href="einsums.compute_graph.diagonal.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">einsums::compute_graph::diis_step</p>
+        <p class="prev-next-title">einsums::compute_graph::diagonal</p>
       </div>
     </a>
     <a class="right-next"
@@ -2476,28 +2372,7 @@ is deliberately trivial: it is copied whenever its vector grows, and a tensor vi
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7einsums13compute_graph15DiisAcceleratorE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorEi"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::DiisAccelerator</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator15DiisAcceleratorERK15DiisAcceleratorI1TE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::DiisAccelerator</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAcceleratoraSERK15DiisAcceleratorI1TE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::operator=</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8add_pairE17RuntimeTensorViewI1TE17RuntimeTensorViewI1TENSt8functionIF8TensorIdvEEENSt8functionIF8TensorIdvEEE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::add_pair</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator4stepEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::step</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator12history_sizeEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::history_size</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator11max_historyEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::max_history</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator9num_pairsEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::num_pairs</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator5resetEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::reset</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator13amplitude_idsEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::amplitude_ids</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator8step_idsEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::step_ids</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7OperandE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Operand</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4dataE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Operand::data</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4sizeE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Operand::size</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator7Operand4flatE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Operand::flat</span></code></a></li>
-</ul>
-</li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8SnapshotE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Snapshot</span></code></a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1tE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Snapshot::t</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot1eE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Snapshot::e</span></code></a></li>
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7einsums13compute_graph15DiisAccelerator8Snapshot2idE"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::Snapshot::id</span></code></a></li>
-</ul>
-</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4NK7einsums13compute_graph15DiisAccelerator6methodEv"><code class="docutils literal notranslate"><span class="pre">DiisAccelerator::method</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -2515,9 +2390,9 @@ is deliberately trivial: it is copied whenever its vector grows, and a tensor vi
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=b2045a2756e7bc63a112"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=b2045a2756e7bc63a112"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2550,7 +2425,7 @@ is deliberately trivial: it is copied whenever its vector grows, and a tensor vi
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

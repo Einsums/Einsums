@@ -1179,7 +1179,7 @@ Defined in header ``Einsums/ComputeGraph/Graph.hpp``.
 
       .. versionadded:: 2.0.0
 
-      :returns: The bytes of every tensor this graph and its bodies read or write that is in memory for the whole replay: the caller's tensors, and any intermediate given storage outside a Materialize node. Each tensor once; views and tensors a Materialize or Free node manages are left out. A backed tensor is read and written through buffers those nodes manage, so its stored bytes are not counted.
+      :returns: The bytes of every tensor this graph and its bodies read or write that is in memory for the whole replay: the caller's tensors, and any intermediate given storage outside a Materialize node. Each tensor once; views and tensors a Materialize or Free node manages are left out. A backed tensor is read and written through buffers those nodes manage, so its stored bytes are not counted. What a node keeps between replays is counted too: a solver's vectors, and the history of an accelerator that a node steps, at its full depth.
 
 
    .. cpp:function:: void set_observer(std::shared_ptr<ExecutionObserver> observer)

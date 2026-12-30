@@ -76,6 +76,25 @@ Defined in headers ``Einsums/PackedGemm/Options.hpp``, ``Einsums/PackedGemm/Pack
    default was measured on an Apple M4, and ``einsums-tune`` measures it on the machine at hand.
 
 
+.. cpp:var:: inline cl::ConfigOption<std::int64_t> PackedGemmSkinnyCacheBytes
+
+   Bytes from which a skinny GEMM's large operand counts as out of cache, in place of the L2 size.
+
+   Zero uses the detected size. Tests pin it, to reach both sides with small tensors.
+
+
+.. cpp:var:: inline cl::ConfigOption<std::int64_t> PackedGemmSkinnyCachedMaxN
+
+   Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2.
+
+   Reading an operand once saves little when it is already in cache, and the kernels built around a
+   full register tile win at far fewer columns. On an Apple M4 the skinny kernel beat the packed
+   engine up to about 8 columns there and ran at a quarter of its rate at 28. Complex elements are
+   exempt against the packed engine, where the skinny kernel kept winning at more columns. Against a vendor GEMM
+   only an operand contiguous along the summed index is admitted: with the free index contiguous,
+   Accelerate ran two to three times faster at every width.
+
+
 .. cpp:var:: inline cl::ConfigOption<std::int64_t> PackedGemmSkinnyKColsPerThread
 
    Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed
@@ -92,9 +111,10 @@ Defined in headers ``Einsums/PackedGemm/Options.hpp``, ``Einsums/PackedGemm/Pack
    or packed GEMM.
 
    The skinny kernel reads the large operand once with every column of C held in registers, so its
-   time is one read of that operand until the arithmetic catches up. With the large operand stored
-   with its free index contiguous it beat Accelerate at every width from 2 to 32 columns on an
-   Apple M4, at 4 threads and at 10.
+   time is one read of that operand until the arithmetic catches up. With the large operand out of L2
+   and stored with its free index contiguous it beat Accelerate at every width from 2 to 32 columns
+   on an Apple M4, at 4 threads and at 10. An operand that fits in L2 is held to
+   ``PackedGemmSkinnyCachedMaxN`` as well.
 
 
 .. cpp:var:: inline cl::ConfigOption<std::int64_t> PackedGemmStreamElemsPerThread

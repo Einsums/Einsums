@@ -105,11 +105,12 @@ Functions
 - :cpp:any:`~einsums::packed_gemm::set_min_parallel_flops_for_tuning` - Replace ``min_parallel_flops`` while measuring the break-even it is derived from.
 - :cpp:any:`~einsums::packed_gemm::site_key_matches` - Whether a memoized ``key`` still describes this contraction.
 - :cpp:any:`~einsums::packed_gemm::skinny_gemm` - :math:`C \leftarrow c_{pf} C + \alpha A B` for a GEMM with one small free extent, reading :math:`A` once.
-- :cpp:any:`~einsums::packed_gemm::skinny_gemm_preferred` - Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements should run ``skinny_gemm``, given the route ``site`` is pinned to.
+- :cpp:any:`~einsums::packed_gemm::skinny_gemm_preferred` - Whether a GEMM with ``n`` columns over a large operand of ``large_elems`` elements of ``elem_bytes`` bytes each, complex or not, should run ``skinny_gemm``, given the route ``site`` is pinned to.
 - :cpp:any:`~einsums::packed_gemm::skinny_k_block_entry` - The K-contiguous block kernel for the running CPU's rung.
 - :cpp:any:`~einsums::packed_gemm::skinny_m_block_entry` - The M-contiguous block kernel for the running CPU's rung.
+- :cpp:any:`~einsums::packed_gemm::skinny_operand_cached` - Whether a skinny GEMM's large operand of ``bytes`` bytes fits in cache: smaller than L2, or than ``einsums:packed-gemm:skinny-cache-bytes`` when that is set.
 - :cpp:any:`~einsums::packed_gemm::skinny_operand_layout` - The layout of one operand as ``plan_skinny_gemm`` reads it.
-- :cpp:any:`~einsums::packed_gemm::skinny_route` - The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``.
+- :cpp:any:`~einsums::packed_gemm::skinny_route` - The ``skinny_gemm`` plan for C = A B on operands laid out as ``C``, ``A`` and ``B``, when the skinny kernel is the route for it under ``site``. ``elem_bytes`` is the size of one element and ``is_complex`` whether it is complex.
 - :cpp:any:`~einsums::packed_gemm::skinny_size_admits` - Whether a skinny GEMM whose larger operand has ``large`` elements is big enough for the skinny kernel, given the route ``site`` is pinned to.
 - :cpp:any:`~einsums::packed_gemm::skinny_stage` - A buffer of at least ``bytes`` for the calling thread, kept and reused by its later calls.
 - :cpp:any:`~einsums::packed_gemm::sort_k_dims_for_packing` - Reorder k_dims_in_a and k_dims_in_b (same permutation) for cache-friendly packing.
@@ -152,6 +153,8 @@ Variables
 - :cpp:any:`~einsums::option::PackedGemmFlattenBudget` - Cap, in MiB, on the temporary buffers the multi-K flatten route allocates.
 - :cpp:any:`~einsums::option::PackedGemmOuterGemmMax` - Output elements from which a contiguous outer product with a prefactor takes ger and a separate scaling pass rather than a k=1 GEMM.
 - :cpp:any:`~einsums::option::PackedGemmOuterProductFloor` - Output elements below which an outer product is left to the generic loop.
+- :cpp:any:`~einsums::option::PackedGemmSkinnyCacheBytes` - Bytes from which a skinny GEMM's large operand counts as out of cache, in place of the L2 size.
+- :cpp:any:`~einsums::option::PackedGemmSkinnyCachedMaxN` - Columns up to which a skinny GEMM runs the skinny kernel when its large operand fits in L2.
 - :cpp:any:`~einsums::option::PackedGemmSkinnyKColsPerThread` - Columns per thread up to which a skinny GEMM whose large operand is contiguous along the summed index runs the skinny kernel rather than the vendor's GEMM.
 - :cpp:any:`~einsums::option::PackedGemmSkinnyMaxN` - Columns up to which a GEMM with one small free extent runs the skinny kernel rather than a vendor or packed GEMM.
 - :cpp:any:`~einsums::option::PackedGemmStreamElemsPerThread` - Elements of the streamed operand each thread must have before the stream forks another.
@@ -251,6 +254,7 @@ Macros
    einsums.packed_gemm.skinny_gemm_preferred
    einsums.packed_gemm.skinny_k_block_entry
    einsums.packed_gemm.skinny_m_block_entry
+   einsums.packed_gemm.skinny_operand_cached
    einsums.packed_gemm.skinny_operand_layout
    einsums.packed_gemm.skinny_route
    einsums.packed_gemm.skinny_size_admits

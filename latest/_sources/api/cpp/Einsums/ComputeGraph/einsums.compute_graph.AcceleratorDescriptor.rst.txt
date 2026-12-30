@@ -1,0 +1,60 @@
+..
+    ----------------------------------------------------------------------------------------------
+     Copyright (c) The Einsums Developers. All rights reserved.
+     Licensed under the MIT License. See LICENSE.txt in the project root for license information.
+    ----------------------------------------------------------------------------------------------
+
+
+.. _api_cpp_einsums.compute_graph.AcceleratorDescriptor:
+
+=============================================
+einsums::compute_graph::AcceleratorDescriptor
+=============================================
+
+.. note::
+   Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
+
+Defined in header ``Einsums/ComputeGraph/Node.hpp``.
+
+.. cpp:namespace:: einsums::compute_graph
+
+.. cpp:class:: AcceleratorDescriptor
+
+   Metadata for ``OpKind::AcceleratorStep``: one step of a convergence accelerator.
+
+   With one pair per weight, the inputs are every pair's amplitude and then, in the same order, the step of each pair whose step is read:
+   one of positive weight, or any when ``AcceleratorOptions::beta`` is nonzero. The outputs are the amplitudes. A pass may append inputs,
+   which order the node and are not read.
+
+   The history is not part of the graph's data. It lives in ``accelerator``, which the executor and the caller share, so a saved graph
+   carries the method, the options and the weights and a loaded one starts with an empty history.
+
+   .. seealso::
+
+      accelerator_step, accelerators
+
+   .. versionadded:: 2.0.0
+
+
+   .. cpp:member:: static constexpr std::string_view descriptor_name
+
+      The descriptor's name: its identity inside an ``OpData`` and in a saved graph.
+
+
+   .. cpp:member:: AcceleratorMethod method
+
+   .. cpp:member:: AcceleratorOptions options
+
+   .. cpp:member:: std::vector<double> weights
+
+      One per pair; 0 for a carried one.
+
+
+   .. cpp:member:: bool tiled
+
+      Whether any pair is tiled. A saved graph cannot hold those.
+
+
+   .. cpp:member:: AnyAccelerator accelerator
+
+      The live accelerator, of the node's element type.

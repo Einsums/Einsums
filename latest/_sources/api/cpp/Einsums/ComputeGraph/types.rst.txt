@@ -14,9 +14,16 @@ Types
 .. note::
    Generated from the C++ headers by ``apiary --emit-cpp-docs-json``.
 
-Defined in headers ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/Pipeline.hpp``, ``Einsums/ComputeGraph/Prefactor.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorBacking.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``, ``Einsums/ComputeGraph/TensorSlot.hpp``.
+Defined in headers ``Einsums/ComputeGraph/AcceleratorOptions.hpp``, ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/ComputeGraph/HistoryStore.hpp``, ``Einsums/ComputeGraph/InterfaceManifest.hpp``, ``Einsums/ComputeGraph/Node.hpp``, ``Einsums/ComputeGraph/Pipeline.hpp``, ``Einsums/ComputeGraph/Prefactor.hpp``, ``Einsums/ComputeGraph/SymbolicCost.hpp``, ``Einsums/ComputeGraph/TensorBacking.hpp``, ``Einsums/ComputeGraph/TensorExpr.hpp``, ``Einsums/ComputeGraph/TensorSlot.hpp``.
 
 .. cpp:namespace:: einsums::compute_graph
+
+.. cpp:type:: AnyAccelerator
+
+   An accelerator of any element type a graph takes. Null, whichever type it names, stands for none.
+
+   .. versionadded:: 2.0.0
+
 
 .. cpp:type:: ExtentList
 
@@ -31,6 +38,11 @@ Defined in headers ``Einsums/ComputeGraph/DescriptorHooks.hpp``, ``Einsums/Compu
 .. cpp:type:: FamilyId = std::uint32_t
 
    Index into ``TensorExpr::families``. Positional and dense, like ``TermId``.
+
+
+.. cpp:type:: HistoryStoreFactory
+
+   Opens a store of ``slots`` slots, each with a vector of every length in ``lengths``, in elements of ``dtype``.
 
 
 .. cpp:type:: LoopCondition
