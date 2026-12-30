@@ -31,7 +31,8 @@ def functions(nm: str, path: str, *, dynamic: bool) -> set[str]:
     for line in listing.splitlines():
         fields = line.split()
         if len(fields) == 3 and fields[1] in "TW" and EINSUMS_FUNCTION.match(fields[2]):
-            found.add(fields[2])
+            # A library linked with a version script lists name@@VERSION; an object lists the bare name.
+            found.add(fields[2].partition("@")[0])
     return found
 
 
