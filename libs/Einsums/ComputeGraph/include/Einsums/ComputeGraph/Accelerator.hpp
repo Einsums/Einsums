@@ -95,6 +95,7 @@ class AcceleratorOperands {
         auto operator<=>(Key const &) const = default;
     };
 
+    /// One component: which it is, and its elements.
     struct Component {
         Key                  key;
         RuntimeTensorView<T> view;

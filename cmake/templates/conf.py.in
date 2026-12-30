@@ -163,7 +163,9 @@ nitpick_ignore_regex = {(r"c(pp)?:identifier", r"size_t"),
     # Python exposes only the per-dtype instantiations (RuntimeTensorF,
     # RuntimeTensorViewD, DiisAcceleratorZ, ...), so these base names are never
     # importable classes and cannot resolve.
-    (r"py:class", r"(\w+\.)*(GeneralRuntimeTensor|RuntimeTensorView|TiledRuntimeTensor|TiledRuntimeTensorView|DiisAccelerator)$")
+    (r"py:class", r"(\w+\.)*(GeneralRuntimeTensor|RuntimeTensorView|TiledRuntimeTensor|TiledRuntimeTensorView|DiisAccelerator)$"),
+    # The same leak from the accelerators' base. Unqualified only: einsums.graph.Accelerator is a Python class.
+    (r"py:class", r"Accelerator$")
     }
 
 numfig = True
