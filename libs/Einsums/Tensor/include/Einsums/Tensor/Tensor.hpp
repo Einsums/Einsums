@@ -201,7 +201,7 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
      * Storage is released by the block, once the last holder drops it. A tensor
      * captured into a graph is not the last holder, which is the point.
      */
-    ~GeneralTensor() = default;
+    ~GeneralTensor();
 
     /**
      * @brief Default move constructor.
@@ -1546,6 +1546,11 @@ struct GeneralTensor : tensor_base::CoreTensor, design_pats::Lockable<std::recur
     /// Tag this tensor with a post-materialize init policy.
     void set_pending_init(PendingInit k) { _pending_init = k; }
 };
+
+// Defaulted here and not in the class: clang ignores extern template for a member defaulted in its class,
+// and compiles it again in every file that uses it.
+template <typename T, size_t rank, typename Alloc>
+GeneralTensor<T, rank, Alloc>::~GeneralTensor() = default;
 
 /**
  * @struct Tensor<T, 0>

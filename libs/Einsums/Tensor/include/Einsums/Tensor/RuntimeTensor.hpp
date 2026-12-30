@@ -346,7 +346,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
      */
     using ConstReference = typename detail::TensorImpl<T>::const_reference;
 
-    APIARY_EXPOSE GeneralRuntimeTensor() noexcept = default;
+    APIARY_EXPOSE GeneralRuntimeTensor() noexcept;
 
     /**
      * @brief Tag type for deferred allocation.
@@ -1689,6 +1689,11 @@ APIARY_INSTANTIATE_AS("RuntimeTensorZ", GeneralRuntimeTensor<std::complex<double
     void set_pending_init(PendingInit k) { _pending_init = k; }
 };
 
+// Defaulted here and not in the class: clang ignores extern template for a member defaulted in its class,
+// and compiles it again in every file that uses it.
+template <typename T, typename Alloc>
+GeneralRuntimeTensor<T, Alloc>::GeneralRuntimeTensor() noexcept = default;
+
 /**
  * @class RuntimeTensorView
  *
@@ -1752,14 +1757,14 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
      */
     using ConstReference = typename detail::TensorImpl<T>::const_reference;
 
-    RuntimeTensorView() = default;
+    RuntimeTensorView();
 
     /**
      * @brief Default copy constructor.
      *
      * @param copy The tensor to copy.
      */
-    RuntimeTensorView(RuntimeTensorView<T> const &copy) = default;
+    RuntimeTensorView(RuntimeTensorView<T> const &copy);
 
     /**
      * @brief Move constructor. The view and its keepalive on the parent's storage change owner.
@@ -1862,8 +1867,7 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
     RuntimeTensorView(detail::TensorImpl<T> const &impl, std::shared_ptr<detail::StorageBase> storage)
         : _impl(impl), _storage_ref(std::move(storage)) {}
 
-    // HIP clang doesn't like it when this is defaulted.
-    virtual ~RuntimeTensorView() = default;
+    virtual ~RuntimeTensorView();
 
     /**
      * @brief Set all the entries in the tensor to zero.
@@ -2490,6 +2494,14 @@ APIARY_INSTANTIATE_AS("RuntimeTensorViewZ", RuntimeTensorView<std::complex<doubl
     /// graph-capture validator's weak_ptr observes the destruction.
     detail::LivenessToken _life_token;
 };
+
+// Defaulted outside the class for the reason GeneralRuntimeTensor's constructor is.
+template <typename T>
+RuntimeTensorView<T>::RuntimeTensorView() = default;
+template <typename T>
+RuntimeTensorView<T>::RuntimeTensorView(RuntimeTensorView<T> const &copy) = default;
+template <typename T>
+RuntimeTensorView<T>::~RuntimeTensorView() = default;
 
 template <einsums::FileOrOStream Output, einsums::TensorConcept AType>
     requires requires {

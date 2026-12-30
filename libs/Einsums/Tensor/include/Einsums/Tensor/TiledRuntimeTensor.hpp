@@ -130,7 +130,7 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
     /// compile-time rank checks.
     static constexpr int Rank = dynamic_rank;
 
-    TiledRuntimeTensor() = default;
+    TiledRuntimeTensor();
 
     /**
      * @brief Construct an empty tiled tensor from a tile grid.
@@ -152,14 +152,14 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
     APIARY_EXPOSE TiledRuntimeTensor(std::string name, std::vector<std::vector<int>> tile_sizes)
         : TiledRuntimeTensor(std::move(name), std::move(tile_sizes), default_row_major()) {}
 
-    TiledRuntimeTensor(TiledRuntimeTensor const &) = default;
+    TiledRuntimeTensor(TiledRuntimeTensor const &);
     // noexcept stated, not inferred: MSVC's unordered_map allocates a sentinel when it is move
     // constructed, so its move constructor may throw, and a defaulted move would inherit that and make
     // a std::vector of tiled tensors copy every tile when it grows.
-    TiledRuntimeTensor(TiledRuntimeTensor &&) noexcept            = default;
-    TiledRuntimeTensor &operator=(TiledRuntimeTensor const &)     = default;
-    TiledRuntimeTensor &operator=(TiledRuntimeTensor &&) noexcept = default;
-    virtual ~TiledRuntimeTensor()                                 = default;
+    TiledRuntimeTensor(TiledRuntimeTensor &&) noexcept;
+    TiledRuntimeTensor &operator=(TiledRuntimeTensor const &);
+    TiledRuntimeTensor &operator=(TiledRuntimeTensor &&) noexcept;
+    virtual ~TiledRuntimeTensor();
 
     // ── Shape / metadata ─────────────────────────────────────────────
 
@@ -496,6 +496,21 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorZ", TiledRuntimeTensor<std::complex<dou
     detail::LivenessToken _life_token;
 };
 
+// Defaulted here and not in the class: clang ignores extern template for a member defaulted in its class,
+// and compiles it again in every file that uses it.
+template <typename T>
+TiledRuntimeTensor<T>::TiledRuntimeTensor() = default;
+template <typename T>
+TiledRuntimeTensor<T>::TiledRuntimeTensor(TiledRuntimeTensor const &) = default;
+template <typename T>
+TiledRuntimeTensor<T>::TiledRuntimeTensor(TiledRuntimeTensor &&) noexcept = default;
+template <typename T>
+TiledRuntimeTensor<T> &TiledRuntimeTensor<T>::operator=(TiledRuntimeTensor const &) = default;
+template <typename T>
+TiledRuntimeTensor<T> &TiledRuntimeTensor<T>::operator=(TiledRuntimeTensor &&) noexcept = default;
+template <typename T>
+TiledRuntimeTensor<T>::~TiledRuntimeTensor() = default;
+
 // Instantiated in TensorDefs.cpp; extern so the hidden-visibility bindings link libEinsums's copies.
 #if !defined(EINSUMS_WINDOWS)
 extern template struct EINSUMS_EXPORT TiledRuntimeTensor<float>;
@@ -538,7 +553,12 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorViewZ", TiledRuntimeTensorView<std::com
     /// number of IndexSpaces). See @ref einsums::dynamic_rank.
     static constexpr int Rank = dynamic_rank;
 
-    TiledRuntimeTensorView() = default;
+    TiledRuntimeTensorView() noexcept;
+    TiledRuntimeTensorView(TiledRuntimeTensorView const &);
+    TiledRuntimeTensorView(TiledRuntimeTensorView &&) noexcept;
+    TiledRuntimeTensorView &operator=(TiledRuntimeTensorView const &);
+    TiledRuntimeTensorView &operator=(TiledRuntimeTensorView &&) noexcept;
+    ~TiledRuntimeTensorView();
 
     /// Build a view of @p parent selecting @p spaces[k] along axis @p k. One
     /// IndexSpace per axis, each covering every irrep on that axis. Computes the
@@ -637,6 +657,20 @@ APIARY_INSTANTIATE_AS("TiledRuntimeTensorViewZ", TiledRuntimeTensorView<std::com
     std::vector<std::vector<int>> _tile_sizes;
     std::string                   _name;
 };
+
+// Defaulted outside the class for the reason TiledRuntimeTensor's are.
+template <typename T>
+TiledRuntimeTensorView<T>::TiledRuntimeTensorView() noexcept = default;
+template <typename T>
+TiledRuntimeTensorView<T>::TiledRuntimeTensorView(TiledRuntimeTensorView const &) = default;
+template <typename T>
+TiledRuntimeTensorView<T>::TiledRuntimeTensorView(TiledRuntimeTensorView &&) noexcept = default;
+template <typename T>
+TiledRuntimeTensorView<T> &TiledRuntimeTensorView<T>::operator=(TiledRuntimeTensorView const &) = default;
+template <typename T>
+TiledRuntimeTensorView<T> &TiledRuntimeTensorView<T>::operator=(TiledRuntimeTensorView &&) noexcept = default;
+template <typename T>
+TiledRuntimeTensorView<T>::~TiledRuntimeTensorView() = default;
 
 template <typename T>
 TiledRuntimeTensorView<T> TiledRuntimeTensor<T>::view(std::vector<IndexSpace> const &spaces) {
