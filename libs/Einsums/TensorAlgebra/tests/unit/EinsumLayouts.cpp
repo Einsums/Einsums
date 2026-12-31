@@ -7,6 +7,8 @@
 // a group of indices reads it in memory order, which is the right order only if the operands that share the group
 // lay it out the same way.
 
+#include <Einsums/Hardware/Options.hpp>
+#include <Einsums/Options/Get.hpp>
 #include <Einsums/TensorAlgebra/TensorAlgebra.hpp>
 #include <Einsums/TensorUtilities/CreateRandomTensor.hpp>
 #include <Einsums/Testing/Layouts.hpp>
@@ -17,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <complex>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -29,6 +32,15 @@ using namespace einsums::tensor_algebra;
 using namespace einsums::index;
 
 namespace {
+
+#if defined(EINSUMS_HAVE_THREAD_SANITIZER) || defined(__SANITIZE_THREAD__)
+constexpr bool thread_sanitizer = true;
+#else
+constexpr bool thread_sanitizer = false;
+#endif
+
+/// Which combinations of layouts to check: every one, or a few that between them use each order and a gap.
+enum class Mixes : std::uint8_t { Every, Few };
 
 /// The extents of the letters i, j, k, l and m.
 using LetterExtents = std::array<size_t, 5>;
@@ -44,7 +56,8 @@ std::vector<size_t> extents(std::string_view letters, LetterExtents const &by_le
 
 template <typename T, typename... Cs, typename... As, typename... Bs>
 void check_every_layout(std::string_view c, std::tuple<Cs...> const &c_indices, std::string_view a, std::tuple<As...> const &a_indices,
-                        std::string_view b, std::tuple<Bs...> const &b_indices, LetterExtents const &by_letter = small) {
+                        std::string_view b, std::tuple<Bs...> const &b_indices, LetterExtents const &by_letter = small,
+                        Mixes mixes = Mixes::Every) {
     auto const spec      = fmt::format("{} <- {} ; {}", c, a, b);
     auto const c_layouts = testing::layouts<T>(extents(c, by_letter), 1);
     auto       a_layouts = testing::layouts<T>(extents(a, by_letter), 2);
@@ -53,20 +66,30 @@ void check_every_layout(std::string_view c, std::tuple<Cs...> const &c_indices, 
     // The operands hold the same values in every layout, so one reference serves them all.
     auto                         start = c_layouts.front();
     TensorView<T, sizeof...(Cs)> C0(start.impl());
-    auto const want = testing::reference_einsum(spec, T{2}, C0, T{0.5}, TensorView<T, sizeof...(As)>(a_layouts.front().impl()),
-                                                TensorView<T, sizeof...(Bs)>(b_layouts.front().impl()));
+    auto const want  = testing::reference_einsum(spec, T{2}, C0, T{0.5}, TensorView<T, sizeof...(As)>(a_layouts.front().impl()),
+                                                 TensorView<T, sizeof...(Bs)>(b_layouts.front().impl()));
+    auto const check = [&](auto const &c_layout, auto &a_layout, auto &b_layout) {
+        CAPTURE(spec, c_layout.name, a_layout.name, b_layout.name);
+        auto                         c_operand = c_layout;
+        TensorView<T, sizeof...(Cs)> C(c_operand.impl());
+        TensorView<T, sizeof...(As)> A(a_layout.impl());
+        TensorView<T, sizeof...(Bs)> B(b_layout.impl());
+
+        einsum(T{2}, c_indices, &C, T{0.5}, a_indices, A, b_indices, B);
+        CHECK_THAT(C, testing::close_to(want));
+        CHECK(c_operand.gaps_untouched());
+    };
+    if (mixes == Mixes::Few) {
+        // The first is column-major throughout; the others mix layouts.
+        for (size_t n = 0; n < 4; n++) {
+            check(c_layouts[n % c_layouts.size()], a_layouts[2 * n % a_layouts.size()], b_layouts[3 * n % b_layouts.size()]);
+        }
+        return;
+    }
     for (auto const &c_layout : c_layouts) {
         for (auto &a_layout : a_layouts) {
             for (auto &b_layout : b_layouts) {
-                CAPTURE(spec, c_layout.name, a_layout.name, b_layout.name);
-                auto                         c_operand = c_layout;
-                TensorView<T, sizeof...(Cs)> C(c_operand.impl());
-                TensorView<T, sizeof...(As)> A(a_layout.impl());
-                TensorView<T, sizeof...(Bs)> B(b_layout.impl());
-
-                einsum(T{2}, c_indices, &C, T{0.5}, a_indices, A, b_indices, B);
-                CHECK_THAT(C, testing::close_to(want));
-                CHECK(c_operand.gaps_untouched());
+                check(c_layout, a_layout, b_layout);
             }
         }
     }
@@ -114,14 +137,21 @@ TEMPLATE_TEST_CASE("einsum batched products of every layout", "[tensor_algebra][
 // transposes that gather an operand, so the later blocks start at offsets the small shapes never use.
 TEMPLATE_TEST_CASE("einsum products larger than a block, of every layout", "[tensor_algebra][layout]", double, std::complex<float>) {
     using T = TestType;
-    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {21, 19, 4500, 1, 1});
-    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {1100, 19, 23, 1, 1});
-    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {19, 2100, 23, 1, 1});
-    check_every_layout<T>("ij", Indices{i, j}, "kil", Indices{k, i, l}, "lkj", Indices{l, k, j}, {21, 19, 67, 71, 1});
-    check_every_layout<T>("ikj", Indices{i, k, j}, "ijm", Indices{i, j, m}, "mk", Indices{m, k}, {35, 37, 19, 1, 300});
-    check_every_layout<T>("i", Indices{i}, "ij", Indices{i, j}, "j", Indices{j}, {300, 310, 1, 1, 1});
-    check_every_layout<T>("ij", Indices{i, j}, "i", Indices{i}, "j", Indices{j}, {300, 310, 1, 1, 1});
-    check_every_layout<T>("ij", Indices{i, j}, "ij", Indices{i, j}, "ji", Indices{j, i}, {131, 137, 1, 1, 1});
+    // The thread sanitizer takes seconds for each of these products, hours for them all. It looks
+    // for races, which the threaded loops decide more than the layouts do, so under it only the run with threading
+    // forced on makes these products, on a few layouts.
+    if (thread_sanitizer && config::get(option::HardwareOmpMinParallelFlops) != 0) {
+        SKIP("under the thread sanitizer only the threaded rerun makes the large products");
+    }
+    constexpr Mixes mixes = thread_sanitizer ? Mixes::Few : Mixes::Every;
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {21, 19, 4500, 1, 1}, mixes);
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {1100, 19, 23, 1, 1}, mixes);
+    check_every_layout<T>("ij", Indices{i, j}, "ik", Indices{i, k}, "kj", Indices{k, j}, {19, 2100, 23, 1, 1}, mixes);
+    check_every_layout<T>("ij", Indices{i, j}, "kil", Indices{k, i, l}, "lkj", Indices{l, k, j}, {21, 19, 67, 71, 1}, mixes);
+    check_every_layout<T>("ikj", Indices{i, k, j}, "ijm", Indices{i, j, m}, "mk", Indices{m, k}, {35, 37, 19, 1, 300}, mixes);
+    check_every_layout<T>("i", Indices{i}, "ij", Indices{i, j}, "j", Indices{j}, {300, 310, 1, 1, 1}, mixes);
+    check_every_layout<T>("ij", Indices{i, j}, "i", Indices{i}, "j", Indices{j}, {300, 310, 1, 1, 1}, mixes);
+    check_every_layout<T>("ij", Indices{i, j}, "ij", Indices{i, j}, "ji", Indices{j, i}, {131, 137, 1, 1, 1}, mixes);
 }
 
 TEMPLATE_TEST_CASE("einsum element-wise products of every layout", "[tensor_algebra][layout]", double, std::complex<float>) {
