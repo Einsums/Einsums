@@ -16,6 +16,7 @@
 #include <Einsums/ComputeGraph/Operations.hpp>
 #include <Einsums/Options/Get.hpp>
 #include <Einsums/Tensor/RuntimeTensor.hpp>
+#include <Einsums/Tensor/Tensor.hpp>
 #include <Einsums/TensorIO/Backing.hpp>
 #include <Einsums/TensorIO/Checkpoint.hpp>
 #include <Einsums/TensorIO/Entries.hpp>
@@ -25,6 +26,7 @@
 
 #include <fmt/format.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -349,6 +351,83 @@ TEST_CASE("Slabs of one file are written from several threads", "[TensorIO][Conc
         }
     }
     CHECK(wrong == 0);
+}
+
+// A handle with uncommitted changes holds the file already, so its slabs take no lock of their own, and
+// an entry it has not committed is as good a target as one it has.
+TEST_CASE("Slabs of unequal length fill an entry before and after its first commit", "[TensorIO][Concurrent]") {
+    TempFile const     tmp("unequal_slabs.etn");
+    WithoutSyncs const fast;
+    bool const         flushed = GENERATE(false, true);
+    CAPTURE(flushed);
+    // What a crash while the slabs are written would leave.
+    auto const check_visible = [&](char const *name) { CHECK(TensorFile(tmp.path, TensorFile::Mode::Read).contains(name) == flushed); };
+
+    SECTION("records of one flat entry, through write_slab") {
+        // Mostly short, with a few longer than 512 KiB, so short writes run beside long ones.
+        constexpr size_t    blocks = 200;
+        std::vector<size_t> first{0};
+        for (size_t b = 0; b < blocks; ++b) {
+            first.push_back(first.back() + (b % 37 == 0 ? 70000 : 1 + (b * 37) % 900));
+        }
+        std::vector<double> source(first.back());
+        for (size_t i = 0; i < source.size(); ++i) {
+            source[i] = static_cast<double>(i) + 0.25;
+        }
+
+        TensorFile out(tmp.path, TensorFile::Mode::Write);
+        out.reserve<double>("records", {source.size()});
+        if (flushed) {
+            out.flush();
+        }
+        auto const thrown =
+            on_threads(blocks, [&](size_t b) { out.write_slab("records", source.data() + first[b], {{first[b], first[b + 1]}}); });
+        CAPTURE(thrown);
+        CHECK(thrown.empty());
+        check_visible("records");
+        out.close();
+
+        std::atomic<size_t> wrong{0};
+        auto const          read_thrown = on_threads(blocks, [&](size_t b) {
+            TensorFile const    in(tmp.path, TensorFile::Mode::Read);
+            std::vector<double> got(first[b + 1] - first[b]);
+            in.read_slab("records", got.data(), {{first[b], first[b + 1]}});
+            wrong += std::equal(got.begin(), got.end(), source.begin() + static_cast<std::ptrdiff_t>(first[b])) ? 0 : 1;
+        });
+        CAPTURE(read_thrown);
+        CHECK(read_thrown.empty());
+        CHECK(wrong == 0);
+    }
+
+    SECTION("leading blocks of a row-major tensor stored with its axes reversed, through write_slice") {
+        std::vector<size_t> const first{0, 1, 4, 5, 11, 12, 20, 23, 32};
+        constexpr size_t          tail = 6 * 5;
+        Tensor<double, 3>         whole(true, "whole", 32, 6, 5);
+        for (size_t i = 0; i < whole.size(); ++i) {
+            whole.data()[i] = static_cast<double>(i);
+        }
+
+        TensorFile out(tmp.path, TensorFile::Mode::Write);
+        out.reserve<double>("blocks", {32, 6, 5}, {2, 1, 0});
+        if (flushed) {
+            out.flush();
+        }
+        auto const thrown = on_threads(first.size() - 1, [&](size_t b) {
+            size_t const      count = first[b + 1] - first[b];
+            Tensor<double, 3> block(true, "block", count, 6, 5);
+            std::copy_n(whole.data() + first[b] * tail, count * tail, block.data());
+            out.write_slice("blocks", block, {{{first[b], first[b + 1]}, {0, 6}, {0, 5}}});
+        });
+        CAPTURE(thrown);
+        CHECK(thrown.empty());
+        check_visible("blocks");
+        out.close();
+
+        Tensor<double, 3> got(true, "got", 32, 6, 5);
+        TensorFile(tmp.path, TensorFile::Mode::Read).read("blocks", got);
+        REQUIRE(got.impl().is_row_major());
+        CHECK(std::equal(whole.data(), whole.data() + whole.size(), got.data()));
+    }
 }
 
 // A compaction replaces the file, so a writer waiting for the old one has to find the new one, and

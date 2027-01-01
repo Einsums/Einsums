@@ -16,9 +16,11 @@ Features
 
 - **Binary format**: 64-byte header, 160-byte entries, 64-byte aligned data.
 - **Fast**: raw ``pwrite``/``pread`` with no metadata overhead, near memory-bandwidth throughput.
-- **Column-major on disk**: data is always stored column-major, whatever the tensor's layout in memory.
-  Contiguous column-major tensors are transferred directly; row-major tensors (``--einsums:row-major``)
-  and other strided layouts are reordered through a 1 MiB staging buffer on the way through.
+- **Column-major on disk**: data is stored column-major unless an entry is reserved with its axes in
+  another order, whatever the tensor's layout in memory. Contiguous column-major tensors are transferred
+  directly; row-major tensors (``--einsums:row-major``) and other strided layouts are reordered through a
+  1 MiB staging buffer on the way through. `Row-major tensors`_ shows how to store an entry so that
+  row-major tensors are the ones transferred directly.
 - **All datatypes**: float32, float64, complex64, complex128, int32, int64, uint32, uint64.
 - **Ranks 0-8**: scalars through 8-index tensors.
 - **Type-checked**: reads and slice writes never convert element types. A dtype or rank mismatch
@@ -93,8 +95,8 @@ What a writer does when the file is held depends on who holds it:
 
 Calls to ``write_etn`` from several threads therefore run one at a time, each with
 a commit of its own and, by default, two syncs. To write many tensors from many
-threads, share one handle: reserve every entry, flush once, and fill the entries
-in parallel.
+threads, share one handle: reserve every entry, fill the entries in parallel, and
+commit once.
 
 .. code-block:: cpp
 
@@ -102,15 +104,25 @@ in parallel.
    for (size_t ij = 0; ij < pairs.size(); ++ij) {
        out.reserve<double>(pairs[ij].name, pairs[ij].dims);
    }
-   out.flush(); // one commit for all of them
 
    #pragma omp parallel for
    for (size_t ij = 0; ij < pairs.size(); ++ij) {
        out.write_slice(pairs[ij].name, pairs[ij].tensor, pairs[ij].whole);
    }
+   out.close(); // one commit for all of them
 
-A crash before the slices finish leaves entries that exist and are not filled,
-which nothing in the file marks.
+The threads may just as well fill slabs of a single entry, of any sizes, with
+``write_slice`` or ``write_slab``. Three rules apply:
+
+- Slabs written at the same time share no elements.
+- While the threads run, nothing else changes the handle: no ``reserve``, ``write``,
+  ``flush`` or entry operation through it until they have joined.
+- Until the handle commits, no other handle can write to the file or see the new entries.
+
+A crash before the commit leaves the file without the new entries. Flushing after
+the reservations and before the parallel part lets other handles fill the entries
+too, and write others meanwhile, but a crash then leaves entries that exist and are
+not filled, which nothing in the file marks.
 
 Each entry's data is dense and column-major. By default its axes are stored in
 the order they are declared; an entry can instead be stored with its axes in
@@ -123,6 +135,36 @@ data back:
 
    // Declared [Q, a, b], stored [a, b, Q]: a block of Q is one contiguous run.
    out.reserve<double>("Bvv", {naux, nvir, nvir}, {1, 2, 0});
+
+Row-major tensors
+-----------------
+
+A row-major tensor written to an entry stored as declared is reordered element by
+element, and again when it is read back. For a file that only row-major tensors use,
+such as scratch space, reserve the entry with its axes reversed. Its elements then
+lie in the file as they do in memory and are transferred directly both ways:
+
+.. code-block:: cpp
+
+   Tensor<double, 4> T(true, "T", n, n, v, v); // true: row-major
+
+   TensorFile out("scratch.etn", TensorFile::Mode::Write);
+   out.reserve<double>("T", {n, n, v, v}, {3, 2, 1, 0});
+   out.write("T", T);
+   out.close();
+
+   TensorFile in("scratch.etn", TensorFile::Mode::Read);
+   in.read("T", T); // the extents are still {n, n, v, v}
+
+Blocks of the leading axes are contiguous in such an entry, so threads can fill them
+with ``write_slice`` as above. A column-major tensor can read and write the entry too,
+and is then the one reordered.
+
+``write_slab`` and ``read_slab`` take raw memory, which carries no layout, and always
+treat it as column-major in the declared order. They do not recognize a row-major buffer
+of more than one axis, even for an entry stored with its axes reversed: its elements
+land in the wrong places without an error. Use ``write_slice`` and ``read_slice`` for
+row-major tensors.
 
 Every commit writes format version 3, which adds the checksums and the commit
 count. Versions 1 and 2 still open, checked by their structure alone, and
