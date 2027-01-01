@@ -33,8 +33,14 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
    file until those changes are committed, and meanwhile another handle of the same process that
    would write to it throws at once, while another process waits up to ``--einsums:io:lock-timeout``
    seconds and then throws. A handle also refuses to change a file another handle has committed to
-   since this one last read it. Entries that already exist and are committed can be filled by any
-   number of threads at once with ``write_slice``, through one handle or several.
+   since this one last read it.
+
+   Any number of threads can fill entries at once with ``write_slice`` and ``write_slab``, as long as
+   the slabs they write at the same time share no elements. Through one handle the entries need not be
+   committed first: ``reserve`` them, fill them, and commit once the threads have joined. Until then
+   no thread may do anything else that changes the handle, such as a ``reserve``, ``write``,
+   ``flush`` or ``rename``. Filling an entry through several handles needs it committed, since a
+   handle sees only what the file held when it was opened.
 
 
    .. cpp:function:: explicit TensorFile(std::string path, Mode mode)
@@ -71,20 +77,22 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
 
    .. cpp:function:: template <typename T, size_t Rank> void write_slice(std::string_view name, const Tensor<T, Rank> &tensor, const std::array<std::pair<size_t, size_t>, Rank> &ranges)
 
-      Write a hyperslab of an existing entry; ``tensor`` must have the slab's shape.
+      Write a hyperslab of an existing entry; ``tensor`` must have the slab's shape. Several threads
+      may write disjoint slabs at once (see ``TensorFile``).
 
       :param name: The entry, which must exist (see ``reserve``).
-      :param tensor: The slab's elements.
+      :param tensor: The slab's elements, in whatever layout the tensor has.
       :param ranges: Per-dimension [start, end) ranges into the stored tensor.
 
 
    .. cpp:function:: template <typename T> void reserve(std::string_view name, const std::vector<size_t> &dims, const std::vector<size_t> &stored_order)
 
-      Create an entry and its data region without writing data, to fill with ``write_slice``.
+      Create an entry and its data region without writing data, to fill with ``write_slice``,
+      ``write_slab`` or a whole ``write``. What it holds until then is unspecified.
 
       :param name: The entry's name.
       :param dims: Its extents, in its declared axis order.
-      :param stored_order: The declared axis to store at each position (see ``TensorEntry::stored_order``); empty, or the declared order, stores it as declared. Every read and write of the entry takes and returns its declared order whichever order it is stored in; the stored order only decides which boxes of it are long contiguous runs of the file.
+      :param stored_order: The declared axis to store at each position (see ``TensorEntry::stored_order``); empty, or the declared order, stores it as declared. Every read and write of the entry takes and returns its declared order whichever order it is stored in; the stored order only decides which boxes of it are long contiguous runs of the file. With the axes reversed, a row-major tensor is transferred directly rather than reordered through a staging buffer.
 
 
    .. cpp:function:: template <typename T, size_t Rank> void read(std::string_view name, Tensor<T, Rank> &tensor)
@@ -204,9 +212,9 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
       Read a slab into raw memory, whatever the entry's element type.
 
       ``destination`` receives the slab's elements densely and in column-major order over the
-      slab's own extents, which is the file's order, so no element is converted or moved: each
-      contiguous run of the slab is one read. It must hold the slab's element count times the
-      entry's element size. An empty range on any axis reads nothing.
+      slab's own extents. For an entry stored in its declared order that is the file's order, so no
+      element is moved: each contiguous run of the slab is one read. It must hold the slab's
+      element count times the entry's element size. An empty range on any axis reads nothing.
 
       :param name: The entry.
       :param destination: Where the elements go.
@@ -218,7 +226,11 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
       Write a slab from raw memory into an existing entry, whatever its element type.
 
       The mirror of ``read_slab``: ``source`` holds the slab's elements densely and in
-      column-major order over the slab's own extents, and each contiguous run is one write.
+      column-major order over the slab's own extents, and each contiguous run is one write. Raw
+      memory carries no layout, so a row-major buffer of more than one axis is not recognized and
+      its elements land in the wrong places, whatever order the entry is stored in; use
+      ``write_slice`` for one. Several threads may write disjoint slabs at once (see
+      ``TensorFile``).
 
       :param name: The entry, which must exist (see ``reserve``).
       :param source: Where the elements come from.
@@ -410,10 +422,11 @@ Defined in header ``Einsums/TensorIO/TensorFile.hpp``.
    .. cpp:class:: SlabWrite
 
       Holds the file shared for the length of one write into an existing entry, so that no other
-      handle moves or removes the entry meanwhile, and checks that this handle's table is current.
+      handle moves or removes the entry meanwhile, checks that this handle's table is current, and
+      notes that the entry holds elements.
 
 
-      .. cpp:function:: explicit SlabWrite(const TensorFile &file)
+      .. cpp:function:: SlabWrite(TensorFile &file, const TensorEntry &entry)
 
       .. cpp:function:: SlabWrite(const SlabWrite &) = delete
 

@@ -113,8 +113,14 @@ Classes
     file until those changes are committed, and meanwhile another handle of the same process that
     would write to it throws at once, while another process waits up to ``--einsums:io:lock-timeout``
     seconds and then throws. A handle also refuses to change a file another handle has committed to
-    since this one last read it. Entries that already exist and are committed can be filled by any
-    number of threads at once with ``write_slice``, through one handle or several.
+    since this one last read it.
+
+    Any number of threads can fill entries at once with ``write_slice`` and ``write_slab``, as long as
+    the slabs they write at the same time share no elements. Through one handle the entries need not be
+    committed first: ``reserve`` them, fill them, and commit once the threads have joined. Until then
+    no thread may do anything else that changes the handle, such as a ``reserve``, ``write``,
+    ``flush`` or ``rename``. Filling an entry through several handles needs it committed, since a
+    handle sees only what the file held when it was opened.
 
 
     .. py:method:: __init__(path: str, mode: Mode = einsums::tensor_io::TensorFile::Mode::ReadWrite) -> None

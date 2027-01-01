@@ -62,7 +62,7 @@
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0.0" />
-    <meta name="docbuild:last-update" content="Dec 31, 2026"/>
+    <meta name="docbuild:last-update" content="Jan 01, 2027"/>
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -496,9 +496,11 @@ and pulls in no external dependencies.</p>
 <ul class="simple">
 <li><p><strong>Binary format</strong>: 64-byte header, 160-byte entries, 64-byte aligned data.</p></li>
 <li><p><strong>Fast</strong>: raw <code class="docutils literal notranslate"><span class="pre">pwrite</span></code>/<code class="docutils literal notranslate"><span class="pre">pread</span></code> with no metadata overhead, near memory-bandwidth throughput.</p></li>
-<li><p><strong>Column-major on disk</strong>: data is always stored column-major, whatever the tensor’s layout in memory.
-Contiguous column-major tensors are transferred directly; row-major tensors (<code class="docutils literal notranslate"><span class="pre">--einsums:row-major</span></code>)
-and other strided layouts are reordered through a 1 MiB staging buffer on the way through.</p></li>
+<li><p><strong>Column-major on disk</strong>: data is stored column-major unless an entry is reserved with its axes in
+another order, whatever the tensor’s layout in memory. Contiguous column-major tensors are transferred
+directly; row-major tensors (<code class="docutils literal notranslate"><span class="pre">--einsums:row-major</span></code>) and other strided layouts are reordered through a
+1 MiB staging buffer on the way through. <a class="reference internal" href="#row-major-tensors">Row-major tensors</a> shows how to store an entry so that
+row-major tensors are the ones transferred directly.</p></li>
 <li><p><strong>All datatypes</strong>: float32, float64, complex64, complex128, int32, int64, uint32, uint64.</p></li>
 <li><p><strong>Ranks 0-8</strong>: scalars through 8-index tensors.</p></li>
 <li><p><strong>Type-checked</strong>: reads and slice writes never convert element types. A dtype or rank mismatch
@@ -568,22 +570,32 @@ throws.</p></li>
 </ul>
 <p>Calls to <code class="docutils literal notranslate"><span class="pre">write_etn</span></code> from several threads therefore run one at a time, each with
 a commit of its own and, by default, two syncs. To write many tensors from many
-threads, share one handle: reserve every entry, flush once, and fill the entries
-in parallel.</p>
+threads, share one handle: reserve every entry, fill the entries in parallel, and
+commit once.</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">TensorFile</span><span class="w"> </span><span class="n">out</span><span class="p">(</span><span class="s">"amplitudes.etn"</span><span class="p">,</span><span class="w"> </span><span class="n">TensorFile</span><span class="o">::</span><span class="n">Mode</span><span class="o">::</span><span class="n">Write</span><span class="p">);</span>
 <span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">ij</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">out</span><span class="p">.</span><span class="n">reserve</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">dims</span><span class="p">);</span>
 <span class="p">}</span>
-<span class="n">out</span><span class="p">.</span><span class="n">flush</span><span class="p">();</span><span class="w"> </span><span class="c1">// one commit for all of them</span>
 
 <span class="cp">#pragma omp parallel for</span>
 <span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ij</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pairs</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">ij</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">out</span><span class="p">.</span><span class="n">write_slice</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">pairs</span><span class="p">[</span><span class="n">ij</span><span class="p">].</span><span class="n">whole</span><span class="p">);</span>
 <span class="p">}</span>
+<span class="n">out</span><span class="p">.</span><span class="n">close</span><span class="p">();</span><span class="w"> </span><span class="c1">// one commit for all of them</span>
 </pre></div>
 </div>
-<p>A crash before the slices finish leaves entries that exist and are not filled,
-which nothing in the file marks.</p>
+<p>The threads may just as well fill slabs of a single entry, of any sizes, with
+<code class="docutils literal notranslate"><span class="pre">write_slice</span></code> or <code class="docutils literal notranslate"><span class="pre">write_slab</span></code>. Three rules apply:</p>
+<ul class="simple">
+<li><p>Slabs written at the same time share no elements.</p></li>
+<li><p>While the threads run, nothing else changes the handle: no <code class="docutils literal notranslate"><span class="pre">reserve</span></code>, <code class="docutils literal notranslate"><span class="pre">write</span></code>,
+<code class="docutils literal notranslate"><span class="pre">flush</span></code> or entry operation through it until they have joined.</p></li>
+<li><p>Until the handle commits, no other handle can write to the file or see the new entries.</p></li>
+</ul>
+<p>A crash before the commit leaves the file without the new entries. Flushing after
+the reservations and before the parallel part lets other handles fill the entries
+too, and write others meanwhile, but a crash then leaves entries that exist and are
+not filled, which nothing in the file marks.</p>
 <p>Each entry’s data is dense and column-major. By default its axes are stored in
 the order they are declared; an entry can instead be stored with its axes in
 another order, which makes a different set of boxes contiguous runs of the
@@ -594,9 +606,35 @@ data back:</p>
 <span class="n">out</span><span class="p">.</span><span class="n">reserve</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"Bvv"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">naux</span><span class="p">,</span><span class="w"> </span><span class="n">nvir</span><span class="p">,</span><span class="w"> </span><span class="n">nvir</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">});</span>
 </pre></div>
 </div>
+<section id="row-major-tensors">
+<h3>Row-major tensors<a class="headerlink" href="#row-major-tensors" title="Link to this heading">#</a></h3>
+<p>A row-major tensor written to an entry stored as declared is reordered element by
+element, and again when it is read back. For a file that only row-major tensors use,
+such as scratch space, reserve the entry with its axes reversed. Its elements then
+lie in the file as they do in memory and are transferred directly both ways:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">Tensor</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="o">&gt;</span><span class="w"> </span><span class="n">T</span><span class="p">(</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="s">"T"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">);</span><span class="w"> </span><span class="c1">// true: row-major</span>
+
+<span class="n">TensorFile</span><span class="w"> </span><span class="n">out</span><span class="p">(</span><span class="s">"scratch.etn"</span><span class="p">,</span><span class="w"> </span><span class="n">TensorFile</span><span class="o">::</span><span class="n">Mode</span><span class="o">::</span><span class="n">Write</span><span class="p">);</span>
+<span class="n">out</span><span class="p">.</span><span class="n">reserve</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="p">(</span><span class="s">"T"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">});</span>
+<span class="n">out</span><span class="p">.</span><span class="n">write</span><span class="p">(</span><span class="s">"T"</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">);</span>
+<span class="n">out</span><span class="p">.</span><span class="n">close</span><span class="p">();</span>
+
+<span class="n">TensorFile</span><span class="w"> </span><span class="n">in</span><span class="p">(</span><span class="s">"scratch.etn"</span><span class="p">,</span><span class="w"> </span><span class="n">TensorFile</span><span class="o">::</span><span class="n">Mode</span><span class="o">::</span><span class="n">Read</span><span class="p">);</span>
+<span class="n">in</span><span class="p">.</span><span class="n">read</span><span class="p">(</span><span class="s">"T"</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">);</span><span class="w"> </span><span class="c1">// the extents are still {n, n, v, v}</span>
+</pre></div>
+</div>
+<p>Blocks of the leading axes are contiguous in such an entry, so threads can fill them
+with <code class="docutils literal notranslate"><span class="pre">write_slice</span></code> as above. A column-major tensor can read and write the entry too,
+and is then the one reordered.</p>
+<p><code class="docutils literal notranslate"><span class="pre">write_slab</span></code> and <code class="docutils literal notranslate"><span class="pre">read_slab</span></code> take raw memory, which carries no layout, and always
+treat it as column-major in the declared order. They do not recognize a row-major buffer
+of more than one axis, even for an entry stored with its axes reversed: its elements
+land in the wrong places without an error. Use <code class="docutils literal notranslate"><span class="pre">write_slice</span></code> and <code class="docutils literal notranslate"><span class="pre">read_slice</span></code> for
+row-major tensors.</p>
 <p>Every commit writes format version 3, which adds the checksums and the commit
 count. Versions 1 and 2 still open, checked by their structure alone, and
 become version 3 at their first commit.</p>
+</section>
 </section>
 <section id="tensorfile">
 <h2>TensorFile<a class="headerlink" href="#tensorfile" title="Link to this heading">#</a></h2>
@@ -741,7 +779,10 @@ name, since a tensor is found in the file by its name.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#file-format">File Format</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#several-writers-of-one-file">Several writers of one file</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#several-writers-of-one-file">Several writers of one file</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#row-major-tensors">Row-major tensors</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tensorfile">TensorFile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#distributedtensorfile">DistributedTensorFile</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checkpointing">Checkpointing</a></li>
@@ -774,7 +815,7 @@ name, since a tensor is found in the file by its name.</p>
 
   <p class="copyright">
     
-      © Copyright 2022-2026, Einsums Developers.
+      © Copyright 2022-2027, Einsums Developers.
       <br/>
     
   </p>
