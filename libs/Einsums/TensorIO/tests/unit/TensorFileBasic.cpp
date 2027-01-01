@@ -1546,6 +1546,83 @@ TEST_CASE("TensorFile - a handle is refused a change while another holds an unco
     CHECK_FALSE(in.contains("y"));
 }
 
+// A write after a reservation used to take a second region and leave the reserved one as a hole.
+TEST_CASE("TensorFile - a whole write into an entry only reserved leaves no gap", "[TensorIO][Reserve]") {
+    TempFile const plain("reserve_plain.etn");
+    TempFile const tmp("reserve_then_write.etn");
+    auto const     a = create_random_tensor<double>("a", 40, 30);
+    auto const     b = create_random_tensor<double>("b", 7, 5);
+    {
+        TensorFile out(plain.path, TensorFile::Mode::Write);
+        out.write("a", a);
+        out.write("b", b);
+    }
+    std::vector<size_t> order{0, 1};
+    {
+        TensorFile out(tmp.path, TensorFile::Mode::Write);
+        out.reserve<double>("a", {40, 30});
+        SECTION("in its declared order") {
+        }
+        SECTION("in another order, reserved again first") {
+            order = {1, 0};
+            out.reserve<double>("a", {40, 30}, order);
+        }
+        out.write("a", a);
+        out.write("b", b);
+    }
+    TensorFile in(tmp.path, TensorFile::Mode::Read);
+    CHECK(in.unused_bytes() == TensorFile(plain.path, TensorFile::Mode::Read).unused_bytes());
+    CHECK(std::filesystem::file_size(tmp.path) == std::filesystem::file_size(plain.path));
+    CHECK(in.stored_order("a") == order);
+    CHECK(file_calls::file_state(tmp.path) == file_calls::file_state(plain.path));
+}
+
+// A whole write may take the region of an entry only while nobody can have written to it: when the
+// write fails partway, the entry is put back and has to hold what it held.
+TEST_CASE("TensorFile - a whole write that fails leaves the elements already in the entry", "[TensorIO][Reserve]") {
+    TempFile const   tmp("failed_over_slab.etn");
+    constexpr size_t rows = 500, cols = 400;
+    auto const       held = create_random_tensor<double>("held", rows, cols);
+    // Row-major, so that it goes out through the staging buffer in more than one write.
+    Tensor<double, 2> next(true, "next", rows, cols);
+    next.zero();
+    std::array<std::pair<size_t, size_t>, 2> const all{{{0, rows}, {0, cols}}};
+
+    TensorFile out(tmp.path, TensorFile::Mode::Write);
+    SECTION("from a slab of this handle, not committed") {
+        out.reserve<double>("a", {rows, cols});
+        out.write_slice("a", held, all);
+    }
+    SECTION("from a slab of another handle, once the entry is committed") {
+        out.reserve<double>("a", {rows, cols});
+        out.flush();
+        TensorFile(tmp.path, TensorFile::Mode::ReadWrite).write_slice("a", held, all);
+    }
+    SECTION("from a whole write into a region another entry had reserved") {
+        out.reserve<double>("other", {rows, cols});
+        out.reserve<double>("between", {3});
+        auto const larger = create_random_tensor<double>("larger", rows + 1, cols);
+        out.write("other", larger); // Moves past "between", and leaves its first region free.
+        out.write("a", held);
+    }
+    {
+        size_t                         writes = 0;
+        file_calls::FileCallHook const hook([&](tensor_io::detail::FileCall const &call) -> bool {
+            if (call.kind == tensor_io::detail::FileCall::Kind::Write && writes++ == 1) {
+                throw std::runtime_error("no space left on device");
+            }
+            return true;
+        });
+        CHECK_THROWS_WITH(out.write("a", next), Catch::Matchers::ContainsSubstring("no space left"));
+        REQUIRE(writes == 2);
+    }
+    out.close();
+
+    auto got = create_zero_tensor<double>("got", rows, cols);
+    TensorFile(tmp.path, TensorFile::Mode::Read).read("a", got);
+    CHECK(std::equal(held.data(), held.data() + held.size(), got.data()));
+}
+
 // ── Stored order ─────────────────────────────────────────────────────────────
 
 TEST_CASE("TensorFile - an entry stored in another axis order reads and writes in its declared order", "[TensorIO][Order]") {
@@ -1619,6 +1696,43 @@ TEST_CASE("TensorFile - a block of the axis stored last is one run", "[TensorIO]
     CHECK(runs(entry) == 15);
     entry.set_stored_order({1, 2, 0});
     CHECK(runs(entry) == 1);
+}
+
+TEST_CASE("TensorFile - a row-major tensor stored with its axes reversed is written from its own memory", "[TensorIO][Order]") {
+    TempFile const    tmp("row_major_direct.etn");
+    Tensor<double, 3> a(true, "a", 6, 4, 5);
+    for (size_t i = 0; i < a.size(); ++i) {
+        a.data()[i] = static_cast<double>(i);
+    }
+    std::array<std::pair<size_t, size_t>, 3> const all{{{0, 6}, {0, 4}, {0, 5}}};
+
+    TensorFile out(tmp.path, TensorFile::Mode::Write);
+    // How many writes the operation makes, and how many of them start at the tensor's elements.
+    auto const writes_of = [&](std::function<void()> const &operation) {
+        std::pair<size_t, size_t>      counts{0, 0};
+        file_calls::FileCallHook const hook([&](tensor_io::detail::FileCall const &call) {
+            if (call.kind == tensor_io::detail::FileCall::Kind::Write) {
+                ++counts.first;
+                counts.second += call.data == static_cast<void const *>(a.data()) ? 1 : 0;
+            }
+            return true;
+        });
+        operation();
+        return counts;
+    };
+    out.reserve<double>("a", {6, 4, 5}, {2, 1, 0});
+    CHECK(writes_of([&] { out.write_slice("a", a, all); }) == std::pair<size_t, size_t>{1, 1});
+    CHECK(writes_of([&] { out.write("a", a); }) == std::pair<size_t, size_t>{1, 1});
+    out.reserve<double>("declared", {6, 4, 5});
+    CHECK(writes_of([&] { out.write_slice("declared", a, all); }).second == 0);
+    out.close();
+
+    TensorFile in(tmp.path, TensorFile::Mode::Read);
+    CHECK(in.dims("a") == std::vector<size_t>{6, 4, 5});
+    Tensor<double, 3> got(true, "got", 6, 4, 5);
+    in.read("a", got);
+    REQUIRE(got.impl().is_row_major());
+    CHECK(std::equal(a.data(), a.data() + a.size(), got.data()));
 }
 
 TEST_CASE("TensorFile - the stored order is part of the format", "[TensorIO][Order]") {

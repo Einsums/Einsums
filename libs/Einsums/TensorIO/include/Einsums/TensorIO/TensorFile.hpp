@@ -35,6 +35,7 @@
 #include <Einsums/TensorImpl/TensorImpl.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -66,8 +67,14 @@ class FileTransaction;
  * file until those changes are committed, and meanwhile another handle of the same process that
  * would write to it throws at once, while another process waits up to ``--einsums:io:lock-timeout``
  * seconds and then throws. A handle also refuses to change a file another handle has committed to
- * since this one last read it. Entries that already exist and are committed can be filled by any
- * number of threads at once with @ref write_slice, through one handle or several.
+ * since this one last read it.
+ *
+ * Any number of threads can fill entries at once with @ref write_slice and @ref write_slab, as long as
+ * the slabs they write at the same time share no elements. Through one handle the entries need not be
+ * committed first: @ref reserve them, fill them, and commit once the threads have joined. Until then
+ * no thread may do anything else that changes the handle, such as a @ref reserve, @ref write,
+ * @ref flush or @ref rename. Filling an entry through several handles needs it committed, since a
+ * handle sees only what the file held when it was opened.
  */
 class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
   public:
@@ -98,21 +105,24 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     template <typename T, size_t Rank>
     void write_local(std::string_view name, Tensor<T, Rank> const &tensor, int rank, int num_ranks);
 
-    /// Write a hyperslab of an existing entry; @p tensor must have the slab's shape.
+    /// Write a hyperslab of an existing entry; @p tensor must have the slab's shape. Several threads
+    /// may write disjoint slabs at once (see @ref TensorFile).
     /// @param name The entry, which must exist (see @ref reserve).
-    /// @param tensor The slab's elements.
+    /// @param tensor The slab's elements, in whatever layout the tensor has.
     /// @param ranges Per-dimension [start, end) ranges into the stored tensor.
     template <typename T, size_t Rank>
     void write_slice(std::string_view name, Tensor<T, Rank> const &tensor, std::array<std::pair<size_t, size_t>, Rank> const &ranges);
 
-    /// Create an entry and its data region without writing data, to fill with @ref write_slice.
+    /// Create an entry and its data region without writing data, to fill with @ref write_slice,
+    /// @ref write_slab or a whole @ref write. What it holds until then is unspecified.
     /// @param[in] name The entry's name.
     /// @param[in] dims Its extents, in its declared axis order.
     /// @param[in] stored_order The declared axis to store at each position (see
     ///            @ref TensorEntry::stored_order); empty, or the declared order, stores it as declared.
     ///            Every read and write of the entry takes and returns its declared order whichever
     ///            order it is stored in; the stored order only decides which boxes of it are long
-    ///            contiguous runs of the file.
+    ///            contiguous runs of the file. With the axes reversed, a row-major tensor is
+    ///            transferred directly rather than reordered through a staging buffer.
     template <typename T>
     void reserve(std::string_view name, std::vector<size_t> const &dims, std::vector<size_t> const &stored_order = {});
 
@@ -247,9 +257,9 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     /// Read a slab into raw memory, whatever the entry's element type.
     ///
     /// @p destination receives the slab's elements densely and in column-major order over the
-    /// slab's own extents, which is the file's order, so no element is converted or moved: each
-    /// contiguous run of the slab is one read. It must hold the slab's element count times the
-    /// entry's element size. An empty range on any axis reads nothing.
+    /// slab's own extents. For an entry stored in its declared order that is the file's order, so no
+    /// element is moved: each contiguous run of the slab is one read. It must hold the slab's
+    /// element count times the entry's element size. An empty range on any axis reads nothing.
     /// @param name The entry.
     /// @param destination Where the elements go.
     /// @param ranges Per-dimension [start, end) ranges into the stored tensor.
@@ -258,7 +268,11 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     /// Write a slab from raw memory into an existing entry, whatever its element type.
     ///
     /// The mirror of @ref read_slab: @p source holds the slab's elements densely and in
-    /// column-major order over the slab's own extents, and each contiguous run is one write.
+    /// column-major order over the slab's own extents, and each contiguous run is one write. Raw
+    /// memory carries no layout, so a row-major buffer of more than one axis is not recognized and
+    /// its elements land in the wrong places, whatever order the entry is stored in; use
+    /// @ref write_slice for one. Several threads may write disjoint slabs at once (see
+    /// @ref TensorFile).
     /// @param name The entry, which must exist (see @ref reserve).
     /// @param source Where the elements come from.
     /// @param ranges Per-dimension [start, end) ranges into the stored tensor.
@@ -431,10 +445,11 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     void abandon() noexcept;
 
     /// Holds the file shared for the length of one write into an existing entry, so that no other
-    /// handle moves or removes the entry meanwhile, and checks that this handle's table is current.
+    /// handle moves or removes the entry meanwhile, checks that this handle's table is current, and
+    /// notes that the entry holds elements.
     class EINSUMS_EXPORT SlabWrite {
       public:
-        explicit SlabWrite(TensorFile const &file);
+        SlabWrite(TensorFile &file, TensorEntry const &entry);
         ~SlabWrite();
         SlabWrite(SlabWrite const &)            = delete;
         SlabWrite &operator=(SlabWrite const &) = delete;
@@ -457,9 +472,12 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
     bool                                    _dirty{false};  ///< The table differs from the last commit.
     bool                                    _has_header{false};
     std::vector<Extent>                     _committed; ///< The table and regions the header on disk reaches.
-    std::pair<uint64_t, uint64_t>           _identity{0, 0};
-    Hold                                    _hold{Hold::None};
-    std::unique_ptr<detail::FileLock>       _lock; ///< This handle's hold on the open file; null when it is closed.
+    /// By offset, each region @ref reserve placed since the last commit, and whether a slab has been
+    /// written to it. Threads writing slabs set the flags and leave the map as it is.
+    std::unordered_map<uint64_t, std::atomic<bool>> _reserved;
+    std::pair<uint64_t, uint64_t>                   _identity{0, 0};
+    Hold                                            _hold{Hold::None};
+    std::unique_ptr<detail::FileLock>               _lock; ///< This handle's hold on the open file; null when it is closed.
 
     /// Open @p _path in @p _mode, hold it as @p _hold says, and read or write its header.
     void open();
@@ -495,11 +513,18 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
 
     /// Where @p bytes bytes can go: the first gap neither the last commit nor this handle's table
     /// uses that holds them, or the end of the data. Takes the file exclusively first, until the
-    /// changes are committed or put back: nothing else reserves the space it returns.
-    [[nodiscard]] uint64_t allocate(uint64_t bytes) const;
+    /// changes are committed or put back: nothing else reserves the space it returns. The region of
+    /// @p replaced, the entry the bytes are for, counts as free when it is reserved and nothing has
+    /// been written to it.
+    [[nodiscard]] uint64_t allocate(uint64_t bytes, TensorEntry const *replaced = nullptr);
 
-    /// The regions this handle's table names, and the last commit's table and regions, merged.
-    [[nodiscard]] std::vector<Extent> used_extents() const;
+    /// Whether @p entry has been reserved since the last commit and holds nothing yet, so that
+    /// writing over its region loses nothing, whether the write finishes or not.
+    [[nodiscard]] bool is_blank(TensorEntry const &entry) const;
+
+    /// The regions this handle's table names, except that of @p except, and the last commit's table
+    /// and regions, merged.
+    [[nodiscard]] std::vector<Extent> used_extents(TensorEntry const *except = nullptr) const;
 
     /// Read or write the box @p ranges of @p entry as raw elements, densely in its declared order.
     void read_entry_slab(TensorEntry const &entry, void *destination, std::vector<std::pair<size_t, size_t>> const &ranges) const;
@@ -641,7 +666,8 @@ class EINSUMS_EXPORT APIARY_EXPOSE APIARY_NOCOPY APIARY_NOMOVE TensorFile {
      *
      * An entry of that name and owning rank already in the file is replaced, never kept beside the
      * new one. Its region is not written over: the new elements go to a region of their own, and the
-     * old one is reused only after the commit that drops it, so a crash leaves the old elements. A
+     * old one is reused only after the commit that drops it, so a crash leaves the old elements. Only
+     * the region of an entry reserved since the last commit and still empty is used again at once. A
      * rewrite of the same type and extents keeps the entry's stored order; a new entry is stored in
      * its declared order.
      * @throws std::invalid_argument when @p name is empty or longer than an entry holds.
@@ -736,7 +762,7 @@ void TensorFile::write_slice(std::string_view name, Tensor<T, Rank> const &tenso
         }
     }
 
-    SlabWrite const writing(*this);
+    SlabWrite const writing(*this, entry);
     write_box<T>(entry, tensor, Rank, rng);
 }
 
@@ -761,6 +787,9 @@ void TensorFile::reserve(std::string_view name, std::vector<size_t> const &dims,
             entry.set_stored_order(declared);
         } else {
             entry.set_stored_order(stored_order);
+        }
+        if (entry.data_size != 0) {
+            _reserved.try_emplace(entry.data_offset, false);
         }
     } catch (...) {
         restore(std::move(saved));
@@ -937,7 +966,7 @@ void TensorFile::write_slice(std::string_view name, GeneralRuntimeTensor<T, Allo
         }
     }
 
-    SlabWrite const writing(*this);
+    SlabWrite const writing(*this, entry);
     write_box<T>(entry, tensor, tensor.rank(), ranges);
 }
 

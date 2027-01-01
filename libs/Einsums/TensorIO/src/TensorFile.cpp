@@ -450,6 +450,7 @@ bool TensorFile::load() {
         _header.init();
         _entries.clear();
         _committed.clear();
+        _reserved.clear();
         _has_header = false;
         _dirty      = false;
         index_entries();
@@ -518,8 +519,8 @@ TensorFile::~TensorFile() {
 TensorFile::TensorFile(TensorFile &&other) noexcept
     : _path(std::move(other._path)), _mode(other._mode), _fd(std::exchange(other._fd, -1)), _header(other._header),
       _entries(std::move(other._entries)), _name_to_index(std::move(other._name_to_index)), _dirty(std::exchange(other._dirty, false)),
-      _has_header(other._has_header), _committed(std::move(other._committed)), _identity(other._identity), _hold(other._hold),
-      _lock(std::move(other._lock)), _grids(std::move(other._grids)) {
+      _has_header(other._has_header), _committed(std::move(other._committed)), _reserved(std::move(other._reserved)),
+      _identity(other._identity), _hold(other._hold), _lock(std::move(other._lock)), _grids(std::move(other._grids)) {
 }
 
 TensorFile &TensorFile::operator=(TensorFile &&other) noexcept {
@@ -534,6 +535,7 @@ TensorFile &TensorFile::operator=(TensorFile &&other) noexcept {
         _dirty         = std::exchange(other._dirty, false);
         _has_header    = other._has_header;
         _committed     = std::move(other._committed);
+        _reserved      = std::move(other._reserved);
         _identity      = other._identity;
         _hold          = other._hold;
         _lock          = std::move(other._lock);
@@ -707,10 +709,15 @@ class CommitLock {
 
 } // namespace
 
-std::vector<TensorFile::Extent> TensorFile::used_extents() const {
+bool TensorFile::is_blank(TensorEntry const &entry) const {
+    auto const it = _reserved.find(entry.data_offset);
+    return entry.data_size != 0 && it != _reserved.end() && !it->second;
+}
+
+std::vector<TensorFile::Extent> TensorFile::used_extents(TensorEntry const *except) const {
     std::vector<Extent> extents = _committed;
     for (auto const &entry : _entries) {
-        if (entry.data_size != 0) {
+        if (entry.data_size != 0 && &entry != except) {
             extents.emplace_back(entry.data_offset, entry.data_offset + entry.data_size);
         }
     }
@@ -737,7 +744,7 @@ void TensorFile::require_current() const {
     }
 }
 
-uint64_t TensorFile::allocate(uint64_t bytes) const {
+uint64_t TensorFile::allocate(uint64_t bytes, TensorEntry const *replaced) {
     // Space this handle thinks free may be another handle's to fill, so the file is this handle's
     // until the changes are committed; and it may hold what another has committed already.
     // A closed or read-only handle changes nothing, and its write reports that.
@@ -751,14 +758,19 @@ uint64_t TensorFile::allocate(uint64_t bytes) const {
         throw;
     }
     uint64_t cursor = _header.data_offset;
-    for (auto const &[first, last] : used_extents()) {
-        uint64_t const start = align_up(cursor, ETN_DATA_ALIGNMENT);
-        if (bytes != 0 && start + bytes <= first) {
-            return start;
+    uint64_t place  = 0;
+    for (auto const &[first, last] : used_extents(replaced != nullptr && is_blank(*replaced) ? replaced : nullptr)) {
+        place = align_up(cursor, ETN_DATA_ALIGNMENT);
+        if (bytes != 0 && place + bytes <= first) {
+            _reserved.erase(place);
+            return place;
         }
         cursor = std::max(cursor, last);
     }
-    return align_up(cursor, ETN_DATA_ALIGNMENT);
+    place = align_up(cursor, ETN_DATA_ALIGNMENT);
+    // What is about to be written there is not a reservation, whatever the space was before.
+    _reserved.erase(place);
+    return place;
 }
 
 void TensorFile::sync_to_disk() {
@@ -779,6 +791,9 @@ void TensorFile::commit(bool sync) {
         return;
     }
     bool const do_sync = sync || config::get(option::IoSync);
+
+    // Committed regions are kept as they are whether or not anything was written to them.
+    _reserved.clear();
 
     // The table goes into space the header on disk does not reach, so until the header names it
     // the file reads as the last commit left it. The lock keeps another handle from committing
@@ -846,7 +861,7 @@ void TensorFile::take_back(FileHeader const &rejected, std::vector<Extent> const
     }
 }
 
-TensorFile::SlabWrite::SlabWrite(TensorFile const &file) {
+TensorFile::SlabWrite::SlabWrite(TensorFile &file, TensorEntry const &entry) {
     if (file._fd < 0 || file._mode == Mode::Read) {
         return; // The write itself reports this.
     }
@@ -862,6 +877,9 @@ TensorFile::SlabWrite::SlabWrite(TensorFile const &file) {
             _lock->unlock_shared();
         }
         throw;
+    }
+    if (auto const it = file._reserved.find(entry.data_offset); it != file._reserved.end()) {
+        it->second = true;
     }
 }
 
@@ -1321,14 +1339,15 @@ TensorEntry &TensorFile::place_entry(std::string_view operation, std::string_vie
     }
     entry.data_size   = elements * dtype_size(dtype);
     entry.owning_rank = owning_rank;
-    // A new region, never the replaced entry's: until the commit that drops that region, the
-    // header on disk still reaches it.
+    auto const same   = std::ranges::find_if(
+        _entries, [&](TensorEntry const &existing) { return existing.get_name() == name && existing.owning_rank == owning_rank; });
+    // A new region, not the replaced entry's: until the commit that drops that region, the header on
+    // disk still reaches it, and a write that fails partway puts the entry back. An entry reserved
+    // since the last commit and still empty has nothing to lose either way, so its region is free.
     // An entry of no elements takes no space, and still takes the file, as its record is a change.
-    uint64_t const place = allocate(entry.data_size);
+    uint64_t const place = allocate(entry.data_size, same != _entries.end() ? &*same : nullptr);
     entry.data_offset    = entry.data_size != 0 ? place : _header.data_offset;
 
-    auto const same = std::ranges::find_if(
-        _entries, [&](TensorEntry const &existing) { return existing.get_name() == name && existing.owning_rank == owning_rank; });
     _dirty = true;
     if (same != _entries.end()) {
         if (!replaces_grid && static_cast<DType>(same->dtype) == dtype && same->rank == dims.size() &&
@@ -1414,7 +1433,7 @@ void TensorFile::write_slab(std::string_view name, void const *source, std::vect
 
 void TensorFile::write_entry_slab(TensorEntry const &entry, void const *source, std::vector<std::pair<size_t, size_t>> const &ranges) {
     detail::check_slab_ranges(_path, "TensorFile::write_slab", entry, ranges);
-    SlabWrite const writing(*this);
+    SlabWrite const writing(*this, entry);
 
     size_t const        size = dtype_size(static_cast<DType>(entry.dtype));
     std::vector<size_t> extents;
